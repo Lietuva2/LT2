@@ -21,7 +21,7 @@ namespace Lt2.UnitTests.Components;
 /// <summary>
 /// Design 8.7: the front page's member islands. "Jūsų projektai" lists the member's own bills of the agenda, each with its
 /// date, their own side or "Dar nenurodėte, ko prašote", the last vote and what is new (no share link: owner, 2026-11-19);
-/// the marks under the titles carry "Sekate", their side and what is new on a followed bill (owner, 2026-11-19). A coming bill's side column ("Taking a side in the row") offers "už" and
+/// the rows' marks carry "Sekate" and what is new on a followed bill, and the side in words where there are no buttons. A coming bill's side column ("Taking a side in the row") offers "už" and
 /// "prieš": one press saves the side, the pressed button shows it and, pressed again, takes it back (owner, 2026-11-18: no
 /// "Atsiimti"), the first side asks for the
 /// positions consent in the row, and after the member's own action the row shows the bill's live numbers while the other
@@ -106,9 +106,9 @@ public sealed class MyAgendaTests : BunitContext
     }
 
     /// <summary>A row's mark alone, rendered in a turn of its own and settled.</summary>
-    private IRenderedComponent<MyAgendaMark> Mark(string number, string place)
+    private IRenderedComponent<MyAgendaMark> Mark(string number, string place, bool sideless = false)
     {
-        var mark = Render<MyAgendaMark>(p => p.Add(c => c.Number, number).Add(c => c.Place, place));
+        var mark = Render<MyAgendaMark>(p => p.Add(c => c.Number, number).Add(c => c.Place, place).Add(c => c.Sideless, sideless));
         Settle();
         return mark;
     }
@@ -213,6 +213,34 @@ public sealed class MyAgendaTests : BunitContext
         _bills.Calls.ShouldBeEmpty();
         _me.Calls.ShouldBeEmpty();
         _appeals.Calls.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// Design 8.7: a press in a list's row before the island has started is taken once the member's answer is read, by a member who has
+    /// long consented too: the answer is not known when the island first draws the row.
+    /// </summary>
+    [Fact]
+    public async Task An_early_press_in_a_row_takes_the_side_once_the_members_answer_is_read()
+    {
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
+        var read = new TaskCompletionSource<ApiResult<MyBillsResponse>>();
+        _bills.OnEachTask("GetAsync", read.Task, Task.FromResult(Answer(consent: true, new MyBillResponse(Other, "for", true))));
+        const string place = "2026-11-19-XVP-0618";
+        JSInterop.Setup<string?>("lt2Early.take", _ => true).SetResult($"home-for-{place}");
+
+        var side = Side(Other, place);
+        _appeals.Calls.ShouldBeEmpty("whose side it is and whether they consented is not known yet");
+        side.Find(".sides__early").TextContent.ShouldNotBeEmpty();
+
+        await side.InvokeAsync(() => read.SetResult(Answer(consent: true, new MyBillResponse(Other, null, false))));
+
+        side.WaitForAssertion(() => side.Find($"#home-for-{place}").GetAttribute("aria-pressed").ShouldBe("true"));
+        _appeals.Calls.CountOf("TakePositionAsync").ShouldBe(1);
+        side.FindAll("dialog").ShouldBeEmpty("no consent is asked for a second time");
+        side.Find(".sides__early").TextContent.ShouldBeEmpty();
+        var taken = JSInterop.Invocations["lt2Early.take"][0].Arguments;
+        taken[0].ShouldBe(Other, "the row asks for a press on its own bill only");
+        ((IEnumerable<string>)taken[1]!).ShouldBe([$"home-for-{place}", $"home-against-{place}"]);
     }
 
     /// <summary>
@@ -421,8 +449,33 @@ public sealed class MyAgendaTests : BunitContext
         var panel = Panel();
 
         panel.FindAll("#my-agenda li").Select(li => li.Id).ShouldBe(["my-agenda-XVP-0533"]);
-        var mark = Mark(Sided, "2026-11-19-XVP-0412");
-        mark.Find(".choice--for").TextContent.ShouldBe(Text("Mine.Side.for"));
+        var side = Side(Sided, "2026-11-19-XVP-0412");
+        side.Find("#home-for-2026-11-19-XVP-0412").GetAttribute("aria-pressed").ShouldBe("true");
+    }
+
+    /// <summary>
+    /// Design 8.7 (owner, 2026-12-28): the words "Jūs prašote balsuoti už" and "Dar nenurodėte, ko prašote" stand only where a row has no
+    /// buttons to show it (a vote's, a finished bill's); "Sekate" stands on the tags' line in every row, and a row with neither words nor
+    /// anything new has no empty line.
+    /// </summary>
+    [Fact]
+    public void The_members_side_is_said_in_words_only_in_a_row_without_the_buttons()
+    {
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
+
+        var withButtons = Mark(Sided, "2026-11-19-XVP-0412");
+        withButtons.Find("#home-follows-2026-11-19-XVP-0412").TextContent.ShouldBe(Text("Mine.Following"));
+        withButtons.Find("#home-follows-2026-11-19-XVP-0412").ClassList.ShouldContain("mine-tag");
+        withButtons.FindAll("p").ShouldBeEmpty();
+
+        var voted = Mark(Sided, "voted-1", sideless: true);
+        voted.Find("#home-follows-voted-1").ShouldNotBeNull();
+        voted.Find("#home-mine-voted-1 .choice--for").TextContent.ShouldBe(Text("Mine.Side.for"));
+        Mark(Followed, "voted-2", sideless: true).Find("#home-mine-voted-2").TextContent.Trim().ShouldBe(Text("Mine.NoSide"));
+
+        var page = Page(panel: false, new Row(Sided, "2026-11-20-XVP-0412", NobodyYet), new Row(Sided, "voted-3"));
+        MarkOf(page, "2026-11-20-XVP-0412").Instance.Sideless.ShouldBeFalse("an open bill's row has the buttons");
+        MarkOf(page, "voted-3").Instance.Sideless.ShouldBeTrue();
     }
 
     [Fact]
@@ -439,7 +492,7 @@ public sealed class MyAgendaTests : BunitContext
         var otherMark = MarkOf(page, "2026-11-19-XVP-0618");
 
         sidedMark.Find(".tag").TextContent.ShouldBe(Text("Mine.Following"));
-        sidedMark.Find(".choice--for").TextContent.ShouldBe(Text("Mine.Side.for"));
+        sidedMark.FindAll(".choice").ShouldBeEmpty("the pressed button says it");
         sidedSide.Find("#home-for-2026-11-19-XVP-0412").GetAttribute("aria-pressed").ShouldBe("true");
         sidedSide.Find("#home-against-2026-11-19-XVP-0412").GetAttribute("aria-pressed").ShouldBe("false");
         sidedSide.Find("#home-for-2026-11-19-XVP-0412 .sides__check").GetAttribute("aria-hidden").ShouldBe("true", "the check mark before the chosen side is decorative");
@@ -454,7 +507,8 @@ public sealed class MyAgendaTests : BunitContext
         sidedSide.FindAll(".tl-ask button[aria-describedby]").ShouldBeEmpty();
         sidedSide.Find(".tl-item__side").TextContent.ShouldNotContain("Paspaudę dar kartą");
         sidedSide.FindAll(".tl-item__side a").ShouldBeEmpty("no \"Argumentai ir pozicijos\"");
-        followedMark.Markup.ShouldContain(Text("Mine.NoSide"));
+        followedMark.Find(".mine-tag").TextContent.ShouldBe(Text("Mine.Following"));
+        followedMark.Markup.ShouldNotContain(Text("Mine.NoSide"), customMessage: "the two unpressed buttons say it");
         followedSide.FindAll(".tl-ask button").Select(b => b.GetAttribute("aria-pressed")).ShouldBe(["false", "false"]);
         followedSide.FindAll(".sides__check").ShouldBeEmpty("no side yet: both filled, no check mark");
 
@@ -561,7 +615,6 @@ public sealed class MyAgendaTests : BunitContext
         side.Find(".tl-item__side").TextContent.ShouldNotContain("Paspaudę dar kartą", customMessage: "no line after a press either (owner, 2026-11-19)");
         side.Find("#home-for-2026-11-19-XVP-0618").GetAttribute("title").ShouldBe("Dar kartą spustelėję tą patį mygtuką atšauksite pasirinkimą.");
         mark.WaitForAssertion(() => mark.Find(".tag").TextContent.ShouldBe(Text("Mine.Following")));
-        mark.Find(".choice--for").ShouldNotBeNull();
         panel.WaitForAssertion(() => panel.FindAll("#my-agenda li").Select(li => li.Id).ShouldBe(["my-agenda-XVP-0412", "my-agenda-XVP-0618"]));
     }
 
@@ -792,7 +845,7 @@ public sealed class MyAgendaTests : BunitContext
 
         await side.InvokeAsync(() => Services.GetRequiredService<MyAgendaState>().RefreshAsync());
 
-        mark.WaitForAssertion(() => mark.Find(".choice--for").TextContent.ShouldBe(Text("Mine.Side.for")));
+        mark.WaitForAssertion(() => mark.Find(".mine-tag").TextContent.ShouldBe(Text("Mine.Following")));
         side.WaitForAssertion(() => side.Find("#home-for-2026-11-19-XVP-0412").GetAttribute("aria-pressed").ShouldBe("true"));
         _bills.Calls.ShouldBe(["GetAsync", "GetAsync"]);
     }

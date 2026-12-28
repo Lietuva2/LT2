@@ -84,6 +84,7 @@ public static class ClientServices
             .AddPersistentServiceRegistration<Appeals.MyBillState>(services, Microsoft.AspNetCore.Components.Web.RenderMode.InteractiveWebAssembly);
         services.AddScoped<Appeals.MyProposalState>();
         services.AddScoped<Agenda.MyAgendaState>();
+        services.AddScoped<Appeals.SideWrites>();
         services.AddScoped<Comments.CommentState>();
         services.TryAddScoped<Components.IPageAccount, Components.NoPageAccount>();
         services.AddScoped<Components.MyAccountState>();

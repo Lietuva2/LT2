@@ -36,7 +36,7 @@ public sealed partial class ReasonsToComeTests : E2ETest
         await Assertions.Expect(page.Locator("#not-a-poll")).ToHaveCountAsync(0);
     }
 
-    /// <summary>Design 8.11.1: the agenda opens with the bills marked "Aktualus daugeliui", and its switch leads to every bill, without script.</summary>
+    /// <summary>Design 8.11.1: the agenda opens with the bills marked "Aktualus", and its switch leads to every bill, without script.</summary>
     [E2EFact]
     public async Task Without_javascript_the_agenda_opens_with_the_marked_bills_and_leads_to_every_bill()
     {

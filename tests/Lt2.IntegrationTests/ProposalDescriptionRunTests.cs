@@ -385,7 +385,7 @@ public sealed class ProposalDescriptionRunTests(DatabaseFixture database) : ApiT
             Task.FromResult<IReadOnlyDictionary<string, DateTimeOffset>>(Bills);
     }
 
-    /// <summary>The bills marked "Aktualus daugeliui" (Appeals keeps the marks).</summary>
+    /// <summary>The bills marked "Aktualus" (Appeals keeps the marks).</summary>
     private sealed class Marks : IBroadInterestMarks
     {
         public HashSet<string> Bills { get; } = new(StringComparer.Ordinal);

@@ -299,7 +299,7 @@
     /// <summary>For a bill: who made its description (<c>ai</c>: an AI summary nobody has read, which can be confirmed).</summary>
     [Parameter] public string? DescriptionSource { get; set; }
 
-    /// <summary>For a bill: whether it is marked "Aktualus daugeliui" (design 8.13.4); null where the host does not know.</summary>
+    /// <summary>For a bill: whether it is marked "Aktualus" (design 8.13.4); null where the host does not know.</summary>
     [Parameter] public bool? BroadInterest { get; set; }
 
     /// <summary>For a bill: the official text's address its description carries, the starting value of the address field.</summary>
@@ -392,14 +392,14 @@
 
     /// <summary>
     /// The description's actions on a bill (design 8.13), by its number: confirm an AI summary nobody has read, write or
-    /// correct, mark one that exists checked against newer text (8.13.3), mark the bill "Aktualus daugeliui" or take the mark
+    /// correct, mark one that exists checked against newer text (8.13.3), mark the bill "Aktualus" or take the mark
     /// off (8.13.4), and remove a description that exists. The same on a closed record (6.9).
     /// </summary>
     private string[] DescriptionActions => Number is null
         ? []
         : [.. (CurrentSource == DescriptionSources.Ai ? new[] { "confirm" } : []), "describe", .. (string.IsNullOrEmpty(CurrentDescription) ? Array.Empty<string>() : ["check", .. InterestAction, "undescribe"])];
 
-    /// <summary>"Aktualus daugeliui" (design 8.13.4): the mark given or taken off; not offered where the host does not know it (the queue).</summary>
+    /// <summary>"Aktualus" (design 8.13.4): the mark given or taken off; not offered where the host does not know it (the queue).</summary>
     private string[] InterestAction => MarkedNow switch { null => [], true => ["uninterest"], false => ["interest"] };
 
     /// <summary>The readable title (design 8.13.1) as it is after this control's own actions, which change it with the description.</summary>

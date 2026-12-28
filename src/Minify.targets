@@ -1,8 +1,9 @@
 <Project>
   <!--
     Design 9.5: a Release build serves our stylesheets and scripts without their comments and line breaks (NUglify); the
-    sources keep them, and a Debug build serves the sources. Only comments and whitespace go: no name is shortened and no
-    statement rewritten, so what a browser runs is what was reviewed. The small copies are written under obj/ and take the
+    sources keep them, and a Debug build serves the sources. In a script only comments and whitespace go: no name is
+    shortened and no statement rewritten, so what a browser runs is what was reviewed. In a style sheet NUglify also writes values shorter with
+    the same meaning ("#ffffff" as "#fff", "outline: none" as "outline:0", "97.0%" as "97%"). The small copies are written under obj/ and take the
     sources' places among the static web assets, so fingerprints, compression and caching are the SDK's, as for any other
     file. A file NUglify cannot read fails the build. Imported by Lt2.Web and Lt2.Web.Client.
   -->

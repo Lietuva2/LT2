@@ -41,8 +41,8 @@
                 <p><button class="linkish small" type="button" id="invite-replace" disabled="@Locked" @onclick="() => _confirmReplace = true">@L["MyInvitation.Replace"]</button></p>
             }
         }
-        <Messages Message="@Message" Info="@Info" />
     }
+    <Messages Message="@Message" Info="@Info" />
 </section>
 
 @code {
@@ -50,8 +50,17 @@
 
     [PersistentState(AllowUpdates = true)] public MyInvitationResponse? Invitation { get; set; }
 
-    protected override async Task OnInitializedAsync() =>
-        Invitation ??= (await StartReadAsync(() => MeApi.GetInvitationAsync())).Value;
+    protected override async Task OnInitializedAsync()
+    {
+        if (Invitation is null)
+        {
+            var read = await StartReadAsync(() => MeApi.GetInvitationAsync());
+            if (Succeeded(read))
+            {
+                Invitation = read.Value;
+            }
+        }
+    }
 
     private Task ReplaceAsync() => RunAsync(async () =>
     {

@@ -80,7 +80,7 @@ public sealed class VoteClassificationTests(DatabaseFixture database) : ApiTest(
             var staffPage = await PageAsync(moderator.Browser, $"/seimas/balsavimai/{Amendment}");
             staffPage.ShouldContain("id=\"vote-moderation\"");
             staffPage.ShouldContain("Pataisė moderatorius ");
-            staffPage.ShouldContain("Taisyklių klasifikacija: Balsuota dėl pataisos · Svarstymas.");
+            staffPage.ShouldContain("Taisyklių klasifikacija: Balsuota dėl pasiūlymo · Svarstymas.");
 
             using (var reset = await moderator.Browser.SendAsync(HttpMethod.Delete, ParliamentRoutes.VoteClassificationOf(Amendment),
                 new VoteClassificationResetRequest { Statement = "Taisyklės buvo teisios." }))

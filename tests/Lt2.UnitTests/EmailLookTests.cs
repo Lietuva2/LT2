@@ -225,6 +225,9 @@ public sealed class EmailLookTests
         html.ShouldContain("color:#85322f\">4 280</div>");
         html.ShouldContain("iš jų 0 – paskyros senesnės nei 30 d.");
         html.ShouldContain("width=\"61%\"", Case.Sensitive, "the proportion bar");
+        html.ShouldContain("background-color:#a1c3ab", Case.Sensitive, "in the light colours of the page's bars");
+        html.ShouldContain("<td width=\"2\" height=\"8\"", Case.Sensitive, "with a thin gap between the sides");
+        html.ShouldContain("background-color:#d8adaa", Case.Sensitive);
         html.ShouldContain("Gynyba finansuojama nekeliant PVM. <span style=\"color:#64748b;white-space:nowrap\">(1 310)</span>");
         html.ShouldContain(">Skaityti visą</a>", Case.Sensitive, "a cut argument links to the whole one by its label");
         html.ShouldContain(">Argumentų prieš dar nėra.</div>", Case.Sensitive, "a side without arguments says so under its heading");

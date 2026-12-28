@@ -251,7 +251,7 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
         return !answer.HasPositionConsent && !answer.PositionConsentOutdated && !answer.MpAccount;
     }
 
-    /// <summary>Notes the consent as given, or as missing when the server refused a side without it.</summary>
+    /// <summary>Notes the consent as given, or as missing when the server refused a side without it, and tells every row.</summary>
     public void SetConsent(bool given)
     {
         ForgetEarlierPage();
@@ -260,6 +260,7 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
             // Newer than any answer still on its way: only a request sent after this one replaces it.
             _latest = latest with { HasPositionConsent = given };
             _latestSent = _sent + 1;
+            Changed?.Invoke();
         }
     }
 

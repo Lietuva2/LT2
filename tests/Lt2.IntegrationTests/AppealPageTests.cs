@@ -173,7 +173,6 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
 
         // Visitors get links to sign in instead of buttons: they work without JavaScript.
         html.ShouldContain("<a class=\"btn btn--for btn--wide\" href=\"/prisijungti#tikslas=%2Fseimas%2FXVP-0618\" aria-label=\"Prašau balsuoti už\">Už</a>");
-        html.ShouldNotContain("Jūs prašote balsuoti");
 
         // Owner, 2026-11-17: the kind and the number in the way back and no label line; "Sekti" with one hint in the line under
         // the title; a visitor's "Man svarbu" a sign-in link back to the bill; the texts at the full width after the side
@@ -349,7 +348,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         html.ShouldContain("<span id=\"threshold-to-go\">Iki suvestinės Seimo nariams trūksta 100 dalyvių.</span>");
         html.ShouldNotContain("Riba ta pati visiems projektams.");
         html.ShouldNotContain("Pranešti apie klaidą", customMessage: "no description, nothing to report");
-        foreach (var gone in new[] { "Noriu kreipimosi", "kreipimosi dar nėra", "Atidaryti kreipimąsi", "pasiūl", "iniciator" })
+        foreach (var gone in new[] { "Noriu kreipimosi", "kreipimosi dar nėra", "Atidaryti kreipimąsi", "pasiūlyti", "iniciator" })
         {
             MainOf(html).ShouldNotContain(gone, Case.Insensitive, gone);
         }

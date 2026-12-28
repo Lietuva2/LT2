@@ -14,7 +14,7 @@ public static class PublicProfileConsent
     /// The version of the form's text in force. The text is in the client's resources under this version; a new wording gets
     /// a new version, and members with a public profile are asked again.
     /// </summary>
-    public const string TextVersion = "2026-11-16";
+    public const string TextVersion = "2026-12-28";
 }
 
 /// <summary>

@@ -6,6 +6,7 @@
 @inject IAuthApi Auth
 @inject PhoneBrowser Phone
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 @* Design 8.22.2: the one screen a member sees after signing in while the terms of use in force are not accepted (an account
    older than them, or the terms changed): what changed, the link, "Sutinku" and "Atsijungti". Until then the account reads,
@@ -35,7 +36,8 @@
     [SupplyParameterFromQuery(Name = TermsText.BackParameter)]
     public string? Back { get; set; }
 
-    private string Next => TermsText.Back(Back) ?? "/";
+    /// <summary>The page they were going to, with what this address carries for it after the "#" (an invitation, design 6.8), which only the browser knows.</summary>
+    private async Task GoOnAsync() => Navigation.NavigateTo(TermsText.Next(Back, await PageAddress.CurrentAsync(JS, Navigation)), forceLoad: true);
 
     protected override async Task OnInitializedAsync()
     {
@@ -47,9 +49,19 @@
             return;
         }
 
-        if (!me.Value.TermsRequired)
+        if (me.Value.TermsRequired)
         {
-            Navigation.NavigateTo(Next, forceLoad: true);
+            return;
+        }
+
+        if (RendererInfo.IsInteractive)
+        {
+            await GoOnAsync();
+        }
+        else
+        {
+            // A redirect: the browser itself carries what its address has after the "#" to the page it is sent to.
+            Navigation.NavigateTo(TermsText.Next(Back, ""), forceLoad: true);
         }
     }
 
@@ -57,7 +69,7 @@
     {
         if (Succeeded(await MeApi.AcceptTermsAsync(new TermsAcceptanceRequest { TextVersion = TermsText.Version })))
         {
-            Navigation.NavigateTo(Next, forceLoad: true);
+            await GoOnAsync();
         }
     });
 

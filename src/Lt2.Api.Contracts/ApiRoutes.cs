@@ -309,7 +309,7 @@ public static class AppealRoutes
     /// <summary>Design 8.13.3: a moderator marks a description checked against newer text, with nothing wrong.</summary>
     public const string CheckDescription = BillDescription + "/check";
 
-    /// <summary>Design 8.13.4: a moderator marks a bill "Aktualus daugeliui" or takes the mark off.</summary>
+    /// <summary>Design 8.13.4: a moderator marks a bill "Aktualus" or takes the mark off.</summary>
     public const string BroadInterest = ModerationBill + "/broad-interest";
     public const string Ai = ApiRoutes.Prefix + "/moderation/ai";
     public const string DescriptionDraft = ModerationBill + "/description-draft";
@@ -419,7 +419,7 @@ public static class AppealRoutes
     /// <c>tab=closed</c> lists the closed ones, <c>sort</c> is <c>activity</c> (the default), <c>participants</c>,
     /// <c>arguments</c>, <c>planned</c> or <c>latest</c> (the last activity first; owner, 2026-11-17); <c>limit</c> how many
     /// (<see cref="Appeals.BillListLimits"/>), <c>cursor</c> where to start; <c>mine=true</c> keeps only the bills the signed-in
-    /// caller follows ("Mano"); <c>broadInterest=true</c> only those marked "Aktualus daugeliui" (design 8.13.4).
+    /// caller follows ("Mano"); <c>broadInterest=true</c> only those marked "Aktualus" (design 8.13.4).
     /// </summary>
     public static string AppealsList(
         string? search, bool planned, bool closed, string? cursor, string? sort = null, int? limit = null, string? committee = null, bool inCommittee = false,

@@ -201,7 +201,7 @@
         await ReadAsync(limit);
         if (_limit == limit)
         {
-            await PageAddress.PutAsync(JS, Navigation, Lt2.Vocabulary.BillTextLinks.ProposalsParameter, limit.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            await PageAddress.PutAsync(JS, Navigation, "/seimas/" + Number, Lt2.Vocabulary.BillTextLinks.ProposalsParameter, limit.ToString(System.Globalization.CultureInfo.InvariantCulture));
         }
     }
 

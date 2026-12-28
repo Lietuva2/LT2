@@ -101,7 +101,7 @@ public static class DescriptionCheckers
     public const string Ai = "ai";
 }
 
-/// <summary>Who marked a bill "Aktualus daugeliui" (design 8.13.4): the server's AI from the bill's description, or a moderator.</summary>
+/// <summary>Who marked a bill "Aktualus" (design 8.13.4): the server's AI from the bill's description, or a moderator.</summary>
 public static class InterestJudges
 {
     public const string Ai = "ai";

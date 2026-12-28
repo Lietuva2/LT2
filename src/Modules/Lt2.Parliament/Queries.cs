@@ -61,7 +61,7 @@ public sealed record MpVoteTally(int All, int For, int Against, int Abstain, int
 /// <param name="BillNumbers">The bills a search of bills kept (design 8.12.5); a vote is found by any of its bills. Null: no search.</param>
 /// <param name="Until">The last Vilnius day included.</param>
 /// <param name="Choice">The MP's ballot (<c>BallotChoices</c>); null for every vote.</param>
-/// <param name="Marked">The bills marked "Aktualus daugeliui" (8.13.4, the Appeals module's), to count and, with <paramref name="MarkedOnly"/>, to keep.</param>
+/// <param name="Marked">The bills marked "Aktualus" (8.13.4, the Appeals module's), to count and, with <paramref name="MarkedOnly"/>, to keep.</param>
 public sealed record MpVoteFilter(
     IReadOnlyCollection<string>? BillNumbers, VoteHistoryKind Kind, DateOnly? Until, string? Choice, string? Cursor, int Limit,
     IReadOnlyCollection<string> Marked, bool MarkedOnly);
@@ -197,7 +197,7 @@ public enum VoteHistoryKind
 
 /// <param name="BillNumbers">The bills a search of bills kept (design 8.12.5, found by the Appeals module); a vote without a bill never matches. Null: no search.</param>
 /// <param name="Until">The last Vilnius day included.</param>
-/// <param name="Marked">The bills marked "Aktualus daugeliui" (8.13.4, the Appeals module's), to count and, with <paramref name="MarkedOnly"/>, to keep.</param>
+/// <param name="Marked">The bills marked "Aktualus" (8.13.4, the Appeals module's), to count and, with <paramref name="MarkedOnly"/>, to keep.</param>
 public sealed record VoteHistoryFilter(
     IReadOnlyCollection<string>? BillNumbers, VoteHistoryKind Kind, DateOnly? Until, string? Cursor, int Limit, IReadOnlyCollection<string> Marked, bool MarkedOnly);
 

@@ -583,6 +583,7 @@
         if (RendererInfo.IsInteractive)
         {
             State.Changed += OnChanged;
+            State.ConsentTold += OnConsentTold;
             State.WriteAsked += OnWriteAsked;
             State.NewsChanged += OnNewsChanged;
         }
@@ -591,9 +592,12 @@
     public void Dispose()
     {
         State.Changed -= OnChanged;
+        State.ConsentTold -= OnConsentTold;
         State.WriteAsked -= OnWriteAsked;
         State.NewsChanged -= OnNewsChanged;
     }
+
+    private void OnConsentTold(bool given) => Mine = Mine is null ? null : Mine with { HasPositionConsent = given };
 
     /// <summary>"Rodyti tik naujus" is on (design 8.11.8): the page being read only, never stored.</summary>
     private bool OnlyNew => State.OnlyNew(Number);

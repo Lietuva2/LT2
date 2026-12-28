@@ -61,4 +61,36 @@ public sealed class ShareLineTests : BunitContext
         line.Markup.ShouldNotContain("ABCD-EFGH");
         line.Find("#share-no-link").TextContent.ShouldContain("nuoroda atveria projektą be jo");
     }
+
+    /// <summary>The line holds a preloader while the link is read; a read that fails says so in its place, and opened again it asks again.</summary>
+    [Theory]
+    [InlineData("unreachable")]
+    [InlineData("refused")]
+    public async Task A_link_that_could_not_be_read_says_so(string failure)
+    {
+        var read = new TaskCompletionSource<ApiResult<MyInvitationResponse>>();
+        _me.OnTask("GetInvitationAsync", read.Task);
+        var line = Render<ShareLine>(p => p.Add(c => c.Path, "/seimas/" + Bill));
+        line.FindAll(".preloader").ShouldHaveSingleItem();
+
+        await line.InvokeAsync(() =>
+        {
+            if (failure == "unreachable")
+            {
+                ApiFake.Fail(read, failure);
+            }
+            else
+            {
+                read.SetResult(ApiResult<MyInvitationResponse>.Fail(new ApiProblem { Status = 503, Code = "unavailable", Detail = "Bandykite vėliau." }));
+            }
+        });
+
+        var text = Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<AppealUi>>();
+        line.WaitForAssertion(() => line.Markup.ShouldContain(failure == "unreachable" ? text["Error.Network"].Value : "Bandykite vėliau."));
+        line.FindAll("#share-link").ShouldBeEmpty();
+        line.FindAll(".preloader__row").ShouldBeEmpty();
+        line.Markup.ShouldNotContain("nuoroda atveria projektą be jo", customMessage: "nothing is known about the code");
+
+        Line(usable: true).WaitForElement("#share-link").GetAttribute("href").ShouldBe("/seimas/XVP-0412#kodas=ABCD-EFGH");
+    }
 }

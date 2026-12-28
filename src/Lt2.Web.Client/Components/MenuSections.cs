@@ -3,7 +3,7 @@ namespace Lt2.Web.Client.Components;
 /// <summary>
 /// Design 8.21: the items of the menu and the footer, and which menu item a page belongs to. The menu has one level: "Projektai",
 /// "Balsavimai", "Seimo nariai", "Suvestinės" and "Statistika" stand in it as links; on a phone the first three stand in the bar at
-/// the bottom of the screen and the others under "Daugiau". "Artimiausi", "Svarstomi", "Pataisos" and "Baigti" are views of
+/// the bottom of the screen and the others under "Daugiau". "Artimiausi", "Svarstomi", "Pasiūlymai" and "Baigti" are views of
 /// "Projektai". Paths are site paths with or without the leading <c>/</c>, query and fragment ignored.
 /// </summary>
 public static class MenuSections
@@ -54,7 +54,7 @@ public static class MenuSections
     /// <summary>The closed records' list, the view "Baigti" of "Projektai": its own address, same page as <see cref="ProjectsPath"/>.</summary>
     public const string ClosedProjectsPath = "/projektai/uzdaryti";
 
-    /// <summary>The proposals to active bills, the view "Pataisos" of "Projektai" (design 8.33.4).</summary>
+    /// <summary>The proposals to active bills, the view "Pasiūlymai" of "Projektai" (design 8.33.4).</summary>
     public const string ProposalsPath = "/projektai/pasiulymai";
 
     /// <summary>The vote history, "Balsavimai" (the page of one vote, <c>/seimas/balsavimai/{id}</c>, is under it).</summary>

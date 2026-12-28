@@ -176,6 +176,7 @@
         if (RendererInfo.IsInteractive)
         {
             State.Changed += OnBillChanged;
+            State.ConsentTold += OnConsentTold;
             MyProposals.Changed += OnMineChanged;
         }
 
@@ -204,6 +205,7 @@
     public void Dispose()
     {
         State.Changed -= OnBillChanged;
+        State.ConsentTold -= OnConsentTold;
         MyProposals.Changed -= OnMineChanged;
     }
 
@@ -231,6 +233,8 @@
             _ = InvokeAsync(ReadAgainAsync);
         }
     }
+
+    private void OnConsentTold(bool given) => _hasConsent = given;
 
     private void OnMineChanged()
     {

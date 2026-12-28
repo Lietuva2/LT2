@@ -185,7 +185,7 @@ public static class ReasonLimits
 /// as <c>ClosedSourceUrl</c> on lrs.lt says. <c>DescriptionReported</c> is true while a report about the description is open
 /// (design 8.13.1, "Off the site": the link preview then carries neither the description nor the readable title); it says
 /// nothing of the report or who made it. <c>DescriptionCheckedAt</c> is when the description was last found accurate against
-/// the Seimas's newer text without a change (design 8.13.3). <c>BroadInterest</c> is the mark "Aktualus daugeliui" (8.13.4).
+/// the Seimas's newer text without a change (design 8.13.3). <c>BroadInterest</c> is the mark "Aktualus" (8.13.4).
 /// </summary>
 public sealed record BillRecordResponse(
     Guid? Id,
@@ -214,7 +214,7 @@ public sealed record BillRecordResponse(
     BroadInterestResponse? BroadInterest = null);
 
 /// <summary>
-/// The bill is marked "Aktualus daugeliui" (design 8.13.4): many people are likely to care about it. <c>Reason</c> says why, in
+/// The bill is marked "Aktualus" (design 8.13.4): many people are likely to care about it. <c>Reason</c> says why, in
 /// one sentence; <c>By</c> who judged so (<c>ai</c>, from the description, or <c>moderator</c>). Null on a bill not marked.
 /// </summary>
 public sealed record BroadInterestResponse(string Reason, string By);
@@ -280,7 +280,7 @@ public sealed record BillListItemResponse(
     /// <summary>The bill's earliest committee day from today, "Komitete planuojama …" (design 8.32.4); null when none is entered.</summary>
     public Parliament.CommitteePlanResponse? Committee { get; init; }
 
-    /// <summary>Whether the bill is marked "Aktualus daugeliui", which its row shows (design 8.13.4); left out when it is not.</summary>
+    /// <summary>Whether the bill is marked "Aktualus", which its row shows (design 8.13.4); left out when it is not.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool BroadInterest { get; init; }
 }
@@ -296,7 +296,7 @@ public sealed record BillListResponse(IReadOnlyList<BillListItemResponse> Items,
     /// <summary>How many bills of the tab the same request keeps without <c>broadInterest</c>.</summary>
     public int AllTotal { get; init; }
 
-    /// <summary>How many of <see cref="AllTotal"/> are marked "Aktualus daugeliui" (design 8.13.4).</summary>
+    /// <summary>How many of <see cref="AllTotal"/> are marked "Aktualus" (design 8.13.4).</summary>
     public int BroadInterestTotal { get; init; }
 }
 

@@ -270,6 +270,46 @@ public sealed class SharedComponentTests : BunitContext
         cancelled.ShouldBe(1);
     }
 
+    /// <summary>
+    /// Design 6.5: a browser may close the dialog on a repeated Escape whatever the page says. While the consent is being recorded that
+    /// cancels nothing, and a refusal opens the dialog again, so it is seen; at any other time it is the same as "Atšaukti".
+    /// </summary>
+    [Fact]
+    public void A_dialog_the_browser_closed_while_the_consent_was_recorded_opens_again_to_say_the_refusal()
+    {
+        var module = JSInterop.SetupModule("./js/lt2-dialog.js");
+        module.Mode = JSRuntimeMode.Loose;
+        var answer = new TaskCompletionSource<ApiResult>();
+        _consents.OnTask("GivePositionConsentAsync", answer.Task);
+        var (given, cancelled) = (0, 0);
+        var form = Render<PositionConsentDialog>(p => p.Add(c => c.Side, "for").Add(c => c.IdPrefix, "r-").Add(c => c.OnGiven, () => given++).Add(c => c.OnCancel, () => cancelled++));
+
+        form.Find("#r-consent-check").Change(true);
+        form.Find("#r-consent-submit").Click();
+        form.Find("#r-consent").TriggerEvent("onclose", EventArgs.Empty);
+        cancelled.ShouldBe(0);
+        answer.SetResult(ApiResult.Fail(new ApiProblem { Status = 503, Detail = "Pabandykite vėliau." }));
+
+        form.WaitForAssertion(() => module.Invocations.Count(i => i.Identifier == "open").ShouldBe(2));
+        form.Find("#r-consent [role=alert]").TextContent.ShouldBe("Pabandykite vėliau.");
+        (given, cancelled).ShouldBe((0, 0));
+
+        form.Find("#r-consent").TriggerEvent("onclose", EventArgs.Empty);
+        (given, cancelled).ShouldBe((0, 1), "with nothing under way, closing it is \"Atšaukti\"");
+    }
+
+    /// <summary>Owner, 2026-12-28 (design 8.16.3): a thin gap between two parts of a bar, so the split shows without telling the colours apart.</summary>
+    [Theory]
+    [InlineData(6800, 4280, null, new[] { "613.7" })]
+    [InlineData(50, 30, 20, new[] { "500", "800" })]
+    [InlineData(10, 0, null, new string[0])]
+    [InlineData(0, 10, null, new string[0])]
+    public void A_split_bar_has_a_gap_only_where_two_parts_meet(int? @for, int? against, int? abstain, string[] gaps)
+    {
+        var bar = Render<SplitBar>(p => p.Add(c => c.For, @for).Add(c => c.Against, against).Add(c => c.Abstain, abstain));
+        bar.FindAll(".splitbar__gap").Select(l => l.GetAttribute("x1")).ShouldBe(gaps);
+    }
+
     [Fact]
     public void Today_comes_from_the_clock_in_vilnius()
     {

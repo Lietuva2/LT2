@@ -110,6 +110,48 @@ public sealed class BillDebatesTests : BunitContext
         section.WaitForAssertion(() => section.FindAll("article.debate").Count.ShouldBe(2));
     }
 
+    /// <summary>
+    /// Design 8.29.5: the reader followed a link while the answer was on its way: the address in the bar is the next page's already, and it
+    /// is not rewritten with this page's parameter.
+    /// </summary>
+    [Fact]
+    public void An_answer_that_comes_after_a_link_was_followed_leaves_the_next_pages_address_alone()
+    {
+        var answer = new TaskCompletionSource<ApiResult<BillDebatesResponse>>();
+        _parliament.OnTask("GetBillDebatesAsync", answer.Task);
+        var section = Section();
+        section.Find("#debates-show").Click(new MouseEventArgs { Detail = 1 });
+
+        JSInterop.Setup<string?>("location.toString").SetResult("http://localhost/projektai");
+        answer.SetResult(ApiResult<BillDebatesResponse>.Ok(Said));
+
+        section.WaitForAssertion(() => section.FindAll("article.debate").Count.ShouldBe(2));
+        JSInterop.Invocations["history.replaceState"].ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Leaving_the_page_ends_the_read_and_another_bills_page_shows_nothing_of_it()
+    {
+        var answer = new TaskCompletionSource<ApiResult<BillDebatesResponse>>();
+        _parliament.OnTask("GetBillDebatesAsync", answer.Task);
+        var section = Section();
+        section.Find("#debates-show").Click(new MouseEventArgs { Detail = 1 });
+        var token = (CancellationToken)_parliament.Arguments.Single()[1]!;
+
+        section.Render(p => p.Add(c => c.Number, "XVP-0533"));
+
+        token.IsCancellationRequested.ShouldBeTrue();
+        await section.InvokeAsync(() => answer.SetResult(ApiResult<BillDebatesResponse>.Ok(Said)));
+        section.WaitForAssertion(() => section.FindAll("#debates-reading").ShouldBeEmpty());
+        section.FindAll("article.debate").ShouldBeEmpty("the other bill's debates");
+        JSInterop.Invocations["history.replaceState"].ShouldBeEmpty();
+
+        _parliament.OnTask("GetBillDebatesAsync", new TaskCompletionSource<ApiResult<BillDebatesResponse>>().Task);
+        section.Find("#debates-show").Click(new MouseEventArgs { Detail = 1 });
+        section.Instance.Dispose();
+        ((CancellationToken)_parliament.Arguments.Last()[1]!).IsCancellationRequested.ShouldBeTrue();
+    }
+
     [Fact]
     public void An_address_that_asks_for_them_is_served_opened()
     {

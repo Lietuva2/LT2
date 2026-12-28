@@ -34,6 +34,9 @@ public sealed class SignInComponentTests : BunitContext
         Services.AddSingleton<IAuthApi>(_auth);
         Services.AddSingleton<IMeApi>(_me);
         Services.AddSingleton<Lt2.Api.Contracts.Follows.IFollowsApi>(new NoFollowsApi());
+        // The consent dialog tells the page's bill state (MyBillState); nothing of a bill is read on these pages.
+        Services.AddSingleton(System.Reflection.DispatchProxy.Create<Lt2.Api.Contracts.Appeals.IAppealsApi, ApiFake>());
+        Services.AddSingleton(System.Reflection.DispatchProxy.Create<Lt2.Api.Contracts.Appeals.IModerationApi, ApiFake>());
 
         // Design 8.24: how often emails come, beside the switches: the default.
         var frequency = System.Reflection.DispatchProxy.Create<Lt2.Api.Contracts.Follows.INoticeFrequencyApi, ApiFake>();
@@ -519,6 +522,16 @@ public sealed class SignInComponentTests : BunitContext
         open.FindAll("#invite-code").ShouldBeEmpty();
         open.Find("#invite-link").TextContent.ShouldEndWith("/prisijungti#kodas=ABCD-EFGH");
         open.Markup.ShouldNotContain("įvesti ir ranka");
+    }
+
+    [Fact]
+    public void The_own_invitation_that_could_not_be_read_says_so_under_its_heading()
+    {
+        _me.InvitationProblem = new ApiProblem { Status = 503, Detail = "Pabandykite vėliau." };
+        var part = Render<MyInvitationCode>();
+
+        part.WaitForAssertion(() => part.Find("#my-invitation [role=alert]").TextContent.ShouldContain("Pabandykite vėliau."));
+        part.FindAll("#invite-link").ShouldBeEmpty();
     }
 
     [Fact]
@@ -1473,7 +1486,11 @@ public sealed class SignInComponentTests : BunitContext
         public Task<ApiResult> DeleteAccountAsync(CancellationToken cancellationToken = default) => Task.FromResult(ApiResult.Ok());
 
         public Task<ApiResult<MyInvitationResponse>> GetInvitationAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(ApiResult<MyInvitationResponse>.Ok(new MyInvitationResponse("ABCD-EFGH", "/prisijungti#kodas=ABCD-EFGH", 0, true, null, Needed: InvitationNeeded)));
+            Task.FromResult(InvitationProblem is { } problem
+                ? ApiResult<MyInvitationResponse>.Fail(problem)
+                : ApiResult<MyInvitationResponse>.Ok(new MyInvitationResponse("ABCD-EFGH", "/prisijungti#kodas=ABCD-EFGH", 0, true, null, Needed: InvitationNeeded)));
+
+        public ApiProblem? InvitationProblem { get; set; }
 
         public bool InvitationNeeded { get; set; } = true;
 

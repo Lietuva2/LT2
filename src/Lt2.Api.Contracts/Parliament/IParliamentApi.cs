@@ -46,7 +46,7 @@ public interface IParliamentApi
     /// on, found by the bills' search <paramref name="q"/>, the <paramref name="kind"/> of vote, held on <paramref name="until"/>
     /// or earlier, the MP's ballot <paramref name="choice"/> and the bills' main <paramref name="committee"/> (a slug); with <paramref name="mine"/> ("Mano"), only votes on the bills
     /// the signed-in member follows (their own answer, never cached; 401 for a visitor); with <paramref name="broadInterest"/>,
-    /// only votes on the bills marked "Aktualus daugeliui" (design 8.13.4).
+    /// only votes on the bills marked "Aktualus" (design 8.13.4).
     /// </summary>
     Task<ApiResult<MpVotesResponse>> GetMpVotesAsync(
         string slug, string? q = null, string? kind = null, string? choice = null, DateOnly? until = null, int? limit = null, string? cursor = null,
@@ -82,7 +82,7 @@ public interface IParliamentApi
     /// <paramref name="q"/> a bill's number or title, <paramref name="until"/> the last Vilnius day included, <paramref name="committee"/>
     /// the bills' main committee (a slug, design 8.32.4); with
     /// <paramref name="mine"/> ("Mano"), only votes on the bills the signed-in member follows (never cached; 401 for a visitor);
-    /// with <paramref name="broadInterest"/>, only votes on the bills marked "Aktualus daugeliui" (design 8.13.4).
+    /// with <paramref name="broadInterest"/>, only votes on the bills marked "Aktualus" (design 8.13.4).
     /// </summary>
     Task<ApiResult<VoteListResponse>> GetVotesAsync(
         string? q = null, string? kind = null, DateOnly? until = null, int? limit = null, string? cursor = null, string? committee = null, bool mine = false,

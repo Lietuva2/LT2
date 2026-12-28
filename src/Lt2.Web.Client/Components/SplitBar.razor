@@ -2,7 +2,8 @@
 @inject IStringLocalizer<UiText> T
 
 @* For, against and abstained as one bar, drawn as SVG (the content security policy allows no inline styles). In the client
-   project, so a server-rendered page and an island (the front page's row after a member's own action) draw it alike. *@
+   project, so a server-rendered page and an island (the front page's row after a member's own action) draw it alike. A thin gap
+   stands between two parts, so the split shows without telling the colours apart (owner, 2026-12-28). *@
 @if (Total > 0)
 {
     <svg class="splitbar @(Small ? "splitbar--s" : "")" viewBox="0 0 1000 10" preserveAspectRatio="none" role="img"
@@ -10,6 +11,10 @@
         <rect class="splitbar__for" x="0" y="0" width="@W(For)" height="10" />
         <rect class="splitbar__against" x="@W(For)" y="0" width="@W(Against)" height="10" />
         <rect class="splitbar__abstain" x="@W((For ?? 0) + (Against ?? 0))" y="0" width="@W(Abstain)" height="10" />
+        @foreach (var x in Gaps)
+        {
+            <line class="splitbar__gap" x1="@W(x)" y1="0" x2="@W(x)" y2="10" />
+        }
     </svg>
 }
 
@@ -23,6 +28,9 @@
     [Parameter] public bool Small { get; set; }
 
     private int Total => (For ?? 0) + (Against ?? 0) + (Abstain ?? 0);
+
+    /// <summary>Where one part ends and another begins; none at the bar's own ends.</summary>
+    private IEnumerable<int> Gaps => new[] { For ?? 0, (For ?? 0) + (Against ?? 0) }.Distinct().Where(x => x > 0 && x < Total);
 
     private string W(int? part) => (1000.0 * (part ?? 0) / Total).ToString("0.#", CultureInfo.InvariantCulture);
 }

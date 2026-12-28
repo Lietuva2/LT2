@@ -254,7 +254,7 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
         list.ShouldContain("Rodoma 30 iš 331");
         list.ShouldContain("href=\"/seimas/balsavimai?iki=2001-12-31&rodyti=80\" id=\"votes-more\"");
         list.ShouldContain("<section class=\"tl-day tl-past\" aria-label=\"2001 m. gruodžio 31 d.\" id=\"day-2001-12-31\">");
-        list.ShouldContain("<span class=\"label\">2001 m.</span><b>gruodžio 31 d.</b><span class=\"small\">pirmadienis</span>");
+        list.ShouldContain("<span class=\"label\">2001 m.</span><b>gruodžio 31\u00A0d.</b><span class=\"small\">pirmadienis</span>");
         RowsOf(list, "2001-12-31").ShouldBe(4);
         RowsOf(list, "2001-12-22").ShouldBe(2, "the part shown cuts the tenth day");
 
@@ -329,7 +329,7 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
         list.ShouldContain("Rodoma 30 iš 333");
 
         var amendment = RowOf(list, Amendment);
-        amendment.ShouldContain("<span class=\"tag\">Balsuota dėl pataisos</span>");
+        amendment.ShouldContain("<span class=\"tag\">Balsuota dėl pasiūlymo</span>");
         amendment.ShouldContain("<span class=\"small\">Balsuota dėl pataisos Nr. 3</span>");
         amendment.ShouldContain($"<a class=\"tl-item__title\" href=\"/seimas/balsavimai/{Amendment}\">{BillTitle}</a>");
 

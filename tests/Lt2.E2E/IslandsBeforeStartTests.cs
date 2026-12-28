@@ -141,6 +141,37 @@ public sealed partial class IslandsBeforeStartTests(AppealFlowTests.ModeratorFix
         (await Mailpit.IdsAsync(Mailpit.CodeQuery(email))).Count.ShouldBe(1, "reading the page again sends no second code");
     }
 
+    /// <summary>Design 6.2: "Tęsti" pressed again while the first press is under way sends one request, and one email.</summary>
+    [E2EFact]
+    public async Task A_second_press_on_the_sign_in_forms_button_sends_no_second_code()
+    {
+        var browser = await E2ERun.BrowserAsync();
+        await using var context = await browser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT" });
+        var page = await context.NewPageAsync();
+        var posts = 0;
+        await page.RouteAsync(url => url.EndsWith("/prisijungti", StringComparison.Ordinal), async route =>
+        {
+            if (route.Request.Method == "POST")
+            {
+                posts++;
+                await Task.Delay(1_000);
+            }
+
+            await route.ContinueAsync();
+        });
+        await page.GotoAsync(Base + "/prisijungti");
+        var email = E2ESteps.NewEmail("dukart");
+        await page.GetByLabel("El. paštas").FillAsync(email);
+        var send = page.GetByRole(AriaRole.Button, new() { Name = "Tęsti", Exact = true });
+        await send.EvaluateAsync("b => { b.click(); setTimeout(() => b.click(), 100); setTimeout(() => b.click(), 500); }");
+        await TestAccounts.RegisteredAsync(email, context);
+
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Kodas iš laiško" })).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
+        (await Mailpit.CodeAsync(email)).ShouldNotBeNullOrEmpty();
+        posts.ShouldBe(1);
+        (await Mailpit.IdsAsync(Mailpit.CodeQuery(email))).Count.ShouldBe(1);
+    }
+
     [E2EFact]
     public async Task For_a_member_nothing_in_an_island_can_be_used_before_it_has_started()
     {
@@ -157,7 +188,7 @@ public sealed partial class IslandsBeforeStartTests(AppealFlowTests.ModeratorFix
         }
 
         // Design 8.25: a member's public page ("Sekti", "Pranešti"), here the member's own.
-        var (status, body) = await E2ESteps.ApiAsync(member.Page, "PUT", "/api/v1/me/profile", new { displayName = "Laukianti Pradžios", about = "Bandymas (E2E bandymas).", @public = true, publicConsentVersion = "2026-11-16" });
+        var (status, body) = await E2ESteps.ApiAsync(member.Page, "PUT", "/api/v1/me/profile", new { displayName = "Laukianti Pradžios", about = "Bandymas (E2E bandymas).", @public = true, publicConsentVersion = "2026-12-28" });
         status.ShouldBe(200, body);
         var id = System.Text.Json.JsonDocument.Parse(body).RootElement.GetProperty("address").GetString()!;
         await NothingUsableBeforeStartAsync(member.Page.Context, id);

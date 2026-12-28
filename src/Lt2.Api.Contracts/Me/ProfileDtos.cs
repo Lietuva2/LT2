@@ -122,7 +122,7 @@ public static class ProfileLimits
     /// The version of the "Viešas profilis" consent text the form shows (<c>UiText</c> <c>PublicProfile.Consent</c>); the same as
     /// <c>PublicProfileConsent.TextVersion</c> in SharedKernel (a unit test). A new wording gets a new version in both.
     /// </summary>
-    public const string ConsentVersion = "2026-11-16";
+    public const string ConsentVersion = "2026-12-28";
 
     /// <summary>The texts a member's page shows at first (design 8.25.2).</summary>
     public const int Page = 10;

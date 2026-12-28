@@ -342,6 +342,117 @@ public sealed class SidePickerTests : BunitContext
         picker.Find(".sides__early").TextContent.ShouldBeEmpty();
     }
 
+    /// <summary>Design 8.12.1: when the member's answer cannot be read, an early press is dropped with a message, not kept for a later read.</summary>
+    [Fact]
+    public async Task An_early_press_whose_answer_could_not_be_read_is_dropped_and_said_so()
+    {
+        var read = new TaskCompletionSource<ApiResult<MyBillRecordResponse>>();
+        _appeals.OnEachTask("GetMineAsync", read.Task, Task.FromResult(Mine(null)));
+        JSInterop.Setup<string?>("lt2Early.take", _ => true).SetResult("side-for");
+        var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
+        picker.Find(".sides__early").TextContent.ShouldNotBeEmpty("the press waits for the answer");
+
+        await picker.InvokeAsync(() => ApiFake.Fail(read, "unreachable"));
+
+        picker.WaitForAssertion(() => picker.Find(".sides__early").TextContent.ShouldBeEmpty());
+        picker.Markup.ShouldContain(Text("Error.Network"));
+
+        // A later action on the page reads the answer: the old press is not sent with it.
+        await picker.InvokeAsync(() => Services.GetRequiredService<MyBillState>().Announce(Bill, new object()));
+        picker.WaitForAssertion(() => picker.Find("#side-for").HasAttribute("disabled").ShouldBeFalse());
+        _appeals.Calls.ShouldNotContain("TakePositionAsync");
+    }
+
+    /// <summary>Design 8.12.1: while an early press is sent the pair is busy, so another press cannot overtake it.</summary>
+    [Fact]
+    public async Task While_an_early_press_is_sent_both_pairs_are_busy_as_after_any_press()
+    {
+        var sent = new TaskCompletionSource<ApiResult>();
+        _appeals.OnEach("GetMineAsync", Mine(null), Mine("for"));
+        _appeals.OnTask("TakePositionAsync", sent.Task);
+        JSInterop.Setup<string?>("lt2Early.take", _ => true).SetResult("side-for");
+
+        var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
+
+        picker.WaitForAssertion(() => _appeals.Calls.CountOf("TakePositionAsync").ShouldBe(1));
+        picker.WaitForAssertion(() => picker.Find("#side-against").HasAttribute("disabled").ShouldBeTrue());
+        picker.Find(".sides").GetAttribute("aria-busy").ShouldBe("true");
+
+        await picker.InvokeAsync(() => sent.SetResult(ApiResult.Ok()));
+        picker.WaitForAssertion(() => picker.Find("#side-against").HasAttribute("disabled").ShouldBeFalse());
+        picker.Find(".sides").HasAttribute("aria-busy").ShouldBeFalse();
+    }
+
+    /// <summary>
+    /// Design 8.12.1: a bill's page has two pairs. While one sends, the other is busy too: an opposite press there would otherwise be
+    /// a second request at the same time, and the older choice could win.
+    /// </summary>
+    [Fact]
+    public async Task While_one_pair_sends_the_other_pair_of_the_bill_takes_no_press_and_another_bills_pair_does()
+    {
+        var sent = new TaskCompletionSource<ApiResult>();
+        _appeals.On("GetMineAsync", Mine(null));
+        _appeals.OnTask("TakePositionAsync", sent.Task);
+        var first = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
+        var again = Render<SidePicker>(p => p.Add(c => c.Number, Bill).Add(c => c.IdPrefix, "again-").Add(c => c.Short, true));
+        var other = Render<SidePicker>(p => p.Add(c => c.Number, "XVP-0533").Add(c => c.IdPrefix, "other-"));
+
+        first.Find("#side-for").Click();
+
+        again.WaitForAssertion(() => again.Find("#again-side-against").HasAttribute("disabled").ShouldBeTrue());
+        again.Find(".sides").GetAttribute("aria-busy").ShouldBe("true", "busy, not dimmed");
+        other.Find("#other-side-against").HasAttribute("disabled").ShouldBeFalse();
+
+        await first.InvokeAsync(() => sent.SetResult(ApiResult.Ok()));
+        again.WaitForAssertion(() => again.Find("#again-side-against").HasAttribute("disabled").ShouldBeFalse());
+        _appeals.Calls.CountOf("TakePositionAsync").ShouldBe(1);
+    }
+
+    /// <summary>
+    /// Design 6.5: the consent is the person's, not one pair's. Once given, the page's other pair does not ask for it again, even when
+    /// the side that followed was not saved.
+    /// </summary>
+    [Fact]
+    public void A_consent_given_in_one_pair_counts_in_the_other_even_when_the_side_is_not_saved()
+    {
+        _appeals.On("GetMineAsync", ApiResult<MyBillRecordResponse>.Ok(new MyBillRecordResponse(null, [], null, [], null, false)));
+        _appeals.On("TakePositionAsync", ApiResult.Fail(new ApiProblem { Status = 503, Code = "unavailable", Detail = "Bandykite vėliau." }));
+        _me.On("GivePositionConsentAsync", ApiResult.Ok());
+        var first = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
+        var again = Render<SidePicker>(p => p.Add(c => c.Number, Bill).Add(c => c.IdPrefix, "again-").Add(c => c.Short, true));
+
+        first.Find("#side-for").Click();
+        first.Find("input[type=checkbox]").Change(true);
+        first.Find("[id$=consent-submit]").Click();
+        first.WaitForAssertion(() => _appeals.Calls.CountOf("TakePositionAsync").ShouldBe(1));
+
+        again.WaitForAssertion(() => again.Find("#again-side-against").HasAttribute("disabled").ShouldBeFalse());
+        again.Find("#again-side-against").Click();
+
+        again.FindAll("dialog").ShouldBeEmpty("the consent is given");
+        again.WaitForAssertion(() => _appeals.Calls.CountOf("TakePositionAsync").ShouldBe(2));
+        _me.Calls.CountOf("GivePositionConsentAsync").ShouldBe(1);
+    }
+
+    /// <summary>Design 8.5.4: the MP's own account takes no side; its early press waits until the page knows whose account it is, and is dropped.</summary>
+    [Fact]
+    public async Task An_early_press_on_the_mps_own_account_is_never_sent()
+    {
+        var account = new TaskCompletionSource<ApiResult<MeResponse>>();
+        _appeals.On("GetMineAsync", Mine(null));
+        _me.OnTask("GetAsync", account.Task);
+        JSInterop.Setup<string?>("lt2Early.take", _ => true).SetResult("side-for");
+        var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
+        _appeals.Calls.ShouldNotContain("TakePositionAsync");
+
+        await picker.InvokeAsync(() => account.SetResult(ApiResult<MeResponse>.Ok(MeFakes.MpAccount)));
+
+        picker.WaitForAssertion(() => picker.Find("#side-mp-account").ShouldNotBeNull());
+        _appeals.Calls.ShouldNotContain("TakePositionAsync");
+    }
+
+    private string Text(string key) => Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<AppealUi>>()[key];
+
     /// <summary>
     /// Owner, 2026-12-28: once a side is taken two quiet links offer what can follow, in the pair after the arguments too. Inviting
     /// opens the link in place; writing asks the arguments' island for its form.

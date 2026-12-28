@@ -22,6 +22,8 @@ document.addEventListener(
     // Before Blazor or the browser sends it: solve, fill the field, then send the form as it is.
     event.preventDefault();
     event.stopImmediatePropagation();
+    // Pressed again while the proof is being solved: one press, one request.
+    if (form.getAttribute("aria-busy") === "true") return;
     form.setAttribute("aria-busy", "true");
     field.value = (await take(form.dataset.botcheck)) ?? "";
     form.dataset.botcheckDone = "true";

@@ -104,10 +104,11 @@ public sealed class ReasonsToComePrivacyTests(DatabaseFixture database) : ApiTes
         theirs.Bills.ShouldBeEmpty();
         theirs.Mps.ShouldBeEmpty();
 
-        // The pages others see say nothing about the follower: no "Nebesekti", no "Jūs prašote", nobody first.
+        // The pages others see say nothing about the follower: no "Nebesekti", no pressed side, nobody first.
         var bill = WebUtility.HtmlDecode(await other.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill));
         bill.ShouldNotContain("Nebesekti");
-        bill.ShouldNotContain("Jūs prašote");
+        bill.ShouldContain("id=\"side-for\"");
+        bill.ShouldNotMatch("id=\"side-(for|against)\"[^>]*aria-pressed=\"true\"");
         bill.ShouldNotContain("Ona Jonaitienė");
 
         // Nor any staff screen: the queue, the bill's moderation state, the hidden list and the restrictions.

@@ -24,7 +24,7 @@ public sealed record InventedRecordSpec(
     IReadOnlyList<InventedPosition> Positions,
     IReadOnlyList<InventedReason> Reasons)
 {
-    /// <summary>The reason of an invented AI mark "Aktualus daugeliui" (design 8.13.4); null for a bill not judged.</summary>
+    /// <summary>The reason of an invented AI mark "Aktualus" (design 8.13.4); null for a bill not judged.</summary>
     public string? BroadInterestReason { get; init; }
 }
 

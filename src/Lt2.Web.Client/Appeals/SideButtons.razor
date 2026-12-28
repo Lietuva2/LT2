@@ -1,22 +1,24 @@
 @using Lt2.Api.Contracts.Appeals
 @inherits InteractiveBase<AppealUi>
+@implements IDisposable
 @inject IAppealsApi Appeals
 @inject IJSRuntime JS
+@inject SideWrites Writes
 
 @* The two buttons that take a side for a signed-in member, on the bill's page and in a list's row alike (design 8.12.1, 8.7).
    One press saves the side; the pressed button carries the check mark and, pressed again, takes the side back; the other one
    changes it. aria-pressed says the state and the pressed button's title how to take it back. The first side ever asks for the
    positions consent in a dialog; nothing is saved before it. Until the island has started, while the member's answer is read
-   and while a press is sent, the pair is busy but keeps its look (lt2.css, "Waiting"). A press before the island has started
-   is not lost (owner, 2026-12-28): js/lt2-early.js remembers it and says to wait, and the island completes it once it runs. What
-   is shown and read again after a change is the host's (OnChanged). *@
-<div class="@Class sides" aria-busy="@(Locked || Waiting ? "true" : null)">
+   and while a press is sent (here or in another pair for the same bill, SideWrites), the pair is busy but keeps its look (lt2.css,
+   "Waiting"). A press before the island has started is not lost (owner, 2026-12-28): js/lt2-early.js remembers it and says to
+   wait, and the island completes it once it runs. What is shown and read again after a change is the host's (OnChanged). *@
+<div class="@Class sides" aria-busy="@(Locked || Sending || (Waiting && HasConsent is null) ? "true" : null)">
     @foreach (var side in Sides.All)
     {
         var chosen = Mine == side;
         <button type="button" class="btn btn--@side @ButtonClass" id="@IdOf(side)" aria-pressed="@(chosen ? "true" : "false")" @ref="_buttons[side]"
                 aria-label="@(Row ? L.Format("Agenda.Ask." + side, Number) : L["Side." + side])" title="@(chosen ? L["Side.PressAgain"].Value : null)"
-                disabled="@(RendererInfo.IsInteractive && (Locked || HasConsent is null))" data-early-press="@(!RendererInfo.IsInteractive)" @onclick="e => ChooseAsync(side, e)">@if (chosen)
+                disabled="@(RendererInfo.IsInteractive && (Sending || HasConsent is null))" data-early-press="@(RendererInfo.IsInteractive ? null : Number)" @onclick="e => ChooseAsync(side, e)">@if (chosen)
         {
             <span class="sides__check" aria-hidden="true">✓</span>
         }@L[Row ? side == Sides.For ? "Agenda.For" : "Agenda.Against" : "Side.Short." + side]</button>
@@ -45,7 +47,10 @@
     /// <summary>Whether the positions consent in force is given; null while (or when) the member's answer is not read: the buttons are disabled.</summary>
     [Parameter] public bool? HasConsent { get; set; }
 
-    /// <summary>The member's answer is still being read: the disabled buttons are waiting, not dimmed.</summary>
+    /// <summary>
+    /// The host is still reading what decides how a press is taken: without the member's answer the disabled buttons are waiting,
+    /// not dimmed, and an early press is held until it ends.
+    /// </summary>
     [Parameter] public bool Waiting { get; set; }
 
     /// <summary>In a list's row: the short words, with the bill's number for a screen reader, and a message in place.</summary>
@@ -67,31 +72,57 @@
     /// <summary>The server knows better: the consent was just given (true), or withdrawn since the page was read (false).</summary>
     [Parameter, EditorRequired] public EventCallback<bool> OnConsent { get; set; }
 
+    /// <summary>A press on this bill is being sent, by this pair or by another one on the page.</summary>
+    private bool Sending => Busy || Writes.Running(Number);
+
+    protected override void OnInitialized()
+    {
+        if (RendererInfo.IsInteractive)
+        {
+            Writes.Changed += OnWrites;
+        }
+    }
+
+    public void Dispose() => Writes.Changed -= OnWrites;
+
+    private void OnWrites(string number)
+    {
+        if (string.Equals(number, Number, StringComparison.OrdinalIgnoreCase))
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
     private string IdOf(string side) => ButtonId?.Invoke(side) ?? $"{IdPrefix}side-{side}";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender && RendererInfo.IsInteractive
-            && await JS.InvokeAsync<string?>("lt2Early.take", (object)Sides.All.Select(IdOf).ToArray()) is { } pressed)
+            && await JS.InvokeAsync<string?>("lt2Early.take", Number, Sides.All.Select(IdOf).ToArray()) is { } pressed)
         {
             _early = Sides.All.FirstOrDefault(side => IdOf(side) == pressed);
             StateHasChanged();
         }
 
-        if (_early is { } early && HasConsent is not null && !Busy)
+        if (_early is { } early && !Waiting && HasConsent is null)
+        {
+            // The member's answer could not be read: the press is dropped, not kept for whenever a later read succeeds.
+            _early = null;
+            Message = L["Error.Network"];
+            StateHasChanged();
+        }
+        else if (_early is { } ready && !Waiting && !Sending)
         {
             _early = null;
 
             // The page did not yet show the member's side when it was pressed (a list's row), so an early press never takes one back.
-            if (Mine != early)
-            {
-                await ChooseAsync(early, new MouseEventArgs());
-            }
-
+            var sent = Mine == ready ? Task.CompletedTask : ChooseAsync(ready, new MouseEventArgs());
+            StateHasChanged(); // busy while it is sent, as after any press
+            await sent;
             StateHasChanged();
         }
 
-        if (_refocus is { } side && !Busy)
+        if (_refocus is { } side && !Sending)
         {
             _refocus = null;
             if (_buttons.TryGetValue(side, out var button))
@@ -108,7 +139,7 @@
     /// </summary>
     private Task ChooseAsync(string side, MouseEventArgs press)
     {
-        if (Busy || SidePresses.Ignored(press.Detail))
+        if (Sending || SidePresses.Ignored(press.Detail))
         {
             return Task.CompletedTask;
         }
@@ -120,10 +151,13 @@
             return Task.CompletedTask;
         }
 
-        return RunAsync(() => Mine == side ? WithdrawAsync(side) : TakeAsync(side));
+        return SendAsync(() => Mine == side ? WithdrawAsync(side) : TakeAsync(side));
     }
 
-    private Task ConsentGivenAsync(string side) => RunAsync(async () =>
+    /// <summary>Sends one press, from before the request until the answers are read again; no other pair sends for the bill meanwhile.</summary>
+    private Task SendAsync(Func<Task> press) => Writes.RunAsync(Number, () => RunAsync(press));
+
+    private Task ConsentGivenAsync(string side) => SendAsync(async () =>
     {
         _consentFor = null;
         await OnConsent.InvokeAsync(true);

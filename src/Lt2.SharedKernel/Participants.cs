@@ -180,7 +180,7 @@ public interface IHandledRejections
 }
 
 /// <summary>
-/// The bills marked "Aktualus daugeliui" (design 8.13.4), for the order Parliament has their proposals described in (design
+/// The bills marked "Aktualus" (design 8.13.4), for the order Parliament has their proposals described in (design
 /// 8.33.3). Implemented by the Appeals module.
 /// </summary>
 public interface IBroadInterestMarks

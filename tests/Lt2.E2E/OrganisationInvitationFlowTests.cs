@@ -57,6 +57,76 @@ public sealed class OrganisationInvitationFlowTests(AdministratorFixture adminis
         }
     }
 
+    /// <summary>
+    /// Design 8.22.2: whoever must first accept the terms in force comes back to the invitation with its code, whichever way they
+    /// signed in on its page; the code stays after the "#" the whole way.
+    /// </summary>
+    [E2ETheory]
+    [InlineData("code")]
+    [InlineData("passkey")]
+    public async Task An_invitation_opened_by_a_member_with_older_terms_is_still_there_after_accepting_them(string way)
+    {
+        await using var representative = await PasskeyBrowser.StartAsync("native", 1280, 900);
+        var r = representative.Page;
+        await PasskeyTests.RegisterAsync(r, "Kviečianti Atstovė");
+        var (created, body) = await E2ESteps.ApiAsync(r, "POST", "/api/v1/organisations",
+            new { name = $"Taisyklių draugija {DateTime.UtcNow:HHmmssfff} {OrganisationFlowTests.Marker}", description = "Išgalvota organizacija (E2E bandymas)." });
+        created.ShouldBe(201, body);
+        var slug = JsonDocument.Parse(body).RootElement.GetProperty("slug").GetString()!;
+        try
+        {
+            var (made, inviteBody) = await E2ESteps.ApiAsync(r, "POST", $"/api/v1/organisations/{slug}/invites", new { });
+            made.ShouldBe(200, inviteBody);
+            var invite = JsonDocument.Parse(inviteBody).RootElement.GetProperty("path").GetString()!;
+            var code = invite[(invite.IndexOf('#', StringComparison.Ordinal) + 1)..];
+
+            await using var invited = await PasskeyBrowser.StartAsync("native", 1280, 900);
+            var page = invited.Page;
+            var email = await PasskeyTests.RegisterAsync(page, "Senesnė Kolegė");
+            if (way == "passkey")
+            {
+                await PasskeyTests.AddPasskeyAsync(page);
+            }
+
+            await E2ESteps.SignOutOnAccountAsync(page);
+            await page.WaitForURLAsync(new Regex("/$"), new() { Timeout = E2ESteps.Slow });
+            (await E2ESteps.SqlAsync(
+                $"update identity.consent set text_version = '2026-01-01' where kind = 'terms' and user_id = (select id from identity.\"user\" where email = '{email}') returning text_version"))
+                .Trim().ShouldStartWith("2026-01-01");
+            page.Request += (_, request) => request.Url.Split('#')[0].ShouldNotContain(code);
+
+            await page.GotoAsync(Base + invite);
+            await Assertions.Expect(page.Locator("#invite-sign-in")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
+            await SignUpTests.WaitForInteractivityAsync(page);
+            if (way == "passkey")
+            {
+                await page.GetByRole(AriaRole.Button, new() { Name = "Prisijungti prieigos raktu" }).ClickAsync();
+            }
+            else
+            {
+                var codes = await Mailpit.IdsAsync(Mailpit.CodeQuery(email));
+                await page.GetByLabel("El. paštas").FillAsync(email);
+                await page.GetByRole(AriaRole.Button, new() { Name = "Tęsti", Exact = true }).ClickAsync();
+                await page.GetByLabel("Šešių skaitmenų kodas").FillAsync(await Mailpit.NewCodeAsync(email, codes));
+                await page.GetByRole(AriaRole.Button, new() { Name = "Prisijungti", Exact = true }).ClickAsync();
+            }
+
+            await page.WaitForURLAsync(new Regex("/taisykles/sutikimas"), new() { Timeout = E2ESteps.Slow });
+            await TestAccounts.SessionOfAsync(page.Context);
+            var accept = page.Locator("#terms-accept-button");
+            await Assertions.Expect(accept).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
+            await accept.ClickAsync();
+
+            await Assertions.Expect(page.Locator("#invite-accept")).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
+            await page.Locator("#invite-accept").ClickAsync();
+            await page.WaitForURLAsync(new Regex($"/o/{slug}$"), new() { Timeout = E2ESteps.Slow });
+        }
+        finally
+        {
+            await E2ESteps.CloseOrganisationAsync(r, slug);
+        }
+    }
+
     [E2EFact]
     public async Task A_new_member_comes_by_the_organisations_link_and_a_follower_is_emailed_about_its_new_statement()
     {

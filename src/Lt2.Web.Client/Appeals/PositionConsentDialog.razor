@@ -3,17 +3,19 @@
 @implements IAsyncDisposable
 @inject IMeApi MeApi
 @inject IJSRuntime JS
+@inject MyBillState State
 
 @* The positions consent before a first side, a first "Man svarbu" or a first "Palaikau" (design 6.5): one dialog over the
    dimmed page wherever one of them is pressed, on the bill's page (SideButtons, RecordReasons, ProposalRows), on the list of
    proposals and in a row of a list (SideButtons). It says the consent in three short sentences, with the whole text one press
-   away. It gives the consent itself and then hands over (OnGiven), so every place asks in the same way; the pressed action is
+   away. It gives the consent itself, tells every part of the page (MyBillState.TellConsent) and then hands over (OnGiven), so every place asks in the same way; the pressed action is
    completed by the place that opened it. Nothing is saved before "Sutinku …" is pressed with the box checked; "Atšaukti" and
    Escape only close it, and the focus goes back to the pressed button (the browser's own <dialog>). A refusal is said in the
-   dialog: the page behind it cannot be reached. On the account page (ForAccount) it opens for a person whose consent was
+   dialog: the page behind it cannot be reached. A browser may close the dialog on Escape whatever the page says; while the consent
+   is being recorded it is opened again when the answer is a refusal, so the refusal is seen (ClosedAsync). On the account page (ForAccount) it opens for a person whose consent was
    given to an older text, with the whole text at once and "Sutinku" alone. *@
 <dialog class="dialog" aria-labelledby="@(IdPrefix)consent-title" id="@(IdPrefix)consent" @ref="_dialog"
-        @oncancel="Close" @oncancel:preventDefault="true">
+        @oncancel="Close" @oncancel:preventDefault="true" @onclose="ClosedAsync">
     <div class="dialog__text stack stack--tight">
         <h2 id="@(IdPrefix)consent-title" tabindex="-1" autofocus>@L[ForAccount ? "Consent.Title.account" : "Consent.Title"]</h2>
         @if (ForAccount)
@@ -47,6 +49,12 @@
     private ElementReference _dialog;
     private IJSObjectReference? _module;
     private bool _checked;
+
+    /// <summary>The browser closed the dialog while the consent was being recorded.</summary>
+    private bool _closed;
+
+    /// <summary>The dialog is done: given or cancelled.</summary>
+    private bool _done;
 
     private bool Neutral => ForMark || ForProposal || ForAccount;
 
@@ -97,9 +105,36 @@
             given = Succeeded(await MeApi.GivePositionConsentAsync(new PositionConsentRequest { TextVersion = PositionConsentText.Version })));
         if (given)
         {
+            State.TellConsent(true);
             await ShutAsync();
             await OnGiven.InvokeAsync();
         }
+        else if (_closed && _module is not null)
+        {
+            _closed = false;
+            await _module.InvokeVoidAsync("open", _dialog);
+        }
+    }
+
+    /// <summary>
+    /// The browser closed the dialog by itself (a repeated Escape is not cancellable): the same as "Atšaukti", or, while the consent
+    /// is being recorded, kept in mind until the answer.
+    /// </summary>
+    private async Task ClosedAsync()
+    {
+        if (_done)
+        {
+            return;
+        }
+
+        if (Busy)
+        {
+            _closed = true;
+            return;
+        }
+
+        _done = true;
+        await OnCancel.InvokeAsync();
     }
 
     /// <summary>"Atšaukti" or Escape; while the consent is being recorded neither does anything.</summary>
@@ -117,6 +152,7 @@
     /// <summary>Closed by the browser before it leaves the page, which gives the focus back to the pressed button.</summary>
     private async Task ShutAsync()
     {
+        _done = true;
         if (_module is not null)
         {
             await _module.InvokeVoidAsync("close", _dialog);

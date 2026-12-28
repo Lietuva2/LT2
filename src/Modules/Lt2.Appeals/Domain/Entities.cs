@@ -42,7 +42,7 @@ internal sealed class BillRecord
     public DateTimeOffset? DescriptionCheckedAt { get; set; }
 
     /// <summary>
-    /// "Aktualus daugeliui" (design 8.13.4): whether many people are likely to care about the bill, as the AI judged from its
+    /// "Aktualus" (design 8.13.4): whether many people are likely to care about the bill, as the AI judged from its
     /// description or a moderator decided; null while nobody has judged it.
     /// </summary>
     public bool? BroadInterest { get; set; }

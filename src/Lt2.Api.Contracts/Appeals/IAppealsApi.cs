@@ -206,7 +206,7 @@ public interface IModerationApi
     Task<ApiResult> CheckDescriptionAsync(string number, DescriptionCheckRequest request, CancellationToken cancellationToken = default) =>
         throw BrowserOnly.Write<IModerationApi>();
 
-    /// <summary>Marks the bill "Aktualus daugeliui" or takes the mark off (design 8.13.4); the statement is required.</summary>
+    /// <summary>Marks the bill "Aktualus" or takes the mark off (design 8.13.4); the statement is required.</summary>
     Task<ApiResult> SetBroadInterestAsync(string number, BroadInterestRequest request, CancellationToken cancellationToken = default) =>
         throw BrowserOnly.Write<IModerationApi>();
 

@@ -13,7 +13,7 @@ namespace Lt2.Web.Endpoints.Moderation;
 /// …/description</c> writes or corrects the description of any active bill, with a required statement that is audited;
 /// <c>POST …/description/confirm</c> confirms an AI summary nobody has read and <c>POST …/description/remove</c> removes a
 /// description (design 8.13); <c>POST …/description/check</c> marks a description checked against newer text with nothing
-/// wrong (design 8.13.3); <c>PUT …/broad-interest</c> marks the bill "Aktualus daugeliui" or takes the mark off (8.13.4);
+/// wrong (design 8.13.3); <c>PUT …/broad-interest</c> marks the bill "Aktualus" or takes the mark off (8.13.4);
 /// <c>GET /moderation/ai</c> says whether an AI draft can be asked for and <c>POST …/description-draft</c> asks for one
 /// from pasted official text (design 8.11.4; refused while no provider is configured).
 /// </summary>

@@ -221,10 +221,12 @@ h1[tabindex="-1"]:focus { outline: none; }
    sittings and the proposals (both closed at first); at the right the voting and, below it, the stages. Each column keeps its own distances: the description spans
    the voting's row and an empty one that takes what the description is longer by, and the stages span that one, the rows
    beside them and a last empty one. Every other part spans both columns below. The distances are margins, since a row's gap would
-   also stand round the empty rows. */
+   also stand round the empty rows. The last row takes what the right column is longer by: shared among all the rows, it would
+   stand between the left column's parts and move them when one of them opens. */
 .bill-grid {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+  grid-template-rows: repeat(5, auto) 1fr;
   column-gap: var(--sp-6);
   align-items: start;
 }
@@ -264,6 +266,8 @@ h1[tabindex="-1"]:focus { outline: none; }
   .official::details-content { flex: 1 0 100%; }
   .official:not([open])::details-content { display: none; }
 }
+/* "small" beside .linkish, whose font is the line's own. */
+.official > summary { position: relative; font-size: var(--fs-1); }
 .official > summary::after {
   content: ""; display: inline-block; width: 0.4em; height: 0.4em; margin-inline-start: 0.5em;
   border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-0.2em) rotate(45deg);
@@ -394,7 +398,9 @@ lt2-logo-spin > svg { display: block; width: 100%; height: auto; }
   background: none; color: var(--ink);
   box-shadow: inset 0 0 0 2px var(--ink);
 }
-.btn--plain:hover { background: var(--ink); color: var(--sheet); }
+/* Only under a mouse's pointer: on a touch screen :hover stays on the last button tapped, and a toggle just switched off
+   ("Palaikau", "Sekti") would go on looking pressed. */
+@media (hover: hover) and (pointer: fine) { .btn--plain:hover { background: var(--ink); color: var(--sheet); } }
 .btn--wide { width: 100%; }
 .btn[aria-pressed="true"] { box-shadow: inset 0 -5px 0 var(--ink); }
 /* The compact button (owner, 2026-11-18): about a link's height, for the follow control beside small text. The box drawn
@@ -490,9 +496,9 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
 /* The label sits on the text baseline, so it lines up with the words and numbers beside it. The square's bottom sits on
    that baseline too and is moved to the middle of the capitals (1cap), not of the line, which the fonts fill unevenly. */
 .choice { display: inline-flex; align-items: baseline; gap: var(--sp-2); font-weight: 700; white-space: nowrap; }
-.choice::before { content: ""; width: 0.75rem; height: 0.75rem; translate: 0 calc((0.75rem - 1cap) / 2); background: var(--abstain); flex: none; }
-.choice--for::before { background: var(--for); }
-.choice--against::before { background: var(--against); }
+.choice::before { content: ""; width: 0.75rem; height: 0.75rem; translate: 0 calc((0.75rem - 1cap) / 2); background: var(--abstain-light); flex: none; }
+.choice--for::before { background: var(--for-light); }
+.choice--against::before { background: var(--against-light); }
 .choice--absent { font-weight: 400; color: var(--ink-2); }
 .choice--absent::before { background: none; box-shadow: inset 0 0 0 2px var(--abstain); }
 
@@ -548,6 +554,11 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
   background: var(--sheet); color: var(--ink); font-weight: 700; text-decoration: none;
 }
 .mp-letters a:hover { text-decoration: underline; }
+/* Beside a mouse all the letters share one row, narrower if they must, so the last one never stands alone on a second. */
+@media (min-width: 54rem) {
+  .mp-letters { flex-wrap: nowrap; }
+  .mp-letters a { flex: 0 1 2.75rem; min-width: 0; }
+}
 .mp-names { list-style: none; margin: 0; padding: 0; columns: 2 20rem; column-gap: var(--sp-6); }
 .mp-names > li {
   position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 2.75rem;
@@ -570,7 +581,7 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
   .cols { grid-template-columns: minmax(0, 1fr); }
   .bill-body { grid-template-columns: minmax(0, 1fr); }
   .bill-body > .bill-body__main, .bill-body > .bill-body__aside { grid-column: 1; grid-row: auto; }
-  .bill-grid { grid-template-columns: minmax(0, 1fr); }
+  .bill-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .bill-grid > :is(.bill-grid__sides, .bill-grid__result, .bill-grid__debates, .bill-grid__proposals, .bill-grid__aside) { grid-column: 1; grid-row: auto; margin-block-start: var(--sp-7); }
   .bill-grid > .bill-grid__about { grid-row: auto; }
 }
@@ -618,24 +629,31 @@ body > .page { width: 100%; }
 
 /* The two sides on a bill's page and in a list's row (.sides, design 8.12.1): an outline and a word in the side's colour on
    the sheet, so nothing is filled until the person has chosen. The chosen one takes the side's light tint and a check mark
-   before the word (aria-hidden; the state is aria-pressed), and the other steps back to grey, its colour coming back under
-   the pointer: a chosen row has two signs. The hover is paler than the tint, which means "chosen". In the dark theme the
-   words are in ink: the side's colour is dark enough for an outline there, not for a word. "Palaikau" stands in .sides
-   too and keeps its own look. */
+   before the word (aria-hidden; the state is aria-pressed), and the other steps back to grey: a chosen row has two signs. A fill
+   always means "chosen" (owner, 2026-12-28), so the pointer only makes the outline thicker (and gives the grey one its colour back),
+   and only a mouse's pointer does: on a touch screen the last button tapped keeps :hover, and a side just taken back would go on
+   looking taken. In the dark theme the words are in ink: the side's colour is dark enough for an outline there, not for a word.
+   "Palaikau" stands in .sides too and keeps its own look. */
 .sides .btn--for { --side: var(--for); --side-word: var(--for); --side-tint: var(--for-tint); }
 .sides .btn--against { --side: var(--against); --side-word: var(--against); --side-tint: var(--against-tint); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .sides :is(.btn--for, .btn--against) { --side-word: var(--ink); }
 }
 :root[data-theme="dark"] .sides :is(.btn--for, .btn--against) { --side-word: var(--ink); }
-.sides :is(.btn--for, .btn--against) { background: var(--sheet); color: var(--side-word); box-shadow: inset 0 0 0 2px var(--side); }
-.sides :is(.btn--for, .btn--against):hover:not(:disabled) { background: color-mix(in srgb, var(--side-tint) 45%, var(--sheet)); }
+.sides :is(.btn--for, .btn--against), .sides :is(.btn--for, .btn--against):hover { background: var(--sheet); color: var(--side-word); box-shadow: inset 0 0 0 2px var(--side); }
 .sides :is(.btn--for, .btn--against)[aria-pressed="true"] { background: var(--side-tint); }
-.sides :is(.btn--for, .btn--against)[aria-pressed="true"]:hover:not(:disabled) { background: color-mix(in srgb, var(--side-tint), var(--side) 10%); }
-.sides:has(.btn[aria-pressed="true"]) :is(.btn--for, .btn--against)[aria-pressed="false"]:not(:hover:not(:disabled)) { color: var(--ink-3); box-shadow: inset 0 0 0 2px var(--ink-3); }
-.sides .btn--compact[aria-pressed="true"] { box-shadow: none; }
+.sides:has(.btn[aria-pressed="true"]) :is(.btn--for, .btn--against)[aria-pressed="false"] { color: var(--ink-3); box-shadow: inset 0 0 0 2px var(--ink-3); }
+@media (hover: hover) and (pointer: fine) {
+  .sides .btn:is(.btn--for, .btn--against):hover:not(:disabled) { color: var(--side-word); box-shadow: inset 0 0 0 3px var(--side); }
+}
+/* Forced colours take the shadow that draws the outline: a real one instead, and the chosen side's in the system's highlight. */
+@media (forced-colors: active) {
+  .btn { border: 1px solid ButtonText; }
+  .sides .btn[aria-pressed="true"] { border: 3px solid Highlight; }
+}
 .sides__check { font-weight: 800; }
-.sides__early:empty { display: none; }
+/* Empty until there is something to say, and still there for a screen reader, which speaks a status only when it was in the page before. */
+.sides__early:empty { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; }
 /* The voting sheet's parts under the side buttons (design 8.12.1): a thin line above each but the first, the numbers in the sides'
    colours (in ink in the dark theme, as the buttons' words). */
 .side-part:not(:first-of-type) { padding-block-start: var(--sp-5); border-block-start: 1px solid var(--rule); }
@@ -712,13 +730,23 @@ body > .page { width: 100%; }
 
 /* Split bar and seat map: SVG rendered on the server, coloured by the vote tokens. The bar is light like the buttons that
    take a side, with no outline (owner, 2026-12-28): each part a tint of its colour, a little stronger than the buttons' so that
-   an 8px bar is still seen on the sheet. */
+   an 8px bar is still seen on the sheet, with a thin gap between them, so the split shows without telling the colours apart. The
+   squares beside "už" and "prieš" (.choice) are the same light colours; a seat map's key keeps the seats' full ones. */
 .splitbar { display: block; width: 100%; height: 1rem; }
 .splitbar--s { height: 0.5rem; }
 .rows__side .splitbar { width: 12rem; max-width: 100%; }
-.splitbar__for { fill: color-mix(in srgb, var(--for-tint), var(--for) 30%); }
-.splitbar__against { fill: color-mix(in srgb, var(--against-tint), var(--against) 30%); }
-.splitbar__abstain { fill: color-mix(in srgb, var(--slate-tint), var(--abstain) 30%); }
+.splitbar__for { fill: var(--for-light); }
+.splitbar__against { fill: var(--against-light); }
+.splitbar__abstain { fill: var(--abstain-light); }
+.splitbar__gap { stroke: var(--sheet); stroke-width: 2px; vector-effect: non-scaling-stroke; }
+:root {
+  --for-light: color-mix(in srgb, var(--for-tint), var(--for) 30%);
+  --against-light: color-mix(in srgb, var(--against-tint), var(--against) 30%);
+  --abstain-light: color-mix(in srgb, var(--slate-tint), var(--abstain) 30%);
+}
+.seatmap ~ figcaption .choice:not(.choice--absent)::before { background: var(--abstain); }
+.seatmap ~ figcaption .choice--for.choice::before { background: var(--for); }
+.seatmap ~ figcaption .choice--against.choice::before { background: var(--against); }
 .seatmap { display: block; width: 100%; max-width: 40rem; height: auto; }
 
 /* Analytics (design 8.26): the four figures, the dot plot, the faction and agreement bars. SVG drawn on the server or in
@@ -1221,8 +1249,8 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
   .discuss__word { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .act > .discuss > summary { min-inline-size: 2.5rem; justify-content: center; }
 }
-/* The first "Man svarbu" has the "i" beside it: its box lies in its neighbours' padding, so the row stays one line on a phone. */
-.act > .hint--icon { margin-inline: -0.5rem; }
+/* The first "Man svarbu" has the "i" beside it: its box touches its neighbours' and covers neither. */
+.act > .hint--icon { margin-inline: -0.25rem; }
 .act > .hint--icon ~ .act__more { margin-inline-start: -0.25rem; }
 .act__more:hover { color: var(--ink); background: var(--slate-tint); }
 /* The <details> is an ordinary flex item holding only its summary: no display: contents, which browsers treat differently
@@ -1274,7 +1302,7 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
 /* Owner, 2026-11-30: in the row they are words with an icon on the sheet, no ground of their own (a tint only on hover), as
    "Komentarai" and "⋯" are. */
 .act .mark, .sheet .act .mark:not([aria-pressed="true"]), .act .mark[aria-pressed="true"] { background: none; color: var(--ink); }
-.act .mark:hover:not(:disabled) { background: var(--slate-tint); }
+@media (hover: hover) and (pointer: fine) { .act .mark:hover:not(:disabled) { background: var(--slate-tint); } }
 /* With no ground, the first one's icon stands on the text's own left edge, as the name above does. */
 .act > .mark:first-child { margin-inline-start: -0.375rem; }
 .act .mark[aria-pressed="true"] .icon__fill { fill: var(--brand); stroke: var(--brand); }
@@ -1486,6 +1514,8 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
   padding-block: var(--sp-4); border-top: 1px solid var(--rule);
 }
 .tl-items > .tl-item:last-child { border-bottom: 1px solid var(--rule); }
+/* The list of bills has nothing over its first row on the sheet (its switch stands on the ground above), so no rule either. */
+#appeals > .tl-item:first-child { border-top: 0; padding-block-start: 0; }
 .tl-item__main { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
 .tl-item__title { font-weight: 700; color: var(--ink); overflow-wrap: break-word; }
 /* Design 8.13.1: the official title in fine print under a bill's readable title (BillTitleLink). */
@@ -1547,8 +1577,13 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 .tl-ask .cta { min-height: 2.75rem; }
 .tl-ask__sides { flex: 1 1 11rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
 .tl-ask__sides .btn { padding-inline: var(--sp-2); }
-/* A member's row: the mark is the first part of the row's island, which stands after the main column (MyAgendaItem), so the
-   grid puts it under the main column, as near to it as the main column's own lines, with the side column beside both. */
+/* A member's row: the row's island stands after the main column (MyAgendaItem). Its "Sekate" goes to the end of the tags' line
+   (owner, 2026-12-28), which leaves it room, so it takes no line of its own; its other mark goes under the main column, as near to
+   it as the main column's own lines, with the side column beside both. */
+.tl-item:has(> .mine-tag) > .tl-item__main { grid-column: 1; grid-row: 1; }
+.tl-item > .mine-tag { grid-column: 1; grid-row: 1; justify-self: end; align-self: start; }
+.tl-item:has(> .mine-tag) > .tl-item__main > .row { padding-inline-end: 4.25rem; }
+.tl-item > .mine-tag ~ .tl-item__side { grid-column: 2; grid-row: 1; }
 .tl-item:has(> .mine) { grid-template-rows: auto 1fr; }
 .tl-item > .mine { grid-column: 1; grid-row: 2; align-self: start; margin-block-start: calc(var(--sp-2) - var(--sp-3)); }
 .tl-item > .mine ~ .tl-item__side { grid-column: 2; grid-row: 1 / span 2; }
@@ -1598,7 +1633,7 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
   .tl-date b { font-size: var(--fs-4); }
   .tl-item { grid-template-columns: minmax(0, 1fr); }
   .tl-item:has(> .mine) { grid-template-rows: none; }
-  .tl-item > .mine, .tl-item > .mine ~ .tl-item__side { grid-column: auto; grid-row: auto; }
+  .tl-item > .mine, .tl-item > :is(.mine, .mine-tag) ~ .tl-item__side { grid-column: auto; grid-row: auto; }
   .tl-item__side { max-width: 26rem; }
 }
 @media (max-width: 36rem) {
@@ -1640,6 +1675,8 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 @media (max-width: 47.99rem) {
   :root { --bar: calc(3.6875rem + env(safe-area-inset-bottom, 0px)); }
   body { padding-block-end: var(--bar); }
+  /* What the keyboard's focus or a link lands on is scrolled clear of the bar. */
+  html { scroll-padding-block-end: calc(var(--bar) + var(--sp-3)); }
   .bar {
     position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 30;
     display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1666,7 +1703,6 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 }
 .bar__links { list-style: none; margin: 0; padding: 0; display: contents; font-size: var(--fs-1); }
 .bar__links a { display: flex; align-items: center; min-block-size: 2.75rem; color: var(--ink); text-decoration: none; }
-.bar__links--menu a { font-weight: 700; font-size: var(--fs-2); }
 .bar__links a[aria-current] { text-decoration: underline; text-decoration-color: var(--link); text-decoration-thickness: 3px; text-underline-offset: 0.3em; }
 
 /* "Paskyra": a disclosure (no script needed); the panel lies over the page under the item, at its right edge, at a readable
@@ -1754,7 +1790,7 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
     margin-inline-start: var(--sp-5); padding-inline-start: var(--sp-5); border-inline-start: 1px solid var(--rule);
   }
 }
-/* The views of "Projektai" (Artimiausi, Svarstomi, Pataisos, Baigti) under the page's name: a square segmented control, the
+/* The views of "Projektai" (Artimiausi, Svarstomi, Pasiūlymai, Baigti) under the page's name: a square segmented control, the
    site's own cut corners kept (no radius): a ruled box on the sheet's colour, the current view filled in the ink colour, the
    others quiet until hovered. It wraps on a very narrow screen with the rule kept between the segments. */
 .views {
@@ -2020,4 +2056,19 @@ html:has(.nav-progress--on) { cursor: progress; }
 .import-run--quiet { display: block; font-size: var(--fs-1); color: var(--ink-2); }
 @media (max-width: 30rem) {
   .import-run__brought, .import-run__items { padding-inline-start: var(--sp-3); }
+}
+
+/* What a page says only until its island starts; without script it never does, and the "needs JavaScript" note says so. */
+@media (scripting: none) { .while-starting { display: none; } }
+
+/* A finger's press targets (under 48rem): what is drawn smaller than 44px answers a press on an invisible area round it, inside the
+   gaps to its neighbours, as the compact button's does (.btn--compact), so nothing looks bigger. */
+@media (max-width: 47.99rem) {
+  .views > *, .filters__toggle, #theme-switch { position: relative; }
+  .views > ::before, .filters__toggle::before, #theme-switch::before, .official > summary::before, .hint__trigger--icon::before { content: ""; position: absolute; }
+  .views > ::before { inset: -0.25rem 0; }
+  .filters__toggle::before, #theme-switch::before { inset: -0.375rem 0; }
+  .official > summary::before { inset: -0.5625rem 0; }
+  .hint__trigger--icon::before { inset: -0.625rem -0.75rem -0.625rem -0.5rem; }
+  .act > .hint--icon .hint__trigger--icon::before { inset-inline: 0; }
 }

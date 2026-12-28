@@ -87,6 +87,22 @@ public sealed class TermsRuleTests
         TermsText.AcceptanceLink("/seimas/XVP-0412").ShouldBe("/taisykles/sutikimas?grizti=%2Fseimas%2FXVP-0412");
         TermsText.AcceptanceLink("https://kitas.pavyzdys.test/").ShouldBe("/taisykles/sutikimas");
     }
+
+    /// <summary>
+    /// Design 6.8: what the page has after its "#" (an organisation's invitation) goes through the screen after the "#" too, never in the
+    /// query, which the server and its log see.
+    /// </summary>
+    [Fact]
+    public void An_invitation_after_the_hash_stays_after_the_hash_through_the_acceptance_screen()
+    {
+        var link = TermsText.AcceptanceLink("/paskyra/dalyvavimas#kvietimas=nebandomas");
+
+        link.ShouldBe("/taisykles/sutikimas?grizti=%2Fpaskyra%2Fdalyvavimas#kvietimas=nebandomas");
+        TermsText.Next("/paskyra/dalyvavimas", "https://lt2.test" + link).ShouldBe("/paskyra/dalyvavimas#kvietimas=nebandomas");
+        TermsText.Next("/seimas/XVP-0412", "https://lt2.test/taisykles/sutikimas?grizti=x").ShouldBe("/seimas/XVP-0412");
+        TermsText.Next("//kitas.pavyzdys.test", "https://lt2.test/taisykles/sutikimas#kvietimas=nebandomas").ShouldBe("/", "only to a page of this site, and nothing carried elsewhere");
+        TermsText.AcceptanceLink("//kitas.pavyzdys.test#x").ShouldBe("/taisykles/sutikimas");
+    }
 }
 
 /// <summary>

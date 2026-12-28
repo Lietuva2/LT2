@@ -120,7 +120,7 @@ public sealed record BillRecordInfo(
     BroadInterestInfo? BroadInterest = null);
 
 /// <summary>
-/// The bill is marked "Aktualus daugeliui" (design 8.13.4): why, and who judged so (<see cref="InterestJudges"/>). A bill not
+/// The bill is marked "Aktualus" (design 8.13.4): why, and who judged so (<see cref="InterestJudges"/>). A bill not
 /// marked, or not judged, has none.
 /// </summary>
 public sealed record BroadInterestInfo(string Reason, string By);
@@ -169,7 +169,7 @@ public static class ReasonPages
 /// 0 for a hidden record, which shows no numbers. Only an order: no row shows it or the follower number in it.
 /// </param>
 /// <param name="PlainTitle">The record's readable title (design 8.13.1), read with the row; null without one and for a hidden record.</param>
-/// <param name="BroadInterest">Marked "Aktualus daugeliui" (design 8.13.4), for the agenda's filter; false for a hidden record.</param>
+/// <param name="BroadInterest">Marked "Aktualus" (design 8.13.4), for the agenda's filter; false for a hidden record.</param>
 public sealed record BillRecordState(
     string BillNumber, Guid? RecordId, string Status, SideCounts Counts, ThresholdInfo Threshold, int Arguments = 0, int Activity = 0, string? PlainTitle = null,
     bool BroadInterest = false);
@@ -201,7 +201,7 @@ public sealed record BillListPage(IReadOnlyList<BillListItem> Items, int Total, 
     /// <summary>How many bills of the tab the same query keeps without "Aktualūs" (design 8.12.5, "Visi").</summary>
     public int AllTotal { get; init; }
 
-    /// <summary>How many of <see cref="AllTotal"/> are marked "Aktualus daugeliui" (8.13.4).</summary>
+    /// <summary>How many of <see cref="AllTotal"/> are marked "Aktualus" (8.13.4).</summary>
     public int MarkedTotal { get; init; }
 }
 
@@ -225,7 +225,7 @@ public sealed record BillListQuery(string? Search = null, bool PlannedOnly = fal
     public IReadOnlySet<string>? OtherOnly { get; init; }
 
     /// <summary>
-    /// Only the bills marked "Aktualus daugeliui" (design 8.13.4), in either tab; the other tab's count keeps it too, as the
+    /// Only the bills marked "Aktualus" (design 8.13.4), in either tab; the other tab's count keeps it too, as the
     /// link to it carries the filter.
     /// </summary>
     public bool BroadInterestOnly { get; init; }
@@ -337,7 +337,7 @@ public sealed record QueueRecord(
 /// <paramref name="DescriptionUrl"/> is the address the description form starts from, and
 /// <paramref name="DescriptionReports"/> the open reports about the description as the queue shows them (decided by the
 /// owner on 2026-11-14). <paramref name="CheckNote"/> and <paramref name="CheckFindings"/> are what the server's AI said of a
-/// description due a check (design 8.13.3); <paramref name="BroadInterest"/> the bill's mark "Aktualus daugeliui" (8.13.4). Holds no position and nothing about who reported.
+/// description due a check (design 8.13.3); <paramref name="BroadInterest"/> the bill's mark "Aktualus" (8.13.4). Holds no position and nothing about who reported.
 /// </summary>
 public sealed record ModerationBillState(
     Guid? Id, string BillNumber, string Status, string Description, string? DescriptionSource, int Threshold, string ThresholdSetBy, bool Held,
@@ -522,7 +522,7 @@ public interface IAppealsModule
     Task<IReadOnlyDictionary<string, BillRecordState>> BillStatesAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The numbers of the bills marked "Aktualus daugeliui" (design 8.13.4), which the lists' filter keeps: described, open or
+    /// The numbers of the bills marked "Aktualus" (design 8.13.4), which the lists' filter keeps: described, open or
     /// closed, never a hidden record.
     /// </summary>
     Task<IReadOnlySet<string>> BroadInterestBillsAsync(CancellationToken cancellationToken);
@@ -651,7 +651,7 @@ public interface IAppealsModeration
     Task<Result<Unit>> CheckDescriptionAsync(string billNumber, string statement, bool writtenByAi, StaffActor moderator, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Marks the bill "Aktualus daugeliui" or takes the mark off (design 8.13.4), on an open or closed record with a
+    /// Marks the bill "Aktualus" or takes the mark off (design 8.13.4), on an open or closed record with a
     /// description. The statement of a mark is the reason its page shows; of a removal, for staff. The AI does not judge the bill
     /// again. Audited <c>moderation.record.interest</c> or <c>moderation.record.uninterest</c>; answers no report.
     /// </summary>
@@ -870,12 +870,12 @@ public interface IDescriptionCheckRun
 /// <summary>
 /// What one run did (design 8.13.4). <paramref name="Status"/>: <c>off</c> (<c>Ai:BroadInterestPerDay</c> is 0),
 /// <c>no-provider</c>, <c>done</c>; then how many bills the provider was asked about, how many got an answer, and how many of
-/// those are marked "Aktualus daugeliui".
+/// those are marked "Aktualus".
 /// </summary>
 public sealed record BroadInterestRunResult(string Status, int Asked = 0, int Judged = 0, int Marked = 0);
 
 /// <summary>
-/// "Aktualus daugeliui" (design 8.13.4), run by the worker after the summary job: the AI judges from the bills' descriptions
+/// "Aktualus" (design 8.13.4), run by the worker after the summary job: the AI judges from the bills' descriptions
 /// which many people are likely to care about; a moderator can decide otherwise.
 /// </summary>
 public interface IBroadInterestRun

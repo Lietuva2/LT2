@@ -5,7 +5,7 @@
    with "Daugiau", a disclosure that opens without script and holds the rest of the menu and the footer's pages.
    js/lt2-account.js closes it on Escape, on a press outside and when focus leaves (data-nav-menu). Hidden from 48rem, where the
    header has the same items. The icons are ours, decoration only. *@
-<nav class="bar" aria-label="@T["Nav.Label"]" id="phone-bar">
+<nav class="bar" aria-label="@T["Nav.Bar"]" id="phone-bar">
     @foreach (var item in MenuSections.In(MenuPlace.Bar))
     {
         <a class="bar__item" href="@item.Path" id="@("bar-" + item.Slug)" aria-current="@MenuSections.CurrentMark(item, Path)">
@@ -13,12 +13,16 @@
         </a>
     }
     <details class="bar__more" id="bar-more" data-nav-menu>
-        <summary class="bar__item" id="bar-more-toggle" aria-current="@(MenuSections.In(MenuPlace.Menu).Any(i => MenuSections.CurrentMark(i, Path) is not null) ? "true" : null)">
+        <summary class="bar__item" id="bar-more-toggle" aria-current="@(More.Any(i => Mark(i) is not null) ? "true" : null)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>@T["Nav.More"]
         </summary>
         <div class="bar__panel">
-            @Links(MenuSections.In(MenuPlace.Menu), "bar__links bar__links--menu")
-            @Links(MenuSections.In(MenuPlace.FooterTakePart).Concat(MenuSections.In(MenuPlace.FooterAbout)), "bar__links")
+            <ul class="bar__links">
+                @foreach (var item in More)
+                {
+                    <li><a href="@item.Path" id="@("bar-" + item.Slug)" aria-current="@Mark(item)">@U[item.NameKey]</a></li>
+                }
+            </ul>
         </div>
     </details>
 </nav>
@@ -27,15 +31,11 @@
     /// <summary>The page's path without the leading <c>/</c>, query or fragment.</summary>
     [Parameter, EditorRequired] public string Path { get; set; } = "";
 
-    private RenderFragment Links(IEnumerable<MenuItem> items, string css) => __builder =>
-    {
-        <ul class="@css">
-            @foreach (var item in items)
-            {
-                <li><a href="@item.Path" id="@("bar-" + item.Slug)" aria-current="@("/" + Path == item.Path ? "page" : MenuSections.CurrentMark(item, Path))">@U[item.NameKey]</a></li>
-            }
-        </ul>
-    };
+    /// <summary>What "Daugiau" holds, all alike (owner, 2026-12-28): the rest of the menu, then the footer's pages.</summary>
+    private static readonly MenuItem[] More =
+        [.. MenuSections.In(MenuPlace.Menu), .. MenuSections.In(MenuPlace.FooterTakePart), .. MenuSections.In(MenuPlace.FooterAbout)];
+
+    private string? Mark(MenuItem item) => "/" + Path == item.Path ? "page" : MenuSections.CurrentMark(item, Path);
 
     /// <summary>A sheet with lines, a ticked ballot and two people, drawn as one stroke each.</summary>
     private static string Icon(string slug) => slug switch

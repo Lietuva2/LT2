@@ -132,7 +132,7 @@ public sealed record DescriptionCheckRequest
 }
 
 /// <summary>
-/// A moderator marks a bill "Aktualus daugeliui" or takes the mark off (design 8.13.4). The statement of a mark is the reason
+/// A moderator marks a bill "Aktualus" or takes the mark off (design 8.13.4). The statement of a mark is the reason
 /// shown on the bill's page; of a removal, for staff. Required either way.
 /// </summary>
 public sealed record BroadInterestRequest
@@ -226,7 +226,7 @@ public sealed record ModeratorDescriptionRequest
 /// description form starts from; <c>DescriptionReports</c> the open reports about the description, as the queue shows them
 /// (decided by the owner on 2026-11-14). <c>ClosedReason</c> says why a closed record closed (<c>vote</c>, <c>rejected</c>,
 /// <c>withdrawn</c>): only a moderator's close can be undone (design 8.1 step 6). <c>CheckNote</c> and <c>CheckFindings</c>: what
-/// the server's AI said of a description due a check (8.13.3); <c>BroadInterest</c> the mark "Aktualus daugeliui" (8.13.4). Moderators only; holds no position and nothing
+/// the server's AI said of a description due a check (8.13.3); <c>BroadInterest</c> the mark "Aktualus" (8.13.4). Moderators only; holds no position and nothing
 /// about who reported.
 /// </summary>
 public sealed record ModerationBillResponse(

@@ -2,33 +2,38 @@
 @implements IDisposable
 @inject MyAgendaState State
 
-@* A member's own mark under a title in the timeline, on the front page and the agenda page (design 8.7, 8.11.1): "Sekate",
-   their own side and, on a followed bill, what is new there since they last opened its page as a small link to it, the
+@* A member's own marks in a row of the timeline and of the lists (design 8.7, 8.11.1): "Sekate" on a followed bill, at the end of the
+   tags' line (owner, 2026-12-28); under the title their own side, only where the row has no buttons to show it (Sideless), and, on
+   a followed bill, what is new there since they last opened its page as a small link to it, the
    same line as "Jūsų projektai" (design 8.11.8; owner, 2026-11-19: "the same like start page"). Filled only in
    the browser from the member's own answer for its bill (MyAgendaState, one request for the islands that start together),
    and read again when the member acts in a row (a first side also follows the bill, design 8.11.2): while the server
-   prerenders, the mark is empty, so the page's HTML is the same for every member. Part of the row's island (MyAgendaItem),
-   whose grid place puts it under the title. *@
+   prerenders, nothing is there, so the page's HTML is the same for every member. Part of the row's island (MyAgendaItem);
+   the row's grid puts each where it belongs (lt2.css, "A member's row"). *@
 @if (_mine is { } mine)
 {
-    <p class="mine small" id="home-mine-@Place">
-        @if (mine.Following)
-        {
-            <span class="tag tag--people">@L["Mine.Following"]</span>
-        }
-        @if (mine.Side is { } side)
-        {
-            @L["Mine.Side"]@(" ")<span class="choice choice--@side">@L["Mine.Side." + side]</span>
-        }
-        else
-        {
-            @L["Mine.NoSide"]
-        }
-        @if (mine is { Following: true, New: { } news })
-        {
-            <a class="num" href="@("/seimas/" + Uri.EscapeDataString(Number))" id="home-new-@Place">@NewsLine.Of(L, news)</a>
-        }
-    </p>
+    var news = mine.Following ? mine.New : null;
+    @if (mine.Following)
+    {
+        <span class="tag tag--people mine-tag" id="home-follows-@Place">@L["Mine.Following"]</span>
+    }
+    @if (Sideless || news is not null)
+    {
+        <p class="mine small" id="home-mine-@Place">
+            @if (Sideless && mine.Side is { } side)
+            {
+                @L["Mine.Side"]@(" ")<span class="choice choice--@side">@L["Mine.Side." + side]</span>
+            }
+            else if (Sideless)
+            {
+                @L["Mine.NoSide"]
+            }
+            @if (news is not null)
+            {
+                <a class="num" href="@("/seimas/" + Uri.EscapeDataString(Number))" id="home-new-@Place">@NewsLine.Of(L, news)</a>
+            }
+        </p>
+    }
 }
 
 @code {
@@ -41,6 +46,9 @@
     /// alone would repeat an id. The planned rows pass <c>{yyyy-MM-dd}-{number}</c>, the voted ones <c>voted-{vote id}</c>.
     /// </summary>
     [Parameter, EditorRequired] public string Place { get; set; } = "";
+
+    /// <summary>The row has no side buttons (a vote's, a finished bill's): only the words can say the member's side.</summary>
+    [Parameter] public bool Sideless { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
