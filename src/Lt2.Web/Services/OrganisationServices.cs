@@ -82,7 +82,7 @@ internal static class OrganisationMapping
 /// </summary>
 internal sealed class OrganisationReads(
     IOrganisations organisations, IOrganisationModeration moderation, IOrganisationInvitations codes, IRepresentatives representatives, IFollowerCounts followers, IConfiguration configuration,
-    FollowsOfRequest followsOfRequest, IHttpContextAccessor accessor)
+    FollowsOfRequest followsOfRequest, Lt2.Appeals.IAppealsModule appeals, IHttpContextAccessor accessor)
 {
     private static readonly Error SignInRequired = Error.Unauthorized("auth.required");
     private static readonly Error Forbidden = Error.Forbidden("forbidden");
@@ -106,13 +106,23 @@ internal sealed class OrganisationReads(
         return new OrganisationListResponse(kept, kept.Count);
     }
 
-    /// <summary>The public profile with how many follow the organisation (design 8.11.2): a number only.</summary>
+    /// <summary>The public profile with its bills' readable titles (design 8.13.1) and how many follow the organisation (design 8.11.2): a number only.</summary>
     public async Task<Result<OrganisationProfileResponse>> ProfileAsync(string slug, CancellationToken ct)
     {
         var found = await organisations.ProfileAsync(slug, ct);
-        return found.IsSuccess
-            ? OrganisationMapping.Map(found.Value!) with { Followers = await followers.OrganisationAsync(found.Value!.Id, ct) }
-            : found.Error!;
+        if (!found.IsSuccess)
+        {
+            return found.Error!;
+        }
+
+        var profile = OrganisationMapping.Map(found.Value!);
+        var titles = await appeals.PlainTitlesAsync(profile.Statements.Select(s => s.Bill.Number).Distinct().ToList(), ct);
+        return profile with
+        {
+            Followers = await followers.OrganisationAsync(profile.Id, ct),
+            Statements = profile.Statements
+                .Select(s => titles.TryGetValue(s.Bill.Number, out var title) ? s with { Bill = s.Bill with { PlainTitle = title.Title } } : s).ToList(),
+        };
     }
 
     public async Task<Result<BillStatementsResponse>> OnBillAsync(string number, CancellationToken ct) =>

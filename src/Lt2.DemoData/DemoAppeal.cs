@@ -108,7 +108,7 @@ public static class DemoAppeal
         var organisationsCreated = await InventedOrganisations.SeedAsync(modules, organisations, now, cancellationToken);
 
         // Design 8.23: invented comments and "Sutinku" under the first argument and the first statement, by the organisations'
-        // invented representatives as persons, so "Aptarimas" and its controls can be seen and walked before the islands start.
+        // invented representatives as persons, so "Komentarai" and its controls can be seen and walked before the islands start.
         await SeedCommentsAsync(modules, now, cancellationToken);
 
         // Design 8.33: invented descriptions of the stand-in's proposals to bills, and support for them.

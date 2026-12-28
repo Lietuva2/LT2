@@ -5,7 +5,7 @@ using Microsoft.Playwright;
 namespace Lt2.E2E;
 
 /// <summary>
-/// Design 8.23 against the running stack, one test per kind of target: a member writes a comment in "Aptarimas" on the bill's
+/// Design 8.23 against the running stack, one test per kind of target: a member writes a comment in "Komentarai" on the bill's
 /// page, another agrees (the first "Sutinku" asks that the name will be visible) and reports it, a moderator hides it from the
 /// bill's page with "Moderuoti", and a visitor without JavaScript reads the thread. Under a statement the organisation's
 /// representative writes as the organisation; under a response the MP's account writes as the MP. At 1280 and 390 px; screenshots
@@ -38,7 +38,7 @@ public sealed class CommentTests(AppealFlowTests.ModeratorFixture moderator) : E
             comment = await WriteAsync(writer.Page, reason, "Argumentui trūksta skaičių: kiek tai kainuotų? (E2E)");
             await E2ESteps.ShootBothAsync(writer.Page, Shots, "reason-written", writer.Page.Locator($"#discussion-panel-{reason:N}"));
 
-            // Owner, 2026-11-17: at 1280 an open "Aptarimas" stays in its own side's column, which is wide since the arguments run
+            // Owner, 2026-11-17: at 1280 an open "Komentarai" stays in its own side's column, which is wide since the arguments run
             // at the page's full width; the two sides stay side by side (the measure is the share of the arguments' area).
             var box = await writer.Page.Locator($"#discussion-panel-{reason:N}").BoundingBoxAsync();
             // The arguments' pair is the one holding this discussion (the organisations' statements use the same layout).
@@ -108,7 +108,7 @@ public sealed class CommentTests(AppealFlowTests.ModeratorFixture moderator) : E
         await PasskeyTests.RegisterAsync(r, "Atstovaujanti Narė");
         await PasskeyTests.RegisterAsync(member.Page, "Klausiantis Narys");
         var (created, createdBody) = await E2ESteps.ApiAsync(r, "POST", "/api/v1/organisations",
-            new { name = $"Aptarimo bandymo draugija {DateTime.UtcNow:HHmmssfff} {OrganisationFlowTests.Marker}", description = "Išgalvota organizacija (E2E bandymas)." });
+            new { name = $"Komentarų bandymo draugija {DateTime.UtcNow:HHmmssfff} {OrganisationFlowTests.Marker}", description = "Išgalvota organizacija (E2E bandymas)." });
         created.ShouldBe(201, createdBody);
         var slug = JsonDocument.Parse(createdBody).RootElement.GetProperty("slug").GetString()!;
         var ids = new List<Guid>();
@@ -185,7 +185,7 @@ public sealed class CommentTests(AppealFlowTests.ModeratorFixture moderator) : E
         return JsonDocument.Parse(body).RootElement.GetProperty("reasons")[0].GetProperty("id").GetGuid();
     }
 
-    /// <summary>Opens the target's "Aptarimas" on the bill's page, writes the comment and returns its id.</summary>
+    /// <summary>Opens the target's "Komentarai" on the bill's page, writes the comment and returns its id.</summary>
     private static async Task<Guid> WriteAsync(IPage page, Guid target, string text, string expectVoice = "su jūsų vardu", string bill = Bill)
     {
         await page.GotoAsync($"{Base}/seimas/{bill}");

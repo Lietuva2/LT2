@@ -13,7 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Lt2.UnitTests.Components;
 
 /// <summary>
-/// "Aptarimas" (design 8.23.6) as the server renders it and as the island runs: the comments oldest first under their names,
+/// "Komentarai" (design 8.23.6) as the server renders it and as the island runs: the comments oldest first under their names,
 /// links as links, who agreed, an anchor per comment; the caller's own controls only once the island runs.
 /// </summary>
 public sealed class CommentThreadTests : BunitContext
@@ -145,7 +145,7 @@ public sealed class CommentThreadTests : BunitContext
         var thread = RenderThread();
 
         // Design 8.16.1: the <details> holds only its summary, which stands in the action row; the discussion is the panel after it.
-        thread.Find("details.discuss > summary").TextContent.ShouldBe("Aptarimas (3)");
+        thread.Find("details.discuss > summary").TextContent.ShouldBe("Komentarai (3)");
         thread.Find("details.discuss").ChildElementCount.ShouldBe(1);
         thread.Find("details.discuss + .discuss__panel").Id.ShouldBe($"discussion-panel-{Target:N}");
         thread.FindAll("li.comment .act .act__more[popovertarget]").Count.ShouldBe(3, "every comment's own row ends in \"⋯\"");
@@ -157,7 +157,7 @@ public sealed class CommentThreadTests : BunitContext
         // member without one is counted in "ir dar", not listed); "ir dar 1" opens the full list (no "Visi sutinkantys" of its own).
         var agreed = thread.Find($"#{CommentLimits.ElementId(PersonComment)}-meta > #{CommentLimits.ElementId(PersonComment)}-agreed");
         agreed.TextContent.ShouldBe("Sutinka: Tomas, Ona Jonaitienė ir dar 1");
-        agreed.TextContent.ShouldNotContain("Lietuva 2.0 naudotojas");
+        agreed.TextContent.ShouldNotContain("Lietuva 2.0 dalyvis");
         thread.Find($"#{CommentLimits.ElementId(PersonComment)}-all-agreed > summary").TextContent.ShouldBe("ir dar 1");
         thread.Find($"#{CommentLimits.ElementId(PersonComment)}-all-agreed").ChildElementCount.ShouldBe(1, "the <details> holds only its summary");
         thread.Find($"#{CommentLimits.ElementId(PersonComment)}-agreed + #{CommentLimits.ElementId(PersonComment)}-all-agreed-list").TextContent
@@ -246,7 +246,7 @@ public sealed class CommentThreadTests : BunitContext
 
     /// <summary>
     /// Owner, 2026-11-30: when nobody who agreed has a display name, the line says only how many ("Sutinkančių: 2"), never
-    /// "Lietuva 2.0 naudotojas, Lietuva 2.0 naudotojas"; the stylesheet leaves it out where "Sutinku · 2" stands below it.
+    /// "Lietuva 2.0 dalyvis, Lietuva 2.0 dalyvis"; the stylesheet leaves it out where "Sutinku · 2" stands below it.
     /// </summary>
     [Fact]
     public void Agreement_without_names_is_only_counted()
@@ -262,7 +262,7 @@ public sealed class CommentThreadTests : BunitContext
         var agreed = thread.Find($"#{CommentLimits.ElementId(PersonComment)}-agreed");
         agreed.TextContent.ShouldBe("Sutinkančiųjų: 2");
         agreed.ClassList.ShouldContain("comment__agreed--count");
-        thread.Find($"#{CommentLimits.ElementId(PersonComment)}").TextContent.ShouldNotContain("Lietuva 2.0 naudotojas");
+        thread.Find($"#{CommentLimits.ElementId(PersonComment)}").TextContent.ShouldNotContain("Lietuva 2.0 dalyvis");
         thread.FindAll($"#{CommentLimits.ElementId(PersonComment)}-all-agreed").ShouldBeEmpty();
     }
 

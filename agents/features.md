@@ -12,7 +12,7 @@ Read the part for the feature you change, after its design file ([design/README.
 | **Reasons to come** | The agenda page (`/darbotvarke`) and the front page built on it, following bills and MPs with emails, the AI draft of a description (Claude API, off until configured), the share line (design 8.11). |
 | **Profiles** | The account area as four screens; public profiles by the member's choice, "Apie mane", the name's card, following a member, follower numbers on every followed thing's own page (design 8.21, 8.25, 8.11.2); the supported party on the public page by its own box and consent (8.25.9); "Rėmėjas" by choice once a pledge received money (8.25.10). |
 | **Email rhythm** | How often a member's emails come, one delivery for every member email kind, the gathered email (design 8.24). |
-| **Comments** | "Aptarimas" under arguments, statements and responses, "Sutinku", moderation, the argument author's notice in the rhythm; names link to public profiles (design 8.23, 8.25). |
+| **Comments** | "Komentarai" under arguments, statements and responses, "Sutinku", moderation, the argument author's notice in the rhythm; names link to public profiles (design 8.23, 8.25). |
 | **Summaries to MPs** | The MP's link (recognised at once, the take-over, the office) and the response (design 8.5); sending (8.19): `Digest:Sending`, review a day ahead, the real email, preferences without an account, the introduction letter, the suppression list; off by default. The followers' email about MPs' answers and known browsers for sign-in (8.20). |
 | **Pledges** | One campaign with a goal, optional milestones; payments through Paysera only (no bank details); members pledge at once, visitors with an emailed code; the two-part bar; closing emails the outcome and deletes the pledges (design 8.30). Admin page `/administravimas/parama`. |
 
@@ -100,24 +100,18 @@ Voting with delegation is not designed; do not build towards it.
 
 
 **Navigation (design 8.21, built 2026-11-16; owner, 2026-11-17, 2026-11-19; 8.28.2).** **One list,** `MenuSections.Items`
-(`Lt2.Web.Client/Components`), holds every item of the menu and the footer: its address, its `MenuPlace` (the dropdown of
-"Seimas", the menu's line, the account item, the footer's "Apie" and "Dalyvauti"), and its texts in `UiText`:
-`Menu.{Key}` the name and `Menu.{Key}.Line` the one line that says what the page is. The dropdown, the menu's line, the tab
-row, the footer and "Kur ką rasti" on `/metodika` (`Components/Parliament/WhereToFind`, `#where-to-find`, 8.28.4) are drawn
-from it; element ids are `nav-{Slug}`, `{Slug}` (tab row), `foot-{Slug}`, `where-{Slug}`. Unit `MenuTests` fails for an item
-without a name or a line. Each dropdown entry shows its line under its name (`.drop__label`, `.drop__desc`; `.drop--desc`, the
-panel as wide as the page under 32rem); the menu's line, the tab row and the footer show names only. The menu is the logo, "Pradžia" (`#nav-home`, from 54rem up), "Seimas", "Statistika"
-(`/statistika`, design 8.26) and "Prisijungti" or the account item "Paskyra"; one line from 340 px (`MenuTests`, E2E). "Seimas" is
-one item `div.drop#projects-menu` (owner, 2026-11-19): where the device can hover (`@media (hover: hover) and (pointer: fine)`) the
-link `#nav-projects` to `/darbotvarke` and the panel `#projects-panel` on `:hover` and `:has(:focus-visible)` (Escape sets
-`data-dismissed`, `js/lt2-account.js`); on a touch screen the `<details>` `#projects-touch` (`#nav-projects-touch`) whose open
-state shows the panel beside it (`.drop__touch[open] ~ .drop__panel`), closed by `js/lt2-account.js` like the account item.
-The panel holds its four tabs (links `#nav-tab-…` with their lines) and is current (`aria-current` on its summary) on them and everything under them (`MenuSections`); the four tabs ("Projektai",
-"Balsavimai", "Suvestinės", "Seimo nariai") are also `<SeimasHead>` (`#tab-…`, under the heading "Seimas") on `/darbotvarke`,
-`/projektai`, `/projektai/uzdaryti`, `/seimas/balsavimai`, `/suvestines`, `/seimo-nariai`; the tab "Projektai" has the views
-"Darbotvarkė", "Aktyvūs", "Uždaryti" (`<ProjectViews>`). "Balsavimai" is a tab again (owner, 2026-11-19; out from 2026-11-16); the link under the
-agenda's voted list to it stays. A page under a tab (a vote, a summary's date page) has no tab row and no marked dropdown item,
-only the current menu item and its breadcrumb. The
+(`Lt2.Web.Client/Components`), holds every item of the menu and the footer: its address, its `MenuPlace` (`Bar`: the menu and the
+phone's bar; `Menu`: the menu and "Daugiau"; the account item; the footer's "Apie" and "Dalyvauti"), and its texts in `UiText`:
+`Menu.{Key}` the name and `Menu.{Key}.Line` the one line that says what the page is. The menu, the bar, the
+footer and "Kur ką rasti" on `/metodika` (`Components/Parliament/WhereToFind`, `#where-to-find`, 8.28.4) are drawn
+from it; element ids are `nav-{Slug}`, `bar-{Slug}`, `foot-{Slug}`, `where-{Slug}`. Unit `MenuTests` fails for an item
+without a name or a line. The menu has one level (owner, 2026-12-28): `a.top__link` for "Projektai", "Balsavimai", "Seimo nariai", "Suvestinės",
+"Statistika", from 48rem; under it they are `Layout/PhoneBar` (`nav#phone-bar`, fixed at the bottom, three items and the disclosure
+`details#bar-more`, closed by `js/lt2-account.js` like the account item through `data-nav-menu`). `--bar` in `lt2.css` is the bar's
+height, 0 on a wide screen: whatever is fixed at the bottom of the window stands above it. `MenuSections.CurrentMark` says
+`page` on an item's own address and `true` under it (a vote, a bill, a profile, a summary's date page). The five lists are headed by
+`Layout/PageHeading` (their own name and the "i" `#page-what`) with the views, search and filters in `div.stack.list-top`; "Projektai" has the views
+"Artimiausi", "Svarstomi", "Pataisos", "Baigti" (`<ProjectViews>`). The
 account item (`Layout/AccountMenu`) is a `<details>` with "Mano paskyra" and "Atsijungti" (the server-rendered sign-out form);
 `js/lt2-account.js` fills the name and the account's links (staff screens, an MP's projects, accepting changed terms; for a
 staff account whose session is not a staff session, "Prisijungti darbuotojo prieigos raktu" to `StaffSessionPage` with the
@@ -410,9 +404,8 @@ then 50 more, its state in the address (`q`, `frakcija`, `balsas`, `rodyti`) wit
 links to it. The history of votes (`/seimas/balsavimai`, design 8.18: `VoteHistoryPage`, its address state in
 `VoteHistory` in Lt2.Web.Client, `GET /api/v1/votes` read and counted in the database a part at a time) groups votes by
 Vilnius day, 30 then 50 more up to 300, with no participants' numbers; its rows share `VotedItemMain` with the start
-page's "Balsuota". Its sheet has no heading, so its `div.page-head#page-head` (the tab row of `SeimasHead`, a child of
-`main`; the heading "Seimas" above it scrolls away) is sticky (design 8.16.5), the days' dates under it, the lead and the form in `.page-head__rest`; an MP's votes
-(`MpVotes`) have the h1 alone in it, the crumbs above it.
+page's "Balsuota". Its heading and form scroll away and the days' dates stick at the top (design 8.16.5); an MP's votes
+(`MpVotes`) keep their h1 in the sticky `div.page-head#page-head`, the crumbs above it.
 
 **A vote on a group of items (design 7.2; owner 2026-12-01).** The proceedings list it only under the group's discussion
 (`kl_gr_id`, no `kl_stad_id`, `nr` the items' agenda numbers); `SeimasParsers.Proceedings` keeps the vote's
@@ -435,8 +428,8 @@ alternative; the agenda numbers a package's bills as sub-items of one item ("1 -
 number less its last ". n", after `SeimasParsers.AgendaNumber`) and `TogetherRules.Together` (other bills with the same key
 in the same sitting) are pure; `ParliamentQueries.BillAsync` reads the numbered items of the bill's sittings in one query
 (`TogetherAsync`) and adds the other bills of its votes (`vote_bill`), so `BillDetail.Together` and
-`BillResponse.Together` (with readable titles) list them by number. `BillPage` shows them in "Stadijos Seime" after the
-committee as `#together` under `ParliamentText` `Bill.Together` ("Seimo darbotvarkėje kartu su:"). The e-seimas draft
+`BillResponse.Together` (with readable titles) list them by number. `BillPage` shows them in "Kelias Seime" after the
+committee as `#together` under `ParliamentText` `Bill.Together` ("Seime svarstoma kartu su:"). The e-seimas draft
 agenda's numbering is not entered (`planned_item` keeps none), so the list fills on the sitting's day. Tests:
 `TogetherRulesTests`, integration `TogetherTests`; `BillPageReadTests` counts its one query.
 
@@ -503,7 +496,7 @@ portal (agents/seimas-data.md): `legal_act` (id = TAR's `dokumento_id`, number, 
 in force, TAR's note, repealed, e-tar.lt link), tied to no bill. `ParliamentQueries.BillAsync` works out the bill's act
 (`ActAsync`: no query for a bill without an adoption-stage result, else two) with the pure `LegalActMatch` (title key, then
 the amended act, each unique among the day's acts and bills) and returns it as `BillDetail.Act`, `BillResponse.Act`
-(`BillActResponse`). `BillPage` shows it in "Stadijos Seime" as a fourth stage card `#stage-in-force` ("Įsigaliojimas", owner 2026-12-16:
+(`BillActResponse`). `BillPage` shows it in "Kelias Seime" as a fourth stage card `#stage-in-force` ("Įsigaliojimas", owner 2026-12-16:
 kind and number linking to e-tar.lt, "Įsigalioja"/"Įsigaliojo"/"Negalioja nuo" against today in Vilnius, outlined while
 ahead) and under the cards `#act` ("Paskelbta TAR", `<details>` "Kitos įsigaliojimo datos", hint and source;
 `ParliamentText` `Bill.Act*`, `Bill.InForceStage`). Tests: unit
@@ -530,8 +523,7 @@ as `parliament.import_change` rows in the same transaction; `ApplyApprovedAgenda
 `ImportAsync` counts `import_run.changed_answers` (migration `ImportChanges`). Read: `IParliamentQueries.ImportLogAsync`
 (a Vilnius day's runs, the first `ImportLog.ItemsShown` (10) things of each kind looked up) → `ParliamentReads.ImportLogAsync`
 (readable titles) → `GET /api/v1/meta/imports/log?day=` (`GetImportLogEndpoint`, `IMetaApi.GetImportLogAsync`). Page:
-`Components/Parliament/ImportLogPage.razor` at `/seimo-duomenys` (`VisitorCache.Pages`), folding by the pure
-`Lt2.Web.Client/Parliament/ImportLogRules.cs`; `SourceLine` and the methodology link to it. Why a run failed: pure
+`Components/Parliament/ImportLogPage.razor` at `/seimo-duomenys` (`VisitorCache.Pages`), folding what says the same into one line by the pure `Lt2.Web.Client/Parliament/ImportLogRules.cs` (`ImportLogLineKind`); `SourceLine` and the methodology link to it. Why a run failed: pure
 `Domain/ImportRunProblems.Of(status, error)` (`ImportProblems`; the importer writes errors in its forms:
 `UnavailablePrefix`, `UnreadablePrefix`, `SomeUnreadableError`, `Abandoned`; anything else is `internal`, no text) →
 `ImportLogRun.Problem/ProblemDetail`, shown as "Kodėl: …" (`ImportLog.Problem.*`). The day's `reading_problem` rows →
@@ -878,8 +870,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   order by marks returns on the next read) and gives the pressed button
   the focus back without scrolling. It is a toggle whose button stays neutral, only the heart (`Icon` `heart`, `.icon__fill`)
   filling in the brand's green while marked (owner, 2026-11-17); a visitor's is a `LandingPath.SignInLink` back to the bill
-  of the same look. One hint under both columns, "Kas yra „Man svarbu“?" (`Reasons.EndorseWhat`, owner
-  2026-11-17; placed after the buttons 2026-11-30), says when it can be marked (either side, not one's own argument, counted only on the side one asks for; owner,
+  of the same look. One hint, the circled "i" beside the first shown "Man svarbu", "Kas yra „Man svarbu“?" (`Reasons.EndorseWhat`, owner
+  2026-11-17; an icon since 2026-12-28), says when it can be marked (either side, not one's own argument, counted only on the side one asks for; owner,
   2026-11-18), "Plačiau" to
   `/metodika#arguments`; the same served markup for everyone, gone for the MP's own account once the island runs.
 - **The bill's page (design 8.12.1, owner 2026-11-17).** The header: "Projektai / Įstatymo projektas XVP-0412" (no label
@@ -895,7 +887,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   arguments, statements or debates. The e-seimas link stands once: in `#description-source` or under `#no-description`
   while the page has a side column; only the full-width `StagesSheet(inAside: false)` (hidden record, finished bill nobody
   took part in) carries "Projektas e. Seime" (owner, 2026-11-18). Then at the page's full width: `BillResponses`, `OrganisationPositions` (each only
-  when there is something to show) and `RecordReasons` (always). An argument reads name, text, action row; "Aptarimas"
+  when there is something to show) and `RecordReasons` (always). An argument reads name, text, action row; "Komentarai"
   opens in its side's column (no stacking of the sides); a chosen action of "⋯" opens under the row, above an open
   discussion (`.act > .act__panel` before `.discuss__panel` by `order`).
 - Reasons and marks per person per bill are settings (`Appeals:ReasonsPerPerson`, `Appeals:EndorsementsPerPerson`);
@@ -1158,9 +1150,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   `ModerationActionsTests` (unit).
 
 **Reasons to come (design 8.11).**
-- The agenda (`/darbotvarke`, where the menu item "Seimas" leads) and the front page's "Artimiausiu metu Seime" come from one public,
-  cacheable answer that holds nothing about the caller, and show both sides for every bill (a bill nobody took part in
-  says so only in a row without side buttons, owner 2026-11-19); the answer also names, per bill, the organisations with a public statement (as on the bill's page, never
+- The agenda (`/darbotvarke`, where the menu item "Projektai" leads) and the front page's "Artimiausiu metu Seime" come from one public,
+  cacheable answer that holds nothing about the caller, and show both sides for every bill (none for a bill nobody took part in, owner 2026-12-28); the answer also names, per bill, the organisations with a public statement (as on the bill's page, never
   counted), and its place in the day's agenda (`AgendaItemResponse.Place`). The answer's days are by activity
   (`AgendaRules.WithinDay`); `/darbotvarke?rikiuoti=seimo` reorders them on the page by place (`AgendaRules.InAgendaOrder`,
   `#sort`, `AgendaPaging.AgendaBySeimas` keeps the order in "Rodyti daugiau"; owner 2026-12-04). A bill on several days'
@@ -1200,25 +1191,16 @@ The line of what the approval changed, on the agenda page and the front page (de
   says so (owner, 2026-11-19: "Dabar sekate šį projektą." gone, `Agenda.Followed` removed). The mark (`MyAgendaMark`) also
   says what is new on a followed bill (`NewsLine`, `#home-new-{place}`, a link to the bill; design 8.11.8, owner
   2026-11-19: "the same like start page"), from the same `/me/bills` answer. "Jūsų projektai" has no share line (owner,
-  2026-11-19: `Mine.Share`, its `CopyLink` and `MyAgendaState.InvitationAsync` removed; the bill page's `ShareLine` stays). Beside the side buttons no "Niekas nenurodė, ko prašo" (`RecordFigures.HideNobody`; `MyAgendaSide.Asks`)
-  and no link but the title (owner, 2026-11-19: "minimise non-essential texts"); a voted row keeps both its line and
-  "Kaip balsavo Seimo nariai".
+  2026-11-19: `Mine.Share`, its `CopyLink` and `MyAgendaState.InvitationAsync` removed; the bill page's `ShareLine` stays). A row has no link but the title (owner, 2026-11-19:
+  "minimise non-essential texts"); a voted row keeps "Kaip balsavo Seimo nariai".
   The figures are one component (`Lt2.Web.Client/Agenda/RecordFigures`, with `SplitBar` in `Lt2.Web.Client/Components`),
   rendered by the server and by the island; with a side and a copy that says zero, the island reads the live numbers once on
-  start. **A reached row names its summary's day (design 8.12.2, owner 2026-11-21):** "suvestinė planuojama {day}" /
-  "suvestinė išsiųsta {day}" (`AppealUi` `Agenda.Summary.planned|sent`) in the `nowrap` part that otherwise says "riba
-  pasiekta", from `AgendaRecordResponse.Summary` (`RecordSummaryResponse(Kind, Day)`, kinds `RowSummaryKinds` in
-  `Lt2.Vocabulary/DigestCodes.cs`). The pure rule is `Lt2.Web.Client/Agenda/RowSummaryRules` (`RowSummaryRulesTests`): open
-  record: planned day, else last really sent; closed: last sent only; no trial variants, a dry run never counts. The host
-  composes it in `RowSummaries` (`Lt2.Web/Services/RowSummaryServices.cs`) for `AgendaReads` and `GET /api/v1/appeals`
-  (`/projektai`, `AppealList`'s `#reached-{number}` in place of "riba {N}"): one `IDigests.SummaryDaysAsync` call per list
-  for the reached rows (Notifications: the planned day by the same batch as `NextForRecordAsync`, `IDigestSource.CandidatesAsync(ids)`
-  from Appeals, and the last `sent` run; a constant number of queries, not one per row), cached with the agenda. `MyAgendaSide`
-  keeps the page's summary on its live numbers; a threshold first reached by the member's own side asks
-  `GET …/record/digests/next` once (`MyAgendaTests`). The bill's page (`ThresholdLine`) says "Projektas jau buvo
+  start. One line, "**6 800** už · **4 280** prieš · 4 argumentai" (the arguments only in the bills' list,
+  `AgendaRecordResponse.Arguments`), and the bar; nothing while nobody took part; `Labelled` puts "Dalyviai" over it beside the Seimas's
+  result (owner, 2026-12-28; no participants, threshold or summary in a row). The bill's page (`ThresholdLine`) says "Projektas jau buvo
   suvestinėje Seimo nariams – balsuoti prašo {n} …" (`Threshold.Summarised.*`, `Threshold.SummarisedClosed.*`) when
-  `EnteredSummaries` and the participants are under the threshold. Tests over HTTP: `DigestTests` (planned, prepared, dry
-  run stays "riba pasiekta"), `MpSendingTests` (sent; the page's line after the threshold is raised). The server keeps the front page's agenda in memory for 60 s (`FrontPageAgenda`; a test removes
+  `EnteredSummaries` and the participants are under the threshold. Tests over HTTP: `DigestTests`, `MpSendingTests` (the page's line after
+  the threshold is raised). The server keeps the front page's agenda in memory for 60 s (`FrontPageAgenda`; a test removes
   `FrontPageAgenda.CacheKey` instead of waiting). A side taken, changed or withdrawn marks the copy out of date
   (`FrontPageFreshness`, marked by `TakingSides` for every API client): the first request once the copy is 2 s old reads
   the agenda again; other changes wait for the minute. The agenda page reads the same copy (`ServerAgendaApi`; a side marks
@@ -1249,7 +1231,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   rows and caps at the day (and `MaxAsked`). N is `AgendaDayView.ShownCount`: the known rows shown, plus the unknown bills
   once their line shows; M is the head's count; the last page has the status and no link. Enhanced navigation swaps it in
   with script. `/darbotvarke` has two sheets, `#agenda-coming` (heading row `#h-coming` "Seimo posėdžiai") and `#agenda-committees`
-  (`#h-committee-days` "Komitetų posėdžiai"), each `div.row.list-head` sticking under the tab row (owner, 2026-12-04: the
+  (`#h-committee-days` "Komitetų posėdžiai"), each `div.row.list-head` sticking at the top (owner, 2026-12-04: the
   reader sees whose sittings a day holds). Neither page has a note, a hint or `#not-a-poll` under its lists, and the rows show one
   number a side (`RecordFigures`; owner, 2026-11-21). The unknown bills are
   `UnknownBills` (`details.tl-unknown`) after the last known row once every known row shows (`AgendaDayView.UnknownShown`),
@@ -1301,9 +1283,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   `ICommitteeReads.LedByAsync`), `/darbotvarke` (the page narrows the agenda answer by `IFollowsApi.GetMineAsync`), and as the box "Tik mano" on
   `/seimo-nariai` (`MpFilter.Slugs`) and `/organizacijos` (`OrganisationReads.ListAsync`; `ListMineTests`); the statistics' closed
   bills take `committee=` (`AnalyticsBillQuery.Committee`, `komitetas`). The search form is `data-enhance`, as every list's GET filter form, so applying keeps the reader's place
-  (owner 2026-12-04); each row has "už … · prieš …" beside its bar (`List.Counts`,
-  one number a side; nothing under the list: no note, hint or `#not-a-poll`, owner 2026-11-21; the sheet has no heading,
-  so the tab row of `SeimasHead` is its sticky `div.page-head#page-head`, design 8.16.5; `p#found` is an ordinary line), and in
+  (owner 2026-12-04); each row has the figures of the agenda's rows (`RecordFigures`; nothing under the list: no note, hint or `#not-a-poll`, owner
+  2026-11-21; `p#found` is visually hidden while the switch says the number), and in
   the latest-activity order "Paskutinė veikla {yyyy-MM-dd HH:mm}". The last activity is one time per bill,
   `appeals.bill_record.last_activity_at`, set by `RecordActivity` (Appeals) in the same transaction as a side taken, changed or
   withdrawn, an argument published, a comment written, an organisation's statement or an MP's response made public or
@@ -1530,7 +1511,7 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
   nobody else does, staff included, except a moderator restricting a statement's writer. Nothing ties a
   representative's own side to the organisation. The last one cannot leave, only close it; deleting that account closes it.
 - One statement per organisation per bill (`for`, `against`, `remarks`; as long as `Texts:MaxLength` allows, owner 2026-11-16; an https link; with a
-  side an optional goal "Siekiame {N} dalyvių · dabar {n}"), in "Organizacijų pozicijos" after the MPs' responses and before
+  side an optional goal "Organizacijos tikslas: {N} dalyvių · dabar {n}"), in "Organizacijų pozicijos" after the MPs' responses and before
   the arguments, shown only with a statement or for a representative (owner, 2026-11-17: `OrganisationPositions.Shown`). Never
   counted: counts, thresholds, lists, statistics and which bills summaries hold are the same with and without them (the
   agenda and the front page name them beside a bill, never with a number); a summary names them under a bill (below).
@@ -1669,7 +1650,7 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
 **Feedback.** A balloon on every page (and `/atsiliepimai`) lets members write to the team; an item is linked to the
 account only when the member allows a reply, otherwise nothing leads back; staff reply through the outbox; not public.
 
-**Comments, "Aptarimas" (design 8.23, built 2026-11-16).** One service in Appeals (`CommentsService`, `CommentRules`; tables
+**Comments, "Komentarai" (design 8.23, built 2026-11-16).** One service in Appeals (`CommentsService`, `CommentRules`; tables
 `appeals.comment`, withheld from `lt2_readonly`, and `appeals.comment_agreement`, readable) for comments under an argument, a
 statement and a response, one level, oldest first, public at once, never counted or sent to MPs. The voice is the server's:
 a representative under its organisation's own statement writes as the organisation, the MP's account or office under that
@@ -1688,12 +1669,12 @@ line with the time (`#comment-…-meta`); only display names are listed, members
 `CommentRuleTests`; "Sutinkančių: n" with none named, hidden by the stylesheet beside the button), and the button reads "Sutinku · n"
 (owner, 2026-11-30). A comment's text is the interface font at body size (`.comment__text`, no `voice`); "Komentuoti" is
 `btn--compact` in `.comments__write` on the thread's rule. "Parašyti argumentą" (`#add-reason`, `btn--plain` as "Komentuoti", full size) stands in `.reasons__head`
-beside "Kodėl" and its form opens there, above the columns (owner, 2026-11-30). The discussion follows its target (`CommentCascade`): withdrawn or merged goes (the merge confirmation says how
+beside "Argumentai" and its form opens there, above the columns (owner, 2026-11-30). The discussion follows its target (`CommentCascade`): withdrawn or merged goes (the merge confirmation says how
 many), hidden hides, a closed bill or a target no longer writable is read-only (`comment.read-only`; a hidden comment cannot
 be deleted or edited, `comment.hidden`). Whether a target is shown and writable is one pure rule, `CommentRules.Target`
 (unit tests in `CommentRuleTests`), applied by `CommentTargets`, the one read of targets (one query per kind) for the threads,
 a comment's place, the moderators' queue, the bill's news, members' public texts and the argument author's notice. Member controls render only once the island runs, so the served HTML is the same for every
-member and visitor. An open "Aptarimas" stays in its side's column (owner, 2026-11-17). The thread is `Lt2.Web.Client/Comments/CommentThread` (inside the arguments' and statements' islands, its own island
+member and visitor. An open "Komentarai" stays in its side's column (owner, 2026-11-17). The thread is `Lt2.Web.Client/Comments/CommentThread` (inside the arguments' and statements' islands, its own island
 under responses), the caller's answer `CommentState` (browser only), reports target `comment`, moderators' list
 `CommentModerationView`/`CommentQueueItem`, actions also on the bill's page. The author's notice is one kind of the rhythm,
 `CommentNotices` (Notifications; each line links to the first new comment it reports with `BillTextLinks.ToComment`;
@@ -1704,7 +1685,7 @@ A link to a comment or an argument (design 8.23.6, the designer's proposal of 20
 `?argumentas={id}#reason-{id}`. `BillPage` resolves the comment once (`GET /comments/{id}/place`, public, one 404
 `comment.not-found` for hidden and unknown) and hands `Linked` to `RecordReasons`, `OrganisationPositions` and
 `BillResponses` as a parameter (so an island starts in the same state): the target is shown even beyond its side's first
-page (first in its side's column) or the responses' paging, its "Aptarimas" open through the linked one on the thread's own pages, 10 then +20 (`BillTextLinks.ShownThrough`,
+page (first in its side's column) or the responses' paging, its "Komentarai" open through the linked one on the thread's own pages, 10 then +20 (`BillTextLinks.ShownThrough`,
 `CommentPaging.Asked(…, linked)`), the comment marked `comment--linked` (an argument `said--linked`); anything not shown
 changes nothing. The thread's API pages by `limit` and `cursor` (`CommentRules.Limit`, the first page at least ten, a later one 20 when not asked; the answer's
 `NextCursor`); "Rodyti daugiau komentarų" is `<ShowMore>` (`#comments-more-{target}`, `#comments-shown-{target}`): by the

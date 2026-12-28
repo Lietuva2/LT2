@@ -9,7 +9,7 @@
 @inject MyBillState BillState
 @inject IAppealsApi Appeals
 
-@* "Aptarimas (n)" under one argument, statement or response (design 8.23.6): the browser's own <details>, so it opens with
+@* "Komentarai (n)" under one argument, statement or response (design 8.23.6): the browser's own <details>, so it opens with
    JavaScript off; since the action row (design 8.16.1, the designer's proposal of 2026-11-17) the <details> holds only its
    summary, which stands in the row beside "Man svarbu" and "⋯", and the discussion is the panel right after it
    (.discuss__panel), which the stylesheet shows only while the <details> is open (`.discuss:not([open]) + .discuss__panel`)
@@ -61,7 +61,7 @@
                         <NamedProposalLine Number="@Number" Proposals="c.Proposals" Id="@($"{id}-about")" />
                         @* Owner, 2026-11-30: one small line under the bubble, the voice's mark, the time and who agreed: "Sutinka: A, B
                            ir dar 5" by display names only (members without one are counted in "ir dar", never listed as
-                           "Lietuva 2.0 naudotojas" again and again); "ir dar 5" opens the full list, oldest agreement first. With
+                           "Lietuva 2.0 dalyvis" again and again); "ir dar 5" opens the full list, oldest agreement first. With
                            nobody named, "Sutinkančių: n", which the stylesheet leaves out where "Sutinku · n" stands below it. *@
                         <div class="comment__meta" id="@id-meta">
                             @Voice(c.Author)
@@ -135,8 +135,9 @@
                                     <div class="field @ErrorClass("text")">
                                         <label for="@id-edit-text">@L["Comments.Label"]</label>
                                         <textarea class="textarea" id="@id-edit-text" rows="4" maxlength="@MemberTextLimits.Allowed(_maxLength ?? 0)" aria-invalid="@Invalid("text")"
-                                                  aria-describedby="@DescribedBy("text", $"{id}-edit-text", $"{id}-edit-hint")" @bind="_editText" @bind:event="oninput" disabled="@Locked"></textarea>
-                                        <p class="field__hint num" id="@id-edit-hint">@(_maxLength is > 0 and var max ? L.Format("Comments.Hint", Display.Number(_editText.Length), Display.Number(max)) : L["Comments.HintNoLimit"].Value)</p>
+                                                  aria-describedby="@DescribedBy("text", $"{id}-edit-text", $"{id}-edit-hint", $"{id}-edit-left")" @bind="_editText" @bind:event="oninput" disabled="@Locked"></textarea>
+                                        <p class="field__hint" id="@id-edit-hint">@L["Comments.Hint"]</p>
+                                        <TextLeft Id="@($"{id}-edit-left")" Length="_editText.Length" Max="_maxLength" />
                                     </div>
                                     <ProposalPick Id="@($"{id}-edit-proposal")" Number="@Number" TextId="@($"{id}-edit-text")" @bind-Value="_editProposals" Disabled="Locked" />
                                     <div class="row">
@@ -244,7 +245,7 @@
     /// <summary>The bill's number, for the caller's own answer.</summary>
     [Parameter, EditorRequired] public string Number { get; set; } = "";
 
-    /// <summary>The comments as the server read them; null for a target whose comments are read when "Aptarimas" first opens.</summary>
+    /// <summary>The comments as the server read them; null for a target whose comments are read when "Komentarai" first opens.</summary>
     [Parameter] public CommentThreadResponse? Thread { get; set; }
 
     /// <summary>How many comments the target shows, for the summary before the comments are read.</summary>
@@ -269,7 +270,7 @@
 
     private string Key => TargetId.ToString("N");
 
-    /// <summary>"Aptarimas (n)": the shown comments, from the thread once it is read.</summary>
+    /// <summary>"Komentarai (n)": the shown comments, from the thread once it is read.</summary>
     private int ShownCount => _thread?.Count ?? Count;
 
     /// <summary>
@@ -389,7 +390,7 @@
 
     /// <summary>
     /// A target whose comments were not rendered (an argument revealed by "show all") reads them when the person first opens its
-    /// "Aptarimas" (design 8.23.6); the island never opens one from code.
+    /// "Komentarai" (design 8.23.6); the island never opens one from code.
     /// </summary>
     private async Task ToggledAsync()
     {
@@ -650,8 +651,9 @@
             <div class="field @ErrorClass("text")">
                 <label for="comment-text-@Key">@L["Comments.Label"]</label>
                 <textarea class="textarea" id="comment-text-@Key" rows="4" maxlength="@MemberTextLimits.Allowed(_maxLength ?? 0)" aria-invalid="@Invalid("text")"
-                          aria-describedby="@DescribedBy("text", $"comment-text-{Key}", $"comment-hint-{Key}", $"comment-layout-{Key}")" @bind="_text" @bind:event="oninput" disabled="@Locked"></textarea>
-                <p class="field__hint num" id="comment-hint-@Key">@(_maxLength is > 0 and var max ? L.Format("Comments.Hint", Display.Number(_text.Length), Display.Number(max)) : L["Comments.HintNoLimit"].Value)</p>
+                          aria-describedby="@DescribedBy("text", $"comment-text-{Key}", $"comment-hint-{Key}", $"comment-left-{Key}", $"comment-layout-{Key}")" @bind="_text" @bind:event="oninput" disabled="@Locked"></textarea>
+                <p class="field__hint" id="comment-hint-@Key">@L["Comments.Hint"]</p>
+                <TextLeft Id="@($"comment-left-{Key}")" Length="_text.Length" Max="_maxLength" />
                 <TextLayoutHint Id="@($"comment-layout-{Key}")" />
             </div>
             <ProposalPick Id="@($"comment-proposal-{Key}")" Number="@Number" TextId="@($"comment-text-{Key}")" @bind-Value="_proposals" Disabled="Locked" />

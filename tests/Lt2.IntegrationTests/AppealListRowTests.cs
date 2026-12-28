@@ -139,7 +139,7 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
             row.ShouldContain($"<a class=\"btn btn--for cta\" id=\"home-for-{Empty}\" href=\"/prisijungti#tikslas=%2Fseimas%2F{Empty}\"");
             row.ShouldContain($"<a class=\"btn btn--against cta\" id=\"home-against-{Empty}\" href=\"/prisijungti#tikslas=%2Fseimas%2F{Empty}\"");
             row.ShouldNotContain("dar niekas nedalyvauja", customMessage: "the participants are said once, in the right column");
-            row.ShouldNotContain("argumentų", customMessage: "a bill without arguments says nothing of them, in the right column either");
+            row.ShouldNotContain("argument", customMessage: "a bill without arguments says nothing of them, in the right column either");
             html.ShouldNotContain("id=\"home-side-", customMessage: "a visitor's row has no island: its sides are links");
             html.ShouldNotContain("id=\"home-mine-");
             html.ShouldNotContain("id=\"needs-script\"");
@@ -147,7 +147,7 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
             var openRow = Row(await PageAsync(visitor, "/projektai?q=" + Uri.EscapeDataString(Open)), Open);
             openRow.ShouldContain($"id=\"home-counts-{Open}\"", customMessage: "the agenda's figures: a number a side and the bar");
             openRow.ShouldContain($"id=\"home-for-{Open}\"");
-            openRow.ShouldContain("<span class=\"label\">Dalyviai</span>", customMessage: "every block of numbers says whose it is, on an open row too");
+            openRow.ShouldNotContain("<span class=\"label\">Dalyviai</span>", customMessage: "the only numbers of the row need no word (owner, 2026-12-28)");
 
             // The record is closed: its row, on the closed tab, has the figures and the way to the bill, and no side to take.
             using (var closing = await moderator.PostAsync(
@@ -161,7 +161,6 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
             closed.ShouldContain($"id=\"home-counts-{Open}\"");
             closed.ShouldNotContain("Į projekto puslapį", customMessage: "the title and the number tag lead to the bill (owner, 2026-11-23)");
             closed.ShouldContain($"href=\"/seimas/{Open}\">{Open}</a>");
-            closed.ShouldContain("<span class=\"label\">Dalyviai</span>", customMessage: "the closed row's figures say whose numbers they are");
             closed.ShouldNotContain("Prašau balsuoti");
             closed.ShouldNotContain("class=\"btn btn--for");
             closed.ShouldNotContain($"id=\"home-for-{Open}\"");
@@ -297,9 +296,9 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
             (await Answer("XVP", false, Budget)).OtherTotal.ShouldBe(closedByCommittee);
             (await Answer("XVP", true, Budget)).OtherTotal.ShouldBe(activeByCommittee);
             (await PageAsync(visitor, "/projektai?q=XVP&komitetas=" + Budget))
-                .ShouldContain($"<a href=\"/projektai/uzdaryti?q=XVP&komitetas={Budget}\">Rasta tarp uždarytų projektų: {Display.Number(closedByCommittee)} →</a>");
+                .ShouldContain($"<a href=\"/projektai/uzdaryti?q=XVP&komitetas={Budget}\">Rasta tarp baigtų svarstyti projektų: {Display.Number(closedByCommittee)} →</a>");
             (await PageAsync(visitor, "/projektai/uzdaryti?q=XVP&komitetas=" + Budget))
-                .ShouldContain($"<a href=\"/projektai?q=XVP&komitetas={Budget}\">Rasta tarp aktyvių projektų: {Display.Number(activeByCommittee)} →</a>");
+                .ShouldContain($"<a href=\"/projektai?q=XVP&komitetas={Budget}\">Rasta tarp svarstomų projektų: {Display.Number(activeByCommittee)} →</a>");
 
             // The active view's committee-day box narrows neither the closed number nor the link.
             (await Answer("XVP", false, inCommittee: true)).OtherTotal.ShouldBe((await Answer("XVP", true)).Total);
@@ -316,8 +315,8 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
     }
 
     /// <summary>
-    /// Owner, 2026-11-23: a search says what it found in the other view, as one line under the count ("Uždarytuose rasta: N →" on
-    /// "Aktyvūs", "Aktyviuose rasta: N →" on "Uždaryti") linking to the same search there; only with a query and only when the
+    /// Owner, 2026-11-23: a search says what it found in the other view, as one line under the count ("Rasta tarp baigtų svarstyti projektų: N →" on
+    /// "Svarstomi", "Rasta tarp svarstomų projektų: N →" on "Baigti") linking to the same search there; only with a query and only when the
     /// other view has a match, never carrying the order or the filter; the page stays public and the same for everyone.
     /// </summary>
     [Fact]
@@ -361,11 +360,11 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
 
             // A query matching both: each view links to the other with the other's count, the query escaped as the list's links do.
             var onActive = await PageAsync(visitor, "/projektai?q=XVP&rikiuoti=data&planuojami=taip");
-            onActive.ShouldContain($"<p class=\"small num\" id=\"other-closed\"><a href=\"/projektai/uzdaryti?q=XVP\">Rasta tarp uždarytų projektų: {Display.Number(closed)} →</a></p>");
+            onActive.ShouldContain($"<p class=\"small num\" id=\"other-closed\"><a href=\"/projektai/uzdaryti?q=XVP\">Rasta tarp baigtų svarstyti projektų: {Display.Number(closed)} →</a></p>");
             onActive.ShouldNotContain("id=\"other-active\"");
             onActive.IndexOf("id=\"found\"", StringComparison.Ordinal).ShouldBeLessThan(onActive.IndexOf("id=\"other-closed\"", StringComparison.Ordinal), "under the count line");
             var onClosed = await PageAsync(visitor, "/projektai/uzdaryti?q=XVP");
-            onClosed.ShouldContain($"<p class=\"small num\" id=\"other-active\"><a href=\"/projektai?q=XVP\">Rasta tarp aktyvių projektų: {Display.Number(active)} →</a></p>");
+            onClosed.ShouldContain($"<p class=\"small num\" id=\"other-active\"><a href=\"/projektai?q=XVP\">Rasta tarp svarstomų projektų: {Display.Number(active)} →</a></p>");
             onClosed.ShouldNotContain("id=\"other-closed\"");
 
             // The closed view has no match for the query, so it is not offered there; the order and the filter of the active view are not carried to the link.
@@ -390,13 +389,13 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
             // The count is the closed list's for that query: a query only the closed bill matches says 1 on "Aktyvūs".
             var closedOnly = await PageAsync(visitor, "/projektai?q=" + Open);
             closedOnly.ShouldContain("id=\"other-closed\"");
-            closedOnly.ShouldContain("Rasta tarp uždarytų projektų: 1 →");
-            (await PageAsync(visitor, "/projektai/uzdaryti?q=" + Empty)).ShouldContain("Rasta tarp aktyvių projektų: 1 →");
+            closedOnly.ShouldContain("Rasta tarp baigtų svarstyti projektų: 1 →");
+            (await PageAsync(visitor, "/projektai/uzdaryti?q=" + Empty)).ShouldContain("Rasta tarp svarstomų projektų: 1 →");
 
             // Public and the same for everyone: a member's page holds the same line.
             var (member, _) = await Factory.MemberAsync();
             using var _m = member;
-            (await PageAsync(member, "/projektai?q=" + Open)).ShouldContain("Rasta tarp uždarytų projektų: 1 →");
+            (await PageAsync(member, "/projektai?q=" + Open)).ShouldContain("Rasta tarp baigtų svarstyti projektų: 1 →");
         }
         finally
         {

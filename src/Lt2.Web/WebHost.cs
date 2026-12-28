@@ -146,7 +146,6 @@ internal static class WebHost
         services.AddScoped<OrganisationReads>();
         services.AddServerApi<Lt2.Api.Contracts.Organisations.IOrganisationsApi, ServerOrganisationsApi>();
         services.AddServerApi<Lt2.Api.Contracts.Organisations.IOrganisationModerationApi, ServerOrganisationModerationApi>();
-        services.AddScoped<RowSummaries>();
         services.AddScoped<BillListReads>();
         services.AddScoped<FollowsOfRequest>();
         services.AddScoped<AgendaReads>();

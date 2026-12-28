@@ -1,0 +1,47 @@
+@inject IStringLocalizer<PageText> T
+@inject IStringLocalizer<Lt2.Web.Client.UiText> U
+
+@* Design 8.21: on a phone (under 48rem) the menu's first three items stand at the bottom edge of the screen, in the thumb's reach,
+   with "Daugiau", a disclosure that opens without script and holds the rest of the menu and the footer's pages.
+   js/lt2-account.js closes it on Escape, on a press outside and when focus leaves (data-nav-menu). Hidden from 48rem, where the
+   header has the same items. The icons are ours, decoration only. *@
+<nav class="bar" aria-label="@T["Nav.Label"]" id="phone-bar">
+    @foreach (var item in MenuSections.In(MenuPlace.Bar))
+    {
+        <a class="bar__item" href="@item.Path" id="@("bar-" + item.Slug)" aria-current="@MenuSections.CurrentMark(item, Path)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@Icon(item.Slug)" /></svg>@U[item.NameKey]
+        </a>
+    }
+    <details class="bar__more" id="bar-more" data-nav-menu>
+        <summary class="bar__item" id="bar-more-toggle" aria-current="@(MenuSections.In(MenuPlace.Menu).Any(i => MenuSections.CurrentMark(i, Path) is not null) ? "true" : null)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>@T["Nav.More"]
+        </summary>
+        <div class="bar__panel">
+            @Links(MenuSections.In(MenuPlace.Menu), "bar__links bar__links--menu")
+            @Links(MenuSections.In(MenuPlace.FooterTakePart).Concat(MenuSections.In(MenuPlace.FooterAbout)), "bar__links")
+        </div>
+    </details>
+</nav>
+
+@code {
+    /// <summary>The page's path without the leading <c>/</c>, query or fragment.</summary>
+    [Parameter, EditorRequired] public string Path { get; set; } = "";
+
+    private RenderFragment Links(IEnumerable<MenuItem> items, string css) => __builder =>
+    {
+        <ul class="@css">
+            @foreach (var item in items)
+            {
+                <li><a href="@item.Path" id="@("bar-" + item.Slug)" aria-current="@("/" + Path == item.Path ? "page" : MenuSections.CurrentMark(item, Path))">@U[item.NameKey]</a></li>
+            }
+        </ul>
+    };
+
+    /// <summary>A sheet with lines, a ticked ballot and two people, drawn as one stroke each.</summary>
+    private static string Icon(string slug) => slug switch
+    {
+        MenuSections.ProjectsSlug => "M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7",
+        MenuSections.VotesSlug => "M4 4h16v16H4zM8 12l3 3 5-6",
+        _ => "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 20c0-3.5 2.5-6 6-6s6 2.5 6 6M16 4.5a3.5 3.5 0 0 1 0 6M17.5 14.5c2.2.8 3.5 2.9 3.5 5.5",
+    };
+}

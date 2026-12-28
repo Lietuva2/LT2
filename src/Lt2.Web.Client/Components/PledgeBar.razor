@@ -10,7 +10,7 @@
    numbers: no inline styles under the content security policy, no culture data in the browser. Used on /parama, the front
    page's line and the administrators' page. *@
 <div class="stack stack--tight pledge-bar-block" id="@($"{IdPrefix}pledge-progress")">
-    <div class="@($"pledge-track{(Compact ? " pledge-track--compact" : "")}")" role="img" aria-label="@Aria">
+    <div class="@($"pledge-track{(Line ? " pledge-track--line" : Compact ? " pledge-track--compact" : "")}")" role="img" aria-label="@Aria">
         @{ var stretches = Stretches; var current = Current(stretches); var at = 0; }
         @for (var i = 0; i < stretches.Count; i++)
         {
@@ -35,9 +35,12 @@
                 </svg>
                 @* The mark: its sum and name on hover, or on a tap, which focuses it (out of the tab order: the bar's
                    description already reads every mark). Its note opens towards the middle of the bar. *@
-                <span class="@($"pledge-mark{(at > 50 ? " pledge-mark--end" : "")}")" tabindex="-1">
-                    <span class="pledge-mark__note"><b class="num">@SumLabel(s)</b> @Label(s)</span>
-                </span>
+                @if (!Line)
+                {
+                    <span class="@($"pledge-mark{(at > 50 ? " pledge-mark--end" : "")}")" tabindex="-1">
+                        <span class="pledge-mark__note"><b class="num">@SumLabel(s)</b> @Label(s)</span>
+                    </span>
+                }
                 <span class="pledge-seg__names">
                     @if (from is not null)
                     {
@@ -69,24 +72,30 @@
             </dl>
         </details>
     }
-    <p class="row small num pledge-bar__legend" id="@($"{IdPrefix}pledge-sums")">
-        @if (Campaign.ReceivedTotal > 0)
-        {
-            <span class="pledge-bar__key"><span class="pledge-bar__swatch pledge-bar__swatch--received" aria-hidden="true"></span>@L.Format("Pledge.Bar.Received", Euros(Campaign.ReceivedTotal))</span>
-        }
-        <span class="pledge-bar__key"><span class="pledge-bar__swatch pledge-bar__swatch--pledged" aria-hidden="true"></span>@L.Format("Pledge.Bar.Pledged", Euros(Campaign.Sum))</span>
-        @if (!Compact)
-        {
-            <span>@L.Format("Pledge.Bar.Count", Display.Number(Campaign.Count))</span>
-        }
-    </p>
+    @if (!Line)
+    {
+        <p class="row small num pledge-bar__legend" id="@($"{IdPrefix}pledge-sums")">
+            @if (Campaign.ReceivedTotal > 0)
+            {
+                <span class="pledge-bar__key"><span class="pledge-bar__swatch pledge-bar__swatch--received" aria-hidden="true"></span>@L.Format("Pledge.Bar.Received", Euros(Campaign.ReceivedTotal))</span>
+            }
+            <span class="pledge-bar__key"><span class="pledge-bar__swatch pledge-bar__swatch--pledged" aria-hidden="true"></span>@L.Format("Pledge.Bar.Pledged", Euros(Campaign.Sum))</span>
+            @if (!Compact)
+            {
+                <span>@L.Format("Pledge.Bar.Count", Display.Number(Campaign.Count))</span>
+            }
+        </p>
+    }
 </div>
 
 @code {
     [Parameter, EditorRequired] public PledgeCampaignResponse Campaign { get; set; } = null!;
 
-    /// <summary>The line at the top of every page: no names or sums on the bar (a mark still shows them on hover or a tap), no list, no number of pledgers.</summary>
+    /// <summary>The front page's band: no names or sums on the bar (a mark still shows them on hover or a tap), no list, no number of pledgers.</summary>
     [Parameter] public bool Compact { get; set; }
+
+    /// <summary>The line at the top of every other page: only the bar, 4px thin; its description still reads every sum and mark.</summary>
+    [Parameter] public bool Line { get; set; }
 
     /// <summary>A prefix for the element ids, when the bar is shown more than once on a page.</summary>
     [Parameter] public string IdPrefix { get; set; } = "";

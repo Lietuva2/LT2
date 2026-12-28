@@ -18,10 +18,8 @@
     <LinkPreview Title="@(Single is { } shared ? RunTitle(shared) : (T["Digests.Title"] + " " + (Date ?? "")).Trim())" Description="@P["Preview.Digest"]" />
     @if (Date is null)
     {
-        @* Design 8.21, 8.16.5: the list is the tab "Suvestinės" of "Seimas": the heading "Seimas", the tab row (the part that
-           stays at the top), then the lead and the note scroll away. *@
-        <SeimasHead Current="SeimasTab.Digests" />
-        <div class="stack page-head__rest">
+        <PageHeading Title="@T["Digests.Title"]" />
+        <div class="stack list-top">
             @RunsIntro
         </div>
     }
@@ -120,7 +118,7 @@
                                             @* Design 8.2, 8.19.3 (owner, 2026-11-16): a long argument shows its beginning and "Rodyti daugiau";
                                                the MPs' email shows the same beginning and links here, "Visas argumentas", by this anchor. *@
                                             <div class="said" id="@anchor">
-                                                <Lt2.Web.Client.Components.LongText Text="@reason.Text" BubbleClass="bubble bubble--people bubble--nameless voice" Id="@(anchor + "-more")" />
+                                                <Lt2.Web.Client.Components.LongText Text="@reason.Text" BubbleClass="@($"bubble bubble--{side} voice")" Id="@(anchor + "-more")" />
                                                 <Lt2.Web.Client.Appeals.DigestReasonAbout Proposals="reason.Proposals" />
                                                 <div class="said__by"><span class="num">@T.Format("Digests.Endorsed", Display.Number(reason.Endorsements))</span></div>
                                             </div>
@@ -166,8 +164,8 @@ else
     <LinkPreview Title="@T["Digests.Title"]" Description="@P["Preview.Digest"]" />
     @if (Date is null)
     {
-        <SeimasHead Current="SeimasTab.Digests" />
-        <div class="stack page-head__rest">
+        <PageHeading Title="@T["Digests.Title"]" />
+        <div class="stack list-top">
             @NoRunsIntro
         </div>
     }
@@ -184,7 +182,7 @@ else
     /// <summary>The lead and the note that the summaries are dry runs, under the heading of the list and of a date's page.</summary>
     private RenderFragment RunsIntro => __builder =>
     {
-        <p class="lead">@T["Digests.Lead"]</p>
+        <p class="lead">@T["Digests.Lead"] <Hint Id="digest-kinds" Icon="true" Text="@T["Digests.Kinds"]" Answer="@T["Digests.KindsAnswer"]" More="/metodika#digest-rules" /></p>
         @if (_rules?.Sending is null or "off")
         {
             <p class="note" id="dry-run">@T["Digests.DryRun"]</p>

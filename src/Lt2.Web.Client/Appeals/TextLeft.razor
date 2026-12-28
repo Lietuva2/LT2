@@ -1,0 +1,17 @@
+@inject IStringLocalizer<AppealUi> L
+
+@* How long a text may still get, said only near its limit (owner, 2026-12-28): a counter from the first letter reads as a rule to
+   mind while writing. The place is there from the start, so a screen reader hears it when it comes; the box is described by it. *@
+<p class="field__hint num" id="@Id" aria-live="polite">@(Max is > 0 and var max && max - Length <= Near(max) ? L.Format("Text.Left", Display.Number(Math.Max(0, max - Length))) : null)</p>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    [Parameter, EditorRequired] public int Length { get; set; }
+
+    /// <summary>The setting <c>Texts:MaxLength</c>; none, or 0: nothing is said.</summary>
+    [Parameter] public int? Max { get; set; }
+
+    /// <summary>The last tenth of the length.</summary>
+    internal static int Near(int max) => max / 10;
+}

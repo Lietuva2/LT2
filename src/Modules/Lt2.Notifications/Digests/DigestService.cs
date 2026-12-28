@@ -378,30 +378,6 @@ internal sealed class DigestService(
         return (await NextDaysAsync(db, [recordId], cancellationToken)).TryGetValue(recordId, out var day) ? day : null;
     }
 
-    public async Task<IReadOnlyDictionary<Guid, RecordSummaryDays>> SummaryDaysAsync(IReadOnlyCollection<Guid> recordIds, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(recordIds);
-        var ids = recordIds.Distinct().ToList();
-        if (ids.Count == 0)
-        {
-            return new Dictionary<Guid, RecordSummaryDays>();
-        }
-
-        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-
-        // Only a summary really sent counts (design 8.12.2, owner 2026-11-21): a dry run is not "išsiųsta".
-        var sent = (await (from i in db.DigestItems
-                           join r in db.DigestRuns on i.RunId equals r.Id
-                           where ids.Contains(i.RecordId) && r.Status == DigestRunStatuses.Sent
-                           group r.RunDate by i.RecordId into g
-                           select new { RecordId = g.Key, Day = g.Max() }).ToListAsync(cancellationToken))
-            .ToDictionary(x => x.RecordId, x => x.Day);
-        var next = await NextDaysAsync(db, ids, cancellationToken);
-        return ids.ToDictionary(
-            id => id,
-            id => new RecordSummaryDays(next.TryGetValue(id, out var planned) ? planned : null, sent.TryGetValue(id, out var last) ? last : null));
-    }
-
     /// <summary>
     /// The day the next summary holding each of the given records goes (design 8.12.2), read for all of them at once: a
     /// prepared summary's own day when one holds the record (its bills are fixed and it goes at its own time), otherwise the

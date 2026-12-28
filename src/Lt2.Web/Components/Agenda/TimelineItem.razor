@@ -13,14 +13,12 @@
    the bill's details); both sides with the counts for accounts older than 30 days, the bar and the threshold; the
    organisations with a public statement on it as names with their stance (an unconfirmed one keeps "Nepatvirtinta"; the
    full label is on the bill's page and the profile), ordered as on the bill's page and never counted; and, on a bill whose
-   record is open, "Prašau balsuoti" with "už" and "prieš" ("Taking a side in the row"), with no line saying nobody took
-   part yet beside them (owner, 2026-11-19: "minimise non-essential texts"). A visitor's two are links to sign in that come
+   record is open, "Prašau balsuoti" with "už" and "prieš" ("Taking a side in the row"), on one line. A visitor's two are links to sign in that come
    back to the bill's page; a member's row has one island (MyAgendaItem), keyed by the row's place, with the mark under the
    title (MyAgendaMark; the island stands after the main column and the row's grid puts the mark under it) and, on an open
    record, the side column that takes the side in the row (MyAgendaSide), both filled in the browser, so a day grown in
    place ("Rodyti daugiau") keeps each island on its own row and starts those of the rows added; everything here is public
-   and the same for everyone. A closed record
-   says "Niekas nedalyvavo" when nobody did; a closed or hidden record and a bill the open data does not know yet have no
+   and the same for everyone. A closed or hidden record and a bill the open data does not know yet have no
    sides to take; the last shows what the agenda says and its source.
 
    The list of bills (/projektai, owner 2026-11-23) has the same row, under no day: its place is the bill's number and its
@@ -29,10 +27,11 @@
 
    A bill marked "Aktualus daugeliui" says so after the row's other tags (BroadInterestTag, design 8.13.4; owner, 2026-12-22).
 
-   The title is the bill's readable title when its record has one, with the official title under it (design 8.13.1).
+   The title is the bill's readable title when its record has one, alone: the official one is on the bill's page (owner,
+   2026-12-28: the row stays short, design 8.13.1).
 
-   The numbers stand in the side column of every row, under the word "Dalyviai" (RecordFigures); a closed row has no link to
-   the bill (owner, 2026-11-23: the title and the number tag lead there). Once the Seimas has voted on the bill's stage on the
+   The numbers stand in the side column of every row, on one line with the bar under it (RecordFigures), and nowhere while
+   nobody took part; a closed row has no link to the bill (owner, 2026-11-23: the title and the number tag lead there). Once the Seimas has voted on the bill's stage on the
    row's own day, the Seimas's result stands first in the side column, under "Seimas", as in a voted row (VotedItemResult;
    owner, 2026-12-01: a sitting day is followed on one list), the latest when there were more; a member's island draws it
    above its side-taking part. The list of bills, under no day, has none. *@
@@ -68,7 +67,7 @@
         </span>
         @if (Item.Title is { } title)
         {
-            <Lt2.Web.Client.Components.BillTitleLink Href="@BillPath" Title="@title" PlainTitle="@Item.PlainTitle" />
+            <Lt2.Web.Client.Components.BillTitleLink Href="@BillPath" Title="@(Item.PlainTitle ?? title)" />
         }
         else
         {
@@ -116,7 +115,7 @@
             }
             else
             {
-                <RecordFigures Record="record" HideNobody="@(record.Status == BillRecordStatuses.Open)" Id="@Place" BillNumber="@Item.Number" />
+                <RecordFigures Record="record" Labelled="@(Seimas is not null)" Id="@Place" />
                 @if (record.Status != BillRecordStatuses.Closed)
                 {
                     @* A visitor: the sides lead to signing in and back to the bill's page (design 6.9), where the side is taken. *@

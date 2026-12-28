@@ -163,12 +163,12 @@ A person's side on a bill is a political opinion: special-category data under GD
 - Nothing is worded as new or changed ("dabar", "nuo šiol", "nauja", "pasikeitė", "atnaujinta"): nobody has seen the site.
 - Neutral-to-positive towards politicians: connection and explanation, not control; "skirtumas" over "atotrūkis";
   neutral chips, not warning colours.
-- Numbers come from self-selected "Lietuva 2.0 naudotojai", never "the public" or a referendum; the bill's page, the
+- Numbers come from self-selected "Lietuva 2.0 dalyviai", never "the public" or a referendum; the bill's page, the
   summaries (page and email), the statistics page and the methodology say they are not a representative poll; lists of
   bills do not (owner, 2026-11-21). Planned Seimas dates are "Planuojama …", never a countdown.
 - Dates as numbers are `yyyy-MM-dd` (`HH:mm`, Vilnius); a date in a form is a text field in that format, with a calendar
   button (`DatePick`) that fills it from the browser's own picker; the field itself is never `type="date"`.
-- Terms: *kreipimasis* (appeal), *pozicija*, *argumentas* (reason), *atsakymas* (an MP's response), *suvestinė*
+- Terms: *dalyvis* (anyone taking part here; never *naudotojas* or *narys*, which is an MP's, a faction's or an office's), *kreipimasis* (appeal), *pozicija*, *argumentas* (reason), *atsakymas* (an MP's response), *suvestinė*
   (summary), "Man svarbu", *sritis*, *patikėtinis* (delegate, stage 4). Names are not declined: put an MP's name after a colon.
 - Never promise that the service is free or ad-free, release dates, a public API, municipal councils (other than as part
   of the stage 2 idea, design 8.31) or the European Parliament, or a licence. Never name the 2013 referendum initiative.

@@ -36,7 +36,7 @@ public sealed class MemberStopLinkTests
         "Šį laišką gavote, nes sekate šį projektą platformoje „Lietuva 2.0“.",
         "Šį laišką gavote, nes sekate šią organizaciją platformoje „Lietuva 2.0“.",
         "Šį laišką gavote, nes sekate šį projektą platformoje „Lietuva 2.0“.",
-        "Šį laišką gavote, nes sekate šį narį platformoje „Lietuva 2.0“.",
+        "Šį laišką gavote, nes sekate šį dalyvį platformoje „Lietuva 2.0“.",
         "Šį laišką gavote, nes šis argumentas – jūsų.",
         "Šį laišką gavote pagal savo paskyroje pasirinktus laiškų nustatymus.",
     ];

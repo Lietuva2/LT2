@@ -352,6 +352,13 @@ lt2-logo-spin > svg { display: block; width: 100%; height: auto; }
 }
 .bubble > * { max-width: none; }
 .bubble--people { --b-bg: var(--leaf-tint); --b-ink: var(--ink); }
+/* On a side: the colour says which one, not who speaks (owner, 2026-12-28), as an edge beside a fill light enough to read on;
+   "against" and an organisation's remarks are neutral. The edge takes the tail's place, and a square corner joins it. */
+.bubble--for, .bubble--against, .bubble--remarks { --b-edge: var(--against); --b-bg: var(--sheet-2); border-inline-start: 4px solid var(--b-edge); border-start-start-radius: 0; border-end-start-radius: 0; }
+.bubble--for { --b-edge: var(--for); --b-bg: var(--leaf-tint); }
+.bubble--remarks { --b-edge: var(--abstain); }
+.sheet--quiet :is(.bubble--against, .bubble--remarks) { --b-bg: var(--sheet); }
+.bubble:is(.bubble--for, .bubble--against, .bubble--remarks)::before { content: none; }
 .bubble--mp { --b-bg: var(--brand-deep); --b-ink: #ffffff; }
 .bubble--mp a { color: #ffffff; }
 .said { display: flex; flex-direction: column; gap: var(--sp-2); }
@@ -533,6 +540,22 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
 .rows__side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-1); text-align: right; }
 .rows__ask { grid-column: 1 / -1; }
 
+/* The list of MPs (design 7.3): a letter's names in two columns where there is room, read down each. The link's ::after
+   covers its row, so the whole row is pressed; the row is at least a finger high. */
+.mp-letters { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.mp-letters a {
+  display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; border: 1px solid var(--rule);
+  background: var(--sheet); color: var(--ink); font-weight: 700; text-decoration: none;
+}
+.mp-letters a:hover { text-decoration: underline; }
+.mp-names { list-style: none; margin: 0; padding: 0; columns: 2 20rem; column-gap: var(--sp-6); }
+.mp-names > li {
+  position: relative; display: flex; flex-direction: column; justify-content: center; min-height: 2.75rem;
+  padding-block: var(--sp-2); border-bottom: 1px solid var(--rule); break-inside: avoid;
+}
+.mp-names a { font-weight: 700; color: var(--ink); }
+.mp-names a::after { content: ""; position: absolute; inset: 0; }
+
 .stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.75rem, 1fr)); gap: 3px; }
 .stage { padding: var(--sp-3) var(--sp-4); background: var(--slate-tint); display: flex; flex-direction: column; gap: 2px; }
 .stage b { font: 700 1.5rem/1 var(--font-display); }
@@ -703,19 +726,19 @@ body > .page { width: 100%; }
    the island, coloured here (the content security policy allows no inline styles). */
 .analytics-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--sp-5); }
 /* The dot plot of the closed bills (owner, 2026-11-19): one row per bill, a label column on the left (the number, the
-   title under it cut with an ellipsis to the column, at most 38 % of the plot and 12rem) and the bill's track on the same
-   row to the right. A track is an SVG laid over its cell, so the row is as tall as the label's two lines and the grid
+   title under it on up to four lines, at most 38 % of the plot and 21rem) and the bill's track on the same
+   row to the right. A track is an SVG laid over its cell, so the row is as tall as the label and the grid
    lines of the rows join into one axis; the axis's words stand under the tracks only. Places across are percentages of
    the track, so the plot fits any screen and never scrolls; the cell's padding leaves room for a mark at 0 or 100 %. */
 .dotplot__rows { list-style: none; margin: 0; padding: 0; }
-.dotplot__row { display: grid; grid-template-columns: min(38%, 12rem) minmax(0, 1fr); column-gap: var(--sp-3); }
+.dotplot__row { display: grid; grid-template-columns: min(38%, 21rem) minmax(0, 1fr); column-gap: var(--sp-3); }
 .dotplot__label {
   display: flex; flex-direction: column; min-width: 0; padding-block: var(--sp-1);
   font-size: var(--fs-1); line-height: 1.3; text-decoration: none;
 }
 .dotplot__label:hover .dotplot__title, .dotplot__label:focus-visible .dotplot__title { text-decoration: underline; }
 .dotplot__num { font-weight: 700; color: var(--ink); }
-.dotplot__title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dotplot__title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
 .dotplot__track { position: relative; min-height: 1.25rem; }
 .dotplot__track > svg { position: absolute; inset: 0 0.5rem; width: calc(100% - 1rem); height: 100%; overflow: visible; }
 .dotplot__tick { fill: var(--ink-2); font-size: 13px; }
@@ -778,7 +801,23 @@ body > .page { width: 100%; }
 .search-bar__row > .input { flex: 1 1 12rem; max-width: 30rem; min-width: 0; }
 .search-bar__row > .btn { flex: none; }
 .list-tools { display: flow-root; }
+/* "Rikiuoti: …" on one line with "Filtrai", at the line's end; its orders in a panel over the page under it. */
+.sort-box { position: relative; color: var(--ink); line-height: 1.5; }
+.sort-box > summary { list-style: none; cursor: pointer; white-space: nowrap; }
+.sort-box > summary::-webkit-details-marker { display: none; }
+.sort-box[open] > .filters__toggle::after { margin-top: 0.2rem; transform: rotate(-135deg); }
+.sort-box__list {
+  position: absolute; inset-inline-end: 0; inset-block-start: calc(100% + 2px); z-index: 4;
+  inline-size: max-content; min-inline-size: 100%; max-inline-size: calc(100vw - 2rem);
+  list-style: none; margin: 0; padding: var(--sp-1) var(--sp-3); text-align: start; font-size: var(--fs-1);
+  background: var(--sheet); border: 1px solid var(--rule); box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.2);
+}
+.sort-box__list :is(a, b) { display: flex; align-items: center; min-block-size: 2.75rem; }
 .list-tools__links { margin: 0 0 var(--sp-2); color: var(--ink-2); line-height: 1.9; }
+.list-tools__links:has(> .sort-box) { float: right; margin: 0 0 0 var(--sp-3); }
+.list-tools:not(:has(.filters__more)) > .list-tools__links:has(> .sort-box) { float: none; display: flow-root; margin: 0; }
+.list-tools:not(:has(.filters__more)) .sort-box { inline-size: fit-content; }
+.list-tools:not(:has(.filters__more)) .sort-box__list { inset-inline: 0 auto; }
 @media (min-width: 48rem) {
   .list-tools__links { float: right; margin: 0 0 0 var(--sp-5); max-width: 70%; text-align: right; }
 }
@@ -924,10 +963,11 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
 .long-text > .long-text__more { margin-top: var(--sp-2); }
 .long-text__more > summary { font-family: var(--font-text); }
 .long-text__more[open] { margin-top: 0; }
-.long-text__more[open] > summary { order: 1; }
-.long-text__more > summary > .long-text__opened,
-.long-text__more[open] > summary > .long-text__closed { display: none; }
-.long-text__more[open] > summary > .long-text__opened { display: inline; }
+/* Opened, its summary stands after what it opened, in other words; so does "Rodyti visas kalbas" of a debate (.debate-all). */
+:is(.long-text__more, .debate-all)[open] > summary { order: 1; }
+:is(.long-text__more, .debate-all) > summary > .long-text__opened,
+:is(.long-text__more, .debate-all)[open] > summary > .long-text__closed { display: none; }
+:is(.long-text__more, .debate-all)[open] > summary > .long-text__opened { display: inline; }
 .long-text:has(.long-text__more[open]) .long-text__cut { display: none; }
 /* A typed text's lists (design 8.2, "A text's layout"): TypedText, numbers as typed (li value). */
 .typed-list { list-style: disc; padding-inline-start: 1.4em; max-width: var(--measure); }
@@ -994,10 +1034,10 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
 .live { display: contents; }
 
 /* What an action says floats at the bottom of the window (design 8.16.6, Messages.razor): one note at a time, centred, at a
-   readable width, clear of the feedback button in the corner at every width; the region lets the pointer through where it
+   readable width, clear of the feedback button in the corner; the region lets the pointer through where it
    is empty. Its own colours (.note, .note--quiet) with a shadow and a line, so it stands off the page in both themes. */
 .toasts {
-  position: fixed; inset-block-end: 0.75rem; inset-inline: 4.25rem; z-index: 25;
+  position: fixed; inset-block-end: calc(0.75rem + var(--bar)); inset-inline: 4.25rem; z-index: 25;
   display: flex; flex-direction: column; align-items: center; gap: var(--sp-2); pointer-events: none;
 }
 .toast {
@@ -1014,9 +1054,9 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
 .toast__mark { flex: none; inline-size: 1.25rem; block-size: 1.25rem; margin-block-start: 0.125rem; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
 .toast__close svg { inline-size: 1.125rem; block-size: 1.125rem; stroke: currentColor; stroke-width: 2.25; stroke-linecap: round; fill: none; }
 .toast__close:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
-/* On a phone the note takes the width left of the feedback button. */
-@media (max-width: 40rem) {
-  .toasts { inset-inline: 0.75rem 4.25rem; align-items: stretch; }
+/* On a phone, which has no feedback button, the note takes the window's width. */
+@media (max-width: 47.99rem) {
+  .toasts { inset-inline: 0.75rem; align-items: stretch; }
   .toast { inline-size: auto; }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -1047,11 +1087,11 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
 }
 
 /* Feedback balloon (design 8.10): a disclosure, so it opens and closes without JavaScript. The button floats in the
-   bottom corner at every width; the page ends with room for it, so nothing at the end of a page lies under it (while
+   bottom corner, except on a phone, where it lay over the text (owner, 2026-12-28): there the footer's link leads to the form. The page ends with room for it, so nothing at the end of a page lies under it (while
    scrolling it passes over the page like any floating button). The open panel lies over the page at a readable width,
    never wider or taller than the window, and scrolls inside itself; the button turns into a close mark while it is
    open, and with script the panel also has its own close button (lt2-feedback.js). */
-body { padding-block-end: 4.5rem; }
+@media (min-width: 48rem) { body { padding-block-end: 4.5rem; } }
 .feedback { position: fixed; right: 0.75rem; bottom: 0.75rem; z-index: 20; margin: 0; }
 .feedback__button { list-style: none; cursor: pointer; inline-size: 2.75rem; block-size: 2.75rem; border-radius: 50%; display: grid; place-items: center; background: var(--action); color: var(--action-ink); box-shadow: 0 0.25rem 0.75rem rgb(0 0 0 / 0.2); }
 .feedback__button::-webkit-details-marker { display: none; }
@@ -1071,6 +1111,9 @@ body { padding-block-end: 4.5rem; }
 .feedback__close { flex: none; background: none; border: 0; padding: 0.25rem 0; font: inherit; font-size: var(--fs-1); color: var(--ink); text-decoration: underline; cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) {
   .feedback[open] .feedback__panel { animation: feedback-slide 0.18s ease-out; }
+}
+@media (max-width: 47.99rem) {
+  .feedback { display: none; }
 }
 @keyframes feedback-slide { from { transform: translateY(0.75rem); opacity: 0; } to { transform: none; opacity: 1; } }
 
@@ -1148,7 +1191,7 @@ body { padding-block-end: 4.5rem; }
 @media (max-width: 64rem) { .pair--reasons { grid-template-columns: minmax(0, 1fr); } }
 
 /* The action row (design 8.16.1, the designer's proposal of 2026-11-17), the same under every argument, statement, MP's
-   response and comment: line 1 the name (.said__by), line 2 this row. Its items ("Man svarbu · n", "Aptarimas (n)",
+   response and comment: line 1 the name (.said__by), line 2 this row. Its items ("Man svarbu · n", "Komentarai (n)",
    "Sutinku", "⋯") share one height of 44 px and one baseline and never wrap into a second line; what opens from it (the
    discussion, a report form, a confirmation, the moderators' actions) is a later flex item of the full width, placed below
    the whole row by `order`, so the row keeps one left edge with everything under it. The discussion's <details> holds only
@@ -1156,8 +1199,8 @@ body { padding-block-end: 4.5rem; }
    anchor placement still opens the "⋯" menu, in the middle of the screen. */
 /* The name and the row stand on the bubble's own left edge (an MP's response, mirrored, on its right edge), so a side's
    narrow column and a 360 px phone keep the whole row on one line. The row is a size container: where it is narrower than
-   about 20rem (a phone under about 390 px; a side's column at desktop widths is wider since the owner's decision of
-   2026-11-17, so the word always shows there, closed and open alike) "Aptarimas" keeps its icon and count and its word
+   about 23rem (a phone; a side's column at desktop widths is wider since the owner's decision of
+   2026-11-17, so the word always shows there, closed and open alike) "Komentarai" keeps its icon and count and its word
    stays only for screen readers; "Man svarbu" always keeps its words (a term the icon alone would not say). */
 .act { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1); container-type: inline-size; }
 .said--mp .act { justify-content: flex-end; }
@@ -1175,9 +1218,13 @@ body { padding-block-end: 4.5rem; }
 .act__item .icon { flex: none; }
 .act .mark { min-height: 2.75rem; padding: 0 0.375rem; }
 .act__more { justify-content: center; inline-size: 2.5rem; padding: 0; border: 0; background: none; cursor: pointer; color: var(--ink-2); }
-@container (max-width: 20rem) {
+@container (max-width: 23rem) {
   .discuss__word { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .act > .discuss > summary { min-inline-size: 2.5rem; justify-content: center; }
 }
+/* The first "Man svarbu" has the "i" beside it: its box lies in its neighbours' padding, so the row stays one line on a phone. */
+.act > .hint--icon { margin-inline: -0.5rem; }
+.act > .hint--icon ~ .act__more { margin-inline-start: -0.25rem; }
 .act__more:hover { color: var(--ink); background: var(--slate-tint); }
 /* The <details> is an ordinary flex item holding only its summary: no display: contents, which browsers treat differently
    on <details>. */
@@ -1219,14 +1266,14 @@ body { padding-block-end: 4.5rem; }
 .action-heading:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .menu > .report-visitor > p { margin: 0; padding: var(--sp-2) var(--sp-4); }
 
-/* Owner, 2026-11-17: an open "Aptarimas" stays in its own side's column, under its argument; nothing else on the page moves
+/* Owner, 2026-11-17: an open "Komentarai" stays in its own side's column, under its argument; nothing else on the page moves
    (the arguments run at the page's full width below the bill's top part, so a side's column has room for it). */
 
 /* "Man svarbu" and "Sutinku" in the action row (owner, 2026-11-17): a toggle whose button stays neutral; only its icon fills
    in the brand's green while marked, so the count stays readable. A visitor's "Man svarbu" is a sign-in link of the same
    look. */
 /* Owner, 2026-11-30: in the row they are words with an icon on the sheet, no ground of their own (a tint only on hover), as
-   "Aptarimas" and "⋯" are. */
+   "Komentarai" and "⋯" are. */
 .act .mark, .sheet .act .mark:not([aria-pressed="true"]), .act .mark[aria-pressed="true"] { background: none; color: var(--ink); }
 .act .mark:hover:not(:disabled) { background: var(--slate-tint); }
 /* With no ground, the first one's icon stands on the text's own left edge, as the name above does. */
@@ -1243,7 +1290,6 @@ a.mark:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Organisations' statements (design 8.14.3, 8.14.14): all alike, no highlighting; their own voice beside the people's arguments.
    A stance of remarks has a neutral mark; a user's link and the one-time link wrap instead of widening the page. */
-.bubble--org { --b-bg: var(--brand-tint); --b-ink: var(--ink); }
 .choice--remarks::before { background: none; box-shadow: inset 0 0 0 2px var(--abstain); }
 .statement__who { gap: var(--sp-2) var(--sp-3); }
 .statement__name { font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
@@ -1361,24 +1407,17 @@ a.mark:hover { text-decoration: underline; text-underline-offset: 3px; }
 .list-head ~ [id], .list-head ~ * [id] { scroll-margin-top: var(--list-landing); }
 
 /* A list page's head (design 8.16.5, owner 2026-11-21): where the list's sheet has no heading of its own, the page's
-   title (a list of one's own) or the tab row of "Seimas" (the five pages that are its tabs: the heading "Seimas", .seimas-title,
-   is an ordinary heading that scrolls away, only the row under it stays) in .page-head, a child of main, so it stays while the
-   page's content scrolls past, at the top of the screen on the ground's colour with a rule under it; what is above it, the lead,
-   the views of "Projektai" and the filters (.page-head__rest) scroll away. Its padding and rule are taken out of the gaps round it, so at rest everything stands
-   where it would in one .stack (main's gap is --sp-7, the head's neighbours --sp-5 away). --page-head is its height with
-   one line of title (the tab row alone on the pages of "Seimas"); the days' dates (from 54rem) stay just under it and whatever a link lands on after it stops below it.
-   Under 54rem the title is the h3's size and the padding smaller, so the head is about 105px tall on a phone with the tabs
-   (46px without); a landing leaves room for a second line of the title. */
+   title stays in .page-head, a child of main, while the page's content scrolls past, at the top of the screen on the
+   ground's colour with a rule under it (a list of one's own: an MP's votes, the organisations, an MP's bills); the lead and
+   the filters (.page-head__rest) scroll away. Its padding and rule are taken out of the gaps round it, so at rest everything
+   stands where it would in one .stack (main's gap is --sp-7, the head's neighbours --sp-5 away). --page-head is its height
+   with one line of title; the days' dates (from 54rem) stay just under it and whatever a link lands on after it stops below
+   it. Under 54rem the title is the h3's size and the padding smaller; a landing leaves room for a second line of the title. */
 :root {
   --page-head-pad: var(--sp-3);
   --page-head-title: calc(0.98 * var(--fs-6));
-  --page-head-tabs: calc(1.5 * var(--fs-2) + 2 * var(--sp-1) + 4px);
   --page-head-wrap: 0px;
   --page-head: calc(var(--page-head-title) + 2 * var(--page-head-pad) + 1px);
-}
-main:has(> .seimas-title + .page-head) {
-  --page-head: calc(var(--page-head-tabs) + 2 * var(--page-head-pad) + 1px);
-  --page-head-wrap: 0px;
 }
 @media (max-width: 54rem) {
   :root {
@@ -1386,11 +1425,16 @@ main:has(> .seimas-title + .page-head) {
     --page-head-title: calc(0.98 * var(--fs-4));
     --page-head-wrap: var(--page-head-title);
   }
-  main > .page-head h1, .seimas-title { font-size: var(--fs-4); }
+  main > .page-head h1, .page-title h1 { font-size: var(--fs-4); }
 }
-@media (max-width: 36rem) {
-  :root { --page-head-tabs: calc(1.5 * var(--fs-1) + 2 * var(--sp-1) + 4px); }
-}
+/* A list page of the menu (PageHeading.razor, design 8.21): its name with an "i" beside it, then the views, the search and the
+   order close together, and the list's sheet a step nearer than two parts of a page, so the first row is in sight
+   (owner, 2026-12-28). Nothing of it stays at the top. */
+.page-title { display: flex; align-items: center; gap: var(--sp-3); }
+.page-title h1 { font-size: var(--fs-5); }
+main > .page-title + .list-top { margin-block-start: calc(var(--sp-4) - var(--sp-7)); }
+.list-top { gap: var(--sp-4); }
+main > .list-top + .sheet { margin-block-start: calc(var(--sp-5) - var(--sp-7)); }
 /* A list's heading on the ground above its filters and its sheet (the statistics' comparison of bills, design 8.16.5):
    it stays at the top of the screen within its own part of the page, on the ground's colour with the rule under it,
    and takes its padding out of the room round it. A link that lands below it stops under it; under 54rem the heading is
@@ -1439,7 +1483,7 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 .tl-past .tl-date b { color: var(--ink-2); font-size: var(--fs-4); }
 .tl-items { list-style: none; margin: 0; padding: 0; }
 .tl-item {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 15rem); gap: var(--sp-3) var(--sp-5);
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 17rem); gap: var(--sp-3) var(--sp-5);
   padding-block: var(--sp-4); border-top: 1px solid var(--rule);
 }
 .tl-items > .tl-item:last-child { border-bottom: 1px solid var(--rule); }
@@ -1451,7 +1495,12 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 .history-title + .history-description, .history-url, .history-statement { margin-block-start: var(--sp-3); }
 .history-url a { overflow-wrap: anywhere; }
 .tl-item__side { display: flex; flex-direction: column; gap: var(--sp-2); align-items: flex-start; min-width: 0; }
+/* A proposal's support beside its button where there is room for a few words, else under it. */
+.support { gap: var(--sp-2) var(--sp-3); }
+.support > .small { flex: 1 1 8rem; }
 .tl-item__side .splitbar, .tl-item__main .splitbar { width: 100%; }
+/* The row's tags stand close when they take two lines (owner, 2026-12-28: a row stays short). */
+.tl-item__main > .row { gap: var(--sp-1) var(--sp-2); }
 /* A block of numbers in the side column under the word that says whose they are ("Seimas", "Dalyviai"; owner, 2026-11-23);
    the blocks stand a little further apart than the lines of one. */
 .tl-block { display: flex; flex-direction: column; gap: var(--sp-2); align-items: flex-start; align-self: stretch; min-width: 0; }
@@ -1494,10 +1543,11 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 .cta { min-height: 2.25rem; padding: 0 var(--sp-3); font-size: var(--fs-1); }
 .mine { display: inline-flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
 
-/* Taking a side in the row (design 8.7): "Prašau balsuoti" with "už" and "prieš" side by side under the numbers, in the
-   side column at any width, together as wide as the bar; the consent before a first side spans the whole row. */
-.tl-ask { display: flex; flex-direction: column; gap: var(--sp-1); width: 100%; max-width: 15rem; }
-.tl-ask__sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+/* Taking a side in the row (design 8.7): "Prašau balsuoti" with "už" and "prieš" side by side, on one line where the column
+   has room for it (a phone), else the words over the buttons. */
+.tl-ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); width: 100%; }
+.tl-ask .cta { min-height: 2.75rem; }
+.tl-ask__sides { flex: 1 1 11rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
 .tl-ask__sides .btn { padding-inline: var(--sp-2); }
 /* A member's row: the mark is the first part of the row's island, which stands after the main column (MyAgendaItem), so the
    grid puts it under the main column, as near to it as the main column's own lines, with the side column beside both. */
@@ -1552,7 +1602,6 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
   .tl-item:has(> .mine) { grid-template-rows: none; }
   .tl-item > .mine, .tl-item > .mine ~ .tl-item__side { grid-column: auto; grid-row: auto; }
   .tl-item__side { max-width: 26rem; }
-  .tl-ask { max-width: none; }
 }
 @media (max-width: 36rem) {
   .home-head { grid-template-columns: 5.25rem minmax(0, 1fr); gap: var(--sp-4); }
@@ -1568,113 +1617,75 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 
 /* ---------- The menu, the account item, the footer and the tabs (design 8.21) ---------- */
 
-/* The menu stays on one line from 360 px: the brand, then "Projektai", "Seimo nariai", "Statistika" and "Prisijungti" or
-   "Paskyra". Under 32rem the brand's name is read by screen readers only and the menu's type is the secondary size. These
-   rules replace the wrapping header above. */
+/* The header is one line at every width: the logo with its name, the menu's five links from 48rem up, and "Prisijungti" or
+   "Paskyra". Under 48rem the links stand in the bar at the bottom of the screen (.bar). These rules replace the wrapping
+   header above. */
 .top { flex-wrap: nowrap; gap: var(--sp-3); }
 .top__brand { flex: none; }
 .top__nav { flex-wrap: nowrap; align-items: center; justify-content: flex-end; column-gap: var(--sp-5); min-inline-size: 0; }
-.top__nav > a, .account__toggle, .drop__toggle { white-space: nowrap; }
+.top__nav > a, .account__toggle { white-space: nowrap; }
 /* A page under a menu item (aria-current="true": a bill, a vote, a profile) is marked as its own page is. The mark is the
    links' green, as everywhere else that marks the current place (owner, 2026-11-18; it was the logo's leaf). */
-.top__nav > a[aria-current], .drop__toggle[aria-current] { border-bottom-color: var(--link); }
-@media (max-width: 54rem) {
-  .top__nav { column-gap: var(--sp-4); }
-  /* "Pradžia" on a wide screen only (owner, 2026-11-26): on a phone the logo leads home and the menu keeps one line. */
-  .top__home { display: none; }
-}
-@media (max-width: 32rem) {
-  .top__name {
-    position: absolute; width: 1px; height: 1px; overflow: hidden;
-    clip-path: inset(50%); white-space: nowrap;
-  }
-  .top__nav { column-gap: var(--sp-3); font-size: var(--fs-1); }
-}
-/* With "Statistika" (owner, 2026-11-17) the four items need more room on a phone, measured: under 26rem the gaps close up,
-   the mark is a little smaller and the arrows sit closer; under 24rem the items take the smallest type size. One line from
-   340 px. */
-@media (max-width: 26rem) {
-  .top { gap: var(--sp-2); }
+.top__nav > a[aria-current] { border-bottom-color: var(--link); }
+@media (max-width: 64rem) {
+  .top__nav { column-gap: var(--sp-4); font-size: var(--fs-1); }
+  .top__brand { font-size: 1.5rem; gap: var(--sp-2); }
   .top__brand svg { width: 2.25rem; }
-  .top__nav { column-gap: var(--sp-2); }
-  .account__toggle, .drop__toggle { gap: var(--sp-1); }
 }
-@media (max-width: 24rem) {
-  .top__nav { font-size: var(--fs-0); }
-}
+@media (max-width: 47.99rem) { .top__link { display: none; } }
 
-/* "Paskyra" and "Projektai": disclosures (no script needed); the panel lies over the page under the item ("Paskyra" at its
-   right edge, "Projektai" at its left), at a readable width and never wider than the window. js/lt2-account.js fills the
-   account's name and own links and closes both. */
-.account, .drop { position: relative; }
-.account__toggle, .drop__toggle {
+/* The phone's bar (PhoneBar.razor, design 8.21): four equal places at the bottom edge, an icon over a word, the current one in
+   the links' green with a line at its top. --bar is its height: what floats at the bottom of the screen stands above it and
+   the page ends with room for it. */
+:root { --bar: 0px; }
+.bar { display: none; }
+@media (max-width: 47.99rem) {
+  :root { --bar: calc(3.6875rem + env(safe-area-inset-bottom, 0px)); }
+  body { padding-block-end: var(--bar); }
+  .bar {
+    position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 30;
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    block-size: var(--bar); padding-block-end: env(safe-area-inset-bottom, 0px);
+    background: var(--sheet); border-block-start: 1px solid var(--rule);
+  }
+}
+.bar__item {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.1875rem;
+  block-size: 100%; border-block-start: 3px solid transparent;
+  color: var(--ink-2); font-size: var(--fs-0); font-weight: 600; line-height: 1.1; text-align: center; text-decoration: none;
+  cursor: pointer; list-style: none;
+}
+.bar__item::-webkit-details-marker { display: none; }
+.bar__item::marker { content: ""; }
+.bar__item svg { inline-size: 1.375rem; block-size: 1.375rem; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.bar__item[aria-current], .bar__more[open] > .bar__item { color: var(--ink); }
+.bar__item[aria-current] { border-block-start-color: var(--link); }
+.bar__item:focus-visible { outline-offset: -3px; }
+.bar__panel {
+  position: fixed; inset-inline: 0; inset-block-end: var(--bar); max-block-size: calc(100% - var(--bar) - 3rem); overflow-y: auto;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--sp-5); padding: var(--sp-3) var(--sp-4) var(--sp-4);
+  background: var(--sheet); color: var(--ink); border-block-start: 1px solid var(--rule); box-shadow: 0 -0.5rem 1.5rem rgb(0 0 0 / 0.2);
+}
+.bar__links { list-style: none; margin: 0; padding: 0; display: contents; font-size: var(--fs-1); }
+.bar__links a { display: flex; align-items: center; min-block-size: 2.75rem; color: var(--ink); text-decoration: none; }
+.bar__links--menu a { font-weight: 700; font-size: var(--fs-2); }
+.bar__links a[aria-current] { text-decoration: underline; text-decoration-color: var(--link); text-decoration-thickness: 3px; text-underline-offset: 0.3em; }
+
+/* "Paskyra": a disclosure (no script needed); the panel lies over the page under the item, at its right edge, at a readable
+   width and never wider than the window. js/lt2-account.js fills the account's name and own links and closes it. */
+.account { position: relative; }
+.account__toggle {
   display: inline-flex; align-items: center; gap: var(--sp-2);
   padding-block: var(--sp-2); border-bottom: 4px solid transparent; cursor: pointer; list-style: none; font-weight: 600;
 }
-.account__toggle::-webkit-details-marker, .drop__toggle::-webkit-details-marker { display: none; }
-.account__toggle::marker, .drop__toggle::marker { content: ""; }
-.account__toggle::after, .drop__toggle::after {
+.account__toggle::-webkit-details-marker { display: none; }
+.account__toggle::marker { content: ""; }
+.account__toggle::after {
   content: ""; inline-size: 0.45em; block-size: 0.45em; margin-block-start: -0.25em;
   border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
-.account[open] > .account__toggle::after, .drop__touch[open] > .drop__toggle::after { margin-block-start: 0.2em; transform: rotate(-135deg); }
-.account__toggle:hover, .account[open] > .account__toggle, .drop__toggle:hover, .drop__touch[open] > .drop__toggle { border-bottom-color: var(--slate); }
-/* "Projektai" (owner, 2026-11-19): on a touch screen a disclosure, its panel shown while the <details> beside it is open; where
-   the device can hover, a link to the agenda whose panel shows on hover (after a moment, and stays a moment after the pointer
-   leaves, so it can cross the gap) and while the keyboard's focus is inside the item. Escape hides it (data-dismissed,
-   js/lt2-account.js). The panel is one element either way. */
-.drop > .drop__panel { display: none; }
-.drop__link { display: none; }
-.drop__touch[open] ~ .drop__panel { display: block; }
-@media (hover: hover) and (pointer: fine) {
-  .drop__touch { display: none; }
-  .drop__link { display: inline-flex; }
-  .drop > .drop__panel { display: block; visibility: hidden; opacity: 0; transition: opacity 0.12s ease 0.25s, visibility 0s linear 0.37s; }
-  .drop:hover > .drop__panel, .drop:has(:focus-visible) > .drop__panel { visibility: visible; opacity: 1; transition: opacity 0.12s ease 0.1s, visibility 0s linear 0.1s; }
-  .drop[data-dismissed] > .drop__panel { visibility: hidden; opacity: 0; transition: none; }
-  /* A bridge over the gap between the item and its panel, so the pointer does not leave the item on its way down. */
-  .drop > .drop__panel::before { content: ""; position: absolute; inset-inline: 0; inset-block-end: 100%; block-size: calc(var(--sp-2) + 2px); }
-  .drop:hover > .drop__link::after, .drop:has(:focus-visible) > .drop__link::after { margin-block-start: 0.2em; transform: rotate(-135deg); }
-  .drop[data-dismissed] > .drop__link::after { margin-block-start: -0.25em; transform: rotate(45deg); }
-}
-.drop__panel {
-  position: absolute; inset-inline-start: 0; inset-block-start: calc(100% + var(--sp-2)); z-index: 30;
-  inline-size: max-content; min-inline-size: 12rem; max-inline-size: min(20rem, 100vw - 2rem);
-  padding: var(--sp-2) var(--sp-4); background: var(--sheet); color: var(--ink); border: 1px solid var(--rule);
-  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.2); font-size: var(--fs-1); white-space: normal;
-}
-.drop__links { display: flex; flex-direction: column; list-style: none; margin: 0; padding: 0; }
-.top__nav .drop__links a { display: block; padding: var(--sp-2) 0; color: var(--ink); text-decoration: none; font-weight: 600; border-bottom: 0; }
-.top__nav .drop__links a:hover { text-decoration: underline; }
-.top__nav .drop__links a[aria-current="page"] { text-decoration: underline; text-decoration-color: var(--link); text-decoration-thickness: 3px; text-underline-offset: 0.3em; }
-/* Design 8.28.2: each entry of "Projektai" carries one line that says what the page is, under its name; the current page's
-   name is marked, the line is not underlined. On a phone the panel is as wide as the page, not hung from the item. */
-.drop__panel--desc { inline-size: 21rem; max-inline-size: min(21rem, 100vw - 2rem); padding-block: var(--sp-3); }
-.drop__panel--desc .drop__links { gap: var(--sp-2); }
-.drop__label { display: block; }
-.drop__desc { display: block; font-weight: 400; font-size: var(--fs-0); line-height: 1.35; color: var(--ink-2); margin-block-start: 2px; }
-.top__nav .drop__panel--desc .drop__links a:hover,
-.top__nav .drop__panel--desc .drop__links a[aria-current="page"] { text-decoration: none; }
-.top__nav .drop__panel--desc .drop__links a:hover .drop__label { text-decoration: underline; }
-.top__nav .drop__panel--desc .drop__links a[aria-current="page"] .drop__label {
-  text-decoration: underline; text-decoration-color: var(--link); text-decoration-thickness: 3px; text-underline-offset: 0.3em; }
-/* "Seimas" is the first of only three items, so it stands near the menu's right end and a 21rem panel hung from its left edge
-   would run past the window (about 45px between 48rem and 64rem, a touch screen up to 48rem). Above 32rem the panel is as wide as the
-   menu's items and stands exactly under them, from "Seimas" to the last item (owner, 2026-11-23: a panel wider than the items hung
-   off to one side), so it never leaves the window; under 32rem it is as wide as the page (below). */
-@media (min-width: 32.01rem) {
-  .top__nav { position: relative; }
-  .drop--desc { position: static; }
-  .drop--desc > .drop__panel { inset-inline: 0; inline-size: auto; min-inline-size: 15rem; max-inline-size: none; }
-}
-/* The menu's items never break inside (design 8.12.5), but an entry's line in the panel is a sentence: it wraps in the panel's width. */
-.top__nav .drop__panel--desc a { white-space: normal; }
-@media (max-width: 32rem) {
-  .top { position: relative; }
-  .drop--desc { position: static; }
-  .drop--desc .drop__panel { inset-inline: 1rem; inset-block-start: 100%; inline-size: auto; max-inline-size: none; }
-  .drop--desc > .drop__panel::before { block-size: var(--sp-5); }
-}
+.account[open] > .account__toggle::after { margin-block-start: 0.2em; transform: rotate(-135deg); }
+.account__toggle:hover, .account[open] > .account__toggle { border-bottom-color: var(--slate); }
 .account__panel {
   position: absolute; inset-inline-end: 0; inset-block-start: calc(100% + var(--sp-2)); z-index: 30;
   display: flex; flex-direction: column; gap: var(--sp-2);
@@ -1696,7 +1707,6 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 .where dt { font-weight: 700; }
 .where dd { margin: 0; }
 .where .where__group { grid-column: 1 / -1; margin-block-start: var(--sp-3); }
-.where .where__sub { padding-inline-start: var(--sp-4); font-weight: 600; }
 @media (max-width: 36rem) {
   .where { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .where dd { margin-block-end: var(--sp-3); }
@@ -1710,13 +1720,13 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 .foot__group ul { display: flex; flex-direction: column; gap: var(--sp-1); }
 .foot .mark { margin: 0; }
 
-/* The four tabs of "Projektai" under the page's heading: plain links on the ground, the current one underlined like the
-   menu's current item. */
+/* A row of links to the parts of one place (the account's screens, the moderators' lists): plain links on the ground, the
+   current one underlined like the menu's current item. */
 .project-tabs { gap: var(--sp-2) var(--sp-5); font-weight: 600; }
 .project-tabs a { color: var(--ink); text-decoration: none; padding-block: var(--sp-1); border-bottom: 4px solid transparent; }
 .project-tabs a:hover { border-bottom-color: var(--slate); }
 .project-tabs a[aria-current="page"] { border-bottom-color: var(--link); }
-/* The moderators' tabs (design 8.3, owner 2026-11-25): the tabs of "Projektai" in one row, the work lists, then after a gap
+/* The moderators' tabs (design 8.3, owner 2026-11-25): the same links in one row, the work lists, then after a gap
    and a thin rule the reference lists; under 54rem the row scrolls sideways, the groups kept apart (from 54rem it wraps,
    below). A work tab's count is
    the neutral tag, only when something waits; a reference tab's is muted text in brackets. */
@@ -1746,7 +1756,7 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
     margin-inline-start: var(--sp-5); padding-inline-start: var(--sp-5); border-inline-start: 1px solid var(--rule);
   }
 }
-/* The views of "Projektai" (Darbotvarkė, Aktyvūs, Uždaryti): a square segmented control one level under the tab row, the
+/* The views of "Projektai" (Artimiausi, Svarstomi, Pataisos, Baigti) under the page's name: a square segmented control, the
    site's own cut corners kept (no radius): a ruled box on the sheet's colour, the current view filled in the ink colour, the
    others quiet until hovered. It wraps on a very narrow screen with the rule kept between the segments. */
 .views {
@@ -1761,19 +1771,10 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 .views a:hover { color: var(--ink); background: var(--sheet-2); }
 .views b[aria-current="page"] { background: var(--ink); color: var(--sheet); }
 @media (max-width: 24rem) { .views a, .views b { padding-inline: var(--sp-3); } }
-/* Four views (the tab "Projektai") stay on one row of a phone. */
+/* Four views ("Projektai") stay on one row of a phone. */
 @media (max-width: 30rem) { .views:has(> :nth-child(4)) > * { padding-inline: var(--sp-2); } }
 @media (max-width: 36rem) {
   .project-tabs { column-gap: var(--sp-3); font-size: var(--fs-1); }
-}
-/* "Projektai · Balsavimai · Suvestinės · Seimo nariai" are 314px wide at --fs-1 with the phone's gap, so the row stays on one
-   line (the sticky head keeps its height, --page-head) down to 346px of screen; narrower, a smaller gap keeps it to 334px,
-   and below 21rem the smaller type to 320px. Measured live at 390, 360, 340 and 320. */
-@media (max-width: 22rem) {
-  .project-tabs { column-gap: var(--sp-2); }
-}
-@media (max-width: 21rem) {
-  .project-tabs { font-size: var(--fs-0); }
 }
 
 /* The terms of use and the privacy notice (design 8.22): long descriptions in the facts lists read as running text; on a phone
@@ -1860,7 +1861,7 @@ a.said__name { color: inherit; font-weight: 700; }
 /* Owner, 2026-11-17: one compact line under a followed thing's title: its tags, "Sekti", "Sekėjai: n" and the hint. */
 .follow-line { gap: var(--sp-2) var(--sp-5); }
 .follow { gap: var(--sp-2) var(--sp-3); }
-/* Design 8.23.6: "Aptarimas" lies on its target's sheet, below it and set in; the list is not a sheet, the writing box a quiet one.
+/* Design 8.23.6: "Komentarai" lies on its target's sheet, below it and set in; the list is not a sheet, the writing box a quiet one.
    Owner, 2026-11-30: a comment answers the argument above it, so it reads quieter: the interface's own font at body size in a
    smaller bubble (the arguments, statements and responses keep the voice's serif); one rule runs down the whole thread, on to
    its "Komentuoti", so the button reads as the thread's. */
@@ -1877,7 +1878,7 @@ a.said__name { color: inherit; font-weight: 700; }
 .comments__list + .comments__write { margin-top: calc(-1 * var(--sp-3)); padding: var(--sp-3) 0 var(--sp-2) var(--sp-4); border-left: 2px solid var(--rule); }
 /* One small line under the bubble: the voice's mark, the time and "Sutinka: A, B ir dar 5" (owner, 2026-11-30). "ir dar 5" is
    the summary of a <details> that holds only it; the full list is the paragraph after it, on its own line, shown only while
-   it is open (as "Aptarimas" does, design 8.16.1). With nobody named, "Sutinkančių: n" gives way to "Sutinku · n" where that
+   it is open (as "Komentarai" does, design 8.16.1). With nobody named, "Sutinkančių: n" gives way to "Sutinku · n" where that
    button stands. */
 .comment__meta { display: block; font-size: var(--fs-0); line-height: 1.6; }
 .comment__meta > :not(p) + :not(p) { margin-inline-start: var(--sp-2); }
@@ -1941,6 +1942,7 @@ html:has(.nav-progress--on) { cursor: progress; }
    each label on one line; when the two do not fit they shrink alike and end in "…" (the full text is in the tooltip). */
 .pledge-track { display: grid; grid-template-columns: repeat(100, minmax(0, 1fr)); grid-template-rows: auto 1.25rem auto; row-gap: var(--sp-1); }
 .pledge-track--compact { grid-template-rows: 0 0.75rem 0; row-gap: 0; }
+.pledge-track--line { grid-template-rows: 0 4px 0; row-gap: 0; }
 .pledge-seg { display: grid; grid-row: 1 / 4; grid-template-rows: subgrid; min-inline-size: 0; }
 .pledge-seg__sums, .pledge-seg__names { display: flex; justify-content: space-between; align-items: start; gap: var(--sp-3); font-size: var(--fs-1); min-inline-size: 0; white-space: nowrap; }
 .pledge-seg__sums { font-weight: 600; }
@@ -1973,7 +1975,11 @@ html:has(.nav-progress--on) { cursor: progress; }
 .pledge-bar__swatch--pledged { opacity: 0.45; }
 /* The strip stands a stack's distance below the header or the notices above it, and a little further from the page under it
    (main's own padding adds to its end), so it reads as the site's line, not the page's first part (owner, 2026-12-03). */
-.pledge-strip { display: grid; gap: var(--sp-3); padding-block: var(--sp-5) var(--sp-4); }
+.pledge-strip { display: grid; gap: var(--sp-3); }
+/* On every page but the visitor's front page: one line of words, the scale thin right under it (owner, 2026-12-28). */
+.pledge-strip--line { gap: 0; padding-block-end: var(--sp-4); }
+.pledge-strip--line > .row { flex-wrap: nowrap; justify-content: space-between; max-inline-size: none; min-block-size: 2.75rem; margin: 0; font-size: var(--fs-1); line-height: 1.25; }
+.pledge-strip--line a { flex: none; display: inline-flex; align-items: center; min-block-size: 2.75rem; }
 /* The estimate: a cost and, under it, what it is; its sum at the end of the line, never broken. */
 .pledge-costs { font-size: inherit; }
 .pledge-costs caption { text-align: start; font-weight: 700; padding-block-end: var(--sp-2); }
@@ -2000,7 +2006,7 @@ html:has(.nav-progress--on) { cursor: progress; }
 .pledge-amounts { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-4); }
 
 /* Design 7.2, "What each run brought": the public log of the Seimas import (/seimo-duomenys), one run a row, what it brought
-   as a list under its time; runs in a row that brought nothing are one quiet line. */
+   as a list under its time; the runs that brought nothing are one quiet line. */
 .import-log__days { gap: var(--sp-4); }
 .import-log { list-style: none; margin: 0; padding: 0; }
 .import-run {

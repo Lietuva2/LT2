@@ -77,7 +77,7 @@
                         {
                             @* Owner, 2026-11-17: the representatives see their hidden statement, quiet, with the moderator's explanation. *@
                             <div class="said said--hidden" id="my-statement-hidden-@org.Slug">
-                                <LongText Text="@own.Text" BubbleClass="bubble bubble--people bubble--nameless voice" Id="@($"my-statement-hidden-more-{org.Slug}")" />
+                                <LongText Text="@own.Text" BubbleClass="@($"bubble bubble--{own.Stance} voice")" Id="@($"my-statement-hidden-more-{org.Slug}")" />
                                 <p class="small hidden-why">@(org.HiddenStatement is { } why ? L.Format("Reasons.HiddenBy", why) : L["Reasons.Hidden"].Value)</p>
                             </div>
                         }
@@ -278,7 +278,7 @@
 
     /// <summary>
     /// A moderator's action on a statement in the panel, or a side taken, changed or withdrawn while a statement shows a goal
-    /// ("Siekiame {N} dalyvių · dabar {n}", n the participants on its side), shows here without reloading the page.
+    /// ("Organizacijos tikslas: {N} dalyvių · dabar {n}", n the participants on its side), shows here without reloading the page.
     /// </summary>
     private void OnChanged(Lt2.Web.Client.Appeals.BillChange change)
     {
@@ -309,7 +309,7 @@
     }
 
     /// <summary>
-    /// The action row under one statement (design 8.16.1): "Aptarimas (n)" (design 8.23.6) and "⋯" with "Pranešti" (a member's
+    /// The action row under one statement (design 8.16.1): "Komentarai (n)" (design 8.23.6) and "⋯" with "Pranešti" (a member's
     /// report form opens below the row; a visitor is told how to report).
     /// </summary>
     private RenderFragment Actions(StatementResponse statement) => __builder =>

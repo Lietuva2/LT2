@@ -63,7 +63,7 @@ public sealed partial class BillListMineTests(DatabaseFixture database) : ApiTes
         var html = WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync(ct));
         Rows(html).ShouldBe([AppealSteps.SecondBill]);
         html.ShouldContain("<b aria-current=\"page\" id=\"interest-mine\">Mano <span class=\"num\">1</span></b>");
-        html.ShouldContain("<a href=\"/projektai\" id=\"to-all\">Visi aktyvūs projektai: ");
+        html.ShouldContain("<a href=\"/projektai\" id=\"to-all\">Visi svarstomi projektai: ");
         html.ShouldContain("<input type=\"hidden\" name=\"mano\" value=\"taip\"", customMessage: "a search stays in \"Mano\"");
         html.ShouldNotContain("id=\"bill-clear\"", customMessage: "it is no filter to clear");
         html.ShouldContain("href=\"/projektai?rikiuoti=data&mano=taip\" id=\"sort-data\"", customMessage: "an order keeps it");

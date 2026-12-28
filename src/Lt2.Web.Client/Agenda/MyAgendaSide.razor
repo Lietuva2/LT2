@@ -1,38 +1,25 @@
 @using Lt2.Api.Contracts.Agenda
-@using Lt2.Api.Contracts.Digests
 @inherits InteractiveBase<AppealUi>
 @implements IDisposable
 @inject MyAgendaState State
 @inject IAppealsApi Appeals
-@inject IDigestsApi Digests
 
-@* A member's side column in a row of the timeline, on the front page and the agenda page alike (design 8.7, "Taking a side
-   in the row"; 8.11.1, owner 2026-11-19), for a bill whose record is open. Under the bill's numbers a coming bill offers
-   "Prašau balsuoti" with "už" and "prieš", the bill page's own buttons (SideButtons), with no line under them. Beside the buttons no line says nobody took
-   part yet, and no link leads to the arguments: the title is the way to the bill (owner, 2026-11-19: "minimise non-essential texts"); a row without buttons
-   (a vote's, the MP's own account) keeps "nobody yet". A first side also follows the bill (design 8.11.2, on the server); "Sekate" then shows in the row's mark and
-   the panel, which read the shared answer again (MyAgendaState.Changed), and no line under the buttons says so (owner,
-   2026-11-19: "No need, if the label 'Sekate' lights up anyway"). After the member's own action the row shows the
-   bill's live numbers from its public answer, not the page's copy that may be a minute old; so does it once on start when
-   that copy says nobody took part but the member's own answer has a side. A row of the last week's
-   votes (Voted) offers no sides, only the numbers; nor does a row for an MP's own account (design 8.5.4,
-   known from the browser's answer), which keeps the numbers only.
+@* A member's side column in a row of the timeline, on the front page, the agenda page and the list of bills alike (design 8.7,
+   "Taking a side in the row"; 8.11.1), for a bill whose record is open: its numbers, when anybody took part, and "Prašau
+   balsuoti" with "už" and "prieš", the bill page's own buttons (SideButtons), on one line. A first side also follows the bill
+   (design 8.11.2, on the server); "Sekate" then shows in the row's mark and the panel, which read the shared answer again
+   (MyAgendaState.Changed). After the member's own action the row shows the bill's live numbers from its public answer, not
+   the page's copy that may be a minute old; so does it once on start when that copy says nobody took part but the member's
+   own answer has a side. A row for an MP's own account (design 8.5.4, known from the browser's answer) keeps the numbers only.
 
-   Part of the row's island (MyAgendaItem), rendered straight into the row (the side column; in a vote's row the numbers are a block of the island's side column, under the Seimas's result). While the server
-   prerenders and before the island has started the numbers are the page's and the buttons are disabled: the same HTML
-   for every member, nothing of the member's own in it. *@
-<div class="@(Voted ? "tl-block" : "tl-item__side")" id="home-side-@Place">
+   Part of the row's island (MyAgendaItem), rendered straight into the row. While the server prerenders and before the island
+   has started the numbers are the page's and nothing is pressed: the same HTML for every member, nothing of the member's own
+   in it. *@
+<div class="tl-item__side" id="home-side-@Place">
     @Above
-    <RecordFigures Record="Shown" HideNobody="@(Asks || _mine?.Side is not null)" Id="@Place" BillNumber="@Number" />
-    @if (Voted)
-    {
-        @* A vote's row: the numbers only (the title leads to the vote's page). *@
-    }
-    else if (_answer is { MpAccount: true })
-    {
-        @* Design 8.5.4 (owner, 2026-11-17): the MP's own account takes no side; the row keeps the numbers only. *@
-    }
-    else
+    <RecordFigures Record="Shown" Labelled="@(Above is not null)" Id="@Place" />
+    @* Design 8.5.4 (owner, 2026-11-17): the MP's own account takes no side; the row keeps the numbers only. *@
+    @if (_answer is not { MpAccount: true })
     {
         <div class="tl-ask">
             <span class="small">@L["Agenda.Ask"]</span>
@@ -56,9 +43,6 @@
     /// <summary>The bill's public numbers as the page has them (public, the same for everyone; up to a minute old).</summary>
     [Parameter, EditorRequired] public AgendaRecordResponse Record { get; set; } = default!;
 
-    /// <summary>A row of the last week's votes: no sides to take, the numbers only.</summary>
-    [Parameter] public bool Voted { get; set; }
-
     /// <summary>
     /// What stands first in the side column, above the numbers: on a planned row, the Seimas's result of the bill's stage that day
     /// (design 8.7, owner 2026-12-01); none when not given.
@@ -69,12 +53,6 @@
 
     /// <summary>The member's answer is being read: from the server's render until the island's first read ends.</summary>
     private bool _reading = true;
-
-    /// <summary>
-    /// The row offers the sides (a coming bill, not the MP's own account): no "nobody yet" beside them (owner, 2026-11-19).
-    /// Before the answer is read it is a member's row like any other.
-    /// </summary>
-    private bool Asks => !Voted && _answer is not { MpAccount: true };
 
     protected override async Task OnInitializedAsync()
     {
@@ -129,28 +107,12 @@
         {
             if ((await Appeals.GetRecordAsync(Number)).Value is { } live)
             {
-                _live = new AgendaRecordResponse(live.Id, live.Status, live.Counts, live.Threshold) { Summary = await SummaryAsync(live), Arguments = Record.Arguments };
+                _live = new AgendaRecordResponse(live.Id, live.Status, live.Counts, live.Threshold) { Arguments = Record.Arguments };
             }
         }
         catch (HttpRequestException)
         {
             // The page's copy stays; the next action reads again.
         }
-    }
-
-    /// <summary>
-    /// The summary the row names once the threshold is reached (design 8.12.2, owner 2026-11-21). A side changes the numbers,
-    /// not the summaries' days, so the row keeps the one the page has; only a threshold first reached by the member's own
-    /// action asks the day of the next summary, as the bill's page does (one request, then never again for this row).
-    /// </summary>
-    private async Task<RecordSummaryResponse?> SummaryAsync(BillRecordResponse live)
-    {
-        var known = _live?.Summary ?? Record.Summary;
-        if (known is not null || !live.Threshold.Reached || Record.Threshold.Reached || _live is { Threshold.Reached: true } || live.Status != BillRecordStatuses.Open)
-        {
-            return known;
-        }
-
-        return RowSummaryRules.Of(live.Status, reached: true, (await Digests.GetRecordNextDigestAsync(Number)).Value?.Day, lastSent: null);
     }
 }

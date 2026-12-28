@@ -14,7 +14,7 @@ namespace Lt2.IntegrationTests;
 /// </summary>
 public sealed class DemoActivityTests(DatabaseFixture database) : ApiTest(database)
 {
-    private const string MembersNotice = "Naudotojų pozicijos, argumentai, komentarai, organizacijos ir suvestinės čia išgalvoti";
+    private const string MembersNotice = "Dalyvių pozicijos, argumentai, komentarai, organizacijos ir suvestinės čia išgalvoti";
 
     private const string ParliamentNotice = "Seimo narių ir balsavimų duomenys čia išgalvoti";
 

@@ -101,7 +101,7 @@ internal sealed class CommentNotices(IDbContextFactory<NotificationsDb> contexts
 
             var bill = Bill(facts, argument.BillNumber);
             // The link lands in the discussion, on the first new comment the email reports (design 8.23.6, 8.23.14 point 4): the
-            // argument shown, its "Aptarimas" open, that comment marked; one no longer shown leaves the page as usual.
+            // argument shown, its "Komentarai" open, that comment marked; one no longer shown leaves the page as usual.
             var line = new CommentedArgumentLine(bill.Number, bill.Title, BillTextLinks.ToComment(bill.Number, argument.CommentId), VilniusTime.DateOf(lastSeen));
             due.Add(new DueNotice(argument.AuthorUserId, firstSeen, to => OutboxMessage.Create(MessageKinds.CommentNoticeEmail, new CommentNoticeEmail(
                 to.To, [line], NoticeDelivery.AccountPath, to.StopToken))));

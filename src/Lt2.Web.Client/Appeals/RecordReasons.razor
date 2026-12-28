@@ -10,7 +10,7 @@
 @inject MyAccountState Account
 @inject NavigationManager Navigation
 
-@* The arguments of both sides (design 8.1, 8.2, design/ui/kreipimasis.html "Kodėl"): "Man svarbu" on either side's
+@* The arguments of both sides (design 8.1, 8.2, design/ui/kreipimasis.html): "Man svarbu" on either side's
    argument, counted only on one's own side (owner, 2026-11-18; one's own uncounted marks carry a short note), a
    report button on every argument, and writing a new one for either side (the person's own side preselected, if any),
    offered a similar existing one first. Prerendered on the server, so the arguments are readable without JavaScript;
@@ -81,10 +81,15 @@
                     <label for="reason-text">@L["Reasons.Label"]</label>
                     @* Design 8.2 (owner, 2026-11-16): the length is the setting Texts:MaxLength; with 0 (no limit) only the
                        technical ceiling holds and no counter is shown. *@
-                    <textarea class="textarea" id="reason-text" maxlength="@MemberTextLimits.Allowed(_maxLength ?? 0)" aria-describedby="@DescribedBy("text", "reason-text", "reason-hint", "reason-layout")"
+                    <textarea class="textarea" id="reason-text" maxlength="@MemberTextLimits.Allowed(_maxLength ?? 0)" aria-describedby="@DescribedBy("text", "reason-text", "reason-hint", "reason-layout", Mine.HasPublishedReason ? "" : "reason-named")"
                               aria-invalid="@Invalid("text")" @bind="_text" @bind:event="oninput" disabled="@Locked" @ref="_textArea"></textarea>
-                    <p class="field__hint num" id="reason-hint">@(_maxLength is > 0 and var max ? L.Format("Reasons.Hint", Display.Number(_text.Length), Display.Number(max)) : L["Reasons.HintNoLimit"].Value)</p>
+                    <TextLeft Id="reason-hint" Length="_text.Length" Max="_maxLength" />
                     <TextLayoutHint Id="reason-layout" />
+                    @if (Mine is { HasPublishedReason: false })
+                    {
+                        @* Owner, 2026-12-28: until the person's first published argument; after it they have seen it. *@
+                        <p class="field__hint" id="reason-named">@L["Reasons.Named"]</p>
+                    }
                 </div>
                 <ProposalPick Id="reason-proposal" Number="@Number" TextId="reason-text" @bind-Value="_proposals" Disabled="Locked" />
                 @if (_tooShort)
@@ -110,7 +115,7 @@
                                it); "Man svarbu" stays under the bubble, in the action row, as for the arguments above. *@
                             <div class="said" id="similar-@reason.Id" @key="reason.Id">
                                 <div class="said__by"><b class="said__name">@(reason.AuthorName ?? L["Reasons.Anonymous"])</b></div>
-                                <LongText Text="@reason.Text" BubbleClass="bubble bubble--people voice" Id="@($"similar-more-{reason.Id}")" />
+                                <LongText Text="@reason.Text" BubbleClass="@($"bubble bubble--{reason.Side} voice")" Id="@($"similar-more-{reason.Id}")" />
                                 <div class="act">
                                     <button class="mark act__item num" type="button" id="similar-mark-@reason.Id" aria-pressed="@(endorsed ? "true" : "false")" disabled="@(Locked || !MayEndorse(reason, endorsed))"
                                             title="@EndorseHint(reason, endorsed)" @onclick="() => ToggleEndorsementAsync(reason, endorsed)"><Icon Name="heart" /><span>@L.Format("Reasons.Endorse", L["Reasons.EndorseName"], Display.Number(reason.Endorsements))</span></button>
@@ -128,6 +133,7 @@
             </form>
         }
 
+        var firstMark = Sides.All.SelectMany(side => Column(side).Items).FirstOrDefault(r => State.Keeps(Number, r.Id))?.Id;
         <div class="pair pair--reasons">
             @foreach (var side in Sides.All)
             {
@@ -136,14 +142,14 @@
                 var column = Column(side);
                 var shown = column.Items.Where(r => State.Keeps(Number, r.Id)).ToList();
                 <div class="stack" id="reasons-@side">
-                    <h3><span class="choice choice--@side">@L["Reasons." + side]</span></h3>
+                    <h3><span class="choice choice--@side">@L["Reasons." + side]@if (column.Total > 0) {<text> </text><span class="num" id="reasons-total-@side">· @Display.Number(column.Total)</span>}</span></h3>
                     @foreach (var waiting in Own(ReasonStatuses.Pending, side))
                     {
                         @* The author's own argument while it waits for a moderator (design 8.3), first in its side's column, for them
                            only as a hidden one is: they see that it is kept, and can change it or take it back. *@
                         <div class="said said--waiting" id="waiting-reason-@waiting.Id" @key="waiting.Id" tabindex="-1" @ref="_said[waiting.Id]">
                             <div class="said__by"><b class="said__name">@(waiting.AuthorName ?? L["Reasons.Anonymous"])</b></div>
-                            <LongText Text="@waiting.Text" BubbleClass="bubble bubble--people voice" Id="@($"waiting-reason-more-{waiting.Id}")" />
+                            <LongText Text="@waiting.Text" BubbleClass="@($"bubble bubble--{side} voice")" Id="@($"waiting-reason-more-{waiting.Id}")" />
                             <p class="small hidden-why" id="waiting-reason-why-@waiting.Id">@L["Reasons.Waiting"] @L["Reasons.HiddenOnlyYou"]</p>
                             @if (record.Status == BillRecordStatuses.Open)
                             {
@@ -181,7 +187,7 @@
                              tabindex="@(_written == reason.Id || _focusable.Contains(reason.Id) ? "-1" : null)" @ref="_said[reason.Id]">
                             @* The name first, then the text, then the action row (owner, 2026-11-17: as statements, responses and
                                comments read). The row is one line that never wraps (design 8.16.1): "Man svarbu · n",
-                               "Aptarimas (n)" and "⋯" with the rarer actions; a chosen action opens directly under the row, an
+                               "Komentarai (n)" and "⋯" with the rarer actions; a chosen action opens directly under the row, an
                                open discussion below that, both at the row's width. The name line also carries the argument's
                                place in its column, where "Rodyti daugiau argumentų" lands without script. *@
                             <div class="said__by" id="@ReasonPaging.PositionAnchor(side, i + 1)">
@@ -196,7 +202,7 @@
                                 }
                                 <NewMark Number="@Number" Id="reason.Id" />
                             </div>
-                            <LongText Text="@reason.Text" BubbleClass="bubble bubble--people voice" Id="@($"reason-more-{reason.Id}")" />
+                            <LongText Text="@reason.Text" BubbleClass="@($"bubble bubble--{side} voice")" Id="@($"reason-more-{reason.Id}")" />
                             <NamedProposalLine Number="@Number" Proposals="reason.Proposals" Id="@($"reason-about-{reason.Id}")" />
                             <div class="act" id="said-actions-@reason.Id">
                                 @if (_mpAccount || (!_signedIn && record.Status != BillRecordStatuses.Open))
@@ -218,7 +224,13 @@
                                        side buttons and "Sekti" are (design 6.9). *@
                                     <a class="mark act__item num" id="mark-@reason.Id" href="@LandingPath.SignInLink(BillPath)"><Icon Name="heart" /><span>@L.Format("Reasons.Endorse", L["Reasons.EndorseName"], Display.Number(reason.Endorsements))</span></a>
                                 }
-                                @* Design 8.23.6: "Aptarimas" under the argument; prerendered with the island for the arguments the
+                                @if (!_mpAccount && reason.Id == firstMark)
+                                {
+                                    @* One hint for all the marks (design 8.15), as the circled "i" beside the first (owner, 2026-12-28): when
+                                       "Man svarbu" can be marked and what counts. The MP's own account, which has no mark, gets none. *@
+                                    <Hint Id="endorse-what" Icon="true" Text="@L["Reasons.EndorseWhat"]" Answer="@L["Reasons.EndorseAnswer"]" More="/metodika#arguments" />
+                                }
+                                @* Design 8.23.6: "Komentarai" under the argument; prerendered with the island for the arguments the
                                    server renders, read when first opened for those a later page brought. *@
                                 <CommentThread Kind="@CommentKinds.Reason" TargetId="reason.Id" Number="@Number" Thread="@Threads?.GetValueOrDefault(reason.Id)" Count="reason.Comments"
                                                Open="@(AskedFor(reason.Id) is not null)" Asked="@AskedFor(reason.Id)" Marked="@CommentPaging.Marked(reason.Id, Linked)" PagePath="@PagePath" Contact="@Contact" Moderator="Moderator" />
@@ -287,7 +299,7 @@
                            answer, once the island runs), quiet, with the moderator's explanation; no actions. *@
                         <div class="said said--hidden" id="hidden-reason-@hidden.Id" @key="hidden.Id">
                             <div class="said__by"><b class="said__name">@(hidden.AuthorName ?? L["Reasons.Anonymous"])</b></div>
-                            <LongText Text="@hidden.Text" BubbleClass="bubble bubble--people voice" Id="@($"hidden-reason-more-{hidden.Id}")" />
+                            <LongText Text="@hidden.Text" BubbleClass="@($"bubble bubble--{side} voice")" Id="@($"hidden-reason-more-{hidden.Id}")" />
                             <p class="small hidden-why" id="hidden-reason-why-@hidden.Id">
                                 @(Mine!.HiddenStatements.TryGetValue(hidden.Id, out var why) ? L.Format("Reasons.HiddenBy", why) : L["Reasons.Hidden"].Value)
                                 @L["Reasons.HiddenOnlyYou"]
@@ -306,13 +318,6 @@
                 </div>
             }
         </div>
-    }
-    @* Owner, 2026-11-17: one hint beside the arguments (design 8.15: one beside the list, never per row) says when "Man svarbu"
-       can be marked; under both columns (owner, 2026-11-30: the question comes after the buttons that raise it), since many browsers show no title on a disabled button. The same markup for everyone the server serves;
-       the MP's own account, which gets no "Man svarbu", loses it once the island runs (design 8.5.4). *@
-    @if (!_mpAccount)
-    {
-        <p class="small" id="reasons-endorse-what"><Hint Id="endorse-what" Text="@L["Reasons.EndorseWhat"]" Answer="@L["Reasons.EndorseAnswer"]" More="/metodika#arguments" /></p>
     }
     <Messages Message="@Message" Info="@Info" />
     @if (_consentForMark is { } marked)
@@ -483,7 +488,7 @@
 
     /// <summary>
     /// A link to one comment (<c>?komentaras=</c>), resolved by the page on the server (design 8.23.6): the argument it stands
-    /// under is shown and its "Aptarimas" rendered open through the linked comment, marked. A parameter, so the island gets the
+    /// under is shown and its "Komentarai" rendered open through the linked comment, marked. A parameter, so the island gets the
     /// same state in the browser and does not close the thread when it starts. Null when the address names none, or one not shown.
     /// </summary>
     [Parameter] public CommentPlaceResponse? Linked { get; set; }
@@ -633,8 +638,8 @@
 
     /// <summary>
     /// The comments of the arguments the server renders (design 8.12.1, 8.23.6): the first page of each side, or as many as the
-    /// address asks for (so "Aptarimas" opens without script there too), and a pinned one; each the first ten or as many as the
-    /// address asks for. Arguments a later page brings in the browser read theirs when their "Aptarimas" is first opened.
+    /// address asks for (so "Komentarai" opens without script there too), and a pinned one; each the first ten or as many as the
+    /// address asks for. Arguments a later page brings in the browser read theirs when their "Komentarai" is first opened.
     /// </summary>
     private async Task<Dictionary<Guid, CommentThreadResponse>> ThreadsAsync(IEnumerable<Guid>? only = null)
     {
@@ -849,7 +854,7 @@
             <textarea class="textarea" id="edit-text-@reason.Id" maxlength="@MemberTextLimits.Allowed(_maxLength ?? 0)"
                       aria-describedby="@DescribedBy("text", $"edit-text-{reason.Id}", $"edit-hint-{reason.Id}", $"edit-layout-{reason.Id}")"
                       aria-invalid="@Invalid("text")" @bind="_editText" @bind:event="oninput" disabled="@Locked"></textarea>
-            <p class="field__hint num" id="edit-hint-@reason.Id">@(_maxLength is > 0 and var max ? L.Format("Reasons.Hint", Display.Number(_editText.Length), Display.Number(max)) : L["Reasons.HintNoLimit"].Value)</p>
+            <TextLeft Id="@($"edit-hint-{reason.Id}")" Length="_editText.Length" Max="_maxLength" />
             <TextLayoutHint Id="@($"edit-layout-{reason.Id}")" />
         </div>
         <ProposalPick Id="@($"edit-proposal-{reason.Id}")" Number="@Number" TextId="@($"edit-text-{reason.Id}")" @bind-Value="_editProposals" Disabled="Locked" />
@@ -976,7 +981,7 @@
     /// <summary>The form asks about a too short argument (owner, 2026-11-17), in place, before publishing it.</summary>
     private bool _tooShort;
 
-    /// <summary>The person chose "Vis tiek skelbti": the argument goes as it is, and waits for a moderator.</summary>
+    /// <summary>The person chose "Vis tiek paskelbti": the argument goes as it is, and waits for a moderator.</summary>
     private bool _shortConfirmed;
 
     private ElementReference _textArea;
@@ -995,7 +1000,7 @@
         }
     }
 
-    /// <summary>"Vis tiek skelbti": published as it is; pre-screening flags it and a moderator decides.</summary>
+    /// <summary>"Vis tiek paskelbti": published as it is; pre-screening flags it and a moderator decides.</summary>
     private Task PublishAnywayAsync()
     {
         _shortConfirmed = true;

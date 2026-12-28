@@ -24,13 +24,11 @@
 <PageTitle>@T["List.Title"] · Lietuva 2.0</PageTitle>
 <LinkPreview Title="@T["List.Title"]" Description="@P["Preview.Projects"]" />
 
-@* Design 8.16.5, 8.21 (owner, 2026-11-21): the list's sheet has no heading of its own, so the tab row of "Seimas" stays at
-   the top of the screen while the list scrolls past; the heading above it, the views of the tab ("Darbotvarkė",
-   "Aktyvūs", "Uždaryti"), the lead and the search scroll away. *@
-<SeimasHead Current="SeimasTab.Projects" />
-<div class="stack page-head__rest">
+@* Design 8.21, 8.16.5: the page's name with what the view shows behind an "i", then the views of "Projektai", the search and
+   the order, close together, so the first bill is in sight. All of it scrolls away. *@
+<PageHeading Title="@T["List.Title"]" Hint="@(Closed ? T["List.Lead.Closed"] : T["List.Lead.Active"])" />
+<div class="stack list-top">
     <ProjectViews Current="@(Closed ? ProjectView.Closed : ProjectView.Active)" />
-    <p class="lead">@(Closed ? T["List.Lead.Closed"] : T["List.Lead.Active"])</p>
     <AuthorizeView>
         <Authorized>
             <Lt2.Web.Client.Components.NeedsScript />
@@ -65,7 +63,8 @@
 {
     <div class="sheet stack" id="appeal-results">
         <ListSwitch Shown="Part" Marked="_marked" Mine="page.Total" All="_all" Href="part => Link(null, Sort, Planned, part: part)" />
-        <p class="small num" role="status" id="found">@T.Format("List.Found", Display.Number(page.Total))</p>
+        @* The switch says how many bills there are; without it, and for a screen reader, this line does. *@
+        <p class="small num @(_marked > 0 ? "visually-hidden" : null)" role="status" id="found">@T.Format("List.Found", Display.Number(page.Total))</p>
         @if (_other > 0)
         {
             @* A search says what it found in the other view too (owner, 2026-11-23): one line, shown only when the other view
@@ -108,28 +107,10 @@
 
 
 @code {
-    /// <summary>The orders as plain links (owner, 2026-11-17), beside "Filtrai".</summary>
+    /// <summary>The orders (owner, 2026-11-17), beside "Filtrai".</summary>
     private RenderFragment Orders => __builder =>
     {
-        <span id="sort">
-            @T["List.Sort"]@(" ")
-            @for (var i = 0; i < SortNames.Length; i++)
-            {
-                var name = SortNames[i];
-                @if (i > 0)
-                {
-                    @(" · ")
-                }
-                @if (name == Sort)
-                {
-                    <b aria-current="true" id="sort-@name">@T["List.Sort." + name]</b>
-                }
-                else
-                {
-                    <a href="@Link(null, name, Planned)" id="sort-@name">@T["List.Sort." + name]</a>
-                }
-            }
-        </span>
+        <SortBox Label="@T["List.Sort"]" Current="@Sort" Options="@([.. SortNames.Select(name => new SortBox.SortOption(name, T["List.Sort." + name], Link(null, name, Planned)))])" />
     };
 
     private BillListResponse? _page;
@@ -159,7 +140,7 @@
     /// <summary>The list's item as the shared row takes it: the stage is the planned item's, the figures the record's public numbers.</summary>
     private static AgendaItemResponse AsRow(BillListItemResponse item) => new(
         item.Bill.Number, item.Bill.Title, item.Planned?.Stage, item.Planned?.SetByModerator ?? false, item.Planned?.SourceUrl,
-        new AgendaRecordResponse(item.Id, item.Status, item.Counts, item.Threshold) { Summary = item.Summary, Arguments = item.Arguments }, item.Organisations, item.Bill.PlainTitle)
+        new AgendaRecordResponse(item.Id, item.Status, item.Counts, item.Threshold) { Arguments = item.Arguments }, item.Organisations, item.Bill.PlainTitle)
     {
         Committee = item.Committee,
         BroadInterest = item.BroadInterest,

@@ -50,9 +50,10 @@ public sealed class BrowsingConsoleTests : E2ETest
 
         await StepAsync("front page", () => page.GotoAsync(Base + "/"));
         await ClickAsync("menu: Projektai", "nav a[href='/darbotvarke']");
-        await ClickAsync("tab: Aktyvūs", "a[href='/projektai']");
-        await ClickAsync("tab: Uždaryti", "a[href='/projektai/uzdaryti']");
-        await ClickAsync("tab: Aktyvūs again", "a[href='/projektai']");
+        await ClickAsync("view: Svarstomi", "a[href='/projektai']");
+        await ClickAsync("view: Baigti", "a[href='/projektai/uzdaryti']");
+        await ClickAsync("view: Svarstomi again", "a[href='/projektai']");
+        await ClickAsync("Rikiuoti", "#sort-toggle");
         await ClickAsync("sort: pagal naujausią veiklą", "main a[href='/projektai?rikiuoti=naujausia']");
         await ClickAsync("a bill", "main a[href='/seimas/XVP-0412']");
 

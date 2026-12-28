@@ -2,7 +2,7 @@
 @inject IStringLocalizer<AppealUi> L
 
 @* One organisation's statement (design 8.14.3): the organisation and its label, the stance, the text, the link with its host
-   visible (never fetched by the server; nofollow, ugc), and with a goal "Siekiame {N} dalyvių · dabar {n}". All statements
+   visible (never fetched by the server; nofollow, ugc), and with a goal "Organizacijos tikslas: {N} dalyvių · dabar {n}". All statements
    look alike: same size, no highlighting (8.14.8). Never who wrote it.
    The line right above the bubble is always the organisation's name, where the bubble's tail points (owner, 2026-11-18;
    design 8.16.3): the stance stands above the name as a small line, the label ("Patvirtinta", with its hint) under the
@@ -28,7 +28,7 @@
     }
     @if (Whole)
     {
-        <div class="bubble bubble--org voice">
+        <div class="@SideBubble voice">
             @foreach (var paragraph in Statement.Text.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             {
                 <p>@paragraph</p>
@@ -39,7 +39,7 @@
     {
         @* Design 8.14.3 (owner, 2026-11-16): a statement longer than about 1 500 characters shows its beginning and "Rodyti
            daugiau"; a moderator's screen shows it whole. *@
-        <LongText Text="@Statement.Text" BubbleClass="bubble bubble--org voice"
+        <LongText Text="@Statement.Text" BubbleClass="@($"{SideBubble} voice")"
                   Shown="TextExcerpt.StatementShown" Margin="TextExcerpt.StatementMargin" Id="@($"{IdPrefix}statement-more-{Statement.Id}")" />
     }
     <div class="said__by statement__meta">
@@ -60,7 +60,7 @@
     </div>
     @if (Actions is not null)
     {
-        @* The action row (design 8.16.1): "Aptarimas (n)" and "⋯" on the bill's page, as under every text. *@
+        @* The action row (design 8.16.1): "Komentarai (n)" and "⋯" on the bill's page, as under every text. *@
         <div class="act" id="@(IdPrefix)statement-actions-@Statement.Id">@Actions</div>
     }
 </article>
@@ -92,7 +92,10 @@
     /// <summary>The action row under the statement (design 8.16.1): the discussion and "⋯"; none where it has none.</summary>
     [Parameter] public RenderFragment? Actions { get; set; }
 
-    /// <summary>"Siekiame {N} dalyvių · dabar {n}"; without the count (a moderator's screen) only the goal.</summary>
+    /// <summary>As an argument's (owner, 2026-12-28): the fill and the edge say the side, not who speaks.</summary>
+    private string SideBubble => "bubble bubble--" + Statement.Stance;
+
+    /// <summary>"Organizacijos tikslas: {N} dalyvių · dabar {n}"; without the count (a moderator's screen) only the goal.</summary>
     private string Goal(int goal) => Statement.Progress is { } now
         ? L.Format(OrganisationWords.GoalKey(goal), Display.Number(goal), Display.Number(now))
         : L.Format(OrganisationWords.GoalKey(goal) + "Only", Display.Number(goal));

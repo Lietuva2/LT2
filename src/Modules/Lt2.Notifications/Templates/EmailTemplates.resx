@@ -73,7 +73,7 @@
 <data name="Moderation.Rules" xml:space="preserve"><value>Šį laišką gavote, nes esate šio turinio autorius.</value></data>
 <data name="Digest.Subject" xml:space="preserve"><value>Lietuva 2.0 suvestinė Seimo nariams, {0}</value></data>
 <data name="Digest.SubjectBeforeCommittee" xml:space="preserve"><value>Lietuva 2.0 suvestinė prieš komiteto {0} posėdį</value></data>
-<data name="Digest.Intro" xml:space="preserve"><value>projektų šioje suvestinėje: {0}. Dėl jų į Seimo narius kreipiasi Lietuva 2.0 naudotojai.</value></data>
+<data name="Digest.Intro" xml:space="preserve"><value>projektų šioje suvestinėje: {0}. Dėl jų į Seimo narius kreipiasi Lietuva 2.0 dalyviai.</value></data>
 <data name="Digest.Planned" xml:space="preserve"><value>Planuojama {0} d.</value></data>
 <data name="Digest.For" xml:space="preserve"><value>  Prašo balsuoti už: {0}</value></data>
 <data name="Digest.Against" xml:space="preserve"><value>  Prašo balsuoti prieš: {0}</value></data>
@@ -104,7 +104,7 @@
 <data name="Digest.Proposals.Ai" xml:space="preserve"><value>Pasiūlymų pavadinimus sukūrė DI, nes registruoti pasiūlymai savo pavadinimų neturi.</value></data>
 <data name="Digest.Proposals.Link" xml:space="preserve"><value>Projekto pasiūlymai: {0}</value></data>
 <data name="Digest.Proposals.LinkLabel" xml:space="preserve"><value>Projekto pasiūlymai</value></data>
-<data name="Digest.NotAPoll" xml:space="preserve"><value>Tai nėra reprezentatyvi apklausa: skaičiai rodo savanoriškai dalyvaujančių Lietuva 2.0 naudotojų nuomonę.</value></data>
+<data name="Digest.NotAPoll" xml:space="preserve"><value>Tai nėra reprezentatyvi apklausa: skaičiai rodo Lietuva 2.0 dalyvių nuomonę, o jie dalyvauja savo noru.</value></data>
 <data name="Digest.PublicCopy" xml:space="preserve"><value>Peržiūrėti viešą suvestinę: {0}</value></data>
 <data name="Digest.WholeReason" xml:space="preserve"><value>Visas argumentas: {0}</value></data>
 <data name="Stage.presentation" xml:space="preserve"><value>pateikimas</value></data>
@@ -275,12 +275,12 @@
   <data name="MpMail.extra-removed.Body" xml:space="preserve"><value>suvestinių kopijos papildomu adresu nebesiunčiamos: {1}. Seimo narys: {0}.</value></data>
   <data name="Follow.Member.Subject.argument" xml:space="preserve"><value>Lietuva 2.0: {0} paskelbė argumentą dėl {1}</value></data>
   <data name="Follow.Member.Subject.comment" xml:space="preserve"><value>Lietuva 2.0: {0} parašė komentarą dėl {1}</value></data>
-  <data name="Follow.Member.Body.argument" xml:space="preserve"><value>naujas argumentas dėl projekto {1}. Paskelbė jūsų sekamas narys: {0}.</value></data>
-  <data name="Follow.Member.Body.comment" xml:space="preserve"><value>naujas komentaras dėl projekto {1}. Parašė jūsų sekamas narys: {0}.</value></data>
+  <data name="Follow.Member.Body.argument" xml:space="preserve"><value>naujas argumentas dėl projekto {1}. Paskelbė jūsų sekamas dalyvis: {0}.</value></data>
+  <data name="Follow.Member.Body.comment" xml:space="preserve"><value>naujas komentaras dėl projekto {1}. Parašė jūsų sekamas dalyvis: {0}.</value></data>
   <data name="Follow.Member.Read.argument" xml:space="preserve"><value>Šį ir kitus abiejų pusių argumentus rasite projekto puslapyje: {0}</value></data>
-  <data name="Follow.Member.Read.comment" xml:space="preserve"><value>Komentarą ir visą aptarimą rasite projekto puslapyje: {0}</value></data>
-  <data name="Follow.Member.Profile" xml:space="preserve"><value>Visi šio nario argumentai ir komentarai – profilyje: {0}</value></data>
-  <data name="Follow.Member.Reason" xml:space="preserve"><value>Šį laišką gavote, nes sekate šį narį platformoje „Lietuva 2.0“.</value></data>
+  <data name="Follow.Member.Read.comment" xml:space="preserve"><value>Šį ir kitus komentarus rasite projekto puslapyje: {0}</value></data>
+  <data name="Follow.Member.Profile" xml:space="preserve"><value>Visi šio dalyvio argumentai ir komentarai – profilyje: {0}</value></data>
+  <data name="Follow.Member.Reason" xml:space="preserve"><value>Šį laišką gavote, nes sekate šį dalyvį platformoje „Lietuva 2.0“.</value></data>
   <data name="Profile.about-hidden.Subject" xml:space="preserve"><value>Lietuva 2.0: paslėptas jūsų profilio tekstas „Apie mane“</value></data>
   <data name="Profile.about-hidden.Body" xml:space="preserve"><value>moderatorius paslėpė jūsų profilio tekstą „Apie mane“. Jis niekur nerodomas, kol neparašysite naujo.</value></data>
   <data name="Profile.about-restored.Subject" xml:space="preserve"><value>Lietuva 2.0: jūsų profilio tekstas „Apie mane“ vėl matomas</value></data>
@@ -312,7 +312,7 @@
   <data name="Gathered.Responses.Title" xml:space="preserve"><value>Seimo narių atsakymai:</value></data>
   <data name="Gathered.Responses.Line" xml:space="preserve"><value>– {0} {1}: {2}</value></data>
   <data name="Follow.PublishedOn" xml:space="preserve"><value>Paskelbta {0}.</value></data>
-  <data name="Gathered.Member.Title" xml:space="preserve"><value>Ką paskelbė sekami nariai:</value></data>
+  <data name="Gathered.Member.Title" xml:space="preserve"><value>Ką paskelbė sekami dalyviai:</value></data>
   <data name="Gathered.Member.Line.argument" xml:space="preserve"><value>– {2} argumentas dėl {1}. Paskelbė: {0}.</value></data>
   <data name="Gathered.Member.Line.comment" xml:space="preserve"><value>– {2} komentaras dėl {1}. Parašė: {0}.</value></data>
   <data name="Gathered.Comments.Title" xml:space="preserve"><value>Nauji komentarai po jūsų argumentais:</value></data>
@@ -359,7 +359,7 @@
   <data name="Alert.Name.certificate" xml:space="preserve"><value>baigiasi svetainės sertifikatas</value></data>
   <data name="Alert.Name.registrations" xml:space="preserve"><value>neįprastai daug registracijų</value></data>
   <data name="Alert.Email.codes" xml:space="preserve"><value>Prisijungimo kodai laukia ilgiau nei tris minutes.</value></data>
-  <data name="Alert.Email.notices" xml:space="preserve"><value>Pranešimai nariams ir komandai laukia ir neišeina.</value></data>
+  <data name="Alert.Email.notices" xml:space="preserve"><value>Pranešimai dalyviams ir komandai laukia ir neišeina.</value></data>
   <data name="Alert.Email.mp" xml:space="preserve"><value>Laiškai Seimo nariams laukia ir neišeina.</value></data>
   <data name="Alert.Email.alerts" xml:space="preserve"><value>Įspėjimai laukia ir neišeina.</value></data>
   <data name="Alert.Email.failed" xml:space="preserve"><value>Per parą kelių laiškų nepavyko išsiųsti ir jų nebebandoma siųsti.</value></data>
@@ -394,7 +394,7 @@
   <data name="Report.About.response" xml:space="preserve"><value>Seimo nario atsakymą projekte {0} „{1}“</value></data>
   <data name="Report.About.record" xml:space="preserve"><value>projekto {0} „{1}“ aprašymą</value></data>
   <data name="Report.About.organisation" xml:space="preserve"><value>organizaciją „{0}“</value></data>
-  <data name="Report.About.profile" xml:space="preserve"><value>nario „{0}“ viešą profilį</value></data>
+  <data name="Report.About.profile" xml:space="preserve"><value>dalyvio „{0}“ viešą profilį</value></data>
   <data name="Report.Outcome.kept.m" xml:space="preserve"><value>Jį palikome, nes neradome taisyklių pažeidimo.</value></data>
   <data name="Report.Outcome.kept.f" xml:space="preserve"><value>Ją palikome, nes neradome taisyklių pažeidimo.</value></data>
   <data name="Report.Outcome.hidden.m" xml:space="preserve"><value>Jį paslėpėme.</value></data>

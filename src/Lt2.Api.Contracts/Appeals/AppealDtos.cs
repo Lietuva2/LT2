@@ -120,7 +120,7 @@ public sealed record NamedProposalResponse(Guid Id, string Title, IReadOnlyList<
 /// </summary>
 public sealed record ReasonResponse(Guid Id, string Side, string Text, string? AuthorName, int Endorsements, string Status, DateTimeOffset CreatedAt, string? AuthorProfileId = null)
 {
-    /// <summary>How many comments the argument shows ("Aptarimas (n)", design 8.23.6, 8.23.14); never counted anywhere else.</summary>
+    /// <summary>How many comments the argument shows ("Komentarai (n)", design 8.23.6, 8.23.14); never counted anywhere else.</summary>
     public int Comments { get; init; }
 
     /// <summary>The proposals to the bill it is about (design 8.33.7), those its author named that can be shown.</summary>
@@ -277,12 +277,6 @@ public sealed record BillListItemResponse(
     /// </summary>
     public IReadOnlyList<Agenda.AgendaOrganisationResponse> Organisations { get; init; } = [];
 
-    /// <summary>
-    /// For a bill whose threshold is reached, the summary the row names in place of "riba pasiekta" (design 8.12.2): the one
-    /// planned that would hold it, else the last one really sent that held it; null otherwise.
-    /// </summary>
-    public Digests.RecordSummaryResponse? Summary { get; init; }
-
     /// <summary>The bill's earliest committee day from today, "Komitete planuojama …" (design 8.32.4); null when none is entered.</summary>
     public Parliament.CommitteePlanResponse? Committee { get; init; }
 
@@ -338,6 +332,9 @@ public sealed record MyBillRecordResponse(
 
     /// <summary>The bill's proposals the caller supports (design 8.33.2). Never in any public answer.</summary>
     public IReadOnlyList<Guid> SupportedProposals { get; init; } = [];
+
+    /// <summary>The caller has a published argument on some bill: the form no longer says that their name stands beside it.</summary>
+    public bool HasPublishedReason { get; init; }
 }
 
 /// <summary>

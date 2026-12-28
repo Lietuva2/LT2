@@ -14,12 +14,6 @@ namespace Lt2.Api.Contracts.Agenda;
 public sealed record AgendaRecordResponse(Guid? Id, string Status, SideCountsResponse Counts, ThresholdResponse Threshold)
 {
     /// <summary>
-    /// For a bill whose threshold is reached, the summary the row names in place of "riba pasiekta" (design 8.12.2): the one
-    /// planned that would hold it, else the last one really sent that held it; null otherwise.
-    /// </summary>
-    public Digests.RecordSummaryResponse? Summary { get; init; }
-
-    /// <summary>
     /// The number of published arguments, which only the bills' list gives (owner, 2026-11-23: it stands in the row's right column,
     /// after the participants); null in the agenda's and the front page's answer, where it is left out altogether.
     /// </summary>

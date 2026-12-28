@@ -37,7 +37,7 @@ code review.
   office acceptance's passkey, a passkey or staff session started in place) goes through `SessionSignIn.SignInAsync`
   (Identity/Infrastructure): a new key by `SessionRotation`, the browser's session before it ended as by signing out; its
   answer `SignInResponse.AccountChanged` says when that was another account (the endpoints then forget the other account's
-  analytics copy) and `SignInFlow` shows "Prisijungėte kaip kitas narys: {vardas}." with "Tęsti". `SessionTicketStore.RenewAsync`
+  analytics copy) and `SignInFlow` shows "Prisijungėte kaip kitas dalyvis: {vardas}." with "Tęsti". `SessionTicketStore.RenewAsync`
   only renews (ticket, expiry, last seen): it never changes a row's account (it throws), method or passkey. The security
   stamp's refresh keeps the site's own claims (`SessionClaims`: `amr`, `lt2:passkey`, the session key) through
   `SecurityStampValidatorOptions.OnRefreshingPrincipal`; a changed stamp still signs out (`SessionRefreshTests`, on a factory

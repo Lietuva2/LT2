@@ -5,7 +5,7 @@ using Lt2.IntegrationTests.Infrastructure;
 namespace Lt2.IntegrationTests;
 
 /// <summary>
-/// Design 8.12.1 (owner, 2026-12-26): "Stadijos Seime" says "Nėra duomenų" of a stage whose vote the open data lacks (a later
+/// Design 8.12.1 (owner, 2026-12-26): "Kelias Seime" says "Nėra duomenų" of a stage whose vote the open data lacks (a later
 /// stage has a result), and "dar nebalsuota" only of a stage still ahead.
 /// </summary>
 public sealed class BillStagesTests(DatabaseFixture database) : ApiTest(database), IAsyncLifetime

@@ -16,10 +16,9 @@
 <PageTitle>@T["ProposalList.Title"] · Lietuva 2.0</PageTitle>
 <LinkPreview Title="@T["ProposalList.Title"]" Description="@T["ProposalList.Lead"]" />
 
-<SeimasHead Current="SeimasTab.Projects" />
-<div class="stack page-head__rest">
+<PageHeading Title="@T["List.Title"]" Hint="@T["ProposalList.Lead"]" />
+<div class="stack list-top">
     <ProjectViews Current="ProjectView.Proposals" />
-    <p class="lead">@T["ProposalList.Lead"]</p>
     @if (Islands.On)
     {
         <Lt2.Web.Client.Components.NeedsScript />
@@ -31,23 +30,8 @@
             <input type="hidden" name="rikiuoti" value="@Order" />
         }
         <SearchBar Id="q" Label="@T["ProposalList.Search"]" Value="@Q" MaxLength="QueryMaxLength" ClearHref="@(Searching ? Link(Order, true, query: "") : null)" ClearId="proposal-clear" />
+        <FilterBox Id="proposal-orders" Tools="Sorting" />
     </form>
-    <p class="small" id="sort">
-        @T["List.Sort"]@(" ")
-        @for (var i = 0; i < Orders.Length; i++)
-        {
-            var (name, words) = (Orders[i], Words(Orders[i]));
-            @(i > 0 ? " · " : "")
-            @if (name == Order)
-            {
-                <b aria-current="true" id="sort-@name">@words</b>
-            }
-            else
-            {
-                <a href="@Link(name, _marked)" id="sort-@name">@words</a>
-            }
-        }
-    </p>
 </div>
 
 @if (_page is { } page)
@@ -61,7 +45,7 @@
         }
         else
         {
-            <p class="small num" role="status" id="found">@T.Format("ProposalList.Found", Display.Number(page.Total))</p>
+            <p class="small num @(page.BroadInterestTotal > 0 ? "visually-hidden" : null)" role="status" id="found">@T.Format("ProposalList.Found", Display.Number(page.Total))</p>
             <div id="proposal-bills">
                 @foreach (var item in page.Items)
                 {
@@ -118,6 +102,12 @@
 }
 
 @code {
+    /// <summary>The orders, in the look of every list's.</summary>
+    private RenderFragment Sorting => __builder =>
+    {
+        <SortBox Label="@T["List.Sort"]" Current="@Order" Options="@([.. Orders.Select(name => new SortBox.SortOption(name, Words(name), Link(name, _marked)))])" />
+    };
+
     /// <summary>The orders in the address; the first is the default, and any other value falls back to it.</summary>
     private static readonly string[] Orders = ["data", "palaikymas", "naujausi"];
 

@@ -75,10 +75,9 @@ public sealed class AnalyticsTests(DatabaseFixture database) : ApiTest(database)
             // "maža imtis"; no place in the plot under twenty positions.
             var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/statistika"));
             html.ShouldContain("id=\"nav-statistics\" aria-current=\"page\"");
-            html.ShouldNotContain("id=\"project-tabs\"", customMessage: "owner, 2026-11-17: a menu item of its own, no tab row");
             // Design 8.16.5 (owner, 2026-11-21): the comparison's short heading stays at the top of the screen, on the ground
             // above its filters and sheet, which follow it in the same part of the page.
-            html.ShouldContain("<h2 class=\"ground-head\" id=\"h-compare\">„Už“ dalis: Seimas ir Lietuva 2.0 naudotojai</h2>");
+            html.ShouldContain("<h2 class=\"ground-head\" id=\"h-compare\">„Už“ dalis: Seimas ir Lietuva 2.0 dalyviai</h2>");
             html.IndexOf("id=\"h-compare\"", StringComparison.Ordinal).ShouldBeLessThan(html.IndexOf("id=\"compare-list\"", StringComparison.Ordinal));
             var listRow = TableRow(html, Bill);
             Regex.IsMatch(listRow, $@"<td class=""num analytics-table__number"">{Bill} <span").ShouldBeTrue("the number, then the title (owner, 2026-11-19)");
@@ -302,6 +301,7 @@ public sealed class AnalyticsTests(DatabaseFixture database) : ApiTest(database)
                 FROM generate_series(1, 24) AS n
                 """,
                 ("r", record.Id));
+            await Database.ExecuteAsync("UPDATE appeals.bill_record SET plain_title = 'Trumpas bandomasis pavadinimas' WHERE id = @r", ("r", record.Id));
             await CloseAsync();
             var totals = await VoteTotalsAsync(FinalVote);
             var seimasFor = 2 * totals.For > totals.For + totals.Against + totals.Abstain;
@@ -321,12 +321,12 @@ public sealed class AnalyticsTests(DatabaseFixture database) : ApiTest(database)
 
             var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/statistika"));
             var plotRow = PlotRow(page, Bill);
-            plotRow.ShouldContain($"<a class=\"dotplot__label\" href=\"/seimas/{Bill}\" title=\"{Bill} {row.Title}\" aria-label=\"{Bill} {row.Title}\">", customMessage: "the label links to the bill, its full number and title the tooltip and the name (owner, 2026-11-19)");
+            plotRow.ShouldContain($"<a class=\"dotplot__label\" href=\"/seimas/{Bill}\" title=\"{Bill} {row.PlainTitle}\" aria-label=\"{Bill} {row.PlainTitle}\">", customMessage: "the label links to the bill, its full number and title the tooltip and the name (owner, 2026-11-19)");
             plotRow.ShouldContain($"<span class=\"dotplot__num num\">{Bill}</span>", customMessage: "the number on the first line, the title under it");
-            plotRow.ShouldContain($"<span class=\"dotplot__title\">{row.Title}</span>", customMessage: "the whole title in the page; CSS cuts it to the column");
+            plotRow.ShouldContain($"<span class=\"dotplot__title\">Trumpas bandomasis pavadinimas</span>", customMessage: "the readable title (design 8.13.1), wrapped by CSS on up to four lines");
             plotRow.ShouldContain("class=\"dotplot__seimas\"");
             plotRow.ShouldContain("class=\"dotplot__members\"");
-            plotRow.ShouldContain("Lietuva 2.0 naudotojų pozicijų „už“ – 80\u00a0% (pozicijų:\u00a025)");
+            plotRow.ShouldContain("Lietuva 2.0 dalyvių pozicijų „už“ – 80\u00a0% (pozicijų:\u00a025)");
             var tableRow = TableRow(page, Bill);
             tableRow.ShouldContain("80\u00a0% (pozicijų:\u00a025)", customMessage: "the exact numbers are in the table");
             tableRow.ShouldContain($"id=\"difference-{Bill}\">{Lt2.Web.Client.Display.Percent(row.Difference)}</td>", customMessage: "the difference as a whole percent (owner, 2026-11-18)");

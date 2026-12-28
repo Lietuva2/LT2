@@ -215,7 +215,7 @@ public sealed class DemoAppealTests(DatabaseFixture database) : ApiTest(database
         described.DescriptionAt.ShouldNotBeNull();
         described.Counts.ShouldBe(new SideCountsResponse(0, 0, 0, 0));
         var page = System.Net.WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/seimas/" + DemoAppeal.AiBill));
-        page.ShouldContain("Sukurta DI · žmonių neperžiūrėta");
+        page.ShouldContain("Sukurta dirbtinio intelekto (DI) · žmonių neperžiūrėta");
         await Database.FreeBillAsync(DemoAppeal.AiBill);
 
         // Design 6.6: the invented confirmed persons are said while confirming is on, as on the local stack.

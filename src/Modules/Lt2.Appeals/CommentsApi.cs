@@ -2,7 +2,7 @@ using Lt2.SharedKernel;
 
 namespace Lt2.Appeals;
 
-// Design 8.23: comments ("Aptarimas") under arguments, organisations' statements and MPs' responses. Codes: kind reason |
+// Design 8.23: comments ("Komentarai") under arguments, organisations' statements and MPs' responses. Codes: kind reason |
 // statement | response; voice person | organisation | mp; status published | hidden. No answer here carries an account's id:
 // a person's comment carries the display name, an organisation's its name, an MP's the Seimas person number (the host joins
 // the name). Nothing here touches a position, a count, a threshold or a summary.
@@ -14,7 +14,7 @@ namespace Lt2.Appeals;
 public sealed record CommentSpeaker(long SeimasPersonId, bool PasskeySession, bool Sitting);
 
 /// <summary>
-/// The name a comment is shown under (design 8.23.2): a person's display name (null: "Lietuva 2.0 naudotojas"); an
+/// The name a comment is shown under (design 8.23.2): a person's display name (null: "Lietuva 2.0 dalyvis"); an
 /// organisation's name, profile address and label with the mark "Organizacija"; or the MP (by Seimas person number) with the
 /// mark "Seimo narys arba jo biuras". Never the person behind an organisation's or an MP's comment. <paramref name="ProfileId"/>:
 /// a person's public profile id when they have one (design 8.25.4), never for the other voices.

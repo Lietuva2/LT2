@@ -24,6 +24,10 @@
                     {
                         <span class="tag">@L["Proposal.Withdrawn"]</span>
                     }
+                    @if (!Decided && p.ConsideredOn is { } weighed)
+                    {
+                        <span class="tag num" id="proposal-considered-on-@p.Id">@L.Format("Proposal.ConsideredOn", Display.Day(weighed))</span>
+                    }
                     @foreach (var d in p.Decisions)
                     {
                         @if (d.VoteId is { } vote)
@@ -50,9 +54,9 @@
                 {
                     <span class="small" id="proposal-opinion-@p.Id"><OfficialLink Href="@opinion.Url">@L["Proposal.Opinion"]</OfficialLink>: @ProposalWords.Opinion(L, opinion)</span>
                 }
-                @if (!Decided && p.ConsideredOn is { } considered)
+                @if (!Decided && p.ConsideredOn is not null)
                 {
-                    <span class="fine" id="proposal-considered-@p.Id">@L.Format("Proposal.Considered", Display.Day(considered))</span>
+                    <span class="fine" id="proposal-considered-@p.Id">@L["Proposal.Considered"]</span>
                 }
                 @if (!Decided && p.Decisions.Any(d => d.Outcome == Lt2.Vocabulary.ProposalOutcomes.Rejected && !d.AtAdoption))
                 {
@@ -65,31 +69,33 @@
                 }
             </div>
             <div class="tl-item__side">
-                @if (count.Supporters > 0)
-                {
-                    <span class="small num" id="proposal-count-@p.Id">@(Decided
-                        ? L.Format("Proposal.Supported", Display.Number(count.Supporters))
-                        : ProposalWords.Support(L, count.Supporters, count.Against, count.Confirmed))</span>
-                }
-                @if (!Decided && p.Title is { } supported)
-                {
-                    @if (!_signedIn)
+                <div class="row support">
+                    @if (!Decided && p.Title is { } supported)
                     {
-                        <a class="btn btn--plain btn--compact" href="@SignInHref" aria-label="@L.Format("Proposal.Support.Of", supported)">@L["Proposal.Support.Press"]</a>
+                        @if (!_signedIn)
+                        {
+                            <a class="btn btn--plain" href="@SignInHref" aria-label="@L.Format("Proposal.Support.Of", supported)">@L["Proposal.Support.Press"]</a>
+                        }
+                        else if (!_mpAccount)
+                        {
+                            var on = _supported?.Contains(p.Id) == true;
+                            <div class="sides" aria-busy="@(Waiting ? "true" : null)">
+                                <button type="button" class="@(on ? "btn" : "btn btn--plain")" id="support-@p.Id" @ref="_buttons[p.Id]"
+                                        aria-pressed="@(on ? "true" : "false")" aria-label="@L.Format("Proposal.Support.Of", supported)" title="@(on ? L["Side.PressAgain"].Value : null)"
+                                        disabled="@(Locked || _supported is null)" @onclick="e => ToggleAsync(p, e)">@if (on)
+                                {
+                                    <span class="sides__check" aria-hidden="true">✓</span>
+                                }@L["Proposal.Support.Press"]</button>
+                            </div>
+                        }
                     }
-                    else if (!_mpAccount)
+                    @if (count.Supporters > 0)
                     {
-                        var on = _supported?.Contains(p.Id) == true;
-                        <div class="sides" aria-busy="@(Waiting ? "true" : null)">
-                            <button type="button" class="btn btn--compact @(on ? null : "btn--plain")" id="support-@p.Id" @ref="_buttons[p.Id]"
-                                    aria-pressed="@(on ? "true" : "false")" aria-label="@L.Format("Proposal.Support.Of", supported)" title="@(on ? L["Side.PressAgain"].Value : null)"
-                                    disabled="@(Locked || _supported is null)" @onclick="e => ToggleAsync(p, e)">@if (on)
-                            {
-                                <span class="sides__check" aria-hidden="true">✓</span>
-                            }@L["Proposal.Support.Press"]</button>
-                        </div>
+                        <span class="small num" id="proposal-count-@p.Id">@(Decided
+                            ? L.Format("Proposal.Supported", Display.Number(count.Supporters))
+                            : ProposalWords.Support(L, count.Supporters, count.Against, count.Confirmed))</span>
                     }
-                }
+                </div>
             </div>
         </li>
     }

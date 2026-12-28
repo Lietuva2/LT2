@@ -148,7 +148,8 @@ floor; 8.4).
 - A bill's counts on its page, in the summaries (page and email) and on the moderators' summary screen carry **one note under each
   side's number** (owner, 2026-12-24; `SideNotes`): the confirmed persons (below), or, while neither side of the bill has enough of them to say, the count for
   **accounts older than 30 days**. Never both, and the same kind on both sides: when only one side has enough confirmed persons, the
-  other carries no note. So with confirming off, and on a bill or a summary from before enough people confirmed, the 30-day count stands. The
+  other carries no note. So with confirming off, and on a bill or a summary from before enough people confirmed, the 30-day count stands. On the bill's page
+  the 30-day count is behind the "i" beside "Dalyviai" (owner, 2026-12-28), as the number means little without its explanation. The
   statistics page can count only accounts older than 30 days (a filter). A list of bills (the front page, the agenda,
   `/projektai`, an MP's bills) shows one number a side and leads to the bill's page, where the count is (owner,
   2026-11-21).

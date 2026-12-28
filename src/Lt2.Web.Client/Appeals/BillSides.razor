@@ -16,7 +16,10 @@
 }
 <div class="side-part stack" id="side-numbers">
     <div class="stack stack--tight">
-        <h3 class="label">@L["Sides.Participants"]</h3>
+        <div class="row hint-head">
+            <h3 class="label">@L["Sides.Participants"]</h3>
+            <Hint Id="participants-what" Icon="true" Text="@L["Sides.Participants.What"]" Answer="@ParticipantsAnswer" />
+        </div>
         <SideCounts For="Counted.For" Against="Counted.Against" IdFor="count-for" IdAgainst="count-against" />
         <SidesNote Counts="Counted" Id="sides-note" />
         <SideProposalLine BillNumber="@Number" Side="@Sides.For" SaySide="true" Given="ForProposal" Id="proposal-for" />
@@ -112,6 +115,13 @@
     /// <summary>"Kas yra riba?": what the threshold is and does, then the number that holds now for this bill (design 8.15).</summary>
     private string ThresholdAnswer =>
         L["Threshold.Meaning"] + " " + L.Format(Reach.SetBy == ThresholdSetters.Moderator ? "Threshold.NowOwn" : "Threshold.Now", Display.Number(Reach.Value));
+
+    /// <summary>Who is counted and, while too few confirmed persons can be said (<see cref="SidesNote"/>), how many of the
+    /// accounts are older than 30 days (design 6.6).</summary>
+    private string ParticipantsAnswer =>
+        L["Sides.Participants.Answer"] + (Counted.For + Counted.Against == 0 || SideNotes.OfConfirmed(Counted.ForConfirmed, Counted.AgainstConfirmed)
+            ? ""
+            : " " + L.Format("Sides.OlderOf", SidesNote.Parts(L, Counted.ForOlderThan30Days, Counted.AgainstOlderThan30Days)) + ".");
 
     /// <summary>A threshold reached on the page (the server's copy was under it) asks the day of the next summary then.</summary>
     protected override async Task OnLiveAsync(BillRecordResponse fresh)

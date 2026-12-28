@@ -85,7 +85,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   account's passkey) or a staff session: any passkey of the signed-in account, the staff passkey for staff; another
   account's passkey is refused (8.5.4, 2026-11-17).
 - A sign-in never silently switches the account: signing in where another account is signed in ends that session and the
-  page says "Prisijungėte kaip kitas narys: {vardas}." (2026-11-17).
+  page says "Prisijungėte kaip kitas dalyvis: {vardas}." (2026-11-17).
 
 ## 7. MP profiles
 
@@ -112,7 +112,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   form (7.2, 2026-11-25).
 - The proposals made to bills are imported from data.gov.lt (dataset 2611) and shown on the bill's page with who made
   them: "we have to use what exists" rather than ask the Seimas Chancellery for more (7.2, 8.12.1, 2026-12-14). The
-  designer's choices as built, for the owner to review: in "Stadijos Seime", five newest first with "Rodyti daugiau";
+  designer's choices as built, for the owner to review: in "Kelias Seime", five newest first with "Rodyti daugiau";
   MPs matched by name and linked to their profiles; proposals from outside the Seimas named by the sending organisation;
   read every six hours. The MP's profile lists the bills the MP made proposals to, one row per bill, without a total or
   anything that ranks MPs (7.3, owner, 2026-12-15: "a plain list").
@@ -123,7 +123,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - Beside each side's number, on the bill's page and in the summaries, how many of that side support a proposal: "iš jų 500
   palaiko pasiūlymą X" (8.33.2, 2026-12-23). The designer's choices as built, for the owner to review: the one proposal the
   side supports most, from 10 people; descriptions by the server's AI, without which a proposal has no button; the list
-  "Pasiūlymai" under "Projektai".
+  "Pataisos" under "Projektai".
 - A proposal stays open for support until the bill's final vote unless it is surely settled and could not come back, and a settled one
   shows its state; the main committee's opinion on each is read from its conclusions and shown as an opinion (8.33.2, 8.32.3, 2026-12-23); a moderator can have the AI describe one proposal or all of a bill's, decided ones too, within the day's
   number, and the list of proposals has a search (8.33.3, 8.33.4, 2026-12-23). The AI describes proposals on
@@ -296,8 +296,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   a visitor's are sign-in links back to the bill's page; a member's parts are filled in the browser, so the served page
   holds nothing of anyone's own. "Jūsų projektai" and the greeting stay on the front page only (8.11.1, 2026-11-19).
 - Fewer texts in the rows: the title is the way to the bill's details; no "Nurodyti, ko prašote →", "Ko prašo,
-  argumentai →", "Argumentai ir pozicijos", or "Niekas nenurodė, ko prašo" beside the side buttons (a row without
-  buttons keeps it) (8.11.1, 2026-11-19).
+  argumentai →", "Argumentai ir pozicijos", or a line saying nobody took part (8.11.1, 2026-11-19, 2026-12-28).
 - No "Dabar sekate šį projektą." after a first side in a row: the mark's "Sekate" lights up anyway (2026-11-19).
 - On a sitting day a planned row shows the Seimas's result once the bill's stage is voted that day, as a voted row shows
   it ("Seimas" first in the side column, above the participants and the sides to take, which stay while the record is
@@ -309,7 +308,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 
 ## 8.10 Feedback
 
-- Feedback from members: a balloon on every page and `/atsiliepimai`; linked to the account only if the member allows a
+- Feedback from members: a balloon on every page (none on a phone, where the footer's link leads to the form; 2026-12-28) and `/atsiliepimai`; linked to the account only if the member allows a
   reply; staff list, note and reply; one notice a day to the team; kept 12 months (2026-11-13).
 
 ## 8.11 Reasons to come
@@ -350,10 +349,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - One threshold for all bills, with a moderator's override; objections reach moderators by email, not through the
   product (8.12.2, 2026-11-14).
 - Hiding a record closes taking part on the bill; a bill once sent stays eligible (2026-11-14).
-- A reached bill's list rows (the front page, the agenda, `/projektai`) name the summary's day instead of "riba
-  pasiekta": "suvestinė planuojama {yyyy-MM-dd}" when one that would hold it is planned, else "suvestinė išsiųsta
-  {yyyy-MM-dd}" for the last one really sent, else "riba pasiekta"; the rows show everything as it would be live, with no
-  trial variants (no "bandomoji", a dry run is not "išsiųsta"). The bill's page names a bill reached only through an
+- A bill's row in every list is short: the readable title alone, both sides, the number of arguments and the bar on one line and
+  the buttons; how many took part, the threshold and the summary's day are on the bill's page (8.7, 8.12.2, 8.12.5,
+  2026-12-28). The bill's page names a bill reached only through an
   earlier summary sent, its participants now under the threshold: "Projektas jau buvo suvestinėje Seimo nariams –
   balsuoti prašo {n} dalyvių." (8.12.2, 2026-11-21).
 - Arguments are moderated on the bill's page too, with the queue's actions (8.12.3, 2026-11-14).
@@ -366,8 +364,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   (8.12.5, 8.16.1, 2026-12-04); the lists of votes have "Komitetas" too (8.18), the MPs' and the organisations'
   lists have a box "Tik mano" (7, 8.14.14), and the statistics' closed bills "Komitetas" (8.26). Applying a list's filters keeps the
   reader's place, and the filters beyond the search fold under "Filtrai", closed until one is set (8.12.5, 8.18, 2026-12-04).
-  One layout for every list's form (2026-12-05): the search with "Ieškoti" beside it; "Filtrai" with the list's links
-  ("Rikiuoti", "Pagal balsą") on the same line, the links acting on press; the panel with its own "Rodyti"; the statistics' order as links like the others (8.18 "A list's filter form", 8.26).
+  One layout for every list's form (2026-12-05): the search with "Ieškoti" beside it; "Filtrai" with the closed control "Rikiuoti" (2026-12-28) or the list's links
+  ("Pagal balsą") on the same line, acting on press; the panel with its own "Rodyti" (8.18 "A list's filter form", 8.26).
 - `/projektai` orders by activity (the default; a plain sum of participants, published arguments and, since
   2026-11-25, followers, which also picks the front page's cards), by planned date, or by the latest activity: the last side, argument, comment, organisation's
   statement or MP's response, each row then showing "Paskutinė veikla …"; nothing per person is kept; the same side
@@ -385,7 +383,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - A press on a side button before the page's script part has started is kept and completed, not lost (8.12.1, owner, 2026-12-28).
 - The header reads "Projektai / Įstatymo projektas XVP-0412" with no label line of its own; it stands 16px above the
   page's first part on a bill's page, an MP's profile and an organisation's page (2026-11-17, 2026-11-18).
-- In "Stadijos Seime", under the stages and their planned date one small line with "Iš kur ši data?"
+- In "Kelias Seime", under the stages and their planned date one small line with "Iš kur ši data?"
   and the agenda link, then "Data neteisinga?" (8.4, 2026-11-18).
 - The e-seimas link stands once, in "Apie ką projektas"; a page without that part keeps "Projektas e. Seime" under the
   stages (2026-11-18).
@@ -404,8 +402,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   (2026-11-14).
 - The summary job has its own public prompt; the bill page's "Moderavimas" panel shows the reports about the
   description; a moderator may record the official text's address for a description they write or correct (2026-11-14).
-- A bill may carry a readable title, made and moderated with its description (8.13.1). Lists show it as the link with
-  the official title in fine print under it, the tags keeping their line above in every list (the number beside the
+- A bill may carry a readable title, made and moderated with its description (8.13.1). Lists show it as the link, alone in the rows of coming
+  and listed bills (2026-12-28), with the official title in fine print under it in the others, the tags keeping their line above in every list (the number beside the
   title was tried and dropped: it fits only where the number is the row's one tag); an `ai` title is shown on the site too;
   summaries to MPs keep the official title. Searches of bills match it, not the description (2026-11-24). Off the site
   (link previews; members' emails name the bill by it) the readable title and the description go whatever their source, an `ai` one
@@ -516,10 +514,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   page stay (8.16.4, 2026-11-19).
 - Every public list's heading row stays at the top of the screen while its sheet scrolls past ("Jūsų projektai", the
   MPs' list, a vote's ballots, a profile's lists and the rest). On a list page whose list's sheet has no heading of its
-  own (`/projektai`, the history of votes, an MP's votes and bills, `/organizacijos`) the page's head stays instead:
-  the title and the tab row under it; the lead and the filters scroll away, and the count line is an ordinary line
-  (8.16.5; owner, 2026-11-21). The statistics' comparison keeps its heading, shortened to "„Už“ dalis: Seimas ir Lietuva
-  2.0 naudotojai", in view the same way, on the ground above its filters and sheet (8.16.5, 8.26; owner, 2026-11-21).
+  own (an MP's votes and bills, `/organizacijos`) the page's title stays instead
+  (8.16.5; owner, 2026-11-21); the menu's five lists have a heading that scrolls away (2026-12-28). The statistics' comparison keeps its heading, shortened to "„Už“ dalis: Seimas ir Lietuva
+  2.0 dalyviai", in view the same way, on the ground above its filters and sheet (8.16.5, 8.26; owner, 2026-11-21).
 - `/projektai`'s "Planuojami per 14 dienų" is a box under the search form's "Filtrai", applied with the form, not a link on a
   line of its own; no date range filter, since planned dates reach about two weeks ahead (8.12.5; owner, 2026-11-21).
 
@@ -557,9 +554,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - The account area is four screens, `/paskyra` ("Profilis": the name, "Apie mane", "Viešas profilis", party support),
   `/paskyra/sekimas`, `/paskyra/dalyvavimas` and `/paskyra/saugumas`, with the row of parts as navigation; `/sveiki` is
   gone, with no redirect (2026-11-16).
-- "Statistika" is in the main menu, at `/statistika` (8.26, 2026-11-17).
-- The menu item is "Seimas", with four tabs: "Projektai" (its views "Darbotvarkė", "Aktyvūs", "Uždaryti"), "Balsavimai",
-  "Suvestinės", "Seimo nariai"; the history of votes has the tab row under its heading (8.18, 2026-11-19).
+- The menu has one level: "Projektai" (its views "Artimiausi", "Svarstomi", "Pataisos", "Baigti"), "Balsavimai", "Seimo nariai",
+  "Suvestinės", "Statistika"; on a phone the first three and "Daugiau" stand in a bar at the bottom of the screen (8.21, 2026-12-28).
+- Each list is headed by its own name, with what it is behind an "i" (8.21, 2026-12-28).
 - The footer, on every page, repeats the menu's sections in the menu's order and words, as plain links (8.7,
   2026-11-19).
 
@@ -580,7 +577,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   moderates a comment on the bill's page too (2026-11-16).
 - Pre-screening refuses a comment only for an email address, a Lithuanian phone number (trunk prefix `0` or the old `8`)
   or a personal code; a link is allowed and shown as a link, with no link cards (8.23.3, 2026-11-16; phone 2026-11-17).
-- The part is "Aptarimas (n)", an item a *komentaras*, one level with no replies to replies, oldest first, never by
+- The part is "Komentarai (n)", an item a *komentaras*, one level with no replies to replies, oldest first, never by
   popularity; the discussion follows its target (withdrawn goes, hidden hides, read-only on a closed bill); hiding with a
   statement as for arguments; switched off, no new comments and the written ones stay readable; a merged argument's
   comments are deleted; no ceiling per person per text by default (`Comments:PerPersonPerTarget` 0) (2026-11-16).
@@ -599,7 +596,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - "Parašyti argumentą" is an outlined button (as "Komentuoti", larger) right after the arguments' heading, its form opening there; "Kas yra „Man
   svarbu“?" stands under both columns, after the buttons it explains; "Man svarbu" and "Sutinku" have no ground of their
   own in the row (8.12.1, 8.16.1, 2026-11-30).
-- An opened "Aptarimas" stays in its side's column and nothing else moves; the word "Aptarimas" shows at desktop widths,
+- An opened "Komentarai" stays in its side's column and nothing else moves; the word "Komentarai" shows at desktop widths,
   closed and open alike (8.16.1, 8.23.6, 2026-11-17).
 
 - A comment in an organisation's name stays when its writer's account is deleted, unless the deletion closes the

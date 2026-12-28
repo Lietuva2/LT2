@@ -121,7 +121,7 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
         var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill));
         page.ShouldContain("id=\"broad-interest\"");
         page.ShouldContain(Reason);
-        page.ShouldContain("Įvertino DI");
+        page.ShouldContain("Įvertino dirbtinis intelektas");
         WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + AppealSteps.TaxBill)).ShouldNotContain("id=\"broad-interest\"");
     }
 
@@ -146,7 +146,7 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
         opened.ShouldNotContain($"id=\"bill-{AppealSteps.TaxBill}\"");
         opened.ShouldContain("<b aria-current=\"page\" id=\"interest-marked\">Aktualūs <span class=\"num\">1</span></b>");
         opened.ShouldContain($"<a href=\"/projektai?rikiuoti=data&aktualus=visi\" id=\"interest-all\">Visi <span class=\"num\">{all}</span></a>");
-        opened.ShouldContain($"<a href=\"/projektai?rikiuoti=data&aktualus=visi\" id=\"to-all\">Visi aktyvūs projektai: {all} →</a>");
+        opened.ShouldContain($"<a href=\"/projektai?rikiuoti=data&aktualus=visi\" id=\"to-all\">Visi svarstomi projektai: {all} →</a>");
 
         var every = await PageAsync(visitor, "/projektai?aktualus=visi&rodyti=200");
         every.ShouldContain($"id=\"bill-{AppealSteps.TaxBill}\"");
@@ -215,7 +215,7 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
         opened.ShouldContain($"id=\"bill-{AppealSteps.SecondBill}\"");
         opened.ShouldNotContain($"id=\"bill-{AppealSteps.ThirdBill}\"");
         opened.ShouldContain($"<a href=\"/projektai/uzdaryti?aktualus=visi\" id=\"interest-all\">Visi <span class=\"num\">{closed.Total}</span></a>");
-        opened.ShouldContain($"<a href=\"/projektai/uzdaryti?aktualus=visi\" id=\"to-all\">Visi uždaryti projektai: {closed.Total} →</a>");
+        opened.ShouldContain($"<a href=\"/projektai/uzdaryti?aktualus=visi\" id=\"to-all\">Visi baigti svarstyti projektai: {closed.Total} →</a>");
         (await PageAsync(visitor, "/projektai/uzdaryti?aktualus=visi&rodyti=200")).ShouldContain($"id=\"bill-{AppealSteps.ThirdBill}\"");
 
         var finished = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai/uzdaryti?q=XVP-0"));

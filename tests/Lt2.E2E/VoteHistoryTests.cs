@@ -19,7 +19,7 @@ public sealed partial class VoteHistoryTests : E2ETest
         var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT" });
         var page = await context.NewPageAsync();
-        var history = page.Locator("#tab-seimas-votes[aria-current=page]");
+        var history = page.Locator("#nav-votes[aria-current=page]");
 
         await page.GotoAsync(Base + "/");
         await page.Locator("#home-votes-older").ClickAsync();
@@ -27,7 +27,7 @@ public sealed partial class VoteHistoryTests : E2ETest
         await Assertions.Expect(history).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
 
         await page.GotoAsync(Base + "/darbotvarke");
-        await page.Locator("#tab-seimas-votes").ClickAsync();
+        await page.Locator("#nav-votes").ClickAsync();
         await page.WaitForURLAsync(Base + "/seimas/balsavimai", new() { Timeout = E2ESteps.Slow });
         await Assertions.Expect(history).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
 
@@ -70,7 +70,7 @@ public sealed partial class VoteHistoryTests : E2ETest
         stageResults.ShouldBeGreaterThan(0);
         await Assertions.Expect(page.Locator("#votes-shown")).ToHaveTextAsync(new Regex($"^Rodoma {stageResults} iš \\d+$"));
         var stageTotal = await ShownTotalAsync(page);
-        (await rows.Locator(".tag:not(.tag--ink)").AllInnerTextsAsync()).ShouldNotContain("Dėl pasiūlymo", "the default is the stage results");
+        (await rows.Locator(".tag:not(.tag--ink)").AllInnerTextsAsync()).ShouldNotContain("Balsuota dėl pataisos", "the default is the stage results");
 
         // "Visi balsavimai": the amendment and the procedural votes join, with their kind.
         await E2ESteps.OpenFiltersAsync(page, "votes-filters");
@@ -85,20 +85,20 @@ public sealed partial class VoteHistoryTests : E2ETest
         await page.Locator("#votes-filters-apply").ClickAsync();
         await page.WaitForURLAsync("**/seimas/balsavimai?*iki=2026-05-19*");
         var kinds = await rows.Locator(".tag:not(.tag--ink)").AllInnerTextsAsync();
-        kinds.ShouldContain("Dėl pasiūlymo");
+        kinds.ShouldContain("Balsuota dėl pataisos");
         kinds.ShouldContain("Procedūrinis balsavimas");
         await form.GetByLabel("Iki").FillAsync(string.Empty);
 
         // The search without diacritics, back on the stage results.
         await form.GetByLabel("Kurie balsavimai").SelectOptionAsync(new SelectOptionValue { Label = "Projektų etapų balsavimai" });
-        await form.GetByLabel("Projekto Nr. arba pavadinimas").FillAsync("gyventoju pajamu mokescio istatymo pataisa");
+        await form.GetByLabel("Pavadinimas ar numeris").FillAsync("gyventoju pajamu mokescio istatymo pataisa");
         await page.Locator("#votes-filters-apply").ClickAsync();
         await page.WaitForURLAsync("**/seimas/balsavimai?q=gyventoju+pajamu+mokescio+istatymo+pataisa*");
         (await rows.CountAsync()).ShouldBeGreaterThan(0);
         (await rows.Locator("a.tag--ink").AllInnerTextsAsync()).ShouldAllBe(n => n == "XVP-0412");
 
         // "Iki": only that day's and earlier votes.
-        await form.GetByLabel("Projekto Nr. arba pavadinimas").FillAsync(string.Empty);
+        await form.GetByLabel("Pavadinimas ar numeris").FillAsync(string.Empty);
         await E2ESteps.OpenFiltersAsync(page, "votes-filters");
         await form.GetByLabel("Iki").FillAsync("2026-04-30");
         await page.Locator("#votes-filters-apply").ClickAsync();

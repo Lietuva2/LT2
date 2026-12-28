@@ -3,7 +3,7 @@ using Lt2.Vocabulary;
 namespace Lt2.Web.Client.Parliament;
 
 /// <summary>
-/// Design 8.12.1: what "Stadijos Seime" on a bill's page says of a stage without a result. A bill goes through the stages in
+/// Design 8.12.1: what "Kelias Seime" on a bill's page says of a stage without a result. A bill goes through the stages in
 /// one order (<see cref="BillStages.All"/>), so a stage before one the Seimas has voted on is behind it.
 /// </summary>
 public static class BillStageRules

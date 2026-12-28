@@ -225,10 +225,10 @@
                         <span class="key key--members">@T["Compare.Members"]</span>
                         <span>@T["Compare.Half"]</span>
                     </p>
-                    @* One plot (owner, 2026-11-19): per bill a row, a label column on the left (the number, the title under it cut by CSS with
-                       an ellipsis, the whole as one link with the full "number title" as its name and tooltip) and the marks on the same
+                    @* One plot (owner, 2026-11-19): per bill a row, a label column on the left (the number, the readable title under it, on up to
+                       four lines, the whole as one link with the full "number title" as its name and tooltip) and the marks on the same
                        row to the right, on one 0–100 % axis shared by every row. Each row's track is an SVG laid over its cell, so the row
-                       is as tall as its two text lines and the grid lines join from row to row; places are per cent of the track's width,
+                       is as tall as its text and the grid lines join from row to row; places are per cent of the track's width,
                        so the plot fits any screen without scrolling. Exact numbers: each mark's <title>, the track's name and the table. *@
                     <div class="dotplot" role="group" aria-label="@T["Compare.Aria"]" id="compare-plot">
                         <ol class="dotplot__rows">
@@ -236,13 +236,14 @@
                             {
                                 var seimas = bill.SeimasShareFor!.Value;
                                 var members = bill.MembersShareFor!.Value;
-                                var full = bill.Number + " " + bill.Title;
+                                var title = bill.PlainTitle ?? bill.Title;
+                                var full = bill.Number + " " + title;
                                 var seimasText = T.Format("Compare.DotSeimas", full, AnalyticsFormat.Share(seimas));
                                 var membersText = T.Format("Compare.DotMembers", full, AnalyticsFormat.Share(members), Display.Number(bill.MembersFor + bill.MembersAgainst));
                                 <li class="dotplot__row" id="@AnalyticsList.Row(bill.Number)" @key="bill.Number">
                                     <a class="dotplot__label" href="/seimas/@Uri.EscapeDataString(bill.Number)" title="@full" aria-label="@full">
                                         <span class="dotplot__num num">@bill.Number</span>
-                                        <span class="dotplot__title">@bill.Title</span>
+                                        <span class="dotplot__title">@title</span>
                                     </a>
                                     <div class="dotplot__track">
                                         <svg role="img" aria-label="@(seimasText + "; " + membersText)">
@@ -415,32 +416,17 @@
 <SourceLine UpdatedAt="@_updatedAt" />
 
 @code {
-    /// <summary>"Rikiuoti" as plain links beside "Filtrai", as every list's orders (owner, 2026-12-05).</summary>
+    /// <summary>"Rikiuoti" beside "Filtrai", as every list's orders (owner, 2026-12-05).</summary>
     private RenderFragment Orders => __builder =>
     {
-        <span id="compare-sort">
-            @T["Filter.Sort"]:@(" ")
-            @{
-                var orders = new[] { ("", "naujausi", T["Filter.SortLink.Latest"].Value), (AnalyticsList.Sorts[0].Slug, AnalyticsList.Sorts[0].Slug, T["Filter.SortLink.difference"].Value), (AnalyticsList.Sorts[1].Slug, AnalyticsList.Sorts[1].Slug, T["Filter.SortLink.positions"].Value) };
-            }
-            @for (var i = 0; i < orders.Length; i++)
-            {
-                var (slug, idPart, label) = orders[i];
-                @if (i > 0)
-                {
-                    @(" · ")
-                }
-                @if (slug == _state.Sort)
-                {
-                    <b aria-current="true" id="@("compare-sort-" + idPart)">@label</b>
-                }
-                else
-                {
-                    <a href="@AnalyticsList.Address(_state with { Sort = slug, Shown = AnalyticsList.First })" id="@("compare-sort-" + idPart)">@label</a>
-                }
-            }
-        </span>
+        <SortBox Id="compare-sort" Label="@(T["Filter.Sort"] + ":")" Current="@(_state.Sort is { Length: > 0 } sort ? sort : "naujausi")" Options="@([
+            new("naujausi", T["Filter.SortLink.Latest"], SortedBy("")),
+            new(AnalyticsList.Sorts[0].Slug, T["Filter.SortLink.difference"], SortedBy(AnalyticsList.Sorts[0].Slug)),
+            new(AnalyticsList.Sorts[1].Slug, T["Filter.SortLink.positions"], SortedBy(AnalyticsList.Sorts[1].Slug)),
+        ])" />
     };
+
+    private string SortedBy(string slug) => AnalyticsList.Address(_state with { Sort = slug, Shown = AnalyticsList.First });
 
     /// <summary>The page's address.</summary>
     public const string Path = MenuSections.Statistics;

@@ -155,7 +155,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         Regex.Count(html, "<h1[ >]").ShouldBe(1);
         html.ShouldNotContain("atidarė", customMessage: "nothing says who was first");
         html.ShouldNotContain("Rūta Mockutė", customMessage: "the first participant's name is nowhere but beside an argument they wrote");
-        html.ShouldContain("Iš jų paskyros, senesnės nei 30 d.: 0 už · 1 prieš");
+        html.ShouldContain("Iš jų paskyros, senesnės nei 30 d.: 0 už · 1 prieš.");
         html.ShouldContain(AppealSteps.Description);
         html.ShouldContain("Parašė moderatorius");
         html.ShouldContain(AppealSteps.AgainstReason, customMessage: "the arguments are prerendered, readable without JavaScript");
@@ -167,7 +167,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         ShouldSpeakOfUsersNotThePublic(html);
 
         // Before its first summary the record says so, and the public answer behind it is empty.
-        html.ShouldContain("Suvestinėse Seimo nariams");
+        html.ShouldContain("Laiškuose Seimo nariams (suvestinėse)");
         html.ShouldContain("Šis projektas dar nebuvo nė vienoje suvestinėje.");
         (await stranger.GetJsonAsync<List<Lt2.Api.Contracts.Digests.RecordDigestResponse>>(Lt2.Api.Contracts.Digests.DigestRoutes.OfRecordOn(AppealSteps.ThirdBill))).ShouldBeEmpty();
 
@@ -277,7 +277,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         Regex.Count(html, "<details class=\"more report-visitor\">").ShouldBe(3, "two arguments and the description");
         html.ShouldContain("<summary class=\"linkish small\">Pranešti apie klaidą</summary>", customMessage: "design 8.13: beside the description");
         Regex.Count(html, "<summary class=\"menu__item\">Pranešti</summary>").ShouldBe(2);
-        html.ShouldContain("Pranešti apie turinį moderatoriams gali prisijungę Lietuva 2.0 naudotojai:");
+        html.ShouldContain("Pranešti apie turinį moderatoriams gali prisijungę Lietuva 2.0 dalyviai:");
         html.ShouldContain("<a href=\"/prisijungti#tikslas=%2Fseimas%2FXVP-0618\">prisijunkite</a>");
         html.ShouldContain("<a href=\"mailto:moderatoriai@lt2.test\">moderatoriai@lt2.test</a>");
         html.ShouldNotContain("id=\"report-appeal\"");
@@ -375,16 +375,13 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         var (status, html) = await PageAsync(stranger, "/projektai");
         status.ShouldBe(HttpStatusCode.OK);
 
-        // Design 8.12.5 (decided 2026-11-14): the menu item, the heading and the title are "Projektai". Design 8.21: the menu
-        // item's dropdown holds this page and is current here; this page is the tab "Projektai".
+        // Design 8.12.5 (decided 2026-11-14): the menu item, the heading and the title are "Projektai"; what the list is stands
+        // behind the heading's "i" (owner, 2026-12-28).
         html.ShouldContain("<title>Projektai · Lietuva 2.0</title>");
-        html.ShouldContain("<title>Projektai · Lietuva 2.0</title>");
-        html.ShouldContain("<h1 class=\"seimas-title\">Seimas</h1>");
-        html.ShouldContain("<a class=\"drop__toggle drop__link\" href=\"/darbotvarke\" id=\"nav-projects\" aria-current=\"true\">Seimas</a>", customMessage: "the menu item");
-        html.ShouldContain("<a href=\"/darbotvarke\" id=\"tab-bills\" aria-current=\"page\">Projektai</a>", customMessage: "the tab");
-        html.ShouldContain("<a href=\"/darbotvarke\" id=\"view-agenda\">Darbotvarkė</a>", customMessage: "the views of the tab");
-        html.ShouldContain("<b aria-current=\"page\" id=\"tab-active\">Aktyvūs</b>");
-        html.ShouldContain("<a href=\"/projektai/uzdaryti\" id=\"tab-closed\">Uždaryti</a>");
+        html.ShouldContain("id=\"nav-projects\" aria-current=\"true\">Projektai</a>", customMessage: "the menu item");
+        html.ShouldContain("<a href=\"/darbotvarke\" id=\"view-agenda\">Artimiausi</a>", customMessage: "the views of the tab");
+        html.ShouldContain("<b aria-current=\"page\" id=\"tab-active\">Svarstomi</b>");
+        html.ShouldContain("<a href=\"/projektai/uzdaryti\" id=\"tab-closed\">Baigti</a>");
         html.ShouldNotContain("Kreipimaisi");
         html.ShouldContain("href=\"/seimas/XVP-0618\"");
         html.ShouldContain("href=\"/seimas/XVP-0533\"", customMessage: "every active bill is listed, also one nobody took part in");
@@ -393,30 +390,25 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         html.ShouldNotContain("id=\"older-note\"");
         html.ShouldNotContain("id=\"threshold-what\"");
         html.IndexOf("id=\"bill-XVP-0618\"", StringComparison.Ordinal).ShouldBeLessThan(html.IndexOf("id=\"bill-XVP-0533\"", StringComparison.Ordinal), "most activity first");
-        // Design 8.16.5 (owner, 2026-11-21): the list's sheet has no heading of its own, so the tab row of Seimas stays at the
-        // top of the screen; the heading, the views, the lead and the search scroll away, the count line is ordinary.
-        var head = ListHeadSteps.SeimasHead(html);
-        head.ShouldContain("id=\"project-tabs\"");
+        // The views, the search and the filters follow the heading and scroll away with it; the count line is ordinary.
+        var head = ListHeadSteps.Heading(html, "Projektai");
         head.ShouldNotContain("Lietuva 2.0");
         head.ShouldNotContain("id=\"tab-active\"");
         html.ShouldNotContain("<p class=\"label\">Lietuva 2.0</p>");
-        html.ShouldMatch("<div class=\"stack page-head__rest\">\\s*<nav class=\"views\" aria-label=\"Projektų sąrašai\" data-keep-place>");
-        html.ShouldContain("<p class=\"small num\" role=\"status\" id=\"found\">Rasta projektų: ");
+        html.ShouldMatch("<div class=\"stack list-top\">\\s*<nav class=\"views\" aria-label=\"Projektų sąrašai\" data-keep-place>");
+        html.ShouldMatch("<p class=\"small num[^\"]*\" role=\"status\" id=\"found\">Rasta projektų: ");
 
         // Owner, 2026-11-23: the row is the agenda's: the sides' numbers stand in the side column with the bar (one number a
-        // side, without the count for accounts older than 30 days, owner 2026-11-21), the participants' line there ends with
-        // the number of arguments, and the text line says neither; two orders; the planned filter is a box in the form.
+        // side, without the count for accounts older than 30 days, owner 2026-11-21) and the number of arguments ends their line;
+        // the text line says neither; two orders; the planned filter is a box in the form.
         var row = html[html.IndexOf("id=\"bill-XVP-0618\"", StringComparison.Ordinal)..];
         row = row[..row.IndexOf("</li>", StringComparison.Ordinal)];
         var side = row[row.IndexOf("tl-item__side", StringComparison.Ordinal)..];
-        side.ShouldMatch("id=\"home-counts-XVP-0618\">\\s*<span class=\"nowrap\"><span class=\"choice choice--for\">už</span> 1 ·</span>\\s*<span class=\"nowrap\"><span class=\"choice choice--against\">prieš</span> 0</span>\\s*</span>");
         side.ShouldNotContain("(0)");
-        side.IndexOf("už</span> 1", StringComparison.Ordinal).ShouldBeLessThan(side.IndexOf("<svg", StringComparison.Ordinal), "the numbers, then the bar");
+        side.IndexOf("<b>1</b> už", StringComparison.Ordinal).ShouldBeLessThan(side.IndexOf("<svg", StringComparison.Ordinal), "the numbers, then the bar");
         var text = row[..row.IndexOf("tl-item__side", StringComparison.Ordinal)];
-        side.ShouldMatch("<b>1</b> dalyvis ·</span>\\s*<span class=\"nowrap\">argumentų 1 ·</span>\\s*<span class=\"nowrap\">riba [\\d\\s]+</span>");
-        text.ShouldNotContain("argumentų", customMessage: "the arguments are said in the right column, after the participants (owner, 2026-11-23)");
-        text.ShouldNotContain("dalyvių", customMessage: "the participants are said once, in the right column (owner, 2026-11-23)");
-        text.ShouldNotContain("už</span> 1", customMessage: "not in the text line");
+        side.ShouldMatch("id=\"home-counts-XVP-0618\">\\s*<span class=\"nowrap\"><b>1</b> už ·</span>\\s*<span class=\"nowrap\"><b>0</b> prieš ·</span>\\s*<span class=\"nowrap\">1 argumentas</span>", customMessage: "one line; how many took part and the threshold are on the bill's page (owner, 2026-12-28)");
+        text.ShouldNotContain("argument", customMessage: "the arguments are said in the right column (owner, 2026-11-23)");
         text.ShouldContain("<a class=\"tag tag--ink num\" href=\"/seimas/XVP-0618\">XVP-0618</a>", customMessage: "the number tag leads to the bill, as in the agenda");
         row.ShouldNotContain("id=\"counts-XVP-0618\"", customMessage: "the shared figures replace the list's own counts");
         row.ShouldNotContain("id=\"reached-XVP-0618\"", customMessage: "nor does the list say the threshold on a line of its own");
@@ -471,9 +463,9 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         closed.ShouldNotContain("id=\"bill-XVP-0618\"", customMessage: "an open bill is not on the closed tab");
 
         // Owner, 2026-11-23: the three views of "Projektai" each lead with their own paragraph, saying what the list is.
-        const string activeLead = "<p class=\"lead\">Projektai, kurių Seimas dar nebaigė svarstyti. Dėl kiekvieno galite nurodyti, ko prašote Seimo narių, ir parašyti argumentų.</p>";
-        const string closedLead = "<p class=\"lead\">Projektai, kuriuos Seimas jau baigė svarstyti: po galutinio balsavimo, atmesti ar atsiimti. Dalyvių skaičiai užfiksuoti ir nebesikeičia.</p>";
-        const string agendaLead = "<p class=\"lead\">Projektai, kuriuos Seimas planuoja svarstyti artimiausiomis dienomis. Dėl kiekvieno galite nurodyti, ko prašote Seimo narių.</p>";
+        const string activeLead = "Projektai, kurių Seimas dar nebaigė svarstyti. Dėl kiekvieno galite nurodyti, ko prašote Seimo narių, ir parašyti argumentų.";
+        const string closedLead = "Projektai, kuriuos Seimas jau baigė svarstyti: po galutinio balsavimo, atmesti ar atsiimti. Dalyvių skaičiai užfiksuoti ir nebesikeičia.";
+        const string agendaLead = "Projektai, kuriuos Seimas planuoja svarstyti artimiausiomis dienomis. Dėl kiekvieno galite nurodyti, ko prašote Seimo narių.";
         var (_, active) = await PageAsync(stranger, "/projektai");
         var (_, agenda) = await PageAsync(stranger, "/darbotvarke");
         active.ShouldContain(activeLead);
@@ -503,27 +495,25 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         closed.ShouldContain("<title>Projektai · Lietuva 2.0</title>");
         closed.ShouldContain(closedLead);
         closed.ShouldNotContain(activeLead);
-        closed.ShouldContain("<b aria-current=\"page\" id=\"tab-closed\">Uždaryti</b>");
-        closed.ShouldContain("<a href=\"/projektai\" id=\"tab-active\">Aktyvūs</a>");
-        closed.ShouldContain("<a href=\"/darbotvarke\" id=\"view-agenda\">Darbotvarkė</a>");
-        closed.ShouldContain("<a href=\"/darbotvarke\" id=\"tab-bills\" aria-current=\"page\">Projektai</a>", customMessage: "the tab Projektai stays current");
-        closed.ShouldContain("<a class=\"drop__toggle drop__link\" href=\"/darbotvarke\" id=\"nav-projects\" aria-current=\"true\">Seimas</a>");
-        closed.ShouldContain("id=\"nav-tab-bills\" aria-current=\"page\"", customMessage: "the dropdown marks the tab too");
+        closed.ShouldContain("<b aria-current=\"page\" id=\"tab-closed\">Baigti</b>");
+        closed.ShouldContain("<a href=\"/projektai\" id=\"tab-active\">Svarstomi</a>");
+        closed.ShouldContain("<a href=\"/darbotvarke\" id=\"view-agenda\">Artimiausi</a>");
+        closed.ShouldContain("id=\"nav-projects\" aria-current=\"true\">Projektai</a>");
         closed.ShouldContain("<form class=\"list-filters\" method=\"get\" action=\"/projektai/uzdaryti\"");
         closed.ShouldNotContain("name=\"skirtukas\"");
         closed.ShouldNotContain("id=\"sort\"", customMessage: "the closed view has no order");
 
         var (_, active) = await PageAsync(stranger, "/projektai");
         active.ShouldContain("<form class=\"list-filters\" method=\"get\" action=\"/projektai\"");
-        active.ShouldContain("<b aria-current=\"page\" id=\"tab-active\">Aktyvūs</b>");
-        active.ShouldContain("<a href=\"/projektai/uzdaryti\" id=\"tab-closed\">Uždaryti</a>");
+        active.ShouldContain("<b aria-current=\"page\" id=\"tab-active\">Svarstomi</b>");
+        active.ShouldContain("<a href=\"/projektai/uzdaryti\" id=\"tab-closed\">Baigti</a>");
 
         // The old query parameter is not read: it is the active view.
         var (oldStatus, old) = await PageAsync(stranger, "/projektai?skirtukas=uzdaryti");
         oldStatus.ShouldBe(HttpStatusCode.OK);
         old.ShouldContain(activeLead);
         old.ShouldNotContain(closedLead);
-        old.ShouldContain("<b aria-current=\"page\" id=\"tab-active\">Aktyvūs</b>");
+        old.ShouldContain("<b aria-current=\"page\" id=\"tab-active\">Svarstomi</b>");
 
         // A search stays on the view it is made on, and its clear link too.
         var (_, searchedClosed) = await PageAsync(stranger, "/projektai/uzdaryti?q=XVP");
@@ -599,7 +589,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         status.ShouldBe(HttpStatusCode.OK);
         html.ShouldContain(Flagged);
         // Each action is its own control (design 8.3); the fields open only when one is chosen.
-        html.ShouldContain(">Skelbti</button>", customMessage: "a waiting argument is offered for publication");
+        html.ShouldContain(">Paskelbti</button>", customMessage: "a waiting argument is offered for publication");
         html.ShouldNotContain(">Grąžinti autoriui</button>");
         html.ShouldNotContain("Prašomi kreipimaisi");
         html.ShouldNotContain("id=\"statement-", customMessage: "no statement field before an action is chosen");

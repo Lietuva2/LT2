@@ -48,8 +48,7 @@ public sealed partial class ParliamentPageTests(DatabaseFixture database) : ApiT
     {
         var html = await OkAsync("/seimo-nariai");
         html.ShouldContain("<form class=\"list-filters\" method=\"get\" action=\"/seimo-nariai\"", customMessage: "design 8.16: the filters lie on the ground above the list's sheet");
-        // Design 8.21: the list is the tab "Seimo nariai" of Seimas: the heading and the tab row are its head, the filters follow.
-        ListHeadSteps.SeimasHead(html).ShouldContain("<a href=\"/seimo-nariai\" id=\"tab-mps\" aria-current=\"page\">Seimo nariai</a>");
+        ListHeadSteps.Heading(html, "Seimo nariai");
         // Design 7.3: a list in the order of the last names shows the last name first.
         foreach (var name in new[] { "Petraitis Jonas", "Jonaitienė Ona", "Kadagytė Aurelija" })
         {
@@ -62,6 +61,9 @@ public sealed partial class ParliamentPageTests(DatabaseFixture database) : ApiT
         html[html.IndexOf("Buvę šios kadencijos Seimo nariai", StringComparison.Ordinal)..].ShouldContain("Alksninis Tadas</a>");
         // Design 8.16.5 (owner, 2026-11-21): each group's heading row stays at the top of the screen.
         ListHeadSteps.StickyRow(html, ">Dabartiniai Seimo nariai</h2>").ShouldBe("<div class=\"row list-head\"><h2>Dabartiniai Seimo nariai</h2></div>");
+        // Design 7.3: the faction as small print, the whole row to the profile; the fixture's few MPs need no letters.
+        html.ShouldNotContain("Iškėlė");
+        html.ShouldNotContain("id=\"mp-letters\"");
         ListHeadSteps.StickyRow(html, ">Buvę šios kadencijos Seimo nariai</h2>").ShouldBe("<div class=\"row list-head\"><h2>Buvę šios kadencijos Seimo nariai</h2></div>");
 
         var filtered = await OkAsync("/seimo-nariai?frakcija=reformu-partijos-frakcija");
@@ -318,7 +320,7 @@ public sealed partial class ParliamentPageTests(DatabaseFixture database) : ApiT
     [Fact]
     public async Task The_import_log_says_why_a_run_failed_without_quoting_a_server_fault_and_lists_the_e_seimas_reads_that_failed()
     {
-        // A day of its own, long past: two failed runs and one failed read, removed after the test.
+                // A day of its own, long past: three failed runs, two of them for one reason, and one failed read, removed after the test.
         var at = new DateTimeOffset(2001, 2, 3, 8, 0, 0, TimeSpan.Zero);
         const string Document = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/89bd6dc1aaaa11f1aaaa000000009301";
         try
@@ -326,8 +328,9 @@ public sealed partial class ParliamentPageTests(DatabaseFixture database) : ApiT
             await Database.ExecuteAsync(
                 "INSERT INTO parliament.import_run (id, started_at, finished_at, status, source, synthetic, requests, changes, changed_answers, error) VALUES " +
                 "(gen_random_uuid(), @a, @a, 'failed', 'test', false, 1, 0, 0, 'Seimas open data unavailable for p2b.ad_seimo_nariai: HTTP 403'), " +
-                "(gen_random_uuid(), @b, @b, 'failed', 'test', false, 1, 0, 0, 'NpgsqlException: password authentication failed for user lt2_worker')",
-                ("a", at), ("b", at.AddHours(1)));
+                "(gen_random_uuid(), @b, @b, 'failed', 'test', false, 1, 0, 0, 'NpgsqlException: password authentication failed for user lt2_worker'), " +
+                "(gen_random_uuid(), @c, @c, 'failed', 'test', false, 1, 0, 0, 'Seimas open data unavailable for p2b.ad_seimo_nariai: HTTP 502')",
+                ("a", at), ("b", at.AddHours(1)), ("c", at.AddHours(2)));
             await Database.ExecuteAsync(
                 "INSERT INTO parliament.reading_problem (id, source, address, day, code, detail, first_at, last_at, times) VALUES " +
                 "(gen_random_uuid(), 'agenda-document', @u, @d, 'too-many-removed', '5/9', @a, @b, 3)",
@@ -336,7 +339,13 @@ public sealed partial class ParliamentPageTests(DatabaseFixture database) : ApiT
             var html = await OkAsync("/seimo-duomenys?diena=2001-02-03");
 
             html.ShouldContain("Kodėl: Seimo atviri duomenys nepateikė tinkamo atsakymo (<span class=\"num\">p2b.ad_seimo_nariai: HTTP 403</span>).");
-            html.ShouldContain("Kodėl: vidinė klaida.");
+                        html.ShouldContain("Kodėl: vidinė klaida.");
+            // Design 7.2: what failed for one reason is one line, each time under "Rodyti visus".
+            var folded = html[html.IndexOf("<strong class=\"num\">10:00–12:00</strong>", StringComparison.Ordinal)..];
+            folded = folded[..folded.IndexOf("</details>", StringComparison.Ordinal)];
+            folded.ShouldContain("kartų: 2");
+            folded.ShouldContain("Kodėl: Seimo atviri duomenys nepateikė tinkamo atsakymo.");
+            folded.IndexOf("HTTP 502", StringComparison.Ordinal).ShouldBeGreaterThan(folded.IndexOf("Rodyti visus", StringComparison.Ordinal));
             html.ShouldNotContain("password");
             html.ShouldNotContain("Npgsql");
             var problems = html[html.IndexOf("id=\"import-log-problems\"", StringComparison.Ordinal)..];
