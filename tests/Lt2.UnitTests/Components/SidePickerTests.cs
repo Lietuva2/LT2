@@ -13,9 +13,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Lt2.UnitTests.Components;
 
 /// <summary>
-/// Design 8.7 and 8.12.1: the bill page's side buttons read like the front page's row. With no side both are filled; with
-/// a side the chosen one carries a decorative check mark (the state is <c>aria-pressed</c>) and the other is outlined
-/// (the shared <c>.sides</c> rules).
+/// Design 8.7 and 8.12.1: the bill page's side buttons read like the front page's row. With
+/// a side the chosen one carries a decorative check mark (the state is <c>aria-pressed</c>), and two quiet links offer what can
+/// follow. The voting sheet round them (<see cref="BillSides"/>) and its repeat after the arguments show the bill's live numbers.
 /// </summary>
 public sealed class SidePickerTests : BunitContext
 {
@@ -55,11 +55,15 @@ public sealed class SidePickerTests : BunitContext
 
     private static ThresholdResponse Threshold(int participants) => new(100, "default", null, participants, false, false);
 
+    /// <summary>The voting sheet of an open bill nobody has taken a side on.</summary>
+    private IRenderedComponent<BillSides> Sheet(ThresholdResponse threshold) => Render<BillSides>(p => p.Add(c => c.Number, Bill).Add(c => c.Status, "open")
+        .Add(c => c.Counts, new SideCountsResponse(0, 0, 0, 0)).Add(c => c.Threshold, threshold));
+
     private static ApiResult<FollowingResponse> Following(bool following) => ApiResult<FollowingResponse>.Ok(new FollowingResponse(following));
 
     /// <summary>
-    /// Owner, 2026-11-17: taking a side does not reload the page. The counts, the surge note (design 6.6), the threshold's
-    /// progress and the follow button (a first side follows the bill, design 8.11.2) read the bill's live answer in place.
+    /// Owner, 2026-11-17: taking a side does not reload the page. The counts, the surge note (design 6.6), how far the threshold is,
+    /// the pair after the arguments and the follow button (a first side follows the bill, design 8.11.2) read the bill's live answer in place.
     /// </summary>
     [Fact]
     public void A_first_side_shows_in_the_counts_the_threshold_and_the_follow_button_without_reloading_the_page()
@@ -71,22 +75,23 @@ public sealed class SidePickerTests : BunitContext
             new SideCountsResponse(1, 0, 0, 0), Threshold(1), [], Surge: new SurgeResponse(100, 24))));
         _follows.On("GetFollowingAsync", Following(false));
 
-        var figures = Render<SideFigures>(p => p.Add(c => c.Number, Bill).Add(c => c.Status, "open").Add(c => c.Counts, new SideCountsResponse(0, 0, 0, 0)));
-        var threshold = Render<ThresholdProgress>(p => p.Add(c => c.Number, Bill).Add(c => c.Threshold, Threshold(0)));
+        var figures = Sheet(Threshold(0));
+        var again = Render<BillSidesAgain>(p => p.Add(c => c.Number, Bill).Add(c => c.Counts, new SideCountsResponse(0, 0, 0, 0)));
         var follow = Render<FollowButton>(p => p.Add(c => c.Kind, "bill").Add(c => c.Key, Bill).Add(c => c.Followers, 2));
-        var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
         figures.Find("#nobody-yet").ShouldNotBeNull();
         figures.FindAll("#surge-note").ShouldBeEmpty();
 
-        picker.Find("#side-for").Click();
+        figures.Find("#side-for").Click();
 
-        picker.WaitForAssertion(() => picker.Find("#side-for").GetAttribute("aria-pressed").ShouldBe("true"));
-        picker.FindAll("p").ShouldBeEmpty("no line says how one voted or how to take it back");
-        picker.Find("#side-for").GetAttribute("title").ShouldBe("Dar kartą spustelėję tą patį mygtuką atšauksite pasirinkimą.");
-        figures.WaitForAssertion(() => figures.Find("#count-for .figure__num").TextContent.ShouldBe("1"));
+        figures.WaitForAssertion(() => figures.Find("#side-for").GetAttribute("aria-pressed").ShouldBe("true"));
+        again.WaitForAssertion(() => again.Find("#again-side-for").GetAttribute("aria-pressed").ShouldBe("true"));
+        again.Find(".side-counts__for").TextContent.ShouldBe("1");
+        figures.Markup.ShouldNotContain("Jūs prašote", customMessage: "no line says how one voted or how to take it back");
+        figures.Find("#side-for").GetAttribute("title").ShouldBe("Dar kartą spustelėję tą patį mygtuką atšauksite pasirinkimą.");
+        figures.WaitForAssertion(() => figures.Find("#count-for").TextContent.ShouldBe("1"));
         figures.FindAll("#nobody-yet").ShouldBeEmpty();
         figures.Find("#surge-note").TextContent.ShouldStartWith("Per pastarąsias 24 val. sukurtoms paskyroms tenka 100 %");
-        threshold.WaitForAssertion(() => threshold.Find("p.num b").TextContent.ShouldBe("1"));
+        figures.Find("#threshold-to-go").TextContent.ShouldBe("Iki suvestinės Seimo nariams trūksta 99 dalyvių.");
         follow.WaitForAssertion(() => follow.Find("#follow-toggle-bill").GetAttribute("aria-pressed").ShouldBe("true"));
         follow.Find("#followers-count").TextContent.ShouldBe("Sekėjai: 3");
         _follows.Calls.ShouldBe(["GetFollowingAsync"], "after the side the person's own answer says the bill is followed");
@@ -120,42 +125,40 @@ public sealed class SidePickerTests : BunitContext
     }
 
     /// <summary>
-    /// Design 8.12.2 (owner, 2026-11-18): once the threshold is reached the ruler gives way to the words, with what is true of
+    /// Design 8.12.2 (owner, 2026-11-18): once the threshold is reached the line says so, with what is true of
     /// the summaries: the next one's planned day (and, while sending is off, that it is not sent), the last one that went, or
     /// that the next day is not known; a closed record speaks in the past tense.
     /// </summary>
     [Fact]
-    public void A_reached_threshold_shows_words_instead_of_the_ruler_with_the_next_summarys_day()
+    public void A_reached_threshold_says_so_with_the_next_summarys_day()
     {
         var reached = new ThresholdResponse(100, "default", null, 11080, true, false);
         var day = new DateOnly(2026, 11, 23);
 
-        var planned = Render<ThresholdProgress>(p => p.Add(c => c.Number, Bill).Add(c => c.Threshold, reached).Add(c => c.NextDay, day));
-        planned.FindAll(".ruler").ShouldBeEmpty();
+        var planned = Render<ThresholdLine>(p => p.Add(c => c.Threshold, reached).Add(c => c.NextDay, day));
         planned.Find("#threshold-reached").TextContent.ShouldBe("Riba pasiekta – balsuoti prašo 11 080 dalyvių.");
         planned.Find("#threshold-summary").TextContent.ShouldBe("Suvestinė Seimo nariams planuojama 2026-11-23.");
 
-        var trial = Render<ThresholdProgress>(p => p.Add(c => c.Number, Bill).Add(c => c.Threshold, reached).Add(c => c.NextDay, day).Add(c => c.Trial, true));
+        var trial = Render<ThresholdLine>(p => p.Add(c => c.Threshold, reached).Add(c => c.NextDay, day).Add(c => c.Trial, true));
         trial.Find("#threshold-summary").TextContent.ShouldBe("Suvestinė planuojama 2026-11-23; kol vyksta bandymas, Seimo nariams ji nesiunčiama.");
 
-        var unknown = Render<ThresholdProgress>(p => p.Add(c => c.Number, Bill).Add(c => c.Threshold, reached with { Participants = 101 }));
+        var unknown = Render<ThresholdLine>(p => p.Add(c => c.Threshold, reached with { Participants = 101 }));
         unknown.Find("#threshold-reached").TextContent.ShouldBe("Riba pasiekta – balsuoti prašo 101 dalyvis.");
         unknown.Find("#threshold-summary").TextContent.ShouldBe("Kitos suvestinės Seimo nariams data dar nežinoma.");
 
-        var went = Render<ThresholdProgress>(p => p.Add(c => c.Number, Bill).Add(c => c.Threshold, reached with { Participants = 102 })
+        var went = Render<ThresholdLine>(p => p.Add(c => c.Threshold, reached with { Participants = 102 })
             .Add(c => c.LastDay, new DateOnly(2026, 11, 16)).Add(c => c.LastSent, true));
         went.Find("#threshold-reached").TextContent.ShouldBe("Riba pasiekta – balsuoti prašo 102 dalyviai.");
         went.Find("#threshold-summary").TextContent.ShouldBe("Suvestinė Seimo nariams išsiųsta 2026-11-16.");
 
-        var closed = Render<ThresholdProgress>(p => p.Add(c => c.Number, Bill).Add(c => c.Threshold, reached).Add(c => c.Status, "closed")
+        var closed = Render<ThresholdLine>(p => p.Add(c => c.Threshold, reached).Add(c => c.Closed, true)
             .Add(c => c.NextDay, day).Add(c => c.LastDay, new DateOnly(2026, 11, 16)));
         closed.Find("#threshold-reached").TextContent.ShouldBe("Riba pasiekta – balsuoti prašė 11 080 dalyvių.");
         closed.Find("#threshold-summary").TextContent.ShouldBe("Bandomoji suvestinė sudaryta 2026-11-16; Seimo nariams ji nesiųsta.");
 
-        var under = Render<ThresholdProgress>(p => p.Add(c => c.Number, Bill).Add(c => c.Threshold, Threshold(40)));
-        under.Find(".ruler").GetAttribute("aria-label").ShouldBe("Dalyviai: 40 iš 100");
+        var under = Render<ThresholdLine>(p => p.Add(c => c.Threshold, Threshold(40)));
+        under.Find("#threshold-to-go").TextContent.ShouldBe("Iki suvestinės Seimo nariams trūksta 60 dalyvių.");
         under.FindAll("#threshold-reached").ShouldBeEmpty();
-        _digests.Calls.ShouldBeEmpty("the day is the server's, given with the page");
     }
 
     /// <summary>
@@ -168,13 +171,13 @@ public sealed class SidePickerTests : BunitContext
     {
         var summarised = new ThresholdResponse(100, "default", null, 40, Reached: true, EnteredSummaries: true);
 
-        Render<ThresholdProgress>(p => p.Add(c => c.Number, Bill).Add(c => c.Threshold, summarised)).Find("#threshold-reached").TextContent
+        Render<ThresholdLine>(p => p.Add(c => c.Threshold, summarised)).Find("#threshold-reached").TextContent
             .ShouldBe("Projektas jau buvo suvestinėje Seimo nariams – balsuoti prašo 40 dalyvių.");
-        Render<ThresholdProgress>(p => p.Add(c => c.Number, Bill).Add(c => c.Threshold, summarised with { Participants = 1 })).Find("#threshold-reached").TextContent
+        Render<ThresholdLine>(p => p.Add(c => c.Threshold, summarised with { Participants = 1 })).Find("#threshold-reached").TextContent
             .ShouldBe("Projektas jau buvo suvestinėje Seimo nariams – balsuoti prašo 1 dalyvis.");
-        Render<ThresholdProgress>(p => p.Add(c => c.Number, Bill).Add(c => c.Threshold, summarised with { Participants = 2 }).Add(c => c.Status, "closed"))
+        Render<ThresholdLine>(p => p.Add(c => c.Threshold, summarised with { Participants = 2 }).Add(c => c.Closed, true))
             .Find("#threshold-reached").TextContent.ShouldBe("Projektas jau buvo suvestinėje Seimo nariams – balsuoti prašė 2 dalyviai.");
-        Render<ThresholdProgress>(p => p.Add(c => c.Number, Bill).Add(c => c.Threshold, summarised with { Participants = 100 })).Find("#threshold-reached").TextContent
+        Render<ThresholdLine>(p => p.Add(c => c.Threshold, summarised with { Participants = 100 })).Find("#threshold-reached").TextContent
             .ShouldBe("Riba pasiekta – balsuoti prašo 100 dalyvių.", "at its threshold, the threshold is what is true");
     }
 
@@ -190,15 +193,15 @@ public sealed class SidePickerTests : BunitContext
         _follows.OnEach("GetFollowingAsync", Following(false), Following(true));
         _digests.On("GetRecordNextDigestAsync", ApiResult<Lt2.Api.Contracts.Digests.RecordNextDigestResponse>.Ok(new(new DateOnly(2026, 11, 23))));
 
-        var threshold = Render<ThresholdProgress>(p => p.Add(c => c.Number, Bill).Add(c => c.Threshold, Threshold(99)));
-        var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
-        threshold.FindAll(".ruler").Count.ShouldBe(1);
+        var threshold = Sheet(Threshold(99));
+        threshold.Find("#threshold-to-go").TextContent.ShouldBe("Iki suvestinės Seimo nariams trūksta 1 dalyvio.");
+        _digests.Calls.ShouldBeEmpty("the day is the server's, given with the page");
 
-        picker.Find("#side-for").Click();
+        threshold.Find("#side-for").Click();
 
         threshold.WaitForAssertion(() => threshold.Find("#threshold-summary").TextContent.ShouldBe("Suvestinė Seimo nariams planuojama 2026-11-23."));
         threshold.Find("#threshold-reached").TextContent.ShouldBe("Riba pasiekta – balsuoti prašo 100 dalyvių.");
-        threshold.FindAll(".ruler").ShouldBeEmpty();
+        threshold.FindAll("#threshold-to-go").ShouldBeEmpty();
     }
 
     [Fact]
@@ -232,7 +235,6 @@ public sealed class SidePickerTests : BunitContext
         var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
 
         picker.Markup.ShouldNotContain("Atsiimti");
-        picker.FindAll("p").ShouldBeEmpty("no line says how one voted");
         picker.Markup.ShouldNotContain(">Paspaudę dar kartą", customMessage: "only the pressed button's title says it");
         picker.Find("#side-for").GetAttribute("title").ShouldBe("Dar kartą spustelėję tą patį mygtuką atšauksite pasirinkimą.");
 
@@ -317,5 +319,78 @@ public sealed class SidePickerTests : BunitContext
 
         later.WaitForAssertion(() => later.Find("#side-for").GetAttribute("aria-pressed").ShouldBe("true"));
         _appeals.Calls.CountOf("GetMineAsync").ShouldBe(2, "the failed read was not kept");
+    }
+
+    /// <summary>
+    /// Owner, 2026-12-28: a press before WebAssembly has started is not lost (js/lt2-early.js hands it over): the side is taken
+    /// once the member's answer is read. A press that names the side one already has takes nothing back.
+    /// </summary>
+    [Theory]
+    [InlineData(null, 1)]
+    [InlineData("for", 0)]
+    public void A_press_before_the_island_started_takes_the_side_and_never_takes_one_back(string? mine, int taken)
+    {
+        _appeals.OnEach("GetMineAsync", Mine(mine), Mine("for"));
+        _appeals.On("TakePositionAsync", ApiResult.Ok());
+        JSInterop.Setup<string?>("lt2Early.take", _ => true).SetResult("side-for");
+
+        var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
+
+        picker.WaitForAssertion(() => picker.Find("#side-for").GetAttribute("aria-pressed").ShouldBe("true"));
+        _appeals.Calls.CountOf("TakePositionAsync").ShouldBe(taken);
+        _appeals.Calls.ShouldNotContain("ClearPositionAsync");
+        picker.Find(".sides__early").TextContent.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// Owner, 2026-12-28: once a side is taken two quiet links offer what can follow, in the pair after the arguments too. Inviting
+    /// opens the link in place; writing asks the arguments' island for its form.
+    /// </summary>
+    [Fact]
+    public void With_a_side_two_links_offer_an_argument_and_an_invitation()
+    {
+        _appeals.On("GetMineAsync", Mine("for"));
+        _me.On("GetInvitationAsync", ApiResult<MyInvitationResponse>.Ok(new MyInvitationResponse("ABCD-EFGH", "/prisijungti#kodas=ABCD-EFGH", 0, true, null, true)));
+        string? asked = null;
+        Services.GetRequiredService<MyBillState>().WriteAsked += number => asked = number;
+
+        var again = Render<SidePicker>(p => p.Add(c => c.Number, Bill).Add(c => c.IdPrefix, "again-").Add(c => c.Short, true));
+
+        again.FindAll("#again-share-line").ShouldBeEmpty();
+        again.Find("#again-side-invite").Click();
+        again.WaitForElement("#again-share-link").GetAttribute("href").ShouldBe("/seimas/XVP-0412#kodas=ABCD-EFGH");
+        again.Find("#again-side-invite").GetAttribute("aria-expanded").ShouldBe("true");
+        again.Find("#again-side-write").Click();
+        asked.ShouldBe(Bill);
+    }
+
+    [Fact]
+    public void Without_a_side_there_is_nothing_to_follow_it_with()
+    {
+        _appeals.On("GetMineAsync", Mine(null));
+
+        Render<SidePicker>(p => p.Add(c => c.Number, Bill)).FindAll(".side-next").ShouldBeEmpty();
+    }
+
+    /// <summary>The Seimas's latest stage result stands under the participants' numbers, not behind a switch (owner, 2026-12-28).</summary>
+    [Fact]
+    public void The_seimas_numbers_stand_under_the_participants()
+    {
+        _appeals.On("GetMineAsync", Mine(null));
+        var sheet = Render<BillSides>(p => p.Add(c => c.Number, Bill).Add(c => c.Status, "open").Add(c => c.Counts, new SideCountsResponse(6800, 6800, 4280, 4280))
+            .Add(c => c.Threshold, Threshold(40)).Add(c => c.Seimas, new SeimasVoteView(-60865, "Svarstymas", "2026 m. gegužės 19 d.", 74, 44, 10, true, false, null)));
+
+        sheet.Find("#seimas-numbers .side-counts").TextContent.ShouldBe("74 už · 44 prieš · 10 susilaikė");
+        sheet.Find("#seimas-vote-page").GetAttribute("href").ShouldBe("/seimas/balsavimai/-60865");
+        sheet.FindAll("#side-numbers .splitbar").Count.ShouldBe(2);
+    }
+
+    /// <summary>The MP's own account takes no side (design 8.5.4): no second pair after the arguments.</summary>
+    [Fact]
+    public void The_mps_own_account_is_not_asked_again()
+    {
+        _me.On("GetAsync", ApiResult<MeResponse>.Ok(MeFakes.MpAccount));
+
+        Render<BillSidesAgain>(p => p.Add(c => c.Number, Bill).Add(c => c.Counts, new SideCountsResponse(1, 1, 0, 0))).Markup.Trim().ShouldBeEmpty();
     }
 }

@@ -8,7 +8,7 @@
    follows the reader's own presses: the proposals' island says what it read again (MyBillState.ProposalsRead). *@
 @if (Shown is { } p)
 {
-    <span class="small num" id="@Id">@L.Format("Sides.Proposal", Display.Number(p.Supporters)) <a href="@Lt2.Vocabulary.BillTextLinks.ToProposals(BillNumber)">„@p.Title“</a></span>
+    <span class="small num" id="@Id">@(SaySide ? L["Side.Short." + Side] + ": " : "")@L.Format("Sides.Proposal", Display.Number(p.Supporters)) <a href="@Lt2.Vocabulary.BillTextLinks.ToProposals(BillNumber)">„@p.Title“</a></span>
 }
 
 @code {
@@ -16,6 +16,9 @@
 
     /// <summary><c>for</c> or <c>against</c>.</summary>
     [Parameter, EditorRequired] public string Side { get; set; } = "";
+
+    /// <summary>The line names its side: where it does not stand under that side's own number.</summary>
+    [Parameter] public bool SaySide { get; set; }
 
     [Parameter] public SideProposalResponse? Given { get; set; }
 

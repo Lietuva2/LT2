@@ -9,7 +9,7 @@
 {
     <div class="preloader preloader--@Kind" id="@Id">
         <span class="visually-hidden" role="status">@T["Loading"]</span>
-        @for (var row = 0; row < (Kind == Seats ? 1 : Rows); row++)
+        @for (var row = 0; row < Rows; row++)
         {
             <div class="preloader__row" aria-hidden="true">
                 @for (var bar = 0; bar < Bars; bar++)
@@ -28,10 +28,7 @@
     /// <summary>The cards of "Jūsų projektai", side by side as they will stand.</summary>
     public const string Cards = "cards";
 
-    /// <summary>The hall's seats.</summary>
-    public const string Seats = "seats";
-
-    /// <summary>The shape of what is coming: <see cref="List"/>, <see cref="Cards"/> or <see cref="Seats"/>.</summary>
+    /// <summary>The shape of what is coming: <see cref="List"/> or <see cref="Cards"/>.</summary>
     [Parameter] public string Kind { get; set; } = List;
 
     [Parameter] public int Rows { get; set; } = 3;
@@ -41,5 +38,5 @@
     /// <summary>The read has failed and the part's message says so: nothing is on its way any more.</summary>
     [Parameter] public bool Stopped { get; set; }
 
-    private int Bars => Kind switch { Cards => 4, Seats => 1, _ => 2 };
+    private int Bars => Kind == Cards ? 4 : 2;
 }

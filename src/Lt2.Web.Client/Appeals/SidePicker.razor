@@ -7,16 +7,21 @@
 
 @* Taking a side (design 8.12.1): the two buttons under the counts, on any active bill, the first side creating the bill's
    record. A visitor gets links to sign in, which also work without JavaScript. The side shown is only ever the visitor's
-   own. The share line (8.11.5) follows right below, with the threshold. The MP's own account takes no side (design 8.5.4,
-   owner 2026-11-17): once the island runs it shows one line pointing to the MP's response instead. *@
-<div class="stack stack--tight" id="side-picker">
+   own. Once a side is taken two quiet links offer what can follow (owner, 2026-12-28): writing an argument, whose form the
+   arguments' island opens, and inviting others, whose link opens in place (8.11.5). It stands twice on the page, in the
+   voting sheet and again after the arguments (Short, without the lines), told apart by IdPrefix. The MP's own account takes no
+   side (design 8.5.4, owner 2026-11-17): once the island runs it shows one line pointing to the MP's response instead. *@
+<div class="stack stack--tight" id="@(IdPrefix)side-picker">
     @if (!_signedIn)
     {
         <div class="pair sides">
-            <a class="btn btn--for btn--wide" href="@SignInHref">@L["Side.for"]</a>
-            <a class="btn btn--against btn--wide" href="@SignInHref">@L["Side.against"]</a>
+            <a class="btn btn--for btn--wide" href="@SignInHref" aria-label="@L["Side.for"]">@L["Side.Short.for"]</a>
+            <a class="btn btn--against btn--wide" href="@SignInHref" aria-label="@L["Side.against"]">@L["Side.Short.against"]</a>
         </div>
-        <p class="small">@L["Side.SignIn"]</p>
+        @if (!Short)
+        {
+            <p class="small">@L["Side.SignIn"]</p>
+        }
     }
     else if (_mpAccount)
     {
@@ -26,8 +31,22 @@
     {
         @* aria-pressed says the state; how to take the side back is only the pressed button's title (owner, 2026-11-19: the line
            saying so went; a later onboarding is to explain it). *@
-        <SideButtons Number="@Number" Mine="@Mine?.Side" HasConsent="@Mine?.HasPositionConsent" OnChanged="ChangedAsync" OnConsent="ConsentIs" />
-        @if (Mine?.Side is null)
+        <SideButtons Number="@Number" Mine="@Mine?.Side" HasConsent="@Mine?.HasPositionConsent" IdPrefix="@IdPrefix" OnChanged="ChangedAsync" OnConsent="ConsentIs" />
+        @if (Mine is { Side: not null } mine)
+        {
+            <p class="row small side-next">
+                @if (mine.ReasonsLeft is null or > 0)
+                {
+                    <button type="button" class="linkish" id="@(IdPrefix)side-write" @onclick="() => State.AskToWrite(Number)">@L["Reasons.Write"]</button>
+                }
+                <button type="button" class="linkish" id="@(IdPrefix)side-invite" aria-expanded="@(_inviting ? "true" : "false")" @onclick="() => _inviting = !_inviting">@L["Side.Invite"]</button>
+            </p>
+            @if (_inviting)
+            {
+                <ShareLine Path="@($"/seimas/{Uri.EscapeDataString(Number)}")" IdPrefix="@IdPrefix" />
+            }
+        }
+        else if (!Short)
         {
             <p class="small" id="side-private">@L["Side.Private"]</p>
         }
@@ -40,8 +59,15 @@
 
     private bool _signedIn;
     private bool _mpAccount;
+    private bool _inviting;
 
     [Parameter, EditorRequired] public string Number { get; set; } = "";
+
+    /// <summary>Before the element ids, unique on the page: the voting sheet's pair has none.</summary>
+    [Parameter] public string IdPrefix { get; set; } = "";
+
+    /// <summary>Only the buttons: the lines beside them stand in the voting sheet.</summary>
+    [Parameter] public bool Short { get; set; }
 
     /// <summary>The person's own answer on the bill, shared through <see cref="MyBillState"/> (carried from the server once for the page).</summary>
     private MyBillRecordResponse? Mine { get; set; }

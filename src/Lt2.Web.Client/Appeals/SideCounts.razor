@@ -1,0 +1,21 @@
+@inject IStringLocalizer<AppealUi> L
+
+@* "1 615 už · 307 prieš" with the split bar under it (design 8.12.1): the participants' numbers and the Seimas's alike, so the
+   two read against each other. With those who abstained when there are any (the Seimas's only): the bar's third part. *@
+<p class="side-counts num"><b class="side-counts__for" id="@IdFor">@Display.Number(For)</b> @L["Agenda.For"] · <b class="side-counts__against" id="@IdAgainst">@Display.Number(Against)</b> @L["Agenda.Against"]@if (Abstain > 0)
+{
+    @(" · ")<b>@Display.Number(Abstain)</b>@(" " + L["Sides.Abstained"])
+}</p>
+<SplitBar For="For" Against="Against" Abstain="Abstain" />
+
+@code {
+    [Parameter, EditorRequired] public int For { get; set; }
+
+    [Parameter, EditorRequired] public int Against { get; set; }
+
+    [Parameter] public int Abstain { get; set; }
+
+    [Parameter] public string? IdFor { get; set; }
+
+    [Parameter] public string? IdAgainst { get; set; }
+}

@@ -201,7 +201,7 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
             // The proof that the check reads the right page: the member's version, with the row's islands and their places.
             firstPage.ShouldContain($"<li class=\"tl-item\" id=\"bill-{Empty}\"");
             firstPage.ShouldContain($"id=\"home-side-{Empty}\"", customMessage: "the side column is an island for a member");
-            firstPage.ShouldMatch($"<button type=\"button\" class=\"btn btn--for cta\" id=\"home-for-{Empty}\" aria-pressed=\"false\"[^>]* disabled");
+            firstPage.ShouldMatch($"<button type=\"button\" class=\"btn btn--for cta\" id=\"home-for-{Empty}\" aria-pressed=\"false\"[^>]* data-early-press");
             firstPage.ShouldContain("id=\"needs-script\"", customMessage: "the served page says JavaScript is needed");
             firstPage.ShouldNotContain($"<a class=\"btn btn--for cta\" id=\"home-for-{Empty}\"", customMessage: "a member's sides are buttons, not links to sign in");
             FrontPageTests.Frameless(firstPage).ShouldBe(FrontPageTests.Frameless(secondPage), "the same page for every member, apart from the frame");

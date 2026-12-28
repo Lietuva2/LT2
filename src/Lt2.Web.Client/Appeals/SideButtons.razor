@@ -1,25 +1,28 @@
 @using Lt2.Api.Contracts.Appeals
 @inherits InteractiveBase<AppealUi>
 @inject IAppealsApi Appeals
+@inject IJSRuntime JS
 
 @* The two buttons that take a side for a signed-in member, on the bill's page and in a list's row alike (design 8.12.1, 8.7).
    One press saves the side; the pressed button carries the check mark and, pressed again, takes the side back; the other one
    changes it. aria-pressed says the state and the pressed button's title how to take it back. The first side ever asks for the
    positions consent in a dialog; nothing is saved before it. Until the island has started, while the member's answer is read
-   and while a press is sent, the pair is busy: the buttons are disabled but keep their look (lt2.css, "Waiting"). What is
-   shown and read again after a change is the host's (OnChanged). *@
+   and while a press is sent, the pair is busy but keeps its look (lt2.css, "Waiting"). A press before the island has started
+   is not lost (owner, 2026-12-28): js/lt2-early.js remembers it and says to wait, and the island completes it once it runs. What
+   is shown and read again after a change is the host's (OnChanged). *@
 <div class="@Class sides" aria-busy="@(Locked || Waiting ? "true" : null)">
     @foreach (var side in Sides.All)
     {
         var chosen = Mine == side;
         <button type="button" class="btn btn--@side @ButtonClass" id="@IdOf(side)" aria-pressed="@(chosen ? "true" : "false")" @ref="_buttons[side]"
-                aria-label="@(Row ? L.Format("Agenda.Ask." + side, Number) : null)" title="@(chosen ? L["Side.PressAgain"].Value : null)"
-                disabled="@(Locked || HasConsent is null)" @onclick="e => ChooseAsync(side, e)">@if (chosen)
+                aria-label="@(Row ? L.Format("Agenda.Ask." + side, Number) : L["Side." + side])" title="@(chosen ? L["Side.PressAgain"].Value : null)"
+                disabled="@(RendererInfo.IsInteractive && (Locked || HasConsent is null))" data-early-press="@(!RendererInfo.IsInteractive)" @onclick="e => ChooseAsync(side, e)">@if (chosen)
         {
             <span class="sides__check" aria-hidden="true">✓</span>
-        }@L[Row ? side == Sides.For ? "Agenda.For" : "Agenda.Against" : "Side." + side]</button>
+        }@L[Row ? side == Sides.For ? "Agenda.For" : "Agenda.Against" : "Side.Short." + side]</button>
     }
 </div>
+<p class="small sides__early" role="status" data-early-text="@(RendererInfo.IsInteractive ? null : L["Side.Early"].Value)">@(_early is null ? null : L["Side.Early"].Value)</p>
 @if (_consentFor is { } wanted)
 {
     <PositionConsentDialog Side="@wanted" IdPrefix="@IdPrefix" OnGiven="() => ConsentGivenAsync(wanted)" OnCancel="() => _consentFor = null" />
@@ -30,6 +33,9 @@
     private readonly Dictionary<string, ElementReference> _buttons = [];
     private string? _consentFor;
     private string? _refocus;
+
+    /// <summary>The side pressed before the island had started, until it can be taken.</summary>
+    private string? _early;
 
     [Parameter, EditorRequired] public string Number { get; set; } = "";
 
@@ -65,6 +71,26 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (firstRender && RendererInfo.IsInteractive
+            && await JS.InvokeAsync<string?>("lt2Early.take", (object)Sides.All.Select(IdOf).ToArray()) is { } pressed)
+        {
+            _early = Sides.All.FirstOrDefault(side => IdOf(side) == pressed);
+            StateHasChanged();
+        }
+
+        if (_early is { } early && HasConsent is not null && !Busy)
+        {
+            _early = null;
+
+            // The page did not yet show the member's side when it was pressed (a list's row), so an early press never takes one back.
+            if (Mine != early)
+            {
+                await ChooseAsync(early, new MouseEventArgs());
+            }
+
+            StateHasChanged();
+        }
+
         if (_refocus is { } side && !Busy)
         {
             _refocus = null;

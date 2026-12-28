@@ -56,10 +56,7 @@ public sealed class BrowsingConsoleTests : E2ETest
         await ClickAsync("sort: pagal naujausią veiklą", "main a[href='/projektai?rikiuoti=naujausia']");
         await ClickAsync("a bill", "main a[href='/seimas/XVP-0412']");
 
-        // The bill's "Seimas" panel reads the vote and draws the seat map (an island that fetches after it has started).
-        await StepAsync("the Seimas panel", () => page.Locator("label[for='view-seimas']").ClickAsync());
-        await Assertions.Expect(page.Locator("#seimas-seats")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
-        await ClickAsync("the vote page from the bill's Seimas panel", "#seimas-vote-page");
+        await ClickAsync("the vote page from the bill's Seimas numbers", "#seimas-vote-page");
         await ClickAsync("menu: Balsavimai", "nav a[href='/seimas/balsavimai']");
         await ClickAsync("a vote of the history", "main a[href^='/seimas/balsavimai/']");
         await ClickAsync("menu: Seimo nariai", "nav a[href='/seimo-nariai']");
@@ -68,7 +65,7 @@ public sealed class BrowsingConsoleTests : E2ETest
         await BackAsync("MP list");
         await BackAsync("vote page");
         await BackAsync("history of votes");
-        await BackAsync("vote page of the bill's Seimas panel");
+        await BackAsync("vote page of the bill's Seimas numbers");
         await BackAsync("bill");
         await BackAsync("projektai, sorted");
         await BackAsync("projektai");
@@ -80,9 +77,9 @@ public sealed class BrowsingConsoleTests : E2ETest
         await ForwardAsync("projektai");
         await ForwardAsync("projektai, sorted");
         await ForwardAsync("bill");
-        await ForwardAsync("vote page of the bill's Seimas panel");
+        await ForwardAsync("vote page of the bill's Seimas numbers");
         await ForwardAsync("history of votes");
-        await BackAsync("vote page of the bill's Seimas panel");
+        await BackAsync("vote page of the bill's Seimas numbers");
         await BackAsync("bill");
     }
 

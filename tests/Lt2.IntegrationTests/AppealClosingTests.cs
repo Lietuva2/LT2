@@ -65,9 +65,8 @@ public sealed class AppealClosingTests(DatabaseFixture database) : ApiTest(datab
             // Design 8.12.1 (owner, 2026-11-23): the final vote is the Seimas part of the sides' switch, not a sheet of its own, and
             // the page carries no seat map: the island reads the vote when the switch is first turned to the Seimas.
             html.ShouldNotContain("id=\"seimas-result\"");
-            html.ShouldContain("<label for=\"view-seimas\">Seimas · ");
-            Regex.IsMatch(html, "name=\"sides-view\" id=\"view-public\" checked").ShouldBeTrue("a closed bill shows the participants first");
-            html.ShouldContain($"<a href=\"/seimas/balsavimai/{FinalVote}\" id=\"seimas-vote-page\">Balsavimo puslapis</a>");
+            html.ShouldContain("id=\"seimas-numbers\"");
+            html.ShouldContain($"<a href=\"/seimas/balsavimai/{FinalVote}\" id=\"seimas-vote-page\">Kaip balsavo Seimo nariai</a>");
             html.ShouldNotContain("class=\"seatmap\"");
             Regex.Count(html, "<rect [^>]*class=\"seat ").ShouldBe(0);
             html.ShouldNotContain("id=\"ballot-rows\"", customMessage: "design 8.17: the list of each MP's ballot is only on the vote's page");

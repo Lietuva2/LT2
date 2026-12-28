@@ -179,8 +179,8 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
             page.Items.Single(p => p.Id == Id(1)).Against.ShouldBe(2);
 
             var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + Bill));
-            LineOf(html, "proposal-for").ShouldBe($"iš jų 3 palaiko pasiūlymą „{Later}“");
-            LineOf(html, "proposal-against").ShouldBe($"iš jų 2 palaiko pasiūlymą „{Family}“");
+            LineOf(html, "proposal-for").ShouldBe($"Už: iš jų 3 palaiko pasiūlymą „{Later}“");
+            LineOf(html, "proposal-against").ShouldBe($"Prieš: iš jų 2 palaiko pasiūlymą „{Family}“");
             html.ShouldContain("3 palaiko, iš jų 2 prašo balsuoti prieš projektą");
             html.ShouldNotContain("1 prašo balsuoti");
 

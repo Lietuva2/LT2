@@ -25,10 +25,6 @@ public sealed class PreloaderTests : BunitContext
     }
 
     [Fact]
-    public void The_hall_is_one_shape_whatever_the_rows() =>
-        Render<Preloader>(p => p.Add(c => c.Kind, Preloader.Seats)).FindAll(".preloader--seats .preloader__bar").Count.ShouldBe(1);
-
-    [Fact]
     public void A_read_that_failed_leaves_nothing_loading() =>
         Render<Preloader>(p => p.Add(c => c.Stopped, true)).Markup.Trim().ShouldBeEmpty();
 }

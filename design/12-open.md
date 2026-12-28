@@ -432,6 +432,9 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.5.2: the MPs' section of "Paskyros": "Seimo narių profiliai", its lead, "Perimtas {0}", "Baigti ryšį", the sentence and
   "Ryšys baigtas. Seimo narys: {0}." (`AppealUi` `Acc.Mps.*`).
 - 8.7, 8.12.1: "Paspaudę dar kartą, atsiimsite." (`AppealUi` `Side.PressAgain`), the pressed button's title.
+- 8.12.1, 8.12.2, 8.11.5: the bill's page: "Ko prašote Seimo narių?", "Pakviesti kitus", "Palaukite, puslapis dar kraunamas.", "Iš jų
+  paskyros, senesnės nei 30 d.: …", "Iš jų patvirtinti asmenys: …", "Iki suvestinės Seimo nariams trūksta … dalyvių." (`AppealUi`
+  `Sides.*`, `Side.Invite`, `Side.Early`, `Threshold.ToGo.*`).
 - 8.10: the feedback texts.
 - 9.5: the page answered when the site is too busy (503): "Svetainė šiuo metu užimta" and "Puslapių prašoma daugiau, nei
   svetainė spėja parodyti. Pabandykite po kelių sekundžių." (`PageText` `Busy.Title`, `Busy.Text`).
@@ -442,7 +445,7 @@ the site and the first notification work (owner, 2026-12-27).
   `Threshold.SummarisedClosed.*`) and the rows' "suvestinė planuojama …" and "suvestinė išsiųsta …" (`AppealUi`
   `Agenda.Summary.*`, `AppealText` `List.Summary.*`, `List.Reached`).
 - 8.15: texts applied in the `.resx` files with no native reading recorded: the registration form's lead and its "Kaip
-  tai veikia" items; the shortened lines of the bill's page (`Share.Lead`, `Side.Private`, `Reasons.SimilarText`,
+  tai veikia" items; the shortened lines of the bill's page (`Side.Private`, `Reasons.SimilarText`,
   `Org.Section`, `Org.Form`, `Org.Mine`); the organisation's profile and code texts; the account's texts
   (`Sessions.Text`, `Data.Text`, `Data.DeleteWarning`, `Follows.Lead`); the sign-in hints (`SignIn.PasskeyHint`,
   `Invitation.Hint`, `Register.Fine`); `List.Lead`, `List.Counts`, `Agenda.Lead`, `Agenda.Source`; the feedback texts

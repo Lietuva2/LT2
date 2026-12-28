@@ -11,8 +11,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Lt2.UnitTests.Components;
 
 /// <summary>
-/// Design 6.6 (owner, 2026-12-24): one note under each side's number, of the confirmed persons or of the accounts older than 30 days,
-/// never both, and the same kind on both sides.
+/// Design 6.6 (owner, 2026-12-24): one note under both sides' numbers, of the confirmed persons or of the accounts older than 30
+/// days, never both; and none where every account is older (owner, 2026-12-28).
 /// </summary>
 public sealed class SideNoteTests : BunitContext
 {
@@ -25,24 +25,30 @@ public sealed class SideNoteTests : BunitContext
         Services.AddSingleton(DispatchProxy.Create<IModerationApi, ApiFake>());
         Services.AddSingleton(DispatchProxy.Create<IFollowsApi, ApiFake>());
         Services.AddSingleton(DispatchProxy.Create<IMyBillsApi, ApiFake>());
+        Services.AddSingleton(DispatchProxy.Create<Lt2.Api.Contracts.Digests.IDigestsApi, ApiFake>());
+        AddAuthorization();
+        JSInterop.Mode = JSRuntimeMode.Loose;
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
     }
 
     [Theory]
-    [InlineData(null, null, "iš jų 6 150 – paskyros senesnės nei 30 d.", "iš jų 3 900 – paskyros senesnės nei 30 d.", true)]
-    [InlineData(1240, 860, "iš jų patvirtintų asmenų: 1 240", "iš jų patvirtintų asmenų: 860", false)]
-    [InlineData(1240, null, "iš jų patvirtintų asmenų: 1 240", "", false)]
-    [InlineData(null, 860, "", "iš jų patvirtintų asmenų: 860", false)]
-    public void The_confirmed_persons_replace_the_30_day_counts_on_both_sides(int? ofFor, int? ofAgainst, string forNote, string againstNote, bool saysOlder)
+    [InlineData(null, null, "Iš jų paskyros, senesnės nei 30 d.: 6 150 už · 3 900 prieš", true)]
+    [InlineData(1240, 860, "Iš jų patvirtinti asmenys: 1 240 už · 860 prieš", false)]
+    [InlineData(1240, null, "Iš jų patvirtinti asmenys: 1 240 už", false)]
+    [InlineData(null, 860, "Iš jų patvirtinti asmenys: 860 prieš", false)]
+    public void The_confirmed_persons_replace_the_30_day_counts_of_both_sides(int? ofFor, int? ofAgainst, string note, bool saysOlder)
     {
-        var figures = Render<SideFigures>(p => p.Add(c => c.Number, "XVP-0412").Add(c => c.Status, "open").Add(c => c.Surge, new SurgeResponse(40, 24))
+        var figures = Render<BillSides>(p => p.Add(c => c.Number, "XVP-0412").Add(c => c.Status, "open").Add(c => c.Threshold, new ThresholdResponse(100, "default", null, 11080, true, false)).Add(c => c.Surge, new SurgeResponse(40, 24))
             .Add(c => c.Counts, new SideCountsResponse(6800, 6150, 4280, 3900) { ForConfirmed = ofFor, AgainstConfirmed = ofAgainst }));
 
-        Note(figures, "for").ShouldBe(forNote);
-        Note(figures, "against").ShouldBe(againstNote);
+        Note(figures).ShouldBe(note);
         figures.Find("#surge-note").TextContent.Contains("senesnes nei 30 dienų", StringComparison.Ordinal).ShouldBe(saysOlder);
     }
 
-    private static string Note(IRenderedComponent<SideFigures> figures, string side) =>
-        string.Join("|", figures.FindAll($"#count-{side} .small").Select(n => n.TextContent.Replace('\u00a0', ' ')));
+    /// <summary>The same numbers twice would read as a correction.</summary>
+    [Fact]
+    public void Accounts_all_older_than_30_days_are_not_counted_a_second_time() =>
+        Render<SidesNote>(p => p.Add(c => c.Counts, new SideCountsResponse(12, 12, 3, 3))).Markup.Trim().ShouldBeEmpty();
+
+    private static string Note(IRenderedComponent<BillSides> figures) => figures.Find("#sides-note").TextContent.Replace('\u00a0', ' ');
 }

@@ -569,7 +569,6 @@
 <data name="Admin.Setting.Registration:PendingAccountDays" xml:space="preserve"><value>Kiek dienų laikoma nebaigta registracija</value></data>
 <data name="Admin.Help.Registration:PendingAccountDays" xml:space="preserve"><value>Paskyra, kurios adresas nepatvirtintas arba registracija nebaigta, ištrinama po tiek dienų; tada tuo adresu galima registruotis iš naujo.</value></data>
 <data name="Admin.Unit.Registration:PendingAccountDays" xml:space="preserve"><value>dienos</value></data>
-<data name="Share.ToGo" xml:space="preserve"><value>Iki ribos trūksta dalyvių: {0}</value></data>
 <data name="Share.Copy" xml:space="preserve"><value>Kopijuoti nuorodą</value></data>
 <data name="Share.Copied" xml:space="preserve"><value>Nukopijuota.</value></data>
 <data name="Share.NoLink" xml:space="preserve"><value>Jūsų kvietimo kodas šiuo metu neveikia, todėl nuoroda atveria projektą be jo. Daugiau – paskyros puslapyje.</value></data>
@@ -636,7 +635,6 @@
 <data name="Mod.DescriptionUrlHint" xml:space="preserve"><value>Neprivaloma. Oficialaus teksto, iš kurio parengtas aprašymas, adresas lrs.lt svetainėje. Naujam aprašymui įrašytas projekto adresas e. seime; jei rėmėtės kitu tekstu, pvz., aiškinamuoju raštu, įrašykite jo adresą. Adresas rodomas po aprašymu; ištrynus jį, adreso nebus.</value></data>
 <data name="ModPanel.Reasons" xml:space="preserve"><value>Argumentai, laukiantys peržiūros arba pažymėti</value></data>
 <data name="ModReason.Open" xml:space="preserve"><value>Moderuoti</value></data>
-  <data name="Share.Lead" xml:space="preserve"><value>Pakvieskite kitus prisidėti prie šio projekto.</value></data>
 <data name="Org.Label.none" xml:space="preserve"><value>Nepatvirtinta</value></data>
 <data name="Org.Label.domain" xml:space="preserve"><value>Patvirtinta per el. pašto adresą @{0}</value></data>
 <data name="Org.Label.moderator" xml:space="preserve"><value>Patvirtino moderatorius</value></data>
@@ -1258,10 +1256,7 @@
   <data name="Admin.Unit.Comments:PerPersonPerTarget" xml:space="preserve"><value>komentarai (0 – neribojama)</value></data>
   <data name="Follows.Email.comments" xml:space="preserve"><value>Kai mano argumentą pakomentuoja</value></data>
   <data name="Follows.Email.proposals" xml:space="preserve"><value>Kai paaiškėja, kas nutiko mano palaikomam pasiūlymui</value></data>
-  <data name="Sides.for" xml:space="preserve"><value>Prašo balsuoti už</value></data>
-  <data name="Sides.against" xml:space="preserve"><value>Prašo balsuoti prieš</value></data>
   <data name="Sides.Older" xml:space="preserve"><value>iš jų {0} – paskyros senesnės nei 30 d.</value></data>
-  <data name="Threshold.Aria" xml:space="preserve"><value>Dalyviai: {0} iš {1}</value></data>
   <data name="Sides.Confirmed" xml:space="preserve"><value>iš jų patvirtintų asmenų: {0}</value></data>
   <data name="Sides.Nobody" xml:space="preserve"><value>Dėl šio projekto dar niekas nenurodė, ko prašo Seimo narių.</value></data>
   <data name="Surge.NotInOlder" xml:space="preserve"><value>Jos neįtraukiamos skaičiuojant senesnes nei 30 dienų paskyras.</value></data>
@@ -1652,4 +1647,31 @@
   <data name="Admin.Setting.Identity:StartsPerDay" xml:space="preserve"><value>Bandymai iš viso per parą</value></data>
   <data name="Admin.Help.Identity:StartsPerDay" xml:space="preserve"><value>Kiek kartų per parą tapatybę gali pradėti tvirtinti visi nariai kartu: kiekvienas bandymas pas paslaugos teikėją kainuoja.</value></data>
   <data name="Admin.Unit.Identity:StartsPerDay" xml:space="preserve"><value>kartai</value></data>
+  <data name="Side.Short.for" xml:space="preserve"><value>Už</value></data>
+  <data name="Side.Short.against" xml:space="preserve"><value>Prieš</value></data>
+  <data name="Side.Invite" xml:space="preserve"><value>Pakviesti kitus</value></data>
+  <data name="Side.Early" xml:space="preserve"><value>Palaukite, puslapis dar kraunamas.</value></data>
+  <data name="Sides.Ask" xml:space="preserve"><value>Ko prašote Seimo narių?</value></data>
+  <data name="Sides.Participants" xml:space="preserve"><value>Dalyviai</value></data>
+  <data name="Sides.Seimas" xml:space="preserve"><value>Seimas</value></data>
+  <data name="Sides.Abstained" xml:space="preserve"><value>susilaikė</value></data>
+  <data name="Sides.OlderOf" xml:space="preserve"><value>Iš jų paskyros, senesnės nei 30 d.: {0}</value></data>
+  <data name="Sides.ConfirmedOf" xml:space="preserve"><value>Iš jų patvirtinti asmenys: {0}</value></data>
+  <data name="Sides.Seimas.Consensus" xml:space="preserve"><value>Pritarta bendru sutarimu</value></data>
+  <data name="Sides.Seimas.NoResult" xml:space="preserve"><value>Rezultatų dar nėra</value></data>
+  <data name="Sides.Seimas.Votes" xml:space="preserve"><value>Kaip balsavo Seimo nariai</value></data>
+  <data name="Sides.Seimas.Page" xml:space="preserve"><value>Balsavimo puslapis</value></data>
+  <data name="Threshold.What" xml:space="preserve"><value>Kas yra riba?</value></data>
+  <data name="Threshold.Meaning" xml:space="preserve"><value>Riba – dalyvių skaičius (abi pusės kartu), kurį pasiekęs projektas gali patekti į suvestines Seimo nariams.</value></data>
+  <data name="Threshold.Now" xml:space="preserve"><value>Dabar – {0}.</value></data>
+  <data name="Threshold.NowOwn" xml:space="preserve"><value>Šiam projektui moderatorius nustatė savą ribą: dabar – {0}.</value></data>
+  <data name="Threshold.SetBy.moderator" xml:space="preserve"><value>Šio projekto ribą nustatė moderatorius.</value></data>
+  <data name="Threshold.Note" xml:space="preserve"><value>Moderatoriaus paaiškinimas: {0}</value></data>
+  <data name="Threshold.ToGo.One" xml:space="preserve"><value>Iki suvestinės Seimo nariams trūksta {0} dalyvio.</value></data>
+  <data name="Threshold.ToGo.Few" xml:space="preserve"><value>Iki suvestinės Seimo nariams trūksta {0} dalyvių.</value></data>
+  <data name="Threshold.ToGo.Many" xml:space="preserve"><value>Iki suvestinės Seimo nariams trūksta {0} dalyvių.</value></data>
+  <data name="NotAPoll" xml:space="preserve"><value>Tai nėra reprezentatyvi apklausa.</value></data>
+  <data name="NotAPoll.More" xml:space="preserve"><value>Plačiau</value></data>
+  <data name="Sides.for" xml:space="preserve"><value>Prašo balsuoti už</value></data>
+  <data name="Sides.against" xml:space="preserve"><value>Prašo balsuoti prieš</value></data>
 </root>

@@ -12,6 +12,7 @@
 @inject IAppealsApi Appeals
 @inject IDigestsApi Digests
 @inject Lt2.Api.Contracts.Comments.ICommentsApi Comments
+@inject Lt2.Api.Contracts.Organisations.IOrganisationsApi Organisations
 @inject Lt2.Api.Contracts.Follows.IFollowsApi Follows
 @inject Formats F
 @inject TimeProvider Clock
@@ -24,16 +25,14 @@
 @inject Microsoft.AspNetCore.Authorization.IAuthorizationService Authorization
 
 @* The bill and the record are one page (design 8.12.1), server-rendered and readable without JavaScript. The header: the
-   way back ("Projektai / Įstatymo projektas XVP-0412"), the title and one line with the stage tags, "Planuojama …", "Sekti"
-   and "Sekėjai: n". Beside the side column: what the bill is about (8.13) with its label; both sides with the counts for
-   accounts older than 30 days, "not a poll" and the threshold and the share line, with a switch to the Seimas's own latest
-   stage result when there is one (the seat map of its ballots read only when the switch is first turned to it); the decision
-   of a bill closed as rejected or withdrawn. The
-   side column: the stages ("Iš kur ši data?" and a participant's "Data neteisinga?" under them), the summaries that held the
-   bill (8.7). Then at the page's full width (owner, 2026-11-17): MPs' responses and organisations' statements, each only
-   when there is one, then the arguments; then the Seimas votes. The side column is last in the page's order (owner,
-   2026-11-18): on a phone it follows the votes, on a wide screen it stands beside the main column. Every active bill is
-   open at once: before anyone has taken part the same controls show zero counts and one line saying so. A finished bill nobody took part in shows the bill only; one whose record a
+   way back ("Projektai / Įstatymo projektas XVP-0412"), the title and one line with the stage tags, "Planuojama …", "Sekti",
+   "Sekėjai: n" and the official title one press away. Then, in the order of the markup and of a phone (owner, 2026-12-28):
+   what the bill is about (8.13); the voting (BillSides); the decision of a bill closed as rejected or withdrawn; what was said
+   in the sittings; the proposals; MPs' responses and organisations' statements, each only when there is one; the arguments;
+   the voting once more, when something to read stands between; the Seimas votes; the stages with the moderators' panels; the
+   summaries that held the bill (8.7). On a wide screen .bill-grid places the voting and the stages in the right column beside
+   the first parts; the rest spans both columns. Every active bill is open at once: before anyone has taken part the same
+   controls show zero counts and one line saying so. A finished bill nobody took part in shows the bill only; one whose record a
    moderator hid says that taking part is closed, with the statement. Taking a side, the arguments and the moderators'
    panel are WebAssembly islands. Nothing here tells who took part first. *@
 @if (_bill is { } b)
@@ -53,12 +52,6 @@
                 <li>@F.T["Bill.Label"] <span class="num">@b.Number</span></li>
             </ol>
             <h1>@(PlainTitle ?? b.Title)</h1>
-            @if (PlainTitle is not null)
-            {
-                @* Design 8.13.1: the readable title is the heading, followed by the official title. The title shares the description's
-                   source, so its label stands once, beside the description under "Apie ką projektas" (owner, 2026-11-29). *@
-                <p class="small bill-official" id="official-title">@A.Format("What.OfficialTitle", b.Title)</p>
-            }
             @if (Islands.On)
             {
                 <Lt2.Web.Client.Components.NeedsScript />
@@ -85,13 +78,17 @@
                     }
                 </p>
                 <FollowButton Kind="@FollowButton.Bill" Key="@b.Number" Followers="_followers" @rendermode="Islands.Mode" />
+                @if (PlainTitle is not null)
+                {
+                    @* Design 8.13.1: the readable title is the heading; the official one is one press away (owner, 2026-12-28).
+                       The title shares the description's source, so its label stands once, beside the description under "Apie ką
+                       projektas" (owner, 2026-11-29). *@
+                    <OfficialTitle Title="@b.Title" />
+                }
             </div>
         </div>
 
-        @* Owner, 2026-11-18: the side column is the page's last part (only the data source line follows it), so on a phone it
-           comes after the votes; on a wide screen .bill-body places it back in the right column beside the main column, and
-           every other part spans both columns below them (design 8.12.1). *@
-        <div class="@(HasAside ? "bill-body" : "stack stack--loose")">
+        <div class="@(!HasAside ? "stack stack--loose" : _record!.Description.Length < ShortDescription ? "bill-grid bill-grid--short" : "bill-grid")">
             @if (_record is { Status: BillRecordStatuses.Rejected } hidden)
             {
                 @* Design 8.12.3: taking part is closed by the moderators; sides and arguments are kept unseen. *@
@@ -106,113 +103,91 @@
             }
             else if (_record is { } a)
             {
-                <div class="stack stack--loose bill-body__main">
-                    <section class="sheet stack" aria-labelledby="h-what" id="about">
-                        <h2 id="h-what">@A["What.Heading"]</h2>
-                        @if (a.Description.Length > 0)
-                        {
-                            @* Design 8.2, "A text's layout": paragraphs and lists. *@
-                            <Lt2.Web.Client.Components.TypedText Text="@a.Description" />
-                            @* Design 8.13: always beside it the label, the day it was made, the official text it was made from
-                               when known, its history, and "Pranešti apie klaidą". *@
-                            <p class="fine" id="description-source">
-                                @if (a.DescriptionSource is DescriptionSources.AiDraft or DescriptionSources.Ai)
-                                {
-                                    <span class="tag" id="ai-label">@A["What.Source." + a.DescriptionSource]</span>
-                                }
-                                else
-                                {
-                                    @A["What.Source.moderator"]
-                                }
-                                @if (a.DescriptionAt is { } madeAt)
-                                {
-                                    @(" · ")<span id="description-made">@A.Format("What.MadeOn", F.Date(madeAt))</span>
-                                }
-                                @if (a.DescriptionCheckedAt is { } checkedAt && (a.DescriptionAt is null || checkedAt > a.DescriptionAt))
-                                {
-                                    @* Design 8.13.3: the last check against the Seimas's newer text, when later than the text's day. *@
-                                    @(" · ")<span id="description-checked">@A.Format("What.CheckedOn", F.Date(checkedAt))</span>
-                                }
-                                @if (a.DescriptionUrl is { } from)
-                                {
-                                    @(" · ")<Lt2.Web.Client.Components.OfficialLink Href="@from" Id="description-from">@A["What.MadeFrom"]</Lt2.Web.Client.Components.OfficialLink>
-                                }
-                                @(" · ")<a href="/seimas/@Uri.EscapeDataString(b.Number)/istorija">@A["History.Link"]</a>
-                                @if (b.ESeimasUrl is { } link && link != a.DescriptionUrl)
-                                {
-                                    @(" · ")<Lt2.Web.Client.Components.OfficialLink Href="@link">@A["What.ESeimas"]</Lt2.Web.Client.Components.OfficialLink>
-                                }
-                            </p>
-                            @if (a.BroadInterest is { } interest)
-                            {
-                                @* Design 8.13.4: the mark the list's filter keeps, why, and who judged so. *@
-                                <p class="fine" id="broad-interest">
-                                    <BroadInterestTag /> @interest.Reason@(" · ")<a href="/metodika#broad-interest" id="broad-interest-by">@A["Interest.By." + interest.By]</a>
-                                </p>
-                            }
-                            @if (a.Id is { } describedRecord)
-                            {
-                                <ReportDescription RecordId="describedRecord" Contact="@Contact" @rendermode="Islands.Mode" />
-                            }
-                        }
-                        else
-                        {
-                            <p id="no-description">@A["What.None"]</p>
-                            @* Design 8.13.2 (owner, 2026-11-27): any bill without a description, open or finished. *@
-                            <Lt2.Web.Client.Appeals.DescriptionAsk Number="@b.Number" @rendermode="Islands.Mode" />
-                            @if (b.ESeimasUrl is { } link)
-                            {
-                                <p class="fine"><Lt2.Web.Client.Components.OfficialLink Href="@link">@A["What.ESeimas"]</Lt2.Web.Client.Components.OfficialLink></p>
-                            }
-                        }
-                    </section>
-
-                    @* Design 8.12.1 (owner, 2026-11-23): a bill the Seimas has voted a stage of has a switch at the top of this sheet,
-                       "Lietuva 2.0 naudotojai | Seimas", each with its "už : prieš"; the participants' part is shown at first, also on
-                       a closed bill. Two radio inputs and their labels, the panels shown by CSS (:has), so it works without script;
-                       both panels are in the served HTML, which holds no ballot: the Seimas panel's seat map is an island that
-                       reads the vote only when its radio is first checked. A bill without such a vote has no switch. *@
-                    <section class="sheet sheet--cut stack" aria-labelledby="h-sides" id="sides">
-                        @if (SeimasResult(b) is { } seimas)
-                        {
-                            <div class="view-switch stack">
-                                <div class="views views--wide" id="sides-switch" role="radiogroup" aria-label="@A["Sides.Switch"]">
-                                    <input type="radio" class="visually-hidden" name="sides-view" id="view-public" checked />
-                                    <label for="view-public">@A["Sides.View.Public"] · <SideScore Number="@b.Number" Counts="a.Counts" @rendermode="Islands.Mode" /></label>
-                                    <input type="radio" class="visually-hidden" name="sides-view" id="view-seimas" />
-                                    <label for="view-seimas">@A["Sides.View.Seimas"]@SeimasScore(seimas)</label>
-                                </div>
-                                <div class="stack" id="public-panel">
-                                    @PublicSides(b, a)
-                                </div>
-                                <div class="stack" id="seimas-panel">
-                                    @SeimasSide(b, seimas)
-                                </div>
-                            </div>
-                        }
-                        else
-                        {
-                            @PublicSides(b, a)
-                        }
-                    </section>
-
-                    @if (a is { Status: BillRecordStatuses.Closed, ClosedReason: ClosingReasons.Rejected or ClosingReasons.Withdrawn, ClosedDecidedOn: { } decidedOn })
+                <section class="sheet stack bill-grid__about" aria-labelledby="h-what" id="about">
+                    <h2 id="h-what">@A["What.Heading"]</h2>
+                    @if (a.Description.Length > 0)
                     {
-                        @* Design 8.1 step 6 (owner, 2026-11-19): the Seimas rejected the bill (the closing job or a moderator) or its
-                           initiators withdrew it (a moderator): what happened, the day and the source on lrs.lt,
-                           where a vote-closed record shows the Seimas result. No vote, so no MPs' ballots. *@
-                        <section class="sheet stack" aria-labelledby="h-result" id="seimas-result">
-                            <h2 id="h-result">@A[a.ClosedReason == ClosingReasons.Withdrawn ? "Closed.Heading.withdrawn" : "Closed.Heading"]</h2>
-                            <p id="closed-decision">@A.Format("Closed.Decision." + a.ClosedReason, Display.Day(decidedOn))@if (a.ClosedSourceUrl is { } closedSource)
-                                {
-                                    @(" ")<Lt2.Web.Client.Components.OfficialLink Href="@closedSource" Id="closed-source">@A["Closed.Source"]</Lt2.Web.Client.Components.OfficialLink>
-                                }</p>
-                        </section>
+                        @* Design 8.2, "A text's layout": paragraphs and lists. *@
+                        <Lt2.Web.Client.Components.TypedText Text="@a.Description" />
+                        @* Design 8.13: always beside it the label, the day it was made, the official text it was made from
+                           when known, its history, and "Pranešti apie klaidą". *@
+                        <p class="fine" id="description-source">
+                            @if (a.DescriptionSource is DescriptionSources.AiDraft or DescriptionSources.Ai)
+                            {
+                                <span class="tag" id="ai-label">@A["What.Source." + a.DescriptionSource]</span>
+                            }
+                            else
+                            {
+                                @A["What.Source.moderator"]
+                            }
+                            @if (a.DescriptionAt is { } madeAt)
+                            {
+                                @(" · ")<span id="description-made">@A.Format("What.MadeOn", F.Date(madeAt))</span>
+                            }
+                            @if (a.DescriptionCheckedAt is { } checkedAt && (a.DescriptionAt is null || checkedAt > a.DescriptionAt))
+                            {
+                                @* Design 8.13.3: the last check against the Seimas's newer text, when later than the text's day. *@
+                                @(" · ")<span id="description-checked">@A.Format("What.CheckedOn", F.Date(checkedAt))</span>
+                            }
+                            @if (a.DescriptionUrl is { } from)
+                            {
+                                @(" · ")<Lt2.Web.Client.Components.OfficialLink Href="@from" Id="description-from">@A["What.MadeFrom"]</Lt2.Web.Client.Components.OfficialLink>
+                            }
+                            @(" · ")<a href="/seimas/@Uri.EscapeDataString(b.Number)/istorija">@A["History.Link"]</a>
+                            @if (b.ESeimasUrl is { } link && link != a.DescriptionUrl)
+                            {
+                                @(" · ")<Lt2.Web.Client.Components.OfficialLink Href="@link">@A["What.ESeimas"]</Lt2.Web.Client.Components.OfficialLink>
+                            }
+                        </p>
+                        @if (a.BroadInterest is { } interest)
+                        {
+                            @* Design 8.13.4: the mark the list's filter keeps, why, and who judged so. *@
+                            <p class="fine" id="broad-interest">
+                                <BroadInterestTag /> @interest.Reason@(" · ")<a href="/metodika#broad-interest" id="broad-interest-by">@A["Interest.By." + interest.By]</a>
+                            </p>
+                        }
+                        @if (a.Id is { } describedRecord)
+                        {
+                            <ReportDescription RecordId="describedRecord" Contact="@Contact" @rendermode="Islands.Mode" />
+                        }
                     }
-                </div>
+                    else
+                    {
+                        <p id="no-description">@A["What.None"]</p>
+                        @* Design 8.13.2 (owner, 2026-11-27): any bill without a description, open or finished. *@
+                        <Lt2.Web.Client.Appeals.DescriptionAsk Number="@b.Number" @rendermode="Islands.Mode" />
+                        @if (b.ESeimasUrl is { } link)
+                        {
+                            <p class="fine"><Lt2.Web.Client.Components.OfficialLink Href="@link">@A["What.ESeimas"]</Lt2.Web.Client.Components.OfficialLink></p>
+                        }
+                    }
+                </section>
 
-                @ProposalsSection(b)
+                <section class="sheet sheet--cut stack bill-grid__sides" aria-labelledby="h-sides" id="sides">
+                    <h2 id="h-sides">@(a.Status == BillRecordStatuses.Open ? U["Sides.Ask"] : A["Sides.Heading"])</h2>
+                    <BillSides Number="@b.Number" Status="@a.Status" Counts="a.Counts" Threshold="a.Threshold" Surge="a.Surge" Seimas="SeimasResult(b)"
+                               ForProposal="_proposals?.For" AgainstProposal="_proposals?.Against"
+                               Frozen="@(a.Status == BillRecordStatuses.Closed && a.ClosedAt is { } closedAt ? A.Format(a.ClosingVoteId is null ? "Closed.Frozen.Ended" : "Closed.Frozen", F.Date(closedAt)) : null)"
+                               NextDay="_nextDigest" Trial="@(_sending == "off")" LastDay="@LastGone?.RunDate" LastSent="@(LastGone?.Status == DigestRunStatuses.Sent)"
+                               @rendermode="Islands.Mode" />
+                </section>
+
+                @if (a is { Status: BillRecordStatuses.Closed, ClosedReason: ClosingReasons.Rejected or ClosingReasons.Withdrawn, ClosedDecidedOn: { } decidedOn })
+                {
+                    @* Design 8.1 step 6 (owner, 2026-11-19): the Seimas rejected the bill (the closing job or a moderator) or its
+                       initiators withdrew it (a moderator): what happened, the day and the source on lrs.lt,
+                       where a vote-closed record shows the Seimas result. No vote, so no MPs' ballots. *@
+                    <section class="sheet stack bill-grid__result" aria-labelledby="h-result" id="seimas-result">
+                        <h2 id="h-result">@A[a.ClosedReason == ClosingReasons.Withdrawn ? "Closed.Heading.withdrawn" : "Closed.Heading"]</h2>
+                        <p id="closed-decision">@A.Format("Closed.Decision." + a.ClosedReason, Display.Day(decidedOn))@if (a.ClosedSourceUrl is { } closedSource)
+                            {
+                                @(" ")<Lt2.Web.Client.Components.OfficialLink Href="@closedSource" Id="closed-source">@A["Closed.Source"]</Lt2.Web.Client.Components.OfficialLink>
+                            }</p>
+                    </section>
+                }
+
                 @DebatesSection(b)
+                @ProposalsSection(b)
 
                 @* Owner, 2026-11-17: the texts run at the page's full width below the top part, so each side's column has room and an
                    opened "Aptarimas" stays in its own column. MPs' responses first (design 8.5.6; server-rendered, the same for
@@ -223,6 +198,10 @@
                 <BillResponses Number="@b.Number" Moderator="_moderator" Linked="_linked" />
                 <OrganisationPositions Number="@b.Number" Contact="@Contact" Moderator="_moderator" Linked="_linked" @rendermode="Islands.Mode" />
                 <RecordReasons Number="@b.Number" Contact="@Contact" Moderator="_moderator" Linked="_linked" LinkedReason="_linkedReason" @rendermode="Islands.Mode" />
+                @if (_askAgain)
+                {
+                    <BillSidesAgain Number="@b.Number" Counts="a.Counts" @rendermode="Islands.Mode" />
+                }
             }
             else if (_record is null)
             {
@@ -262,10 +241,9 @@
 
             @if (HasAside)
             {
-                <aside class="stack bill-body__aside">
-                    @* Design 8.12.1 (owner, 2026-11-16): the stages are the side column's first sheet, the same for everyone, with a
-                       participant's "Data neteisinga?" under them (owner, 2026-11-17); the moderators' panels follow, then the
-                       summaries. Last in the page's order (owner, 2026-11-18): on a phone it follows the votes. *@
+                <aside class="stack bill-grid__aside">
+                    @* The stages, the same for everyone, with a participant's "Data neteisinga?" under them (owner, 2026-11-17), then
+                       the moderators' panels. *@
                     @StagesSheet(b, inAside: true)
 
                     @if (_moderator)
@@ -273,38 +251,37 @@
                         <RecordModerationPanel Number="@b.Number" ESeimasUrl="@b.ESeimasUrl" @rendermode="Islands.Mode" />
                         <StatementModerationPanel Number="@b.Number" @rendermode="Islands.Mode" />
                     }
-
-                    <section class="sheet stack stack--tight" aria-labelledby="h-digests" id="digests">
-                        <div class="row list-head"><h3 id="h-digests">@A["Digests.OnAppeal.Heading"]</h3></div>
-                        @if (_digests.Count == 0)
-                        {
-                            <p class="small" id="no-digests">@A["Digests.OnAppeal.None"]</p>
-                        }
-                        else
-                        {
-                            <ul class="rows">
-                                @foreach (var d in _digests)
-                                {
-                                    <li>
-                                        <div class="rows__main">
-                                            <span><a href="@DigestRoutes.PageAt(d.RunDate, d.RunId, d.Item.BillNumber)" class="num">@Display.Day(d.RunDate)</a> · <span class="small">@A["Digests.Kind." + d.Kind]</span> · <span class="small" id="digest-status-@d.RunId">@A["Digests.Short." + d.Status]</span></span>
-                                            <span class="small num">
-                                                <span class="choice choice--for">@A["Digests.Side.for"]</span> @Display.Number(d.Item.For)@Older(d.Item, d.Item.ForOlderThan30Days)
-                                                · <span class="choice choice--against">@A["Digests.Side.against"]</span> @Display.Number(d.Item.Against)@Older(d.Item, d.Item.AgainstOlderThan30Days)
-                                            </span>
-                                        </div>
-                                    </li>
-                                }
-                            </ul>
-                            <p class="fine">@A["Digests.OnAppeal.Frozen"]@(_digests.Any(d => !OfConfirmed(d.Item)) ? " " + A["Digests.OnAppeal.Older"] : "")</p>
-                        }
-                        <p class="fine">@(_sending == "off" ? A["Digests.DryRun"] + " " : "")<a href="/suvestines">@A["Digests.OnAppeal.All"]</a></p>
-                    </section>
                 </aside>
+
+                <section class="sheet stack stack--tight" aria-labelledby="h-digests" id="digests">
+                    <div class="row list-head"><h2 id="h-digests">@A["Digests.OnAppeal.Heading"]</h2></div>
+                    @if (_digests.Count == 0)
+                    {
+                        <p class="small" id="no-digests">@A["Digests.OnAppeal.None"]</p>
+                    }
+                    else
+                    {
+                        <ul class="rows">
+                            @foreach (var d in _digests)
+                            {
+                                <li>
+                                    <div class="rows__main">
+                                        <span><a href="@DigestRoutes.PageAt(d.RunDate, d.RunId, d.Item.BillNumber)" class="num">@Display.Day(d.RunDate)</a> · <span class="small">@A["Digests.Kind." + d.Kind]</span> · <span class="small" id="digest-status-@d.RunId">@A["Digests.Short." + d.Status]</span></span>
+                                        <span class="small num">
+                                            <span class="choice choice--for">@A["Digests.Side.for"]</span> @Display.Number(d.Item.For)@Older(d.Item, d.Item.ForOlderThan30Days)
+                                            · <span class="choice choice--against">@A["Digests.Side.against"]</span> @Display.Number(d.Item.Against)@Older(d.Item, d.Item.AgainstOlderThan30Days)
+                                        </span>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                        <p class="fine">@A["Digests.OnAppeal.Frozen"]@(_digests.Any(d => !OfConfirmed(d.Item)) ? " " + A["Digests.OnAppeal.Older"] : "")</p>
+                    }
+                    <p class="fine">@(_sending == "off" ? A["Digests.DryRun"] + " " : "")<a href="/suvestines">@A["Digests.OnAppeal.All"]</a></p>
+                </section>
             }
 
-            @* The data source line closes the page on every width; with a side column it follows it, since the stages are
-               Seimas data too. *@
+            @* The data source line closes the page. *@
             <SourceLine UpdatedAt="@_updatedAt" />
         </div>
     </div>
@@ -323,6 +300,13 @@
     private DateTimeOffset? _updatedAt;
     private IReadOnlyList<RecordDigestResponse> _digests = [];
 
+    /// <summary>
+    /// The voting stands once more after the arguments (design 8.12.1; owner, 2026-12-28): on an open record, when speeches, an
+    /// organisation's position or an argument stands between it and the voting sheet. One written on the page brings it in at
+    /// the next load.
+    /// </summary>
+    private bool _askAgain;
+
     /// <summary>The day the next summary holding the bill goes, read once its threshold is reached (design 8.12.2); none known: null.</summary>
     private DateOnly? _nextDigest;
 
@@ -334,6 +318,12 @@
 
     /// <summary>A moderator or an administrator in a staff-passkey session: the arguments then carry the queue's actions.</summary>
     private bool _moderator;
+
+    /// <summary>
+    /// A description shorter than this ends well above the foot of the voting beside it, so what follows it stands beside the
+    /// voting too and the stages under both (lt2.css, ".bill-grid--short"); a longer one reaches that foot or passes it.
+    /// </summary>
+    private const int ShortDescription = 600;
 
     /// <summary>
     /// The page has the side column (design 8.12.1): a record that is shown, open or closed. A finished bill nobody took part
@@ -420,6 +410,9 @@
             }
         }
 
+        _askAgain = _record?.Status == BillRecordStatuses.Open
+            && (bill.Debates is not null || _record.ReasonTotals is { For: > 0 } or { Against: > 0 } || (await Organisations.GetOnBillAsync(bill.Number)).Value is { Items.Count: > 0 });
+
         // Owner, 2026-11-19 (design 8.3, 8.12.3): the moderators' panel and "Moderuoti" on an open record and on a closed one,
         // where only what applies there is offered ("Atšaukti uždarymą" among it); owner, 2026-11-26: the panel also on a
         // finished bill nobody took part in, to describe it.
@@ -462,107 +455,11 @@
             }
         </text>;
 
-    /// <summary>
-    /// The sheet's first part, the participants' (design 8.12.1): both sides' counts, the side buttons, "not a poll" and the
-    /// threshold. The sheet as it is without a switch, and the switch's "Lietuva 2.0 naudotojai" panel.
-    /// </summary>
-    private RenderFragment PublicSides(BillResponse b, BillRecordResponse a) =>
-        @<text>
-            <h2 id="h-sides">@A["Sides.Heading"]</h2>
-            @* The counts, the surge note and the threshold's progress are islands: a side taken on the page shows in
-               them at once, without reloading the page (owner, 2026-11-17). A closed record's note, worded here,
-               stands between the counts and the surge note. *@
-            <SideFigures Number="@b.Number" Status="@a.Status" Counts="a.Counts" Surge="a.Surge" ForProposal="_proposals?.For" AgainstProposal="_proposals?.Against"
-                         Frozen="@(a.Status == BillRecordStatuses.Closed && a.ClosedAt is { } closedAt ? A.Format(a.ClosingVoteId is null ? "Closed.Frozen.Ended" : "Closed.Frozen", F.Date(closedAt)) : null)"
-                         @rendermode="Islands.Mode" />
-            @if (a.Status == BillRecordStatuses.Open)
-            {
-                <SidePicker Number="@b.Number" @rendermode="Islands.Mode" />
-            }
-            @* Owner, 2026-11-18: "not a representative poll" right under the counts and the side buttons, in the
-               same sheet on every width (it stood at the side column's end, which on a phone is the page's end). *@
-            <p class="note note--quiet" id="not-a-poll">@A["NotAPoll"]</p>
-
-            <div class="stack stack--tight" id="threshold">
-                @* Owner, 2026-11-23: the hint is an "i" beside the heading "Riba" it explains (design 8.15, the icon hint). *@
-                <div class="row hint-head">
-                    <h3 id="h-reach">@A["Threshold.Heading"]</h3>
-                    <Lt2.Web.Client.Components.Hint Id="threshold-what" Icon="true" Text="@A["Threshold.What"]" Answer="@ThresholdAnswer(a.Threshold)" More="/metodika#threshold" />
-                </div>
-                <ThresholdProgress Number="@b.Number" Threshold="a.Threshold" Status="@a.Status" NextDay="_nextDigest" Trial="@(_sending == "off")"
-                                   LastDay="@LastGone?.RunDate" LastSent="@(LastGone?.Status == DigestRunStatuses.Sent)" @rendermode="Islands.Mode" />
-                @* Design 8.15: what the threshold is and what it does, in place (the hint beside the heading), with the number
-                   that holds now for this bill; the rest on the methodology page. A bill's own threshold stays said here with
-                   the moderator's statement (design 8.12). *@
-                @if (a.Threshold.SetBy == ThresholdSetters.Moderator)
-                {
-                    <p class="small" id="threshold-set-by">@A["Threshold.SetBy.moderator"]</p>
-                }
-                @if (a.Threshold.Note is { } thresholdNote)
-                {
-                    <p class="small" id="threshold-note">@A.Format("Threshold.Note", thresholdNote)</p>
-                }
-                @if (a.Status == BillRecordStatuses.Open)
-                {
-                    <ShareLine Number="@b.Number" Path="@($"/seimas/{Uri.EscapeDataString(b.Number)}")" ToGo="@ToGo(a.Threshold)" @rendermode="Islands.Mode" />
-                }
-            </div>
-        </text>;
-
-    /// <summary>
-    /// The switch's "Seimas" panel (design 8.12.1, 8.18): the bill's latest stage result as the Seimas voted it, from the
-    /// votes the page already has. The majority of those who voted, the totals with their bar and the Seimas's own note,
-    /// and one link, to the top of the vote's page (its factions and the list of MPs' ballots, design 8.17); the seat map follows once the switch is turned to it (an island that reads
-    /// the vote then, never on page load). A consensus vote has no numbers and no ballots, and one with no result yet says so.
-    /// </summary>
-    private RenderFragment SeimasSide(BillResponse b, VoteSummaryResponse result) =>
-        @<text>
-            <h2 id="h-seimas">@A["Sides.Seimas.Heading"]</h2>
-            <p class="small">@F.Stage(result.Vote.Stage) · @F.Date(result.Vote.HeldAt) · <a href="@VoteLinks.Page(result.Vote.Id)" id="seimas-vote-page">@A["Closed.VotePage"]</a></p>
-            @if (result.Vote.IsConsensus)
-            {
-                <p><VoteMajorityTag IsConsensus="true" /> <span class="small">@F.T["Consensus.NoVotes"]</span></p>
-            }
-            else if (!result.Vote.HasResult)
-            {
-                <p>@F.T["NoResult"]</p>
-            }
-            else
-            {
-                @* Design 8.18, "The majority": the majority of those who voted, with what it is one click away. *@
-                <p class="row result-line"><VoteMajorityTag HasResult="result.Vote.HasResult" For="result.Totals.For" Against="result.Totals.Against" Abstain="result.Totals.Abstain" /><MajorityHint Id="hint-seimas-majority" Icon="true" /></p>
-                <div class="totals">
-                    <div class="figure figure--for figure--m"><span class="label">@F.Choice(BallotChoices.For)</span><span class="figure__num">@Display.Number(result.Totals.For)</span></div>
-                    <div class="figure figure--against figure--m"><span class="label">@F.Choice(BallotChoices.Against)</span><span class="figure__num">@Display.Number(result.Totals.Against)</span></div>
-                    <div class="figure figure--m"><span class="label">@F.Choice(BallotChoices.Abstain)</span><span class="figure__num">@Display.Number(result.Totals.Abstain)</span></div>
-                </div>
-                <SplitBar For="result.Totals.For" Against="result.Totals.Against" Abstain="result.Totals.Abstain" />
-                @if (result.OfficialNote is { } officialNote)
-                {
-                    <p class="note note--quiet" id="seimas-note">@officialNote</p>
-                }
-            }
-            @if (result.Vote is { HasResult: true, IsConsensus: false })
-            {
-                <Lt2.Web.Client.Parliament.SeimasSeatMap VoteId="result.Vote.Id" @rendermode="Islands.Mode" />
-            }
-        </text>;
-
-    /// <summary>
-    /// The bill's latest stage result by day (the switch's Seimas side), none when the Seimas has voted no stage of it
-    /// (design 8.12.1): then the sheet has no switch.
-    /// </summary>
-    private static VoteSummaryResponse? SeimasResult(BillResponse b) =>
-        b.Votes.Where(v => v.Vote.Kind == VoteKinds.StageResult).MaxBy(v => v.Vote.HeldAt);
-
-    /// <summary>
-    /// What the "Seimas" segment says after its name: " · 93 : 7" (for : against), " · bendru sutarimu" for a consensus
-    /// vote, nothing for a vote without a result.
-    /// </summary>
-    private string SeimasScore(VoteSummaryResponse result) =>
-        result.Vote.IsConsensus ? " · " + A["Sides.View.Consensus"]
-        : result.Vote.HasResult ? $" · {Display.Number(result.Totals.For)} : {Display.Number(result.Totals.Against)}"
-        : "";
+    /// <summary>The bill's latest stage result by day, beside the participants' numbers; none when the Seimas has voted no stage of it (design 8.12.1).</summary>
+    private SeimasVoteView? SeimasResult(BillResponse b) =>
+        b.Votes.Where(v => v.Vote.Kind == VoteKinds.StageResult).MaxBy(v => v.Vote.HeldAt) is { } r
+            ? new(r.Vote.Id, F.Stage(r.Vote.Stage), F.Date(r.Vote.HeldAt), r.Totals.For ?? 0, r.Totals.Against ?? 0, r.Totals.Abstain ?? 0, r.Vote.HasResult, r.Vote.IsConsensus, r.OfficialNote)
+            : null;
 
     /// <summary>
     /// "Stadijos Seime" (design 8.12.1): each stage's result from the open data, "dar nebalsuota", or "Nėra duomenų"
@@ -758,10 +655,4 @@
     /// <summary>The bill's readable title (design 8.13.1) when its record is open or closed and has one.</summary>
     private string? PlainTitle => _record is { Status: BillRecordStatuses.Open or BillRecordStatuses.Closed, PlainTitle: { Length: > 0 } title } ? title : null;
 
-
-    private static int ToGo(ThresholdResponse t) => ShareLine.MissingOf(t);
-
-    /// <summary>"Kas yra riba?": what the threshold is and does, then the number that holds now for this bill (design 8.15).</summary>
-    private string ThresholdAnswer(ThresholdResponse t) =>
-        A["Threshold.Meaning"] + " " + A.Format(t.SetBy == ThresholdSetters.Moderator ? "Threshold.NowOwn" : "Threshold.Now", Display.Number(t.Value));
 }

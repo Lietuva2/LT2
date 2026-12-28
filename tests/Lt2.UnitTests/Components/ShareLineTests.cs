@@ -40,7 +40,7 @@ public sealed class ShareLineTests : BunitContext
     private IRenderedComponent<ShareLine> Line(bool usable)
     {
         _me.On("GetInvitationAsync", ApiResult<MyInvitationResponse>.Ok(new MyInvitationResponse("ABCD-EFGH", "/prisijungti#kodas=ABCD-EFGH", 0, usable, null, usable)));
-        return Render<ShareLine>(p => p.Add(c => c.Number, Bill).Add(c => c.Path, "/seimas/" + Bill).Add(c => c.ToGo, 10));
+        return Render<ShareLine>(p => p.Add(c => c.Path, "/seimas/" + Bill));
     }
 
     [Fact]
@@ -51,16 +51,6 @@ public sealed class ShareLineTests : BunitContext
         link.GetAttribute("href").ShouldBe("/seimas/XVP-0412#kodas=ABCD-EFGH");
         link.TextContent.ShouldEndWith("/seimas/XVP-0412#kodas=ABCD-EFGH");
         line.FindAll("#share-no-link").ShouldBeEmpty();
-    }
-
-    [Fact]
-    public void Nothing_is_missing_once_the_threshold_is_reached_also_below_it_after_a_sent_summary()
-    {
-        // Design 8.12.2: a bill that has been in a summary really sent to MPs counts as having reached its threshold,
-        // whatever its participants now; the share line must not say "Iki ribos trūksta 96 dalyvių" under "Riba pasiekta".
-        ShareLine.MissingOf(new ThresholdResponse(100, "default", null, 4, Reached: true, EnteredSummaries: true)).ShouldBe(0);
-        ShareLine.MissingOf(new ThresholdResponse(100, "default", null, 4, Reached: false, EnteredSummaries: false)).ShouldBe(96);
-        ShareLine.MissingOf(new ThresholdResponse(100, "default", null, 130, Reached: true, EnteredSummaries: false)).ShouldBe(0);
     }
 
     [Fact]

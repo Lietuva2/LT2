@@ -425,7 +425,7 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
             (proposal.Supporters, proposal.Confirmed).ShouldBe((2, 2));
 
             var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + Bill));
-            html.ShouldContain("iš jų patvirtintų asmenų: 3");
+            html.ShouldContain("Iš jų patvirtinti asmenys: 3 ");
             html.ShouldNotContain("senesnės nei 30 d.", customMessage: "one note under a number, never both");
             html.ShouldContain("2 palaiko · patvirtinti asmenys: 2");
             WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/metodika")).ShouldContain("tik tada, kai jų yra bent 2");
@@ -539,7 +539,7 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
             await CountAsync();
             var on = await ShownAsync();
             (on.Side, on.Proposal).ShouldBe((1, 1));
-            on.Page.ShouldContain("iš jų patvirtintų asmenų: 1");
+            on.Page.ShouldContain("Iš jų patvirtinti asmenys: 1 ");
             on.Page.ShouldContain("patvirtinti asmenys: 1");
 
             await using (await _admin.WithSettingAsync("Identity:Enabled", false))
@@ -548,7 +548,6 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
                 {
                     var off = await ShownAsync();
                     (off.Side, off.Proposal).ShouldBe((null, null), when);
-                    off.Page.ShouldNotContain("patvirtintų asmenų", customMessage: when);
                     off.Page.ShouldNotContain("patvirtinti asmenys", customMessage: when);
                     off.Page.ShouldContain("senesnės nei 30 d.", customMessage: when);
                 }

@@ -312,7 +312,7 @@ public sealed partial class StartPageTests : E2ETest
             await Assertions.Expect(plain.Locator("#my-agenda")).ToHaveCountAsync(0);
             await Assertions.Expect(plain.Locator(".mine")).ToHaveCountAsync(0);
             (await plain.Locator("main").InnerTextAsync()).ShouldNotContain("Jūs prašote balsuoti");
-            await Assertions.Expect(plain.Locator($"#home-for-{place}")).ToBeDisabledAsync();
+            await Assertions.Expect(plain.Locator($".sides[aria-busy=true] #home-for-{place}")).ToHaveCSSAsync("opacity", "0.6");
             await Assertions.Expect(plain.Locator($"#home-for-{place}")).ToHaveAttributeAsync("aria-pressed", "false");
             await Assertions.Expect(plain.Locator($"#home-for-{place}")).Not.ToHaveAttributeAsync("title", new Regex("."));
         }

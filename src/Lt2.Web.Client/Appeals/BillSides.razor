@@ -1,0 +1,124 @@
+@using Lt2.Api.Contracts.Appeals
+@using Lt2.Api.Contracts.Digests
+@using Lt2.Api.Contracts.Parliament
+@using Lt2.Vocabulary
+@inherits LiveRecordBase
+@inject IDigestsApi Digests
+
+@* The voting sheet of a bill's page under its heading (design 8.12.1), one island: the side buttons (SidePicker), the
+   participants' numbers with the Seimas's own latest stage result under them, how far the bill is from the summaries to MPs,
+   and that this is not a poll. The server's numbers at first; after a side is taken, changed or withdrawn on the page, the
+   bill's live ones, without reloading the page. The Seimas's part is the same for everyone and holds no ballot: its link
+   leads to the vote's page with the seat map and every MP's vote. *@
+@if (Status == BillRecordStatuses.Open)
+{
+    <SidePicker Number="@Number" />
+}
+<div class="side-part stack" id="side-numbers">
+    <div class="stack stack--tight">
+        <h3 class="label">@L["Sides.Participants"]</h3>
+        <SideCounts For="Counted.For" Against="Counted.Against" IdFor="count-for" IdAgainst="count-against" />
+        <SidesNote Counts="Counted" Id="sides-note" />
+        <SideProposalLine BillNumber="@Number" Side="@Sides.For" SaySide="true" Given="ForProposal" Id="proposal-for" />
+        <SideProposalLine BillNumber="@Number" Side="@Sides.Against" SaySide="true" Given="AgainstProposal" Id="proposal-against" />
+        @if ((Live?.Status ?? Status) == BillRecordStatuses.Open && Counted.For + Counted.Against == 0)
+        {
+            <p class="small" id="nobody-yet">@L["Sides.Nobody"]</p>
+        }
+        @if (Frozen is { } frozen)
+        {
+            <p class="small" id="frozen-note">@frozen</p>
+        }
+        @if ((Live is null ? Surge : Live.Surge) is { } surge)
+        {
+            <SurgeNote Id="surge-note" WindowHours="surge.WindowHours" SharePercent="surge.SharePercent" OfConfirmed="SideNotes.OfConfirmed(Counted.ForConfirmed, Counted.AgainstConfirmed)" />
+        }
+    </div>
+    @if (Seimas is { } vote)
+    {
+        <div class="stack stack--tight" id="seimas-numbers">
+            <h3 class="label">@L["Sides.Seimas"] · @vote.Stage</h3>
+            @if (vote.IsConsensus)
+            {
+                <p>@L["Sides.Seimas.Consensus"]</p>
+            }
+            else if (!vote.HasResult)
+            {
+                <p>@L["Sides.Seimas.NoResult"]</p>
+            }
+            else
+            {
+                <SideCounts For="vote.For" Against="vote.Against" Abstain="vote.Abstain" />
+            }
+            <p class="small"><span class="num">@vote.Day</span> · <a href="@VoteLinks.Page(vote.VoteId)" id="seimas-vote-page">@L[vote is { HasResult: true, IsConsensus: false } ? "Sides.Seimas.Votes" : "Sides.Seimas.Page"]</a></p>
+            @if (vote.OfficialNote is { } note)
+            {
+                <p class="note note--quiet" id="seimas-note">@note</p>
+            }
+        </div>
+    }
+</div>
+<div class="side-part stack stack--tight" id="threshold">
+    <p class="num threshold-line"><span><ThresholdLine Threshold="Reach" Closed="@(Status == BillRecordStatuses.Closed)" NextDay="_liveNext ?? NextDay" Trial="Trial" LastDay="LastDay" LastSent="LastSent" /></span><Hint Id="threshold-what" Icon="true" Text="@L["Threshold.What"]" Answer="@ThresholdAnswer" More="/metodika#threshold" /></p>
+    @* A bill's own threshold is said here with the moderator's statement (design 8.12.2). *@
+    @if (Reach.SetBy == ThresholdSetters.Moderator)
+    {
+        <p class="small" id="threshold-set-by">@L["Threshold.SetBy.moderator"]</p>
+    }
+    @if (Reach.Note is { } thresholdNote)
+    {
+        <p class="small" id="threshold-note">@L.Format("Threshold.Note", thresholdNote)</p>
+    }
+    <p class="fine" id="not-a-poll">@L["NotAPoll"] <a href="/metodika#confirmed-persons">@L["NotAPoll.More"]</a></p>
+</div>
+
+@code {
+    /// <summary>The record's status as the page read it: <c>open</c> or <c>closed</c>.</summary>
+    [Parameter, EditorRequired] public string Status { get; set; } = "";
+
+    [Parameter, EditorRequired] public SideCountsResponse Counts { get; set; } = default!;
+
+    [Parameter, EditorRequired] public ThresholdResponse Threshold { get; set; } = default!;
+
+    /// <summary>The surge note's numbers as the page read them (design 6.6); null: no note.</summary>
+    [Parameter] public SurgeResponse? Surge { get; set; }
+
+    /// <summary>The proposal most of each side support, as the page read it (design 8.33.2); null: none, or too few to say.</summary>
+    [Parameter] public SideProposalResponse? ForProposal { get; set; }
+
+    [Parameter] public SideProposalResponse? AgainstProposal { get; set; }
+
+    /// <summary>A closed record's note, worded by the page (<c>Closed.Frozen</c>, with the date in words); null for an open one.</summary>
+    [Parameter] public string? Frozen { get; set; }
+
+    /// <summary>The Seimas's latest stage result; null when it has voted no stage of the bill.</summary>
+    [Parameter] public SeimasVoteView? Seimas { get; set; }
+
+    /// <summary>The Vilnius day the next summary holding the bill goes; none known: null.</summary>
+    [Parameter] public DateOnly? NextDay { get; set; }
+
+    [Parameter] public bool Trial { get; set; }
+
+    [Parameter] public DateOnly? LastDay { get; set; }
+
+    [Parameter] public bool LastSent { get; set; }
+
+    private DateOnly? _liveNext;
+
+    private SideCountsResponse Counted => Live?.Counts ?? Counts;
+
+    private ThresholdResponse Reach => Live?.Threshold ?? Threshold;
+
+    /// <summary>"Kas yra riba?": what the threshold is and does, then the number that holds now for this bill (design 8.15).</summary>
+    private string ThresholdAnswer =>
+        L["Threshold.Meaning"] + " " + L.Format(Reach.SetBy == ThresholdSetters.Moderator ? "Threshold.NowOwn" : "Threshold.Now", Display.Number(Reach.Value));
+
+    /// <summary>A threshold reached on the page (the server's copy was under it) asks the day of the next summary then.</summary>
+    protected override async Task OnLiveAsync(BillRecordResponse fresh)
+    {
+        if (fresh.Threshold.Reached && !Threshold.Reached && NextDay is null && _liveNext is null && Status != BillRecordStatuses.Closed)
+        {
+            _liveNext = (await Digests.GetRecordNextDigestAsync(Number)).Value?.Day;
+        }
+    }
+}

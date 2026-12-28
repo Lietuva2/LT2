@@ -250,7 +250,7 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
             var page = WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/seimas/" + bill.Number));
             page.ShouldContain("Projektas jau buvo suvestinėje Seimo nariams – balsuoti prašo 1 dalyvis.");
             page.ShouldNotContain("Riba pasiekta");
-            page.ShouldNotContain("class=\"ruler\"", customMessage: "it counts as reached: no ruler");
+            page.ShouldNotContain("id=\"threshold-to-go\"", customMessage: "it counts as reached: nothing is missing");
             (await Factory.AgendaRowAsync(stranger, bill.Number, monday.AddDays(3))).ShouldContain(sentLine);
         }
         finally

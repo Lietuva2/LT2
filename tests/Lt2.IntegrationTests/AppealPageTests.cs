@@ -13,6 +13,16 @@ namespace Lt2.IntegrationTests;
 /// </summary>
 public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(database)
 {
+    private static void InOrder(string html, params string[] parts)
+    {
+        var from = 0;
+        foreach (var part in parts)
+        {
+            from = html.IndexOf(part, from, StringComparison.Ordinal);
+            from.ShouldBeGreaterThanOrEqualTo(0, $"{part} is missing or stands before the part ahead of it");
+        }
+    }
+
     private static async Task<(HttpStatusCode Status, string Html)> PageAsync(TestBrowser browser, string path)
     {
         using var response = await browser.Client.GetAsync(path);
@@ -25,7 +35,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
     /// </summary>
     private static void ShouldSpeakOfUsersNotThePublic(string html, bool notice = true)
     {
-        const string NotAPoll = "Tai nėra reprezentatyvi apklausa: skaičiai rodo savanoriškai dalyvaujančių Lietuva 2.0 naudotojų nuomonę.";
+        const string NotAPoll = "Tai nėra reprezentatyvi apklausa";
         if (notice)
         {
             html.ShouldContain(NotAPoll);
@@ -145,15 +155,12 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         Regex.Count(html, "<h1[ >]").ShouldBe(1);
         html.ShouldNotContain("atidarė", customMessage: "nothing says who was first");
         html.ShouldNotContain("Rūta Mockutė", customMessage: "the first participant's name is nowhere but beside an argument they wrote");
-        html.ShouldContain("Prašo balsuoti už");
-        html.ShouldContain("Prašo balsuoti prieš");
-        html.ShouldContain("iš jų 0 – paskyros senesnės nei 30 d.");
-        html.ShouldContain("iš jų 1 – paskyros senesnės nei 30 d.");
+        html.ShouldContain("Iš jų paskyros, senesnės nei 30 d.: 0 už · 1 prieš");
         html.ShouldContain(AppealSteps.Description);
         html.ShouldContain("Parašė moderatorius");
         html.ShouldContain(AppealSteps.AgainstReason, customMessage: "the arguments are prerendered, readable without JavaScript");
         html.ShouldContain("Man svarbu · 0");
-        html.ShouldContain("riba 1 000");
+        html.ShouldContain("Iki suvestinės Seimo nariams trūksta 998 dalyvių.");
         html.ShouldContain("Šio projekto ribą nustatė moderatorius.");
         html.ShouldContain("Lietuvos Respublikos Seimo atvirieji duomenys");
         html.ShouldNotContain(" style=\"");
@@ -165,7 +172,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         (await stranger.GetJsonAsync<List<Lt2.Api.Contracts.Digests.RecordDigestResponse>>(Lt2.Api.Contracts.Digests.DigestRoutes.OfRecordOn(AppealSteps.ThirdBill))).ShouldBeEmpty();
 
         // Visitors get links to sign in instead of buttons: they work without JavaScript.
-        html.ShouldContain("<a class=\"btn btn--for btn--wide\" href=\"/prisijungti#tikslas=%2Fseimas%2FXVP-0618\">Prašau balsuoti už</a>");
+        html.ShouldContain("<a class=\"btn btn--for btn--wide\" href=\"/prisijungti#tikslas=%2Fseimas%2FXVP-0618\" aria-label=\"Prašau balsuoti už\">Už</a>");
         html.ShouldNotContain("Jūs prašote balsuoti");
 
         // Owner, 2026-11-17: the kind and the number in the way back and no label line; "Sekti" with one hint in the line under
@@ -181,24 +188,14 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         Regex.IsMatch(html, "<a class=\"mark act__item num\" id=\"mark-[0-9a-f-]+\" href=\"/prisijungti#tikslas=%2Fseimas%2FXVP-0618\">").ShouldBeTrue("a visitor's \"Man svarbu\" signs in and comes back");
         html.ShouldNotContain("id=\"responses\"", Case.Sensitive, "nobody answered: no part");
         html.ShouldNotContain("id=\"organisations\"", Case.Sensitive, "no statement: no section");
-        // Owner, 2026-11-18: the side column is the page's last part, after the arguments and the votes (on a phone it comes
-        // after them; .bill-body puts it beside the main column on a wide screen); only the data source line follows it. The
-        // note that the numbers are no poll stands in "Ko prašo", under the counts and the side buttons, above the threshold.
-        var reasons = html.IndexOf("id=\"reasons\"", StringComparison.Ordinal);
-        var votes = html.IndexOf("aria-labelledby=\"h-votes\"", StringComparison.Ordinal);
-        var aside = html.IndexOf("<aside class=\"stack bill-body__aside\">", StringComparison.Ordinal);
-        html.ShouldContain("<div class=\"bill-body\">");
-        html.IndexOf("class=\"stack stack--loose bill-body__main\"", StringComparison.Ordinal).ShouldBeLessThan(reasons, "the main column comes first");
-        reasons.ShouldBeLessThan(votes, "the votes follow the arguments");
-        votes.ShouldBeLessThan(aside, "the side column follows the votes");
-        aside.ShouldBeLessThan(html.IndexOf("id=\"stages\"", StringComparison.Ordinal));
-        html.IndexOf("id=\"stages\"", StringComparison.Ordinal).ShouldBeLessThan(html.IndexOf("id=\"digests\"", StringComparison.Ordinal));
-        html.IndexOf("</aside>", StringComparison.Ordinal).ShouldBeLessThan(html.IndexOf("Lietuvos Respublikos Seimo atvirieji duomenys", StringComparison.Ordinal), "the data source line closes the page");
+        // Owner, 2026-12-28: the voting stands right after the description, first in the right column on a wide screen, and what
+        // follows keeps the order a phone shows: the arguments, the votes, the stages, the summaries, the data source.
+        html.ShouldContain("<div class=\"bill-grid bill-grid--short\">", customMessage: "its description is short");
+        InOrder(html, "id=\"about\"", "id=\"sides\"", "id=\"reasons\"", "aria-labelledby=\"h-votes\"", "id=\"stages\"", "id=\"digests\"", "Lietuvos Respublikos Seimo atvirieji duomenys");
+        var sides = html[html.IndexOf("id=\"sides\"", StringComparison.Ordinal)..html.IndexOf("id=\"reasons\"", StringComparison.Ordinal)];
+        InOrder(sides, "id=\"side-picker\"", "id=\"side-numbers\"", "id=\"threshold\"", "id=\"not-a-poll\"");
+        sides.ShouldContain("id=\"not-a-poll\">Tai nėra reprezentatyvi apklausa. <a href=\"/metodika#confirmed-persons\">Plačiau</a>");
         Regex.Count(html, "id=\"not-a-poll\"").ShouldBe(1);
-        var sides = html[html.IndexOf("id=\"sides\"", StringComparison.Ordinal)..html.IndexOf("id=\"threshold\"", StringComparison.Ordinal)];
-        sides.ShouldContain("id=\"side-picker\"");
-        sides.IndexOf("id=\"side-picker\"", StringComparison.Ordinal).ShouldBeLessThan(sides.IndexOf("id=\"not-a-poll\"", StringComparison.Ordinal), "under the side buttons, above the threshold");
-        sides.ShouldContain("<p class=\"note note--quiet\" id=\"not-a-poll\">Tai nėra reprezentatyvi apklausa");
     }
 
     [Fact]
@@ -341,15 +338,15 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         html.ShouldContain("id=\"nobody-yet\"");
         html.ShouldContain("Dėl šio projekto dar niekas nenurodė, ko prašo Seimo narių.");
         html.ShouldContain("Šio projekto aprašymo dar nėra.");
-        html.ShouldContain("<a class=\"btn btn--for btn--wide\" href=\"/prisijungti#tikslas=%2Fseimas%2FXVP-0533\">Prašau balsuoti už</a>");
+        html.ShouldContain("<a class=\"btn btn--for btn--wide\" href=\"/prisijungti#tikslas=%2Fseimas%2FXVP-0533\" aria-label=\"Prašau balsuoti už\">Už</a>");
         Regex.Count(MainOf(html), "Argumentų dar nėra\\.").ShouldBe(2);
         // Design 8.15: what the threshold is, answered in place by a hint with the number that holds now; the default needs
         // no sentence of its own.
         HintOf(html, "threshold-what").ShouldBe(("Kas yra riba?", "Riba – dalyvių skaičius (abi pusės kartu), kurį pasiekęs projektas gali patekti į suvestines Seimo nariams. Dabar – 100.", "/metodika#threshold"));
         html.ShouldNotContain("<a href=\"/metodika#threshold\" id=\"threshold-what\"", customMessage: "no link leaves the page only to explain the term");
-        // Owner, 2026-11-23: the hint is the circled "i" right after the heading "Riba" it explains; the question stays as hidden text.
+        // Owner, 2026-12-28: one sentence says how far the bill is, with the hint as the circled "i" beside it.
         HintWithIconOf(html, "threshold-what").Icon.ShouldBeTrue("the icon variant");
-        Regex.IsMatch(html, "<h3 id=\"h-reach\">Riba</h3>\\s*<span class=\"hint hint--icon\"><button [^>]*id=\"threshold-what\"").ShouldBeTrue("beside the heading");
+        html.ShouldContain("<span id=\"threshold-to-go\">Iki suvestinės Seimo nariams trūksta 100 dalyvių.</span>");
         html.ShouldNotContain("Riba ta pati visiems projektams.");
         html.ShouldNotContain("Pranešti apie klaidą", customMessage: "no description, nothing to report");
         foreach (var gone in new[] { "Noriu kreipimosi", "kreipimosi dar nėra", "Atidaryti kreipimąsi", "pasiūl", "iniciator" })
