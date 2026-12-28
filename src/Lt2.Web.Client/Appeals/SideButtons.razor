@@ -1,0 +1,139 @@
+@using Lt2.Api.Contracts.Appeals
+@inherits InteractiveBase<AppealUi>
+@inject IAppealsApi Appeals
+
+@* The two buttons that take a side for a signed-in member, on the bill's page and in a list's row alike (design 8.12.1, 8.7).
+   One press saves the side; the pressed button carries the check mark and, pressed again, takes the side back; the other one
+   changes it. aria-pressed says the state and the pressed button's title how to take it back. The first side ever asks for the
+   positions consent in a dialog; nothing is saved before it. Until the island has started, while the member's answer is read
+   and while a press is sent, the pair is busy: the buttons are disabled but keep their look (lt2.css, "Waiting"). What is
+   shown and read again after a change is the host's (OnChanged). *@
+<div class="@Class sides" aria-busy="@(Locked || Waiting ? "true" : null)">
+    @foreach (var side in Sides.All)
+    {
+        var chosen = Mine == side;
+        <button type="button" class="btn btn--@side @ButtonClass" id="@IdOf(side)" aria-pressed="@(chosen ? "true" : "false")" @ref="_buttons[side]"
+                aria-label="@(Row ? L.Format("Agenda.Ask." + side, Number) : null)" title="@(chosen ? L["Side.PressAgain"].Value : null)"
+                disabled="@(Locked || HasConsent is null)" @onclick="e => ChooseAsync(side, e)">@if (chosen)
+        {
+            <span class="sides__check" aria-hidden="true">✓</span>
+        }@L[Row ? side == Sides.For ? "Agenda.For" : "Agenda.Against" : "Side." + side]</button>
+    }
+</div>
+@if (_consentFor is { } wanted)
+{
+    <PositionConsentDialog Side="@wanted" IdPrefix="@IdPrefix" OnGiven="() => ConsentGivenAsync(wanted)" OnCancel="() => _consentFor = null" />
+}
+<Messages Inline="Row" Message="@Message" />
+
+@code {
+    private readonly Dictionary<string, ElementReference> _buttons = [];
+    private string? _consentFor;
+    private string? _refocus;
+
+    [Parameter, EditorRequired] public string Number { get; set; } = "";
+
+    /// <summary>The member's own side; null for none.</summary>
+    [Parameter] public string? Mine { get; set; }
+
+    /// <summary>Whether the positions consent in force is given; null while (or when) the member's answer is not read: the buttons are disabled.</summary>
+    [Parameter] public bool? HasConsent { get; set; }
+
+    /// <summary>The member's answer is still being read: the disabled buttons are waiting, not dimmed.</summary>
+    [Parameter] public bool Waiting { get; set; }
+
+    /// <summary>In a list's row: the short words, with the bill's number for a screen reader, and a message in place.</summary>
+    [Parameter] public bool Row { get; set; }
+
+    /// <summary>Before the ids of the buttons ("side-for") and of the dialog, unique on the page.</summary>
+    [Parameter] public string IdPrefix { get; set; } = "";
+
+    /// <summary>The buttons' ids in a list's row, which carry the row's place after the side; none: <c>{IdPrefix}side-{side}</c>.</summary>
+    [Parameter] public Func<string, string>? ButtonId { get; set; }
+
+    [Parameter] public string Class { get; set; } = "pair";
+
+    [Parameter] public string ButtonClass { get; set; } = "btn--wide";
+
+    /// <summary>The side was taken, changed or taken back: the host reads the member's answer and the counts again.</summary>
+    [Parameter, EditorRequired] public EventCallback OnChanged { get; set; }
+
+    /// <summary>The server knows better: the consent was just given (true), or withdrawn since the page was read (false).</summary>
+    [Parameter, EditorRequired] public EventCallback<bool> OnConsent { get; set; }
+
+    private string IdOf(string side) => ButtonId?.Invoke(side) ?? $"{IdPrefix}side-{side}";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_refocus is { } side && !Busy)
+        {
+            _refocus = null;
+            if (_buttons.TryGetValue(side, out var button))
+            {
+                await button.FocusAsync(preventScroll: true);
+            }
+        }
+    }
+
+    /// <summary>
+    /// A press on a side's button: on the side one has, it takes the side back; on the other, it takes or changes it. The buttons
+    /// are disabled while a request runs, and the second click of a double click (<see cref="SidePresses.Ignored"/>) does nothing,
+    /// so a side just taken is not taken back by the same gesture.
+    /// </summary>
+    private Task ChooseAsync(string side, MouseEventArgs press)
+    {
+        if (Busy || SidePresses.Ignored(press.Detail))
+        {
+            return Task.CompletedTask;
+        }
+
+        if (Mine != side && HasConsent == false)
+        {
+            ClearMessages();
+            _consentFor = side;
+            return Task.CompletedTask;
+        }
+
+        return RunAsync(() => Mine == side ? WithdrawAsync(side) : TakeAsync(side));
+    }
+
+    private Task ConsentGivenAsync(string side) => RunAsync(async () =>
+    {
+        _consentFor = null;
+        await OnConsent.InvokeAsync(true);
+        await TakeAsync(side);
+    });
+
+    private async Task TakeAsync(string side)
+    {
+        // The button is disabled while the action runs, which takes the focus from it: it gets it back once it is enabled.
+        _refocus = side;
+        var result = await Appeals.TakePositionAsync(Number, new PositionRequest { Side = side });
+        if (result.Problem?.Code == "consent.required")
+        {
+            // The consent was withdrawn since the page was read: ask for it again.
+            _refocus = null;
+            await OnConsent.InvokeAsync(false);
+            _consentFor = side;
+            return;
+        }
+
+        if (Succeeded(result))
+        {
+            await OnChanged.InvokeAsync();
+        }
+    }
+
+    /// <summary>
+    /// Takes the side back, naming it: the server changes nothing when the person no longer has it (another tab changed it,
+    /// a request arriving late). The person's "Man svarbu" marks stay and stop counting.
+    /// </summary>
+    private async Task WithdrawAsync(string side)
+    {
+        _refocus = side;
+        if (Succeeded(await Appeals.ClearPositionAsync(Number, new PositionRequest { Side = side })))
+        {
+            await OnChanged.InvokeAsync();
+        }
+    }
+}

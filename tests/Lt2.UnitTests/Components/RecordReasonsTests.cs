@@ -605,11 +605,11 @@ public sealed class RecordReasonsTests : BunitContext
     }
 
     /// <summary>
-    /// Design 6.5, owner 2026-11-18: a first "Man svarbu" without the positions consent asks for it in place, under the
-    /// argument's row, with the side buttons' form; nothing is saved before "Sutinku ir pažymiu „Man svarbu“".
+    /// Design 6.5, owner 2026-11-18: a first "Man svarbu" without the positions consent asks for it in the
+    /// side buttons' dialog; nothing is saved before "Sutinku ir pažymiu „Man svarbu“".
     /// </summary>
     [Fact]
-    public void A_first_mark_without_the_consent_asks_for_it_in_place_and_marks_after_it()
+    public void A_first_mark_without_the_consent_asks_for_it_and_marks_after_it()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         _appeals.On("GetMineAsync", ApiResult<MyBillRecordResponse>.Ok(new MyBillRecordResponse(null, [], null, [], null, false)));
@@ -619,14 +619,14 @@ public sealed class RecordReasonsTests : BunitContext
 
         reasons.Find($"#mark-{First}").Click();
         _appeals.Calls.ShouldNotContain("EndorseAsync");
-        reasons.Find($"#mark-consent-{First} #mark-{First}-consent-submit").TextContent.ShouldBe("Sutinku ir pažymiu „Man svarbu“");
+        reasons.Find($"dialog #mark-{First}-consent-submit").TextContent.ShouldBe("Sutinku ir pažymiu „Man svarbu“");
         reasons.Find($"#mark-{First}-consent-check").Change(true);
         reasons.Find($"#mark-{First}-consent-submit").Click();
 
         reasons.WaitForAssertion(() => _appeals.Calls.ShouldContain("EndorseAsync"));
         _me.Calls.ShouldContain("GivePositionConsentAsync");
         _appeals.Arguments[_appeals.Calls.IndexOf("EndorseAsync")][0].ShouldBe(First);
-        reasons.FindAll($"#mark-consent-{First}").ShouldBeEmpty("closed once given");
+        reasons.FindAll("dialog").ShouldBeEmpty("closed once given");
     }
 
     /// <summary>

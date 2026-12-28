@@ -200,7 +200,7 @@ public sealed class BillProposalsTests : BunitContext
     }
 
     [Fact]
-    public void Without_the_positions_consent_the_form_opens_under_the_proposal_and_confirming_it_supports()
+    public void Without_the_positions_consent_the_dialog_opens_and_confirming_it_supports()
     {
         SignedIn();
         _appeals.On("GetMineAsync", Mine(consent: false));
@@ -214,7 +214,7 @@ public sealed class BillProposalsTests : BunitContext
         var prefix = $"#proposal-{First}-consent";
         section.Find(prefix + "-submit").TextContent.ShouldBe("Sutinku ir palaikau");
         _proposals.Calls.ShouldNotContain("SupportAsync");
-        section.Find($"#proposal-{First} label.check input").Change(true);
+        section.Find(prefix + "-check").Change(true);
         section.Find(prefix + "-submit").Click();
         section.WaitForAssertion(() => _proposals.Calls.ShouldContain("SupportAsync"));
         section.WaitForAssertion(() => section.FindAll(prefix + "-submit").ShouldBeEmpty());

@@ -2,14 +2,15 @@
 @inject IStringLocalizer<UiText> T
 
 @* For, against and abstained as one bar, drawn as SVG (the content security policy allows no inline styles). In the client
-   project, so a server-rendered page and an island (the front page's row after a member's own action) draw it alike. *@
+   project, so a server-rendered page and an island (the front page's row after a member's own action) draw it alike. Each part
+   is an <svg> of its own, which clips its outline to it (lt2.css, ".splitbar"). *@
 @if (Total > 0)
 {
     <svg class="splitbar @(Small ? "splitbar--s" : "")" viewBox="0 0 1000 10" preserveAspectRatio="none" role="img"
          aria-label="@T.Format("Split.Aria", Display.Number(For), Display.Number(Against), Display.Number(Abstain))">
-        <rect class="splitbar__for" x="0" y="0" width="@W(For)" height="10" />
-        <rect class="splitbar__against" x="@W(For)" y="0" width="@W(Against)" height="10" />
-        <rect class="splitbar__abstain" x="@W((For ?? 0) + (Against ?? 0))" y="0" width="@W(Abstain)" height="10" />
+        @Part("for", 0, For)
+        @Part("against", For ?? 0, Against)
+        @Part("abstain", (For ?? 0) + (Against ?? 0), Abstain)
     </svg>
 }
 
@@ -24,5 +25,13 @@
 
     private int Total => (For ?? 0) + (Against ?? 0) + (Abstain ?? 0);
 
-    private string W(int? part) => (1000.0 * (part ?? 0) / Total).ToString("0.#", CultureInfo.InvariantCulture);
+    private RenderFragment Part(string name, int from, int? votes) => __builder =>
+    {
+        if (votes is > 0)
+        {
+            <svg x="@W(from)" y="0" width="@W(votes.Value)" height="10"><rect class="splitbar__@name" width="100%" height="100%" /></svg>
+        }
+    };
+
+    private string W(int part) => (1000.0 * part / Total).ToString("0.#", CultureInfo.InvariantCulture);
 }

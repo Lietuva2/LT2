@@ -813,15 +813,15 @@ The line of what the approval changed, on the agenda page and the front page (de
   rest (`TextExcerpt`, one file in Lt2.Vocabulary; `Components/LongText`): an argument
   about 300 characters, a statement or a response about 1 500; the moderators' queue keeps texts whole.
 - "Man svarbu" endorses a reason of either side, with or without a side of one's own, never one you wrote, and needs the
-  positions consent, whose text (version 2026-12-27) names the marks, the supported proposals and the emails about them (`PositionConsent.TextVersion`, `Consent.*` in
+  positions consent, whose text (version 2026-12-28) names the marks, the supported proposals and the emails about them (`PositionConsent.TextVersion`, `Consent.*` in
   `AppealUi`, `PositionConsent.*` in `UiText`; a consent to an older text counts as none: `CurrentPositionConsent.Of`;
   the account page shows any not withdrawn, `CurrentPositionConsent.Live`, with its withdrawal, and for an older text
   (`MeResponse.PositionConsentOutdated`, owner 2026-11-19) the line `#consent-outdated` and the text in force in place,
-  `PositionConsentForm ForAccount`, accepted through `PUT /me/consents/positions`; the public-profile consent is asked the same way,
+  `PositionConsentDialog ForAccount`, accepted through `PUT /me/consents/positions`; the public-profile consent is asked the same way,
   below)
   (owner, 2026-11-18; 2026-11-17 for one's own: `AppealRules.CheckEndorsement`, `endorsement.own-reason`,
   `consent.required`; the island disables it on one's own argument from the never-cached answer and asks for the consent in
-  place, `PositionConsentForm ForMark`, before a first mark; a merge drops a mark that would land on its giver's own
+  a dialog, `PositionConsentDialog ForMark`, before a first mark; a merge drops a mark that would land on its giver's own
   argument). **A mark counts only while its giver's current side is the argument's side** (`AppealRules.MarkCounts`):
   `AppealReads.EndorsementCountsAsync` joins `endorsement` to `reason` and `position` on read (the bill's page counts all
   its published arguments' marks once, over that record only: `CountedMarksOnRecordAsync`, used by `ReasonOrderAsync`
@@ -849,14 +849,14 @@ The line of what the approval changed, on the agenda page and the front page (de
   GROUP BY ROLLUP (b.bill_number)
   ORDER BY b.bill_number NULLS LAST;
   ```
-- **Sides by pressing (design 8.7, owner 2026-11-18).** `SidePicker` and `MyAgendaSide`: the pressed button, pressed again,
+- **Sides by pressing (design 8.7, owner 2026-11-18).** `SideButtons`, used by `SidePicker` and `MyAgendaSide`: the pressed button, pressed again,
   sends `DELETE /bills/{n}/record/position` with `{ side }` (`IAppealsApi.ClearPositionAsync(number, PositionRequest?)`;
   the module's `ClearPositionAsync` withdraws only that side, `AppealRules.WithdrawalApplies`, so a late or stale press is a
   no-op; no body withdraws whatever side there is). No "Atsiimti" for sides (`Side.Withdraw`, `Agenda.Withdraw` removed);
   `Side.PressAgain` is only the pressed button's `title` (owner, 2026-11-19: no line under the buttons, after a press
-  either; a later onboarding is to explain it, design 12-open); `#my-side` on the bill's page says whose side it is.
+  either; a later onboarding is to explain it, design 12-open).
   Disabled while a request runs (`Busy`); `SidePresses.Ignored` drops a double click's second press (`MouseEventArgs.Detail`).
-  The pair (`.sides`) carries `aria-busy` while disabled for waiting (`Locked`; `MyAgendaSide.Waiting` also until its first
+  The pair (`.sides`) carries `aria-busy` while disabled for waiting (`Locked`; `Waiting` in a row, until its first
   read ends), which keeps the buttons in full colour (lt2.css "Waiting", owner 2026-11-18).
 - **The arguments a page at a time (design 8.12.1, owner 2026-11-19).** `GET /bills/{n}/record` carries each side's first
   two (`ReasonLimits.First`) and `ReasonTotals`; `GET /bills/{n}/record/reasons?side=&cursor=&limit=` (`GetReasonsEndpoint`,
@@ -1176,7 +1176,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   `LandingPath.SignInLink` links to the bill's page; a member's row is one island (`MyAgendaItem`: the mark, then the side
   column; it stands after the main column and the row's grid puts the mark under it, lt2.css "A member's row"), whose side
   column (`MyAgendaSide`, disabled before it starts) takes, changes (the pressed button, pressed again, withdraws) the side with the bill page's
-  request, asks the first-time consent across the row with the shared `<PositionConsentForm>` (also in `SidePicker`), then
+  request, asks the first-time consent in the shared `<PositionConsentDialog>` (also in `SidePicker`), then
   shows the bill's live numbers from `GET /bills/{n}/record`; the other islands follow through `MyAgendaState.Changed`.
   The island is keyed by the row's place (`@key`), so a day grown in place keeps each on its row and starts the rows
   added. A voted row's island holds the whole side column on a bill nobody took part in yet (the Seimas's result as the

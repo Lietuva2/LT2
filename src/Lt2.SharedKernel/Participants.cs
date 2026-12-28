@@ -101,8 +101,9 @@ public static class PositionConsent
     /// wording gets a new version, and consents given to an older one are asked again. 2026-11-18 (owner): the text covers the
     /// "Man svarbu" marks as well as the sides (2026-11-13: sides only); 2026-12-23 (design 8.33.2): and the support of proposals;
     /// 2026-12-27 (design 8.33.8): and that the person is told by email what became of a proposal they support.
+    /// 2026-12-28: asked in a dialog with a short text first, the whole text one press away.
     /// </summary>
-    public const string TextVersion = "2026-12-27";
+    public const string TextVersion = "2026-12-28";
 }
 
 /// <summary>

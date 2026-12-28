@@ -27,6 +27,7 @@ public sealed class SignInComponentTests : BunitContext
 
     public SignInComponentTests()
     {
+        JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddLocalization();
         Services.AddLt2Validators();
         Services.AddLt2ClientComponents();
@@ -795,7 +796,7 @@ public sealed class SignInComponentTests : BunitContext
     /// line more; the text in force opens in place, the same form a first side asks, and accepting it records that version.
     /// </summary>
     [Fact]
-    public void A_consent_to_an_older_text_shows_its_part_with_a_line_and_the_text_in_force_is_accepted_in_place()
+    public void A_consent_to_an_older_text_shows_its_part_with_a_line_and_the_text_in_force_is_accepted_in_the_dialog()
     {
         SignedIn(FakeMeApi.Member with { PositionConsentOutdated = true });
         var page = Render<AccountSecurity>();
@@ -807,7 +808,7 @@ public sealed class SignInComponentTests : BunitContext
 
         page.Find("#read-consent").Click();
         var appeal = Services.GetRequiredService<IStringLocalizer<Lt2.Web.Client.Appeals.AppealUi>>();
-        page.Find("#positions-consent #account-consent h4#account-consent-title").TextContent.ShouldBe(appeal["Consent.Title.account"].Value);
+        page.Find("#positions-consent #account-consent h2#account-consent-title").TextContent.ShouldBe(appeal["Consent.Title.account"].Value);
         page.Find("#account-consent").TextContent.ShouldContain(appeal["Consent.Text"].Value);
         page.Find("#account-consent-submit").TextContent.ShouldBe("Sutinku");
         page.Find("#account-consent-submit").HasAttribute("disabled").ShouldBeTrue("not before the box is checked");
@@ -921,7 +922,7 @@ public sealed class SignInComponentTests : BunitContext
     /// line, the text in force is read in place and accepted with its version, and the line goes.
     /// </summary>
     [Fact]
-    public void A_profile_on_under_an_older_text_shows_one_line_and_the_text_in_force_is_accepted_in_place()
+    public void A_profile_on_under_an_older_text_shows_one_line_and_the_text_in_force_is_accepted_in_the_dialog()
     {
         var older = FakeMeApi.Member with { PublicProfileConsentOutdated = true };
         SignedIn(older);

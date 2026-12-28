@@ -555,21 +555,29 @@ body > .page { width: 100%; }
 }
 
 
-/* The two sides on a bill's page and in a front-page row (.sides): with no side yet both are filled; once a side is
-   taken the chosen one stays filled with a check mark before the word (aria-hidden; the state is aria-pressed) and
-   the other is outlined in its colour on the sheet, still a button that changes the side. The outlined word is in ink.
-   Every button is straight (owner, 2026-11-18), so the fill (the tint on hover) and the inset outline share one shape. */
-.sides .btn[aria-pressed="true"] { box-shadow: none; }
+/* The two sides on a bill's page and in a list's row (.sides, design 8.12.1): an outline and a word in the side's colour on
+   the sheet, so nothing is filled until the person has chosen. The chosen one takes the side's light tint and a check mark
+   before the word (aria-hidden; the state is aria-pressed), and the other steps back to grey, its colour coming back under
+   the pointer: a chosen row has two signs. The hover is paler than the tint, which means "chosen". In the dark theme the
+   words are in ink: the side's colour is dark enough for an outline there, not for a word. "Palaikau" stands in .sides
+   too and keeps its own look. */
+.sides .btn--for { --side: var(--for); --side-word: var(--for); --side-tint: var(--for-tint); }
+.sides .btn--against { --side: var(--against); --side-word: var(--against); --side-tint: var(--against-tint); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sides :is(.btn--for, .btn--against) { --side-word: var(--ink); }
+}
+:root[data-theme="dark"] .sides :is(.btn--for, .btn--against) { --side-word: var(--ink); }
+.sides :is(.btn--for, .btn--against) { background: var(--sheet); color: var(--side-word); box-shadow: inset 0 0 0 2px var(--side); }
+.sides :is(.btn--for, .btn--against):hover:not(:disabled) { background: color-mix(in srgb, var(--side-tint) 45%, var(--sheet)); }
+.sides :is(.btn--for, .btn--against)[aria-pressed="true"] { background: var(--side-tint); }
+.sides :is(.btn--for, .btn--against)[aria-pressed="true"]:hover:not(:disabled) { background: color-mix(in srgb, var(--side-tint), var(--side) 10%); }
+.sides:has(.btn[aria-pressed="true"]) :is(.btn--for, .btn--against)[aria-pressed="false"]:not(:hover:not(:disabled)) { color: var(--ink-3); box-shadow: inset 0 0 0 2px var(--ink-3); }
+.sides .btn--compact[aria-pressed="true"] { box-shadow: none; }
 .sides__check { font-weight: 800; }
-.sides:has(.btn[aria-pressed="true"]) .btn[aria-pressed="false"] { --btn-bg: var(--sheet); background: var(--btn-bg); color: var(--ink); filter: none; }
-.sides:has(.btn[aria-pressed="true"]) .btn--for[aria-pressed="false"] { box-shadow: inset 0 0 0 2px var(--for); }
-.sides:has(.btn[aria-pressed="true"]) .btn--against[aria-pressed="false"] { box-shadow: inset 0 0 0 2px var(--against); }
-.sides:has(.btn[aria-pressed="true"]) .btn--for[aria-pressed="false"]:hover:not(:disabled) { --btn-bg: var(--for-tint); }
-.sides:has(.btn[aria-pressed="true"]) .btn--against[aria-pressed="false"]:hover:not(:disabled) { --btn-bg: var(--against-tint); }
 /* Waiting (owner, 2026-11-18): before the island has started, which on a phone can take seconds, and while a press is
    sent, .sides carries aria-busy and its buttons are disabled as every island control is (agents/interface.md), but they
-   keep their full colour and words, not the dimmed disabled look: the pointer says "wait" and a slow dark sheen crosses
-   them (darker only, so the words never lose contrast; none with reduced motion). Without script they never start, so
+   keep their full colour and words, not the dimmed disabled look: the pointer says "wait" and a slow grey sheen crosses
+   them (none with reduced motion). Without script they never start, so
    there they keep the dimmed look beside the "needs JavaScript" note. */
 @media (scripting: enabled) {
   .sides[aria-busy="true"] .btn:disabled { opacity: 1; cursor: progress; }
@@ -578,7 +586,7 @@ body > .page { width: 100%; }
   .sides[aria-busy="true"] .btn { position: relative; overflow: hidden; }
   .sides[aria-busy="true"] .btn::after {
     content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(100deg, transparent 40%, rgb(0 0 0 / 0.16) 50%, transparent 60%) no-repeat;
+    background: linear-gradient(100deg, transparent 40%, color-mix(in srgb, var(--ink) 14%, transparent) 50%, transparent 60%) no-repeat;
     background-size: 300% 100%;
     animation: sides-wait 1.6s ease-in-out infinite;
   }
@@ -621,13 +629,16 @@ body > .page { width: 100%; }
 
 /* ---------- Parliament pages (M1) ---------- */
 
-/* Split bar and seat map: SVG rendered on the server, coloured by the vote tokens. */
-.splitbar { display: block; width: 100%; height: 1rem; background: var(--absent); }
+/* Split bar and seat map: SVG rendered on the server, coloured by the vote tokens. The bar is light like the buttons that
+   take a side: each part the side's tint in an outline of its colour. A part is an <svg> of its own, which clips the
+   outline to it: 4px drawn on the edge, the inner 2px seen. */
+.splitbar { display: block; width: 100%; height: 1rem; }
 .splitbar--s { height: 0.5rem; }
 .rows__side .splitbar { width: 12rem; max-width: 100%; }
-.splitbar__for { fill: var(--for); }
-.splitbar__against { fill: var(--against); }
-.splitbar__abstain { fill: var(--abstain); }
+.splitbar rect { stroke-width: 4px; vector-effect: non-scaling-stroke; }
+.splitbar__for { fill: var(--for-tint); stroke: var(--for); }
+.splitbar__against { fill: var(--against-tint); stroke: var(--against); }
+.splitbar__abstain { fill: var(--slate-tint); stroke: var(--abstain); }
 .seatmap { display: block; width: 100%; max-width: 40rem; height: auto; }
 
 /* Analytics (design 8.26): the four figures, the dot plot, the faction and agreement bars. SVG drawn on the server or in
@@ -964,6 +975,29 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .toast { animation: feedback-slide 0.18s ease-out; }
+}
+
+/* A dialog (design 8.16.8): the browser's own <dialog> over the dimmed page, with the notes' line and shadow. When it is
+   taller than the window only its text scrolls; the box and the buttons stay at its lower edge. A line above them shows only
+   while there is more text below: the text's own ground, which moves with it, covers the line at the text's end. */
+.dialog {
+  inline-size: min(38rem, calc(100vw - 2 * var(--sp-3))); max-inline-size: none; max-block-size: calc(100dvh - 2 * var(--sp-3));
+  padding: 0; border: 1px solid var(--rule); background: var(--sheet); color: var(--ink);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.25); overflow: hidden;
+}
+.dialog[open] { display: flex; flex-direction: column; }
+.dialog::backdrop { background: rgb(20 33 27 / 0.45); }
+.dialog__text {
+  flex: 1 1 auto; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-5) var(--sp-5) var(--sp-3);
+  background:
+    linear-gradient(var(--sheet), var(--sheet)) left bottom / 100% 2px no-repeat local,
+    linear-gradient(var(--rule), var(--rule)) left bottom / 100% 1px no-repeat scroll,
+    var(--sheet);
+}
+.dialog__act { flex: none; padding: var(--sp-3) var(--sp-5) var(--sp-5); }
+.dialog :is(h2, h3) { font-size: var(--fs-4); line-height: 1.05; }
+@media (prefers-reduced-motion: no-preference) {
+  .dialog { animation: feedback-slide 0.18s ease-out; }
 }
 
 /* Feedback balloon (design 8.10): a disclosure, so it opens and closes without JavaScript. The button floats in the
@@ -1419,7 +1453,6 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 .tl-ask { display: flex; flex-direction: column; gap: var(--sp-1); width: 100%; max-width: 15rem; }
 .tl-ask__sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
 .tl-ask__sides .btn { padding-inline: var(--sp-2); }
-.tl-item__consent { grid-column: 1 / -1; min-width: 0; }
 /* A member's row: the mark is the first part of the row's island, which stands after the main column (MyAgendaItem), so the
    grid puts it under the main column, as near to it as the main column's own lines, with the side column beside both. */
 .tl-item:has(> .mine) { grid-template-rows: auto 1fr; }

@@ -1,0 +1,140 @@
+@using Lt2.Api.Contracts.Me
+@inherits InteractiveBase<AppealUi>
+@implements IAsyncDisposable
+@inject IMeApi MeApi
+@inject IJSRuntime JS
+
+@* The positions consent before a first side, a first "Man svarbu" or a first "Palaikau" (design 6.5): one dialog over the
+   dimmed page wherever one of them is pressed, on the bill's page (SideButtons, RecordReasons, ProposalRows), on the list of
+   proposals and in a row of a list (SideButtons). It says the consent in three short sentences, with the whole text one press
+   away. It gives the consent itself and then hands over (OnGiven), so every place asks in the same way; the pressed action is
+   completed by the place that opened it. Nothing is saved before "Sutinku …" is pressed with the box checked; "Atšaukti" and
+   Escape only close it, and the focus goes back to the pressed button (the browser's own <dialog>). A refusal is said in the
+   dialog: the page behind it cannot be reached. On the account page (ForAccount) it opens for a person whose consent was
+   given to an older text, with the whole text at once and "Sutinku" alone. *@
+<dialog class="dialog" aria-labelledby="@(IdPrefix)consent-title" id="@(IdPrefix)consent" @ref="_dialog"
+        @oncancel="Close" @oncancel:preventDefault="true">
+    <div class="dialog__text stack stack--tight">
+        <h2 id="@(IdPrefix)consent-title" tabindex="-1" autofocus>@L[ForAccount ? "Consent.Title.account" : "Consent.Title"]</h2>
+        @if (ForAccount)
+        {
+            @FullText
+        }
+        else
+        {
+            <p>@L["Consent.Short"]</p>
+            <details class="more stack stack--tight" id="@(IdPrefix)consent-more">
+                <summary class="linkish">@L["Consent.More"]</summary>
+                @FullText
+            </details>
+        }
+    </div>
+    <div class="dialog__act stack stack--tight">
+        <label class="check">
+            <input type="checkbox" id="@(IdPrefix)consent-check" @bind="_checked" disabled="@Locked" />
+            <span>@L["Consent.Check"]</span>
+        </label>
+        <Messages Inline="true" Message="@Message" />
+        <div class="row">
+            <button type="button" class="btn @(Neutral ? null : Side == Sides.For ? "btn--for" : "btn--against")" id="@(IdPrefix)consent-submit" disabled="@(Locked || !_checked)"
+                    @onclick="GiveAsync">@(ForAccount ? L["Consent.Submit.account"] : ForMark ? L["Consent.Submit.mark"] : ForProposal ? L["Consent.Submit.proposal"] : L["Consent.Submit." + Side])</button>
+            <button type="button" class="btn btn--plain" id="@(IdPrefix)consent-cancel" disabled="@Locked" @onclick="Close">@L["Cancel"]</button>
+        </div>
+    </div>
+</dialog>
+
+@code {
+    private ElementReference _dialog;
+    private IJSObjectReference? _module;
+    private bool _checked;
+
+    private bool Neutral => ForMark || ForProposal || ForAccount;
+
+    private RenderFragment FullText => __builder =>
+    {
+        <p id="@(IdPrefix)consent-text">@L["Consent.Text"]</p>
+        @* Design 8.22.3: the privacy notice, from the consent; a new tab keeps the page as it is. *@
+        <p class="small"><a href="/privatumas#positions" target="_blank" rel="noopener" id="@(IdPrefix)consent-privacy">@L["Consent.PrivacyLink"]</a></p>
+    };
+
+    /// <summary>The side the person pressed: <c>for</c> or <c>against</c>; unused with <see cref="ForMark"/>, <see cref="ForProposal"/> or <see cref="ForAccount"/>.</summary>
+    [Parameter] public string Side { get; set; } = "";
+
+    /// <summary>Asked before a first "Man svarbu" (owner, 2026-11-18: a mark needs the same consent): the button says so in the neutral look.</summary>
+    [Parameter] public bool ForMark { get; set; }
+
+    /// <summary>Asked before a first "Palaikau" on a proposal (design 8.33.2): the button says so in the neutral look.</summary>
+    [Parameter] public bool ForProposal { get; set; }
+
+    /// <summary>
+    /// On the account page, for a consent given to an older text (design 6.5): the text in force is read and accepted on its own,
+    /// with nothing else saved; the title says so and the button is "Sutinku" in the neutral look.
+    /// </summary>
+    [Parameter] public bool ForAccount { get; set; }
+
+    /// <summary>Before the ids, when the dialog can be on a page more than once.</summary>
+    [Parameter] public string IdPrefix { get; set; } = "";
+
+    /// <summary>The consent is recorded and the dialog closed: the place that opened it completes the pressed action.</summary>
+    [Parameter, EditorRequired] public EventCallback OnGiven { get; set; }
+
+    /// <summary>The person closed the dialog without giving it.</summary>
+    [Parameter, EditorRequired] public EventCallback OnCancel { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/lt2-dialog.js");
+            await _module.InvokeVoidAsync("open", _dialog);
+        }
+    }
+
+    private async Task GiveAsync()
+    {
+        var given = false;
+        await RunAsync(async () =>
+            given = Succeeded(await MeApi.GivePositionConsentAsync(new PositionConsentRequest { TextVersion = PositionConsentText.Version })));
+        if (given)
+        {
+            await ShutAsync();
+            await OnGiven.InvokeAsync();
+        }
+    }
+
+    /// <summary>"Atšaukti" or Escape; while the consent is being recorded neither does anything.</summary>
+    private async Task Close()
+    {
+        if (Busy)
+        {
+            return;
+        }
+
+        await ShutAsync();
+        await OnCancel.InvokeAsync();
+    }
+
+    /// <summary>Closed by the browser before it leaves the page, which gives the focus back to the pressed button.</summary>
+    private async Task ShutAsync()
+    {
+        if (_module is not null)
+        {
+            await _module.InvokeVoidAsync("close", _dialog);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The page is gone.
+            }
+        }
+    }
+}

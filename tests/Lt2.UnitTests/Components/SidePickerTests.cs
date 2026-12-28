@@ -26,6 +26,7 @@ public sealed class SidePickerTests : BunitContext
 
     public SidePickerTests()
     {
+        JSInterop.Mode = JSRuntimeMode.Loose;
         Services.AddLocalization();
         Services.AddLt2Validators();
         Services.AddLt2ClientComponents();
@@ -80,7 +81,7 @@ public sealed class SidePickerTests : BunitContext
         picker.Find("#side-for").Click();
 
         picker.WaitForAssertion(() => picker.Find("#side-for").GetAttribute("aria-pressed").ShouldBe("true"));
-        picker.Find("#my-side").TextContent.ShouldBe("Jūs prašote balsuoti už. Tai matote tik jūs.", "no line on taking it back, after a press either (owner, 2026-11-19)");
+        picker.FindAll("p").ShouldBeEmpty("no line says how one voted or how to take it back");
         picker.Find("#side-for").GetAttribute("title").ShouldBe("Dar kartą spustelėję tą patį mygtuką atšauksite pasirinkimą.");
         figures.WaitForAssertion(() => figures.Find("#count-for .figure__num").TextContent.ShouldBe("1"));
         figures.FindAll("#nobody-yet").ShouldBeEmpty();
@@ -231,11 +232,9 @@ public sealed class SidePickerTests : BunitContext
         var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
 
         picker.Markup.ShouldNotContain("Atsiimti");
-        picker.Find("#my-side").TextContent.ShouldBe("Jūs prašote balsuoti už. Tai matote tik jūs.");
+        picker.FindAll("p").ShouldBeEmpty("no line says how one voted");
         picker.Markup.ShouldNotContain(">Paspaudę dar kartą", customMessage: "only the pressed button's title says it");
-        picker.Find("#side-for").GetAttribute("aria-describedby").ShouldBe("my-side");
         picker.Find("#side-for").GetAttribute("title").ShouldBe("Dar kartą spustelėję tą patį mygtuką atšauksite pasirinkimą.");
-        picker.Find("#side-against").HasAttribute("aria-describedby").ShouldBeFalse();
 
         picker.Find("#side-for").Click(new Microsoft.AspNetCore.Components.Web.MouseEventArgs { Detail = 2 });
         _appeals.Calls.ShouldNotContain("ClearPositionAsync");
@@ -244,7 +243,7 @@ public sealed class SidePickerTests : BunitContext
         picker.WaitForAssertion(() => picker.Find("#side-for").GetAttribute("aria-pressed").ShouldBe("false"));
         ((PositionRequest)_appeals.Arguments[_appeals.Calls.IndexOf("ClearPositionAsync")][1]!).Side.ShouldBe("for");
         _appeals.Calls.ShouldNotContain("TakePositionAsync");
-        picker.FindAll("#my-side").ShouldBeEmpty();
+        picker.Find("#side-private").TextContent.ShouldBe("Jūsų pasirinkimas nėra viešas.");
         SidePresses.Ignored(0).ShouldBeFalse("a key press");
         SidePresses.Ignored(1).ShouldBeFalse();
         SidePresses.Ignored(2).ShouldBeTrue();
@@ -310,7 +309,6 @@ public sealed class SidePickerTests : BunitContext
         {
             picker.WaitForAssertion(() => picker.Find("#side-for").GetAttribute("aria-pressed").ShouldBe("false"));
             picker.Find("#side-for").HasAttribute("disabled").ShouldBeTrue("no answer, no press");
-            picker.FindAll("#my-side").ShouldBeEmpty();
         }
 
         _appeals.Calls.CountOf("GetMineAsync").ShouldBe(1, "both awaited the one read");

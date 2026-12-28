@@ -108,20 +108,17 @@ else
         {
             @* Withdrawing the consent deletes every position and mark (design 6.5), whatever text version it was given to
                (owner, 2026-11-19: any consent not withdrawn is shown). A consent to an older text adds one line and the text in
-               force, read and accepted in place with the form a first side asks (PositionConsentForm). *@
+               force, read and accepted in the dialog a first side asks in (PositionConsentDialog). *@
             <section class="sheet stack" aria-labelledby="consent-title" id="positions-consent">
                 <h3 id="consent-title">@L["PositionConsent.Title"]</h3>
                 <p>@L["PositionConsent.Text"]</p>
                 @if (Me.PositionConsentOutdated)
                 {
                     <p class="note note--quiet" id="consent-outdated">@L["PositionConsent.Outdated"]</p>
+                    <p><button type="button" class="btn" id="read-consent" disabled="@Locked" @onclick="() => _readConsent = true">@L["PositionConsent.Read"]</button></p>
                     @if (_readConsent)
                     {
-                        <PositionConsentForm Side="" ForAccount="true" Locked="Locked" IdPrefix="account-" OnConfirm="AcceptConsentAsync" OnCancel="() => _readConsent = false" />
-                    }
-                    else
-                    {
-                        <p><button type="button" class="btn" id="read-consent" disabled="@Locked" @onclick="() => _readConsent = true">@L["PositionConsent.Read"]</button></p>
+                        <PositionConsentDialog ForAccount="true" IdPrefix="account-" OnGiven="ConsentAcceptedAsync" OnCancel="() => _readConsent = false" />
                     }
                 }
                 <p><button type="button" class="btn btn--plain" id="withdraw-consent" disabled="@Locked" @onclick="WithdrawConsentAsync">@L["PositionConsent.Withdraw"]</button></p>
@@ -296,14 +293,9 @@ else
         await ReloadMeAsync();
     });
 
-    /// <summary>The text in force accepted on its own (design 6.5): recorded as the bill's page records it; nothing else changes.</summary>
-    private Task AcceptConsentAsync() => RunAsync(async () =>
+    /// <summary>The text in force was accepted on its own (design 6.5); nothing else changes.</summary>
+    private Task ConsentAcceptedAsync() => RunAsync(async () =>
     {
-        if (!Succeeded(await MeApi.GivePositionConsentAsync(new PositionConsentRequest { TextVersion = PositionConsentText.Version })))
-        {
-            return;
-        }
-
         _readConsent = false;
         Info = L["PositionConsent.Accepted"];
         await ReloadMeAsync();

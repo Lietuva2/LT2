@@ -18,6 +18,8 @@ namespace Lt2.UnitTests.Components;
 /// </summary>
 public sealed class SharedComponentTests : BunitContext
 {
+    private readonly ApiFake _consents;
+
     private static readonly Guid Item = Guid.Parse("0193a1b2-0000-7000-8000-000000000412");
 
     public SharedComponentTests()
@@ -28,7 +30,7 @@ public sealed class SharedComponentTests : BunitContext
         Services.AddSingleton(DispatchProxy.Create<IModerationApi, ApiFake>());
         Services.AddSingleton(DispatchProxy.Create<IAppealsApi, ApiFake>());
         Services.AddSingleton(DispatchProxy.Create<Lt2.Api.Contracts.Auth.IAuthApi, ApiFake>());
-        MeFakes.Add(Services);
+        _consents = MeFakes.Add(Services);
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
     }
 
@@ -210,19 +212,28 @@ public sealed class SharedComponentTests : BunitContext
     }
 
     /// <summary>
-    /// Design 6.5 (owner, 2026-11-18): the positions consent is asked before a first side, a first "Man svarbu" and a first
-    /// supported proposal (8.33.2), so its text (version <see cref="Lt2.Api.Contracts.Me.PositionConsentText.Version"/>) covers the three. The same form wherever it is asked; only the confirming button names the action.
+    /// Design 6.5: the positions consent is asked before a first side, a first "Man svarbu" and a first supported proposal
+    /// (8.33.2), so its text (version <see cref="Lt2.Api.Contracts.Me.PositionConsentText.Version"/>) covers the three. The same
+    /// dialog wherever it is asked, three short sentences with the whole text one press away; only the confirming button names the action.
     /// </summary>
     [Theory]
     [InlineData(false, "Consent.Submit.for")]
     [InlineData(true, "Consent.Submit.mark")]
-    public void The_positions_consent_form_covers_sides_and_man_svarbu_marks(bool forMark, string submit)
+    public void The_positions_consent_dialog_covers_sides_and_man_svarbu_marks(bool forMark, string submit)
     {
-        Lt2.Api.Contracts.Me.PositionConsentText.Version.ShouldBe("2026-12-27", "the wording that names the marks, the supported proposals and the emails about them");
-        var form = Render<PositionConsentForm>(p => p.Add(c => c.Side, "for").Add(c => c.ForMark, forMark).Add(c => c.IdPrefix, "r-"));
+        Lt2.Api.Contracts.Me.PositionConsentText.Version.ShouldBe("2026-12-28", "the short text, with the whole one a press away");
+        var module = JSInterop.SetupModule("./js/lt2-dialog.js");
+        module.Mode = JSRuntimeMode.Loose;
+        var form = Render<PositionConsentDialog>(p => p.Add(c => c.Side, "for").Add(c => c.ForMark, forMark).Add(c => c.IdPrefix, "r-")
+            .Add(c => c.OnGiven, () => { }).Add(c => c.OnCancel, () => { }));
 
+        form.Find("dialog#r-consent").GetAttribute("aria-labelledby").ShouldBe("r-consent-title");
+        module.VerifyInvoke("open");
         form.Find("#r-consent-title").TextContent.ShouldBe(Text("Consent.Title"));
-        var text = form.Find("#r-consent p").TextContent;
+        form.Find("#r-consent p").TextContent.ShouldBe(Text("Consent.Short"));
+        var full = form.Find("details#r-consent-more");
+        full.HasAttribute("open").ShouldBeFalse();
+        var text = full.QuerySelector("#r-consent-text")!.TextContent;
         text.ShouldBe(Text("Consent.Text"));
         text.ShouldContain("kaip prašote balsuoti");
         text.ShouldContain("žymos „Man svarbu“ ir palaikomi pasiūlymai atskleidžia jūsų politinę nuomonę");
@@ -230,9 +241,33 @@ public sealed class SharedComponentTests : BunitContext
         var check = form.Find("label.check span").TextContent;
         check.ShouldBe(Text("Consent.Check"));
         check.ShouldContain("mano pozicijas dėl įstatymų projektų, „Man svarbu“ žymas ir palaikomus pasiūlymus");
-        form.Find("#r-consent-privacy").GetAttribute("href").ShouldBe("/privatumas#positions");
+        full.QuerySelector("#r-consent-privacy")!.GetAttribute("href").ShouldBe("/privatumas#positions");
         form.Find("#r-consent-submit").TextContent.ShouldBe(Text(submit));
         form.Find("#r-consent-submit").HasAttribute("disabled").ShouldBeTrue("not before the box is checked");
+    }
+
+    /// <summary>Design 6.5: the dialog records the consent itself and only then hands over; a refusal is said in it, and it stays open.</summary>
+    [Fact]
+    public void The_consent_dialog_hands_over_only_after_the_consent_is_recorded()
+    {
+        var module = JSInterop.SetupModule("./js/lt2-dialog.js");
+        module.Mode = JSRuntimeMode.Loose;
+        _consents.OnEach("GivePositionConsentAsync", ApiResult.Fail(new ApiProblem { Status = 503, Detail = "Pabandykite vėliau." }), ApiResult.Ok());
+        var (given, cancelled) = (0, 0);
+        var form = Render<PositionConsentDialog>(p => p.Add(c => c.Side, "against").Add(c => c.IdPrefix, "r-").Add(c => c.OnGiven, () => given++).Add(c => c.OnCancel, () => cancelled++));
+
+        form.Find("#r-consent-check").Change(true);
+        form.Find("#r-consent-submit").Click();
+        form.Find("#r-consent [role=alert]").TextContent.ShouldBe("Pabandykite vėliau.");
+        given.ShouldBe(0);
+        module.Invocations.Select(i => i.Identifier).ShouldNotContain("close");
+
+        form.Find("#r-consent-submit").Click();
+        (given, cancelled).ShouldBe((1, 0));
+        module.VerifyInvoke("close");
+
+        form.Find("#r-consent-cancel").Click();
+        cancelled.ShouldBe(1);
     }
 
     [Fact]

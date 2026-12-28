@@ -71,7 +71,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   the last two with a `field__hint` under the label (`Mod.Statement.Public.Hint.*`, `Mod.Statement.Staff.Hint`) in the
   textarea's `aria-describedby` (features.md, "Who reads a moderator's explanation"). Icons are `<Icon>` (inline SVG, currentColor). A link to copy is
   `<CopyLink>`; "Atkurti" is `<RestoreForm>`; a queued argument is `<QueueReasonItem>`, a queued statement
-  `<StatementQueueItem>`; the positions consent before a first side, a first "Man svarbu" or a first supported proposal is `<PositionConsentForm>` (`ForMark`, `ForProposal`; `ForAccount` on the account page, for a consent to an older text); the bill page's islands
+  `<StatementQueueItem>`; the two buttons that take a side are `<SideButtons>`; the positions consent before a first side, a first "Man svarbu" or a first supported proposal is `<PositionConsentDialog>` (`ForMark`, `ForProposal`; `ForAccount` on the account page, for a consent to an older text), which records the consent itself and then calls `OnGiven`, where the host completes the press; the bill page's islands
   share the caller's answers through `MyBillState`, the timeline's (the front page's, `/darbotvarke`'s and `/projektai`'s) through `MyAgendaState` (its `Changed` event tells
   the others after a member's action; a list row is one island, `MyAgendaItem`, that asks only for its own bill, and the
   state gathers the numbers asked in the same turn into one request, so no island carries the page's list of bills), the rows of `/projektai/pasiulymai` through `MyProposalState`; the proposals' island tells the lines beside the sides' numbers what it read (`MyBillState.TellProposals`). These states, `CommentState` and `MyAccountState` keep the person's own answers for one
@@ -109,8 +109,8 @@ Read before changing a page, a component or an island. The rules behind it are d
 - **Colours and shapes (design 8.16.3, owner 2026-11-18).** A side is coloured only through `--for` (the light theme's
   link green) and `--against` (its matching red; brighter in the dark theme, `#217740` / `#b4433f`, at least 3:1 on its
   sheet and ground), with `--on-vote` (white) for a word on them; a shape in a side's colour gets no light edge round
-  it (owner, 2026-11-18: brighter dark colours instead), and the side button not chosen only its own 2px outline in the
-  side's colour. The threshold's fill is `--progress`; a mark of the current place (menu, drop-down, tabs) is `--link`.
+  it (owner, 2026-11-18: brighter dark colours instead), the side buttons and the split bars are light: a 2px outline in the
+  side's colour, the tint only on the chosen button and in the bars (design 8.16.3). The threshold's fill is `--progress`; a mark of the current place (menu, drop-down, tabs) is `--link`.
   Every token is set for both themes in `design/ui/lt2.css` and copied to `lt2.css`; text keeps 4.5:1 and a control or
   a bar 3:1 in both. Buttons are straight (no cut); the cut corner is only `.sheet--cut` and `.portrait`. The follow
   control is `.btn--compact` (drawn 24px tall, a 44px press target from its `::after`; only there). A followed thing's
