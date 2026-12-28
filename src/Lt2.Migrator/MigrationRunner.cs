@@ -108,6 +108,11 @@ public static class MigrationRunner
         await using (var migrator = await OpenWithRetryAsync(connectionString, cancellationToken))
         {
             await DatabaseRoles.EnsureSchemasAsync(migrator, databases.SelectMany(d => d.Schemas), cancellationToken);
+            var adopted = await SquashedMigrations.AdoptAsync(migrator, cancellationToken);
+            if (adopted.Count > 0)
+            {
+                Log.Information("Migration history rewritten to the one Initial migration in {Schemas}", string.Join(", ", adopted));
+            }
         }
 
         foreach (var database in databases)

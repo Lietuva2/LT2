@@ -301,7 +301,7 @@ are exactly the places the restriction reaches an author, plus the profile; an M
 the person who wrote it (`written_by_user_id`), as `RestrictWriterOfStatementAsync` does. `GET /admin/accounts/locked`
 (`LockedAccountResponse`: `id`, `displayName`, `lockedAt`, `statement`; `IIdentityAdministration.LockedAccountsAsync`, newest first) and
 `POST /admin/accounts/{id}/unlock` (`StatementRequest`, `UnlockAccountByIdAsync`) serve the list; the statement is kept in
-`identity.profile.locked_statement` (migration `LockStatement`, cleared on unlock). The menus: `MyAccountState.IsAdministratorAsync`
+`identity.profile.locked_statement` (cleared on unlock). The menus: `MyAccountState.IsAdministratorAsync`
 (`GET /me` active role `administrator`, asked once, never while prerendering) lets `ModerationActions` (argument, where "restrict" is
 offered), `CommentModerationActions`, `OrgModerationActions` (a statement where "restrict" is offered) and `ProfileModerationView` add
 `lock` last, after hiding in the one run set apart; `<LockAuthor>` (`Lt2.Web.Client/Appeals`) is the form (the sentence `Acc.Lock.Sentence`,
@@ -424,7 +424,7 @@ page's "Balsuota". Its heading and form scroll away and the days' dates stick at
 (`kl_gr_id`, no `kl_stad_id`, `nr` the items' agenda numbers); `SeimasParsers.Proceedings` keeps the vote's
 `ParsedVoteReference.GroupId` and the group (`ParsedItemGroup`: the normalised numbers, `SeimasParsers.AgendaNumber`, and
 the proceedings' items with that `kl_gr_id`), and `ParliamentImporter.ApplyProceedings`/`GroupBillsAsync` writes one
-`parliament.vote_bill` row (table `VoteBill`, migration `VoteBill`) for each bill: the item's own, then the group's in the
+`parliament.vote_bill` row (table `VoteBill`) for each bill: the item's own, then the group's in the
 agenda's order; `vote.bill_id` is the first, the vote's main bill. Every reader of a bill's votes joins `vote_bill`:
 `BillCatalogue` (active, final votes, rejections, stage results for the follow emails and the closing job),
 `ParliamentQueries.BillsAsync`/`BillAsync` (each row's `VoteRef.Bill` the bill asked for), `VoteHistoryAsync` and
@@ -533,7 +533,7 @@ inserts) calls `RefreshBillCardsAsync`. The jobs' triggers are audited as `jobs.
 **What each run brought (design 7.2, owner 2026-12-03).** `ParliamentImporter.ApplyStoredAsync` notes, before it saves,
 what the change tracker holds (`Import/ImportChangeNotes.cs`, kinds `ImportChangeKinds` in `Lt2.Vocabulary/ImportCodes.cs`)
 as `parliament.import_change` rows in the same transaction; `ApplyApprovedAgendasAsync` notes a changed approved day;
-`ImportAsync` counts `import_run.changed_answers` (migration `ImportChanges`). Read: `IParliamentQueries.ImportLogAsync`
+`ImportAsync` counts `import_run.changed_answers`. Read: `IParliamentQueries.ImportLogAsync`
 (a Vilnius day's runs, the first `ImportLog.ItemsShown` (10) things of each kind looked up) → `ParliamentReads.ImportLogAsync`
 (readable titles) → `GET /api/v1/meta/imports/log?day=` (`GetImportLogEndpoint`, `IMetaApi.GetImportLogAsync`). Page:
 `Components/Parliament/ImportLogPage.razor` at `/seimo-duomenys` (`VisitorCache.Pages`), folding what says the same into one line by the pure `Lt2.Web.Client/Parliament/ImportLogRules.cs` (`ImportLogLineKind`); `SourceLine` and the methodology link to it. Why a run failed: pure
@@ -546,7 +546,7 @@ as `parliament.import_change` rows in the same transaction; `ApplyApprovedAgenda
 
 **A moderator corrects a vote's classification (design 7.2, owner 2026-11-20).** Storage: `parliament.vote` keeps the
 correction apart from the rules' result (`kind_override`, `stage_override`, `overridden_at`, `overridden_by`,
-`override_statement`; migration `VoteClassificationOverride`), and `kind`/`stage` hold the classification in force,
+`override_statement`), and `kind`/`stage` hold the classification in force,
 written only through the pure `VoteClassification.Effective` (Parliament `Domain/VoteClassification.cs`, with
 `Corrected`, `CheckCorrection`, `CheckReturn` and the codes) by `ParliamentImporter.ApplyProceedings` on every parse and by
 the moderator's action, so every reader (the queries, `BillCatalogue`, the closing job, analytics) needs nothing of its
@@ -1148,7 +1148,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   no pending automatic close) under the bill's lock and freezes the counts with `ClosingRules.Close`. Audited
   `record.closed` (moderator, reason, day, source, statement) through
   `ModerationRecorder`'s `auditAction`, a `moderation_action` row `close`. Columns `closed_reason`, `closed_decided_on`,
-  `closed_source_url` (migration `RecordClosedReason`); `BillRecordResponse.ClosedReason|ClosedDecidedOn|ClosedSourceUrl`,
+  `closed_source_url`; `BillRecordResponse.ClosedReason|ClosedDecidedOn|ClosedSourceUrl`,
   `ModerationBillResponse.ClosedReason`. The page (`BillPage`, `#seimas-result`) shows "Seimas projektą atmetė {data}."
   or "Iniciatoriai projektą atsiėmė {data}." (`#closed-decision`) with "Šaltinis" (`#closed-source`, `rel="external
   noopener"`) and the frozen counts "Skaičiai užfiksuoti …" (`Closed.Frozen.Ended`); no ballots. "Atšaukti uždarymą"
