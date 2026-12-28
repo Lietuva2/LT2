@@ -123,13 +123,24 @@ internal static class PageLoad
         var options = context.RequestServices.GetRequiredService<IOptions<PageLoadOptions>>().Value;
         var l = context.RequestServices.GetRequiredService<IStringLocalizer<PageText>>();
         response.Clear();
-        DisableStatusPages(context);
         response.StatusCode = StatusCodes.Status503ServiceUnavailable;
         response.Headers.RetryAfter = Math.Max(1, options.RetryAfterSeconds).ToString(CultureInfo.InvariantCulture);
+        await WriteShortPageAsync(context, l["Busy.Title"], l["Busy.Text"]);
+    }
+
+    /// <summary>
+    /// A short page of its own, without the layout, for a page that is refused before it renders: the host is busy, or the client
+    /// address has sent a page's form too often (<c>SecurityServices</c>). The status is the caller's.
+    /// </summary>
+    public static async Task WriteShortPageAsync(HttpContext context, string heading, string sentence)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var response = context.Response;
+        DisableStatusPages(context);
         response.Headers.CacheControl = "no-store";
         response.ContentType = "text/html; charset=utf-8";
-        var title = WebUtility.HtmlEncode(l["Busy.Title"]);
-        var text = WebUtility.HtmlEncode(l["Busy.Text"]);
+        var title = WebUtility.HtmlEncode(heading);
+        var text = WebUtility.HtmlEncode(sentence);
         await response.WriteAsync(
             "<!DOCTYPE html><html lang=\"lt\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
             + $"<meta name=\"robots\" content=\"noindex\"><title>{title} · Lietuva 2.0</title></head><body><h1>{title}</h1><p>{text}</p></body></html>",

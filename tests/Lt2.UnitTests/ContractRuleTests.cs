@@ -15,9 +15,9 @@ public sealed class ContractRuleTests
         new ResourceManagerStringLocalizerFactory(Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance));
 
     [Fact]
-    public void Registration_needs_only_a_valid_address_and_the_invitation_code() =>
-        new RegisterRequestValidator(L)
-            .Validate(new RegisterRequest { Email = "ruta@pavyzdys.test", InvitationCode = "BANDYMAS-2026" })
+    public void Asking_for_a_code_needs_only_a_valid_address() =>
+        new RequestCodeRequestValidator(L)
+            .Validate(new RequestCodeRequest { Email = "ruta@pavyzdys.test" })
             .IsValid.ShouldBeTrue();
 
     [Fact]

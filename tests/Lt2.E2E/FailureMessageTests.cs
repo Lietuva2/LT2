@@ -33,27 +33,12 @@ public sealed class FailureMessageTests : E2ETest
 
     [E2ETheory]
     [MemberData(nameof(Failures))]
-    public async Task Asking_for_a_code_that_is_refused_says_why(string status, string expected)
+    public async Task Asking_for_another_code_that_is_refused_says_why(string status, string expected)
     {
-        await using var browser = await OpenAsync("/prisijungti");
+        await using var browser = await OpenAtTheCodeAsync();
         await Fail(browser.Page, "**/api/v1/auth/code", status);
 
-        await browser.Page.GetByLabel("El. paštas").FillAsync("ruta.mockute@pavyzdys.test");
-        await browser.Page.GetByRole(AriaRole.Button, new() { Name = "Atsiųsti kodą" }).ClickAsync();
-
-        await ExpectMessageAsync(browser.Page, expected);
-    }
-
-    [E2ETheory]
-    [MemberData(nameof(Failures))]
-    public async Task A_refused_registration_says_why(string status, string expected)
-    {
-        await using var browser = await OpenAsync("/prisijungti?registruotis=true");
-        await Fail(browser.Page, "**/api/v1/auth/register", status);
-
-        await browser.Page.GetByLabel("El. paštas").FillAsync("ruta.mockute@pavyzdys.test");
-        await browser.Page.GetByLabel("Kvietimo kodas").FillAsync("BANDYMAS-2026");
-        await browser.Page.GetByRole(AriaRole.Button, new() { Name = "Registruotis", Exact = true }).ClickAsync();
+        await browser.Page.GetByRole(AriaRole.Button, new() { Name = "Siųsti kodą iš naujo" }).ClickAsync();
 
         await ExpectMessageAsync(browser.Page, expected);
     }
@@ -62,12 +47,9 @@ public sealed class FailureMessageTests : E2ETest
     [MemberData(nameof(Failures))]
     public async Task A_refused_sign_in_with_a_code_says_why(string status, string expected)
     {
-        await using var browser = await OpenAsync("/prisijungti");
-        await browser.Page.RouteAsync("**/api/v1/auth/code", route => route.FulfillAsync(new() { Status = 202 }));
+        await using var browser = await OpenAtTheCodeAsync();
         await Fail(browser.Page, "**/api/v1/auth/sign-in", status);
 
-        await browser.Page.GetByLabel("El. paštas").FillAsync("ruta.mockute@pavyzdys.test");
-        await browser.Page.GetByRole(AriaRole.Button, new() { Name = "Atsiųsti kodą" }).ClickAsync();
         await browser.Page.GetByLabel("Šešių skaitmenų kodas").FillAsync("123456");
         await browser.Page.GetByRole(AriaRole.Button, new() { Name = "Prisijungti", Exact = true }).ClickAsync();
 
@@ -84,6 +66,18 @@ public sealed class FailureMessageTests : E2ETest
         await browser.Page.GetByRole(AriaRole.Button, new() { Name = "Prisijungti prieigos raktu" }).ClickAsync();
 
         await ExpectMessageAsync(browser.Page, expected);
+    }
+
+    /// <summary>The code's step, reached through the page's own form (design 6.2).</summary>
+    private static async Task<OpenPage> OpenAtTheCodeAsync()
+    {
+        var browser = await OpenAsync("/prisijungti");
+        var email = E2ESteps.NewEmail();
+        await browser.Page.GetByLabel("El. paštas").FillAsync(email);
+        await browser.Page.GetByRole(AriaRole.Button, new() { Name = "Tęsti", Exact = true }).ClickAsync();
+        await TestAccounts.RegisteredAsync(email, browser.Page.Context);
+        await Assertions.Expect(browser.Page.GetByLabel("Šešių skaitmenų kodas")).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
+        return browser;
     }
 
     private static async Task Fail(IPage page, string url, string status) =>

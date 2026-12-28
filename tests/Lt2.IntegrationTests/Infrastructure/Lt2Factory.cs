@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Lt2.IntegrationTests.Infrastructure;
 
 /// <summary>The real web application over the test database, reached at <c>https://lt2.test</c>.</summary>
-public class Lt2Factory(DatabaseFixture database, int codeRequestLimit = 100_000, int registrationLimit = 100_000) : WebApplicationFactory<Lt2.Web.Components.App>
+public class Lt2Factory(DatabaseFixture database, int codeRequestLimit = 100_000) : WebApplicationFactory<Lt2.Web.Components.App>
 {
     public const string Origin = "https://lt2.test";
 
@@ -40,8 +40,6 @@ public class Lt2Factory(DatabaseFixture database, int codeRequestLimit = 100_000
         // factories of its own.
         builder.UseSetting("RateLimits:CodeRequest:PermitLimit", codeRequestLimit.ToString(System.Globalization.CultureInfo.InvariantCulture));
         builder.UseSetting("RateLimits:CodeRequest:WindowSeconds", "600");
-        builder.UseSetting("RateLimits:Registration:PermitLimit", registrationLimit.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        builder.UseSetting("RateLimits:Registration:WindowSeconds", "600");
         builder.UseSetting("RateLimits:SignIn:PermitLimit", "100000");
         builder.UseSetting("RateLimits:SignIn:WindowSeconds", "600");
         builder.UseSetting("RateLimits:BotChallenge:PermitLimit", "100000");

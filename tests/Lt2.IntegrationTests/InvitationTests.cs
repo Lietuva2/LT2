@@ -86,9 +86,8 @@ public sealed class InvitationTests(DatabaseFixture database) : ApiTest(database
         mine.Code.ShouldNotBe(old);
         mine.Completed.ShouldBe(1, "the count carries over");
         using (var stale = NewBrowser())
-        using (var refused = await stale.PostAsync(ApiRoutes.Auth.Register, new Lt2.Api.Contracts.Auth.RegisterRequest { Email = TestData.Email(), InvitationCode = old }))
         {
-            await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invitation.invalid");
+            await stale.RegistrationIsRefusedAsync(old, "invitation.invalid");
         }
 
         await admin.SetSettingAsync("Registration:PersonalCodeUses", 1);
@@ -97,8 +96,7 @@ public sealed class InvitationTests(DatabaseFixture database) : ApiTest(database
             var (two, _) = await RegisterWithAsync(mine.Code);
             using var _t = two;
             using var third = NewBrowser();
-            using var refused = await third.PostAsync(ApiRoutes.Auth.Register, new Lt2.Api.Contracts.Auth.RegisterRequest { Email = TestData.Email(), InvitationCode = mine.Code });
-            await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invitation.invalid");
+            await third.RegistrationIsRefusedAsync(mine.Code, "invitation.invalid");
         }
         finally
         {
@@ -171,10 +169,7 @@ public sealed class InvitationTests(DatabaseFixture database) : ApiTest(database
         (await admin.PostAsync(ApiRoutes.Admin.SwitchInvitation(row.Id, on: false), new StatementRequest { Statement = "Kodas išplatintas viešai." })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         var off = await MineAsync(inviter);
         (off.On, off.Contact).ShouldBe((false, "moderatoriai@lt2.test"));
-        using (var refused = await stranger.PostAsync(ApiRoutes.Auth.Register, new Lt2.Api.Contracts.Auth.RegisterRequest { Email = TestData.Email(), InvitationCode = code }))
-        {
-            await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invitation.invalid");
-        }
+        await stranger.RegistrationIsRefusedAsync(code, "invitation.invalid");
 
         using (var replace = await inviter.PostAsync(ApiRoutes.Me.ReplaceInvitation, new { }))
         {
@@ -251,10 +246,7 @@ public sealed class InvitationTests(DatabaseFixture database) : ApiTest(database
         (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.invitation WHERE issued_by_user_id = @u", ("u", userId))).ShouldBe(0);
         (await Database.ScalarAsync<int>("SELECT used_count FROM identity.invitation WHERE code = @c", ("c", code))).ShouldBe(1, "the number stays");
         using var stranger = NewBrowser();
-        using (var refused = await stranger.PostAsync(ApiRoutes.Auth.Register, new Lt2.Api.Contracts.Auth.RegisterRequest { Email = TestData.Email(), InvitationCode = code }))
-        {
-            await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invitation.invalid");
-        }
+        await stranger.RegistrationIsRefusedAsync(code, "invitation.invalid");
 
         var id = await Database.ScalarAsync<Guid>("SELECT id FROM identity.invitation WHERE code = @c", ("c", code));
         using var on = await admin.PostAsync(ApiRoutes.Admin.SwitchInvitation(id, on: true), new StatementRequest { Statement = "Bandymas." });

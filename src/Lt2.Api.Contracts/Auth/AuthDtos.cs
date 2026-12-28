@@ -1,13 +1,18 @@
 namespace Lt2.Api.Contracts.Auth;
 
 /// <summary>
-/// Registration by email and invitation code (design 6.2). It creates a pending account only; the display name and the
-/// age declaration are asked once the address is proven (<see cref="Me.CompleteRegistrationRequest"/>).
+/// The one request of signing in and registering (design 6.2): a code is emailed to the address, and a new address gets a
+/// pending account; the display name and the declarations are asked once the address is proven
+/// (<see cref="Me.CompleteRegistrationRequest"/>).
 /// </summary>
-public sealed record RegisterRequest
+public sealed record RequestCodeRequest
 {
     public string Email { get; init; } = "";
 
+    /// <summary>
+    /// The code of the invitation link that brought the person, if one did. One that does not work is passed over: while
+    /// registering needs a code, completing the registration asks for it.
+    /// </summary>
     public string? InvitationCode { get; init; }
 
     /// <summary>
@@ -25,20 +30,12 @@ public sealed record RegisterRequest
 public sealed record RegistrationInfoResponse(bool InvitationRequired);
 
 /// <summary>
-/// A registration's answer (design 6.2). <see cref="SignedIn"/> only on a trial site without email
-/// (<c>Registration:WithoutEmail</c>): a new address with a working invitation code (any new address while registering needs none) is signed in at once, with no code to type, and
+/// The answer of asking for a code (design 6.2). <see cref="SignedIn"/> only on a trial site without email
+/// (<c>Registration:WithoutEmail</c>): a new address is signed in at once, with no code to type, and
 /// <see cref="AccountChanged"/> says whether the browser was signed in to another account, whose session ended. Everywhere else
 /// both are false and a code was emailed.
 /// </summary>
-public sealed record RegisterResponse(bool SignedIn, bool AccountChanged);
-
-public sealed record RequestCodeRequest
-{
-    public string Email { get; init; } = "";
-
-    /// <summary>The solved proof of work (design 6.4); never in an address.</summary>
-    public string? BotCheck { get; init; }
-}
+public sealed record RequestCodeResponse(bool SignedIn, bool AccountChanged);
 
 public sealed record SignInRequest
 {

@@ -3,10 +3,13 @@ using Lt2.SharedKernel;
 
 namespace Lt2.Identity;
 
-/// <summary>Registration request as the module sees it; validated by the shared contracts first.</summary>
+/// <summary>
+/// Signing in or registering with an address, as the module sees it (design 6.2); validated by the shared contracts first.
+/// </summary>
+/// <param name="InvitationCode">The code of an invitation link, if one brought the person; one that does not work is passed over.</param>
 /// <param name="OfficeInvitation">An MP office member's invitation code in place of an invitation code (design 8.5.3, owner 2026-11-17).</param>
 /// <param name="BotCheck">The solved proof of work (design 6.4), checked before anything about the address is looked up.</param>
-public sealed record Registration(string Email, string? InvitationCode, string? OfficeInvitation = null, string? BotCheck = null);
+public sealed record CodeRequest(string Email, string? InvitationCode = null, string? OfficeInvitation = null, string? BotCheck = null);
 
 /// <summary>
 /// A proof-of-work challenge in the ALTCHA format (design 6.4): the browser finds the number whose SHA-256 with the salt is
@@ -25,6 +28,8 @@ public sealed record RegistrationCompletion(string? DisplayName, bool ConfirmsAd
 /// <paramref name="OlderPublicProfileConsent"/>: the public profile is on and no consent to the text in force stands for it, so the
 /// profile (switched on under an earlier text) stays on and the person is asked on the account page (design 8.25.1, owner 2026-11-19).
 /// <paramref name="EmailProven"/>: a code or a link sent to the address came back, whatever <paramref name="VerificationLevel"/> says.
+/// <paramref name="InvitationNeeded"/>: a pending account that holds no invitation while registering needs one, so the
+/// registration's completion asks for it (design 6.2).
 /// </summary>
 public sealed record AccountSummary(
     Guid Id,
@@ -47,7 +52,8 @@ public sealed record AccountSummary(
     bool OlderPositionConsent = false,
     bool OlderPublicProfileConsent = false,
     bool PasskeyProvesEmailChange = false,
-    string? PasskeyChange = null);
+    string? PasskeyChange = null,
+    bool InvitationNeeded = false);
 
 /// <summary>
 /// A sign-in's outcome: <paramref name="AccountChanged"/> when the browser was signed in to another account, whose session
@@ -56,10 +62,10 @@ public sealed record AccountSummary(
 public sealed record SignInOutcome(bool AccountChanged);
 
 /// <summary>
-/// A registration's outcome (design 6.2): <paramref name="SignedIn"/> only on a trial site without email
+/// The outcome of asking for a code (design 6.2): <paramref name="SignedIn"/> only on a trial site without email
 /// (<c>Registration:WithoutEmail</c>), with <paramref name="AccountChanged"/> as for a sign-in.
 /// </summary>
-public sealed record RegistrationOutcome(bool SignedIn, bool AccountChanged);
+public sealed record CodeRequestOutcome(bool SignedIn, bool AccountChanged);
 
 /// <summary>
 /// Design 8.5.1: the account's proven address is this MP's official address and the account is not linked yet; it is
@@ -276,22 +282,16 @@ public sealed record KnownBrowserSummary(Guid Id, string? Label, DateTimeOffset 
 public interface IIdentityModule
 {
     /// <summary>
-    /// Creates a pending account (or, for an address that already has one, does nothing visible) and emails a sign-in
-    /// code.
+    /// The one request of signing in and registering: emails a code to the address, making a pending account for a new one. The
+    /// answer never says which it was; a missing or wrong proof of work (<c>bot-check.failed</c>, design 6.4) is refused first.
     /// </summary>
-    Task<Result<RegistrationOutcome>> RegisterAsync(Registration registration, CancellationToken cancellationToken);
+    Task<Result<CodeRequestOutcome>> RequestSignInCodeAsync(CodeRequest request, CancellationToken cancellationToken);
 
     /// <summary>Whether registering needs an invitation now (<c>Registration:RequireInvitation</c>, design 6.2).</summary>
     Task<bool> RegistrationNeedsInvitationAsync(CancellationToken cancellationToken);
 
     /// <summary>Completes the signed-in person's pending registration and makes the account a member.</summary>
     Task<Result<Unit>> CompleteRegistrationAsync(ClaimsPrincipal user, RegistrationCompletion completion, CancellationToken cancellationToken);
-
-    /// <summary>
-    /// Emails a sign-in code if the address belongs to an account; succeeds either way, but for a missing or wrong proof of work
-    /// (<c>bot-check.failed</c>, design 6.4), which is checked first and says nothing about the address.
-    /// </summary>
-    Task<Result<Unit>> RequestSignInCodeAsync(string email, string? botCheck, CancellationToken cancellationToken);
 
     /// <summary>A new proof-of-work challenge (design 6.4), or null while <c>BotCheck:Enabled</c> is off.</summary>
     Task<BotChallenge?> NewBotChallengeAsync(CancellationToken cancellationToken);

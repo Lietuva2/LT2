@@ -11,15 +11,16 @@ namespace Lt2.IntegrationTests;
 public sealed class SignInCodeTests(DatabaseFixture database) : ApiTest(database)
 {
     [Fact]
-    public async Task Asking_for_a_code_for_an_unknown_address_looks_the_same_and_sends_nothing()
+    public async Task Asking_for_a_code_for_a_new_address_looks_the_same_and_makes_a_pending_account()
     {
         using var browser = NewBrowser();
         var email = TestData.Email("nera");
         using var response = await browser.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = email });
 
         response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
-        (await response.Content.ReadAsStringAsync()).ShouldBeEmpty();
-        (await Factory.OutboxCountAsync(email)).ShouldBe(0);
+        (await response.Content.ReadAsStringAsync()).ShouldBe(RegisterTests.CodeSentAnswer);
+        await browser.SignInWithCodeAsync(email);
+        (await browser.GetJsonAsync<MeResponse>(ApiRoutes.Me.Root)).RegistrationComplete.ShouldBeFalse();
     }
 
     [Fact]
@@ -62,7 +63,7 @@ public sealed class SignInCodeTests(DatabaseFixture database) : ApiTest(database
 
         using var eleventh = await browser.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = email });
         eleventh.StatusCode.ShouldBe(HttpStatusCode.Accepted);
-        (await eleventh.Content.ReadAsStringAsync()).ShouldBeEmpty();
+        (await eleventh.Content.ReadAsStringAsync()).ShouldBe(RegisterTests.CodeSentAnswer);
         (await Factory.CodesSentAsync(email)).ShouldBe(2, "the eleventh is not, though the hour has room");
         (await Database.ScalarAsync<long>(
             "SELECT count(*) FROM identity.sign_in_code c JOIN identity.\"user\" u ON u.id = c.user_id WHERE u.email = @e",
@@ -77,7 +78,7 @@ public sealed class SignInCodeTests(DatabaseFixture database) : ApiTest(database
         await browser.RegisterAsync(email);
         for (var i = 0; i < 6; i++)
         {
-            using var again = await browser.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = email, InvitationCode = TestData.Invitation });
+            using var again = await browser.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = email, InvitationCode = TestData.Invitation });
             again.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         }
 

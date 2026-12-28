@@ -34,9 +34,6 @@ public sealed class OrganisationInvitationTests(DatabaseFixture database) : ApiT
         return (browser, email);
     }
 
-    private static async Task<HttpResponseMessage> TryRegisterAsync(TestBrowser browser, string code) =>
-        await browser.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = TestData.Email(), InvitationCode = code });
-
     [Fact]
     public async Task Representatives_see_one_code_with_a_link_per_bill_and_one_number_and_nobody_else_sees_anything_of_it()
     {
@@ -199,10 +196,7 @@ public sealed class OrganisationInvitationTests(DatabaseFixture database) : ApiT
         using var stranger = NewBrowser();
 
         await moderator.ActAsync(OrganisationRoutes.Block, created.Id, "Apsimeta kita organizacija.");
-        using (var refused = await TryRegisterAsync(stranger, code))
-        {
-            await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invitation.invalid");
-        }
+        await stranger.RegistrationIsRefusedAsync(code, "invitation.invalid");
 
         var blocked = await CodeAsync(rep, created.Slug);
         (blocked.Usable, blocked.OffWithOrganisation, blocked.On).ShouldBe((false, true, true));
@@ -220,10 +214,7 @@ public sealed class OrganisationInvitationTests(DatabaseFixture database) : ApiT
         await moderator.ActAsync(OrganisationRoutes.Unblock, created.Id, "Patikrinta.");
         var lifted = await CodeAsync(rep, created.Slug);
         (lifted.Usable, lifted.OffWithOrganisation, lifted.On, lifted.Contact).ShouldBe((false, false, false, "moderatoriai@lt2.test"));
-        using (var refused = await TryRegisterAsync(stranger, code))
-        {
-            await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invitation.invalid");
-        }
+        await stranger.RegistrationIsRefusedAsync(code, "invitation.invalid");
 
         using (var replace = await rep.PostAsync(OrganisationRoutes.ReplaceInvitationOf(created.Slug), new { }))
         {
@@ -269,10 +260,7 @@ public sealed class OrganisationInvitationTests(DatabaseFixture database) : ApiT
         (await other.PostAsync(OrganisationRoutes.CloseOf(created.Slug), new { })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await Database.ScalarAsync<string>("SELECT organisation_off FROM identity.invitation WHERE code = @c", ("c", code))).ShouldBe("closed");
         using var stranger = NewBrowser();
-        using (var refused = await TryRegisterAsync(stranger, code))
-        {
-            await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invitation.invalid");
-        }
+        await stranger.RegistrationIsRefusedAsync(code, "invitation.invalid");
 
         (await Database.ScalarAsync<int>("SELECT used_count FROM identity.invitation WHERE code = @c", ("c", code))).ShouldBe(1);
     }
@@ -304,9 +292,8 @@ public sealed class OrganisationInvitationTests(DatabaseFixture database) : ApiT
         replaced.Code.ShouldNotBe(old);
         replaced.Completed.ShouldBe(1, "the number carries over");
         using (var stale = NewBrowser())
-        using (var refused = await TryRegisterAsync(stale, old))
         {
-            await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invitation.invalid");
+            await stale.RegistrationIsRefusedAsync(old, "invitation.invalid");
         }
 
         await admin.SetSettingAsync("Registration:OrganisationCodeUses", 1);
@@ -317,8 +304,7 @@ public sealed class OrganisationInvitationTests(DatabaseFixture database) : ApiT
             var full = await CodeAsync(rep, created.Slug);
             (full.Completed, full.Usable).ShouldBe((2, false));
             using var third = NewBrowser();
-            using var refused = await TryRegisterAsync(third, replaced.Code!);
-            await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invitation.invalid");
+            await third.RegistrationIsRefusedAsync(replaced.Code!, "invitation.invalid");
 
             // The personal codes' setting does not limit organisations' codes, nor the other way round.
             var (member, _) = await Factory.MemberAsync();

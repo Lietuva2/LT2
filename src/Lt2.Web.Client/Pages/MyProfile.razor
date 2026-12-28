@@ -8,10 +8,17 @@
    viešame profilyje" (design 5.2, 8.25.9). Each consent stays a box of its own with its own text, unticked until ticked, and
    what it covers is said inline before it is given (design 8.15); the button never stands for a consent. A refusal saves
    nothing and each refused field says why, with what was typed kept. On the visit that follows a registration (the mark
-   after "#", read here in the browser, nothing stored) the button reads "Išsaugoti ir tęsti" and a save leads on to the front
-   page. The MP's own account has no public profile and declares no party (design 8.5.4): once the island runs those parts
+   after "#", read here in the browser, nothing stored) a line at the top says that all of it is optional, "Praleisti" beside
+   that line and beside "Išsaugoti" leads to the front page without saving, and a save leads there too. The MP's own account has no public profile and declares no party (design 8.5.4): once the island runs those parts
    are gone, unless a party given before the take-over is still there to remove. The person's own answer only. *@
 <div class="sheet stack" id="profile-form-sheet">
+    @if (_afterRegistration)
+    {
+        <div class="note note--quiet note--act" id="profile-optional">
+            <p>@L["Profile.Optional"]</p>
+            <a class="btn btn--plain" href="/" id="profile-skip-top">@L["Profile.Skip"]</a>
+        </div>
+    }
     @if (Mine is { } mine)
     {
         <form class="stack stack--loose" id="profile-form" @onsubmit="SaveAsync" novalidate>
@@ -177,7 +184,13 @@
             }
 
             <Messages Message="@Message" Info="@Info" />
-            <p><button class="btn" type="submit" id="profile-save" disabled="@Locked">@L[_afterRegistration ? "Profile.SaveAndGo" : "Profile.Save"]</button></p>
+            <div class="row">
+                <button class="btn" type="submit" id="profile-save" disabled="@Locked">@L["Profile.Save"]</button>
+                @if (_afterRegistration)
+                {
+                    <a class="btn btn--plain" href="/" id="profile-skip">@L["Profile.Skip"]</a>
+                }
+            </div>
         </form>
     }
 </div>
@@ -227,7 +240,7 @@
         Take(Mine);
         _mpAccount = await Account.IsMpAccountAsync(RendererInfo.IsInteractive);
 
-        // Only the browser has the part after "#": the server renders "Išsaugoti", the island reads the mark once it runs.
+        // Only the browser has the part after "#": the server renders the page as on any visit, the island reads the mark once it runs.
         _afterRegistration = RendererInfo.IsInteractive
             && string.Equals(new Uri(Navigation.Uri).Fragment, AfterRegistrationMark, StringComparison.Ordinal);
     }

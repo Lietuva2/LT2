@@ -13,31 +13,6 @@ namespace Lt2.IntegrationTests;
 public sealed class UnknownAddressWorkTests(DatabaseFixture database) : ApiTest(database)
 {
     [Fact]
-    public async Task A_code_request_runs_the_same_statements_for_an_unknown_address_and_writes_only_the_code_and_its_email_for_a_member()
-    {
-        using var commands = new CommandCounter();
-        var member = TestData.Email("narys");
-        using (var own = NewBrowser())
-        {
-            await own.RegisterAndSignInAsync(member);
-        }
-
-        using var browser = NewBrowser();
-        await WarmAsync(browser);
-        var (known, knownSql) = await commands.PostWithCommandsAsync(browser, ApiRoutes.Auth.Code, new RequestCodeRequest { Email = member });
-        var (unknown, unknownSql) = await commands.PostWithCommandsAsync(
-            browser, ApiRoutes.Auth.Code, new RequestCodeRequest { Email = TestData.Email("nera") });
-
-        known.StatusCode.ShouldBe(HttpStatusCode.Accepted);
-        unknown.StatusCode.ShouldBe(HttpStatusCode.Accepted);
-        var written = knownSql.Except(unknownSql).Where(s => !Savepoint(s) && !SettingRead(s)).ToList();
-        written.Select(Inserted).ShouldBe(["identity.sign_in_code", "notify.outbox"], Show(knownSql, unknownSql));
-        knownSql.Where(s => !written.Contains(s) && !Savepoint(s) && !SettingRead(s))
-            .ShouldBe(unknownSql.Where(s => !SettingRead(s)), Show(knownSql, unknownSql));
-        unknownSql.ShouldNotBeEmpty();
-    }
-
-    [Fact]
     public async Task A_wrong_code_runs_the_same_statements_for_a_registered_address_with_a_code_an_unknown_one_and_a_locked_account()
     {
         using var commands = new CommandCounter();
@@ -89,7 +64,7 @@ public sealed class UnknownAddressWorkTests(DatabaseFixture database) : ApiTest(
     }
 
     [Fact]
-    public async Task Registering_a_members_address_runs_the_statements_of_a_new_addresss_registration_but_the_accounts_creation()
+    public async Task Asking_for_a_code_for_a_members_address_runs_the_statements_of_a_new_addresss_request_but_the_accounts_creation()
     {
         using var commands = new CommandCounter();
         var member = TestData.Email("narys");
@@ -101,9 +76,9 @@ public sealed class UnknownAddressWorkTests(DatabaseFixture database) : ApiTest(
         using var browser = NewBrowser();
         await WarmAsync(browser);
         var (known, knownSql) = await commands.PostWithCommandsAsync(
-            browser, ApiRoutes.Auth.Register, new RegisterRequest { Email = member, InvitationCode = TestData.Invitation });
+            browser, ApiRoutes.Auth.Code, new RequestCodeRequest { Email = member });
         var (fresh, freshSql) = await commands.PostWithCommandsAsync(
-            browser, ApiRoutes.Auth.Register, new RegisterRequest { Email = TestData.Email("nauja"), InvitationCode = TestData.Invitation });
+            browser, ApiRoutes.Auth.Code, new RequestCodeRequest { Email = TestData.Email("nauja") });
 
         known.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         fresh.StatusCode.ShouldBe(HttpStatusCode.Accepted);

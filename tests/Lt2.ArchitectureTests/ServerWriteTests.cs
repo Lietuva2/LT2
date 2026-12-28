@@ -22,6 +22,7 @@ public sealed class ServerWriteTests
     /// <summary>The writes a server-rendered form sends (interface.method), each with its form.</summary>
     private static readonly Dictionary<string, string> FormWrites = new()
     {
+        ["IAuthApi.RequestCodeAsync"] = "Pages/SignIn.razor",
         ["IAuthApi.SignOutAsync"] = "Layout/SignOutForm.razor",
         ["IFeedbackApi.SendAsync"] = "Feedback/FeedbackForm.razor",
         ["IMpMailApi.SetFrequencyAsync"] = "Digests/MpMailPage.razor",

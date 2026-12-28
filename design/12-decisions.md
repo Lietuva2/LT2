@@ -58,6 +58,10 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - Personal invitation codes: one per member, unlimited by default (`Registration:PersonalCodeUses`), replaceable, counted
   at completed registration on the code and per day; members see only their own count; administrators see numbers per
   day, per code and per level, never who invited whom, and can switch codes off and on (2026-11-13).
+- Signing in and registering are one form: the address, or a passkey, and the person need not know which they are doing (6.2,
+  2026-12-28). It is a plain server form, so it works before WebAssembly has loaded.
+- A registration says where the person is, "3 žingsnis iš 3" on its last step, and on a phone the brand's words are left out
+  of the sign-in page (6.2, 2026-12-28).
 - While registering needs no invitation, the code field goes away and no text says a code is needed; links with a code go on
   working and counting (6.2, owner, 2026-12-24).
 - While registering needs no invitation, a trial site without email (`Registration:WithoutEmail`) signs any new address in
@@ -685,8 +689,11 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   nothing on the agenda, "Jūsų projektai" is left out (8.28.3, 2026-11-19).
 - A registration just completed still lands on "Profilis", "to fill it out" (8.28.5, 2026-11-19).
 - "Profilis" is one form with one "Išsaugoti", one request to one endpoint: "if anything is refused, the form shows
-  validation and stays open, unsaved". On the visit that follows the registration the button reads "Išsaugoti ir tęsti"
-  and opens the front page, which says once that the profile was saved (8.28.5, 2026-11-19).
+  validation and stays open, unsaved". On the visit that follows the registration the button
+  opens the front page, which says once that the profile was saved (8.28.5, 2026-11-19).
+- After registering "Profilis" says that all of it is optional, with a clear "Praleisti" beside "Išsaugoti": "I would like to
+  encourage filling the followed party, description and other fields, but it should be skipped easily and clearly"
+  (8.28.5, 2026-12-28).
 
 ## 8.29 What was said in the sitting
 

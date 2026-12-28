@@ -34,7 +34,7 @@ public sealed class TermsTests : E2ETest
         await page.GetByLabel("El. paštas").FillAsync(email);
         // The registration's code is still in Mailpit (and no longer works): wait for the new one.
         var codes = await Mailpit.IdsAsync(Mailpit.CodeQuery(email));
-        await page.GetByRole(AriaRole.Button, new() { Name = "Atsiųsti kodą" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Tęsti", Exact = true }).ClickAsync();
         await page.GetByLabel("Šešių skaitmenų kodas").FillAsync(await Mailpit.NewCodeAsync(email, codes));
         await page.GetByRole(AriaRole.Button, new() { Name = "Prisijungti", Exact = true }).ClickAsync();
         await page.WaitForURLAsync(new Regex("/taisykles/sutikimas"), new() { Timeout = E2ESteps.Slow });
@@ -186,7 +186,7 @@ public sealed class TermsTests : E2ETest
             var page = member.Page;
             await page.GotoAsync(E2ESteps.Base + "/");
             var inventory = await InventoryAsync(page);
-            await page.GotoAsync(E2ESteps.Base + "/prisijungti?registruotis=true#tikslas=/seimas/XVP-0412");
+            await page.GotoAsync(E2ESteps.Base + "/prisijungti#tikslas=/seimas/XVP-0412");
             await SignUpTests.WaitForInteractivityAsync(page);
             outside.AddRange(await OutsideAsync(page, inventory, "member registering"));
             (await page.EvaluateAsync<string?>("() => sessionStorage.getItem('lt2.return-path')")).ShouldBe("/seimas/XVP-0412", "the check sees what the site stores");

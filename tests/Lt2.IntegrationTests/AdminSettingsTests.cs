@@ -72,8 +72,8 @@ public sealed class AdminSettingsTests(DatabaseFixture database) : ApiTest(datab
             // With the setting off, registration needs no invitation.
             using var stranger = NewBrowser();
             using var register = await stranger.PostAsync(
-                ApiRoutes.Auth.Register,
-                new RegisterRequest { Email = TestData.Email() });
+                ApiRoutes.Auth.Code,
+                new RequestCodeRequest { Email = TestData.Email() });
             register.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         }
         finally

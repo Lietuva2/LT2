@@ -118,11 +118,11 @@ public sealed partial class PasskeyTests : E2ETest
         session.ConsoleErrors.ShouldBeEmpty();
     }
 
-    /// <summary>Registers through the pages: address and invitation, the emailed code, then name and age.</summary>
+    /// <summary>Registers through the pages: the address, the emailed code, then the name, the age and the invitation.</summary>
     internal static async Task<string> RegisterAsync(IPage page, string displayName = "Rūta M.")
     {
         var email = E2ESteps.NewEmail();
-        await page.GotoAsync(E2ESteps.Base + "/prisijungti?registruotis=true");
+        await page.GotoAsync(E2ESteps.Base + "/prisijungti");
         await E2ESteps.RegisterHereAsync(page, email, displayName, SignUpTests.Invitation);
         await page.WaitForURLAsync(new Regex("/paskyra#po-registracijos$"), new() { Timeout = E2ESteps.Slow });
 

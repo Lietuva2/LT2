@@ -51,17 +51,17 @@ public sealed partial class SignUpTests : E2ETest
         await page.GotoAsync(BaseUrl!);
         // The front page's headline is the slogan (design 8.7, owner 2026-11-26), not the site's name.
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Padėkite Seimui jums atstovauti.");
-        // The front page links to registration (design 8.7: the form itself is on /prisijungti).
-        await page.GetByRole(AriaRole.Link, new() { Name = "Registruokitės", Exact = true }).ClickAsync();
+        // The front page links to the one form (design 6.2, 8.7: the form itself is on /prisijungti).
+        await page.GetByRole(AriaRole.Link, new() { Name = "Prisijunkite arba registruokitės", Exact = true }).ClickAsync();
         await page.WaitForURLAsync(new System.Text.RegularExpressions.Regex("/prisijungti"));
 
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Nauja paskyra" })).ToBeVisibleAsync();
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Prisijunkite arba registruokitės" })).ToBeVisibleAsync();
         await WaitForInteractivityAsync(page);
         await ExpectNoNoteAsync(page);
         await page.GetByLabel("El. paštas").FillAsync(email);
-        await page.GetByLabel("Kvietimo kodas").FillAsync(Invitation);
+        (await page.Locator("#registration-steps").CountAsync()).ShouldBe(0, "design 6.2: signing in is not numbered");
         (await page.GetByLabel("Vardas, kurį matys kiti").CountAsync()).ShouldBe(0, "the name is asked only after the code");
-        await page.GetByRole(AriaRole.Button, new() { Name = "Registruotis", Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Tęsti", Exact = true }).ClickAsync();
 
         var codeField = page.GetByLabel("Šešių skaitmenų kodas");
         await Assertions.Expect(codeField).ToBeVisibleAsync();
@@ -81,7 +81,8 @@ public sealed partial class SignUpTests : E2ETest
 
         // The address is proven; only now are the name and the age declaration asked, with nothing filled in.
         await page.WaitForURLAsync(new Regex("/prisijungti$"), new() { Timeout = E2ESteps.Slow });
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Dar keli dalykai" })).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Vardas ir sutikimai" })).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
+        await Assertions.Expect(page.Locator("#registration-steps")).ToContainTextAsync("3 žingsnis iš 3");
         await WaitForInteractivityAsync(page);
         var name = page.GetByLabel("Vardas, kurį matys kiti");
         await Assertions.Expect(name).ToHaveValueAsync("");
@@ -92,12 +93,13 @@ public sealed partial class SignUpTests : E2ETest
         await Assertions.Expect(page.Locator("#reg-privacy-link")).ToHaveAttributeAsync("href", "/privatumas");
         await name.FillAsync("Rūta M.");
         await page.GetByLabel("Man yra 18 metų arba daugiau").CheckAsync();
+        await page.GetByLabel("Kvietimo kodas").FillAsync(Invitation);
 
         // Design 8.22.2: without the terms box the registration does not finish.
-        await page.GetByRole(AriaRole.Button, new() { Name = "Baigti registraciją" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Baigti ir tęsti" }).ClickAsync();
         await Assertions.Expect(page.Locator("#reg-terms-error")).ToHaveTextAsync("Kad galėtumėte užsiregistruoti, sutikite su naudojimo taisyklėmis.");
         await terms.CheckAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Baigti registraciją" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Baigti ir tęsti" }).ClickAsync();
 
         // Design 8.28.5: a registration just completed lands on "Profilis" with the mark of that visit.
         await page.WaitForURLAsync(new Regex("/paskyra#po-registracijos$"), new() { Timeout = E2ESteps.Slow });
@@ -106,10 +108,12 @@ public sealed partial class SignUpTests : E2ETest
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Sveiki, Rūta M.!");
         await Assertions.Expect(page.GetByText("El. paštas patvirtintas")).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("#profile-save")).ToBeEnabledAsync(new() { Timeout = 60_000 });
-        await Assertions.Expect(page.Locator("#profile-save")).ToHaveTextAsync("Išsaugoti ir tęsti");
+        await Assertions.Expect(page.Locator("#profile-save")).ToHaveTextAsync("Išsaugoti");
+        await Assertions.Expect(page.Locator("#profile-optional")).ToContainTextAsync("neprivaloma");
+        await Assertions.Expect(page.Locator("#profile-skip")).ToHaveAttributeAsync("href", "/");
 
         // Design 8.28.5: the button saves (nothing filled is fine) and opens the front page, which says "Profilis išsaugotas."
-        // once and takes the mark out of the address; a reload does not say it again; a later visit has "Išsaugoti" and stays.
+        // once and takes the mark out of the address; a reload does not say it again; a later visit has no "Praleisti" and stays.
         await page.Locator("#profile-save").ClickAsync();
         await Assertions.Expect(page.Locator("#home-profile-saved")).ToHaveTextAsync("Profilis išsaugotas.", new() { Timeout = E2ESteps.Slow });
         await page.WaitForURLAsync(new Regex("^[^#]*/$"), new() { Timeout = E2ESteps.Slow });
@@ -119,7 +123,7 @@ public sealed partial class SignUpTests : E2ETest
         await Assertions.Expect(page.Locator("#home-profile-saved")).ToHaveCountAsync(0);
         await page.GotoAsync(E2ESteps.Base + "/paskyra");
         await Assertions.Expect(page.Locator("#profile-save")).ToBeEnabledAsync(new() { Timeout = 60_000 });
-        await Assertions.Expect(page.Locator("#profile-save")).ToHaveTextAsync("Išsaugoti");
+        await Assertions.Expect(page.Locator("#profile-skip")).ToHaveCountAsync(0);
         await page.Locator("#profile-save").ClickAsync();
         await Assertions.Expect(page.Locator("#profile-form-sheet [role=status]")).Not.ToBeEmptyAsync(new() { Timeout = E2ESteps.Slow });
         page.Url.ShouldEndWith("/paskyra");

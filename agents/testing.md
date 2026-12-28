@@ -88,7 +88,7 @@ Read before writing or changing a test. The commands are in [AGENTS.md](../AGENT
 - **Days are Vilnius calendar days.** "Yesterday" in a test is noon of the Vilnius day before, never `now - 24 hours` (two
   days back on the morning after the clocks go forward); a job that decides by the day is run at a time the test chose
   from the day it started on, not at the real time.
-- **The bot check (design 6.4).** Every TestBrowser.PostAsync of a `RegisterRequest` or `RequestCodeRequest` with `BotCheck` null
+- **The bot check (design 6.4).** Every TestBrowser.PostAsync of a `RequestCodeRequest` with `BotCheck` null
   fetches a challenge and solves it first (`BotCheckSteps`, the same work as the page's script; the factory sets `Security:BotCheckKey`);
   a test of the refusal sends `BotCheck = ""` or a raw JSON string, and one that needs the check off uses `WithSettingAsync("BotCheck:Enabled", false)`.
   A request built by hand (`HttpRequestMessage`) takes `await browser.SolveAsync()`; end-to-end steps that post to the API take

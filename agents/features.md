@@ -140,32 +140,44 @@ launch although the text changed while building (owner, 2026-11-17): nobody acce
 the invented demonstration members get the consent like their others (`--demo-appeal`, repeatable).
 
 **Bot check (design 6.2, 6.4).** `GET /api/v1/bot-check/challenge` (`BotChallengeEndpoint`, `ApiRoutes.BotCheck.Challenge`,
-`BotChallengeResponse` in `Lt2.Api.Contracts/Auth`) and `botCheck` on `RegisterRequest` and `RequestCodeRequest`, which
-`RegisterHandler` and `RequestCodeHandler` check first through `BotCheck.CheckAsync` (`Identity/Application/BotCheck.cs`,
-rules in `Domain/BotCheckRules.cs`); `IIdentityModule.RequestSignInCodeAsync(email, botCheck)` and `NewBotChallengeAsync`. The
+`BotChallengeResponse` in `Lt2.Api.Contracts/Auth`) and `botCheck` on `RequestCodeRequest`, which
+`RequestCodeHandler` checks first through `BotCheck.CheckAsync` (`Identity/Application/BotCheck.cs`,
+rules in `Domain/BotCheckRules.cs`); `IIdentityModule.RequestSignInCodeAsync(CodeRequest)` and `NewBotChallengeAsync`. The
+sign-in page's server form (`data-botcheck`) is solved by `js/lt2-pledge.js`, as the pledge form. The
 island: `SignInFlow` calls `BotCheckBrowser.PrepareAsync` when first shown (interactive, not signed in), takes the
-solution with `SendCheckedAsync` for registering, asking for a code and asking again, retries once on `bot-check.failed`
+solution with `SendCheckedAsync` for asking for a code and asking again, retries once on `bot-check.failed`
 with a new solution, shows `BotCheck.Working` only after 400 ms, and prepares the next solution after each request; the script
 is `Lt2.Web.Client/wwwroot/js/lt2-botcheck.js` (`prepare`, `take`; no worker, no storage; `crypto.subtle` in batches of 256).
 Settings `BotCheck:Enabled` / `MaxNumber` / `ChallengeMinutes` in "Saugumo ribos". Tests: `BotCheckRuleTests` (unit),
 `BotCheckTests` (HTTP), the island's in `SignInComponentTests`, `BotCheckScriptTests` (architecture); `TestBrowser.PostAsync`
-solves a challenge for a `RegisterRequest`/`RequestCodeRequest` whose `BotCheck` is null (`BotCheckSteps`), and a test of the
+solves a challenge for a `RequestCodeRequest` whose `BotCheck` is null (`BotCheckSteps`), and a test of the
 refusal sends `BotCheck = ""` or a raw string body; end-to-end steps that post straight to the API use `E2ESteps.BotCheckAsync`.
+
+**One form for signing in and registering (design 6.2, owner 2026-12-28).** `Components/Pages/SignIn.razor` (Lt2.Web, static)
+is a server form (`#sign-in-form`, `[SupplyParameterFromForm]`) that posts to `/prisijungti` and calls
+`IAuthApi.RequestCodeAsync` on the server (`ServerAuthApi`; on `ServerWriteTests`' list of form writes), then renders
+`<SignInFlow Email=…>` from the code on; its passkey button is `<SignInFlow PasskeyOnly="true">`. `RequestCodeHandler`
+(`Identity/Application/SignIn`) is the one request for new and known addresses: `POST /auth/code` and the form; there is no
+`/auth/register`. The last step (`Step.Complete`) carries `#registration-steps` and, when `MeResponse.InvitationNeeded`,
+`#complete-invite`. The page and the endpoint share `RateLimitPolicies.CodeRequest` (`Posts(…)`: only a POST counts; a page's
+refused post gets `PageLoad.WriteShortPageAsync`). `lt2-invitation.js` fills the form's hidden invitation field and, on a page
+marked `data-posted`, makes a reload a plain GET. Tests: `SignInComponentTests`, `RegisterTests`, `RateLimitTests`;
+`SignInFormSteps.PostSignInFormAsync` posts the page's form in an integration test.
 
 **Accounts.** Registration is by email only, by invitation during the closed trial (an MP office member's invitation counts
 as one, owner 2026-11-17, design 8.5.3), with a self-declared age of 18 or older. An account is pending until its address is proven; the display name, the age declaration and the terms of use are
 asked after the code, never before. One account per normalised address. Each account has a level worked out by `PersonConfirmationRules.LevelOf` and never stored (`email` once proven; `none` stays on an account registered on a trial site
-without email, `Registration:WithoutEmail`, where `RegisterHandler` signs a new invited address in and answers
-`RegisterResponse.SignedIn`; `RegistrationWithoutEmail` refuses to start without both `Email:Caught` and `Demo:Allowed`; `RegistrationWithoutEmailTests`,
+without email, `Registration:WithoutEmail`, where `RequestCodeHandler` signs a new address in and answers
+`RequestCodeResponse.SignedIn`; `RegistrationWithoutEmail` refuses to start without both `Email:Caught` and `Demo:Allowed`; `RegistrationWithoutEmailTests`,
 and `AccountHeader` asks for a passkey, `#passkey-needed`, by `MeResponse.EmailProven`); `person` while the
 identity is confirmed, next paragraph). Every member has one personal invitation code (replaceable; uses unlimited unless
 `Registration:PersonalCodeUses` is set) and sees only how many registered with it; administrators see numbers per day,
 code and level, and every team code (`InvitationStats.TeamCodes`, usable first; `#inv-team-table`, one statement field for
 its switches), never who invited whom, and can switch codes off. Invitations are never combined with sides.
 While `Registration:RequireInvitation` is off nothing asks for a code (owner, 2026-12-24): `IAuthApi.GetRegistrationAsync`
-(`AuthReads`, `RegistrationInfoEndpoint`) tells `SignInFlow` (`InvitationRequired`, no `#reg-invite`; a link's code gives `#reg-invited`), `Home`
-(`#home-trial`) and `Terms` (`LegalDocument.Without`); `MyInvitationResponse.Needed` hides the typed code; `RegisterHandler` and
-`CompleteRegistrationHandler` pass over a code that does not work (`OpenRegistrationTests`), and `SignInFlow.ForgetUnusableCodeAsync` drops one too long to be a code.
+(`AuthReads`, `RegistrationInfoEndpoint`) tells `SignIn` (`#invitation-needed`; a link's code gives `#invitation-brought`), `SignInFlow` (`InvitationRequired`), `Home`
+(`#home-trial`) and `Terms` (`LegalDocument.Without`); `MyInvitationResponse.Needed` hides the typed code; `RequestCodeHandler` (always) and
+`CompleteRegistrationHandler` pass over a code that does not work while no invitation is needed (`OpenRegistrationTests`); `SignIn` drops one too long to be a code.
 A member changes the display name with the "Profilis" form (`PUT /me/profile`, `ProfileHandlers.SaveAsync`, design
 8.28.5; the designer's proposal awaiting the owner): the registration's rule (60 characters, empty allowed), refused under a
 writing restriction (asked of Appeals through `IWritingRestrictions`), as often as the member likes (owner, 2026-11-16; the
@@ -260,9 +272,9 @@ the passkey with `StoreAsync` in its own transaction), so passkey sign-in (`pass
 place (`passkey.invalid`, `passkey.staff-required`), the fresh confirmation (`passkey.staff-required`), adding a passkey, the MP's
 take-over and the office acceptance (`passkey.not-added` for a passkey made now, `passkey.invalid` for one the account has) all refuse it,
 each with its own answer for any failure (`AccountLockTests`). Where the decision comes before that check, `AccountLocks` is read
-directly: `IsLockedAsync` in `SignInCodeIssuer.IssueAsync` (code request, registration of an existing address, email-change code:
+directly: `IsLockedAsync` in `SignInCodeIssuer.IssueAsync` (code request, email-change code:
 nothing sent, same answer) and `RegistrationTakeoverLinks`, `IsLocked(profile)` in `CodeSignInHandler` before the code is used up
-(`auth.code-invalid`) and in `RegisterHandler`'s trial sign-in; public profiles by `PublicProfileDirectory` (`locked_at IS NULL` in every
+(`auth.code-invalid`) and in `RequestCodeHandler`'s trial sign-in; public profiles by `PublicProfileDirectory` (`locked_at IS NULL` in every
 query, `FindAsync` answers `Retired` so the page and `GET /members/{id}` say 410) and `ProfileModerationHandlers.ReportAsync`;
 follow emails by `ParticipantFacts.IsLocked` (`ParticipantDirectory`), skipped in `NoticeDelivery.WriteAsync`. Statements of reasons
 and report notices still reach a locked account (they use `IParticipants.FindAsync`, not the follow path). The screen is
@@ -330,7 +342,8 @@ written in one transaction with each part's consent and audit entry (`profile.di
 field. The separate writes (`PUT /me/display-name`, `PUT /me/party-support`, `PUT /me/party-support/public`) and
 `GET /me/party-support` are gone; the withdrawals stay (`DELETE /me/profile/public`, `PartyWithdrawalEndpoints`:
 `DELETE /me/party-support`, `DELETE /me/party-support/public`). On the visit after a registration (`#po-registracijos`, read
-by the island in the browser, nothing stored) the button reads "Išsaugoti ir tęsti" and a successful save, an empty form
+by the island in the browser, nothing stored) `#profile-optional` says that all of it is optional, "Praleisti" (`#profile-skip-top`,
+`#profile-skip` beside `#profile-save`) is a link to `/`, and a successful save, an empty form
 included, navigates to `AccountScreens.ProfileSavedHome` (`/#profilis-issaugotas`); a refusal stays. `ProfileFormTests`
 (integration) cover the whole form.
 
@@ -678,8 +691,8 @@ The line of what the approval changed, on the agenda page and the front page (de
 - `Registration:OfficialAddressesWithoutInvitation` (off by default; on for the local stack and the trial site, owner
   2026-11-19): both invitation gates ask `OfficialAddressGate`. The local `.env` and the trial's deploy switch it on
   through the migrator (`--official-addresses-without-invitation`).
-- Owner, 2026-11-27: registering with the official address is the take-over. `RegisterHandler` asks
-  `RegistrationTakeoverLinks` (Identity, `Politicians/`) before sending a code to a pending account: when the address is the
+- Owner, 2026-11-27: registering with the official address is the take-over. `RequestCodeHandler` asks
+  `RegistrationTakeoverLinks` (Identity, `Politicians/`) before sending a code to a pending account that may register: when the address is the
   official address of an MP nobody has taken over, it stores a `PoliticianTokenKinds.Registration` token (the sign-in codes'
   two limits counted over these tokens of the account; a new one replaces only the account's own earlier one) and sends
   `MpTakeoverLinkEmail` with `AtRegistration` (`MpTemplates`, keys `Mp.Registration.*`) in place of the code. `POST
@@ -703,9 +716,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   link accepted in a passkey session. The MP's account may have the site email it (`MyMp`: an address typed, used only for the
   outbox row; `POST /me/mp/office/invitations` with `email`, `MpOfficeInvitationEmail`), or take the link and code; at most ten
   invitations a day per MP (`mp.office-invitation-limit`). The invitation counts as the closed trial's invitation
-  (`OfficeInvitationGate`, Identity, in both registration gates; `RegisterRequest`/`CompleteRegistrationRequest.OfficeInvitation`;
+  (`OfficeInvitationGate`, Identity, in both registration gates; `RequestCodeRequest`/`CompleteRegistrationRequest.OfficeInvitation`;
   the account keeps only a level, one below the MP's account). Owner, 2026-11-17: the link's page `/seimo-narys/biuras#…` (`MpOfficeInvitation`) does
-  everything: `<SignInFlow ReturnTo=… OfficeInvitation=…>` asks only for the address, on the registration's form with the office title and "Atsiųsti kodą" (a new address registers; one with an account gets a sign-in code), signs in or registers there and reloads the page with its `#` intact; a code session
+  everything: `<SignInFlow ReturnTo=… OfficeInvitation=…>` asks only for the address, with the office title and "Atsiųsti kodą" (a new address registers; one with an account gets a sign-in code), signs in or registers there and reloads the page with its `#` intact; a code session
   sends `NewPasskey` (made now) or `Passkey` (an assertion) with the token in `POST /me/mp/office/acceptance`, checked before
   anything is stored, and the session becomes a passkey session under a new key (`SessionRotation`); `GET /me` says
   `passkeySession`. Giving the profile up (`DELETE /me/mp`), an administrator's end
@@ -1255,7 +1268,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   follows `MyAgendaState.Changed`, so a first side takes it away without a reload. Step 4 is the same text as "Kaip tai
   veikia" (`HowItWorks.4.*` in `AppealUi`, which `HowItWorks.razor` reads for its fourth step); the steps name the controls
   by their own texts (`Agenda.Ask`, `Agenda.For`, `Agenda.Against`, `Reasons.EndorseName`). `MyAgendaPanel` is left out while
-  the start shows and nothing followed is on the agenda. After "Išsaugoti ir tęsti" (8.28.5) the front page's address carries
+  the start shows and nothing followed is on the agenda. After the first "Išsaugoti" (8.28.5) the front page's address carries
   `#profilis-issaugotas` (`AccountScreens.ProfileSavedHome`): `MyStart` says "Profilis išsaugotas." once in a status region and
   takes the mark out of the address (`history.replaceState`). Tests: unit `MyStartTests`; E2E `StartPageTests`.
   **How a vote went (design 8.18, "The majority"; the owner asked for "Priimta", open in 12-open).** `<VoteMajorityTag>`
@@ -1417,9 +1430,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   member's code after the `#` (`LandingPath.ShareLink(code, path)`: `/seimas/XVP-0412#kodas=…`; the plain address when the
   code is off or used up, with `Share.NoLink`); the same link whichever side. The front page's "Jūsų projektai" and an
   organisation's per-bill links (`OrganisationBillLinkResponse.Link`, its own code) are made the same way.
-  `js/lt2-invitation.js` (every page, before blazor.web.js) moves a `#kodas=` into session storage `lt2.invitation-code` and out of the
-  address bar (`history.replaceState`, other `#` parameters kept); `SignInFlow` fills the registration in from it (or from
-  its own `#kodas=`) and forgets it after the registration or a sign-in to a finished account. The old query forms
+  `js/lt2-invitation.js` (every page, before blazor.web.js) moves a `#kodas=` into session storage `lt2.invitation-code`, a `#tikslas=` into `lt2.return-path`, and both out of the
+  address bar (`history.replaceState`, other `#` parameters kept); the sign-in form sends the code with the
+  address, `SignInFlow` sends it again with the last step and forgets it after that or a sign-in to a finished account. The old query forms
   (`?kodas=`, `?tikslas=`) are not read (owner: "we don't need old links to work").
 - Sign-in links on a bill's page (side picker, follow, report; owner 2026-11-15) carry the page to come back to
   (`LandingPath.SignInLink`: `/prisijungti#tikslas=...`), so signing in and registering both end on the bill. The paths a

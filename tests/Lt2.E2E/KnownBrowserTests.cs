@@ -23,7 +23,7 @@ public sealed class KnownBrowserTests : E2ETest
         await page.GotoAsync(E2ESteps.Base + "/prisijungti");
         await SignUpTests.WaitForInteractivityAsync(page);
         await page.GetByLabel("El. paštas").FillAsync(email);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Atsiųsti kodą" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Tęsti", Exact = true }).ClickAsync();
         await Assertions.Expect(page.GetByLabel("Šešių skaitmenų kodas")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
     }
 

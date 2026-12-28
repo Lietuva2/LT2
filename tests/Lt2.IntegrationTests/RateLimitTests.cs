@@ -49,7 +49,7 @@ public sealed class RateLimitTests(DatabaseFixture database) : IAsyncDisposable
             builder.UseSetting("ReverseProxy:Address", proxy);
         }
     }
-    private readonly Lt2Factory _factory = new(database, codeRequestLimit: 3, registrationLimit: 2);
+    private readonly Lt2Factory _factory = new(database, codeRequestLimit: 3);
 
     [Fact]
     public async Task Code_requests_beyond_the_limit_get_429_with_retry_after()
@@ -67,22 +67,36 @@ public sealed class RateLimitTests(DatabaseFixture database) : IAsyncDisposable
         (await limited.ProblemAsync()).GetProperty("detail").GetString().ShouldBe("Per daug bandymų. Palaukite ir bandykite vėliau.");
     }
 
+    /// <summary>
+    /// Design 6.2, 6.4: the sign-in page's own form counts against the same limit as the API's request, reading the page does not,
+    /// and a person who meets the limit there reads a page, not the API's problem.
+    /// </summary>
     [Fact]
-    public async Task Registrations_beyond_the_limit_get_429()
+    public async Task The_sign_in_pages_form_shares_the_limit_and_reading_the_page_is_free()
     {
         using var browser = _factory.NewBrowser();
+        for (var i = 0; i < 6; i++)
+        {
+            using var read = await browser.Client.GetAsync("/prisijungti");
+            read.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
         for (var i = 0; i < 2; i++)
         {
-            using var allowed = await browser.PostAsync(
-                ApiRoutes.Auth.Register,
-                new RegisterRequest { Email = TestData.Email(), InvitationCode = TestData.Invitation });
+            using var allowed = await browser.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = TestData.Email() });
             allowed.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         }
 
-        using var limited = await browser.PostAsync(
-            ApiRoutes.Auth.Register,
-            new RegisterRequest { Email = TestData.Email(), InvitationCode = TestData.Invitation });
-        await limited.ShouldBeProblemAsync(HttpStatusCode.TooManyRequests, "rate-limited");
+        using (var third = await browser.PostSignInFormAsync(TestData.Email()))
+        {
+            third.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        using var limited = await browser.PostSignInFormAsync(TestData.Email());
+        limited.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        limited.Headers.RetryAfter.ShouldNotBeNull();
+        limited.Content.Headers.ContentType!.MediaType.ShouldBe("text/html");
+        System.Net.WebUtility.HtmlDecode(await limited.Content.ReadAsStringAsync()).ShouldContain("Per daug bandymų. Palaukite ir bandykite vėliau.");
     }
 
     [Fact]
