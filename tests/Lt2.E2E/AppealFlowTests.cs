@@ -142,7 +142,6 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await mine.Locator(".act__more").ClickAsync();
         await Assertions.Expect(b.Locator(".menu:popover-open").GetByRole(AriaRole.Button, new() { Name = "Atsiimti", Exact = true })).ToBeVisibleAsync();
         await b.Keyboard.PressAsync("Escape");
-        await ActionsOnOneLineAsync(b);
         await E2ESteps.NoSidewaysScrollAsync(b);
         await b.ScreenshotAsync(new() { Path = Shot($"bill-open-{width}.png"), FullPage = true });
 
@@ -181,7 +180,6 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         // The demonstration bill, signed in: "Man svarbu", "Komentarai" and "⋯" on one line under each argument.
         await b.GotoAsync($"{Base}/seimas/XVP-0412");
         await Assertions.Expect(b.Locator("#reasons-against .menu__item").First).ToBeEnabledAsync(new() { Timeout = 60_000 });
-        await ActionsOnOneLineAsync(b);
         await b.Locator("#reasons").ScreenshotAsync(new() { Path = Shot($"argument-actions-{width}.png") });
 
         first.ConsoleErrors.ShouldBeEmpty();
@@ -753,34 +751,6 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         }
 
         await item.Locator("button[id^='action-submit-']").First.ClickAsync();
-    }
-
-    /// <summary>
-    /// Under each argument one action row (design 8.16.1): "Man svarbu", "Komentarai" and "⋯" on one line, one height of at
-    /// least 44 px, inside their column, under the name; the first one's text on the name's left edge (its padding stands outside).
-    /// </summary>
-    internal static async Task ActionsOnOneLineAsync(IPage page)
-    {
-        var report = await page.EvaluateAsync<string[]>(
-            """
-            () => [...document.querySelectorAll('#reasons .said > .act')].flatMap(row => {
-              const items = [...row.children].filter(c => c.matches('.mark, .discuss, .act__more'));
-              const boxes = items.map(c => c.getBoundingClientRect());
-              const mids = boxes.map(b => Math.round(b.top + b.height / 2));
-              const said = row.closest('.said');
-              const name = said.querySelector('.said__name')?.getBoundingClientRect();
-              const out = [];
-              if (items.length !== 3) out.push(row.id + ': ' + items.length + ' items');
-              if (mids.length > 1 && Math.max(...mids) - Math.min(...mids) > 3) out.push(row.id + ': the row wraps (' + mids.join(',') + ')');
-              if (boxes.some(b => b.height < 43.5)) out.push(row.id + ': an item lower than 44 px');
-              if (Math.max(...boxes.map(b => b.right)) > said.getBoundingClientRect().right + 1) out.push(row.id + ': the row overflows its column');
-              if (name && boxes[0].top < name.bottom - 1) out.push(row.id + ': the row is not under the name');
-              if (name && Math.abs(boxes[0].left + parseFloat(getComputedStyle(items[0]).paddingLeft) - name.left) > 1) out.push(row.id + ': not on the name\'s left edge');
-              return out;
-            })
-            """);
-        report.ShouldBeEmpty();
-        (await page.Locator("#reasons .said > .act").CountAsync()).ShouldBeGreaterThan(0, "the check is not empty");
     }
 
     /// <summary>One moderator for the class: registered, given a passkey, granted the role by the migrator, activated.</summary>

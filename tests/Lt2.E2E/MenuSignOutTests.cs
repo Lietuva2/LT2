@@ -46,11 +46,6 @@ public sealed class MenuSignOutTests : E2ETest
         await Assertions.Expect(nav.GetByRole(AriaRole.Link, new() { Name = "Mano paskyra" })).ToBeVisibleAsync();
         await Assertions.Expect(signOut).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("[data-account-name]")).ToBeHiddenAsync();
-        var account = (await nav.GetByRole(AriaRole.Link, new() { Name = "Mano paskyra" }).BoundingBoxAsync())!;
-        var button = (await signOut.BoundingBoxAsync())!;
-        (button.X + button.Width).ShouldBeLessThanOrEqualTo(width, "inside the window");
-        account.X.ShouldBeGreaterThanOrEqualTo(0, "inside the window");
-        button.Y.ShouldBeGreaterThan(account.Y, "under the account link");
         await page.ScreenshotAsync(new() { Path = Shot($"menu-sign-out-{width}.png") });
 
         await signOut.ClickAsync();

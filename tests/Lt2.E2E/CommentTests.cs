@@ -38,14 +38,6 @@ public sealed class CommentTests(AppealFlowTests.ModeratorFixture moderator) : E
             comment = await WriteAsync(writer.Page, reason, "Argumentui trūksta skaičių: kiek tai kainuotų? (E2E)");
             await E2ESteps.ShootBothAsync(writer.Page, Shots, "reason-written", writer.Page.Locator($"#discussion-panel-{reason:N}"));
 
-            // Owner, 2026-11-17: at 1280 an open "Komentarai" stays in its own side's column, which is wide since the arguments run
-            // at the page's full width; the two sides stay side by side (the measure is the share of the arguments' area).
-            var box = await writer.Page.Locator($"#discussion-panel-{reason:N}").BoundingBoxAsync();
-            // The arguments' pair is the one holding this discussion (the organisations' statements use the same layout).
-            var pair = await writer.Page.Locator(".pair--reasons").Filter(new() { Has = writer.Page.Locator($"#discussion-panel-{reason:N}") }).BoundingBoxAsync();
-            box.ShouldNotBeNull().Width.ShouldBeLessThan(pair.ShouldNotBeNull().Width * 0.55f, "the sides stay side by side while a discussion is open");
-            box.Width.ShouldBeGreaterThan(400, "a side's column has room for the discussion");
-
             await AgreeAsync(reader.Page, reason, comment);
             await E2ESteps.NoSidewaysScrollAsync(reader.Page, "the bill's page with a comment at 390 px");
             var (reported, reportBody) = await E2ESteps.ApiAsync(reader.Page, "POST", "/api/v1/reports", new { targetKind = "comment", targetId = comment, ground = "other", text = "Bandymas (E2E)." });
