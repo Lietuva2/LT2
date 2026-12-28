@@ -8,9 +8,9 @@ using Microsoft.Extensions.Configuration;
 namespace Lt2.DemoData;
 
 /// <summary>
-/// <c>--demo-appeal</c>: fills the record of XVP-0412 with invented accounts, so the local bill page shows the
-/// prototype's numbers (design/ui/kreipimasis.html): 6 800 ask to vote for (6 150 of them accounts older than 30 days),
-/// 4 280 against (3 900), the prototype's four arguments with their "Man svarbu" counts. It also gives <see cref="AiBill"/>
+/// <c>--demo-appeal</c>: fills the record of XVP-0412 with invented accounts, so the local bill page shows
+/// numbers like a real one's: 6 800 ask to vote for (6 150 of them accounts older than 30 days),
+/// 4 280 against (3 900), four arguments with their "Man svarbu" counts. It also gives <see cref="AiBill"/>
 /// an invented description with the source <c>ai</c> (design 8.13), under the same refusals.
 /// <para>
 /// It refuses unless both hold: the configuration says <c>Demo:Allowed=true</c> (only <c>deploy/.env</c>, the local
@@ -56,17 +56,7 @@ public static class DemoAppeal
 
     public static async Task<Outcome> RunAsync(IConfiguration configuration, string connectionString, TimeProvider clock, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(configuration);
-        if (!configuration.GetValue<bool>("Demo:Allowed"))
-        {
-            throw new InvalidOperationException("Refused: --demo-appeal runs only where Demo:Allowed is true (the local stack's deploy/.env).");
-        }
-
-        if (!await ParliamentMaintenance.IsDataInventedAsync(connectionString, cancellationToken))
-        {
-            throw new InvalidOperationException("Refused: --demo-appeal needs the Seimas stand-in's invented parliament data, and this database holds none or real data.");
-        }
-
+        await RefuseElsewhereAsync(configuration, connectionString, cancellationToken);
         await using var modules = DemoModules.Open(connectionString, clock);
         if (await ParliamentFacts.TitleAsync(modules, Bill, cancellationToken) is null)
         {
@@ -141,6 +131,21 @@ public static class DemoAppeal
             consentsGiven,
             supports,
             confirmed);
+    }
+
+    /// <summary>Throws unless the configuration allows the demonstration and the parliament data is the stand-in's.</summary>
+    internal static async Task RefuseElsewhereAsync(IConfiguration configuration, string connectionString, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        if (!configuration.GetValue<bool>("Demo:Allowed"))
+        {
+            throw new InvalidOperationException("Refused: --demo-appeal runs only where Demo:Allowed is true (the local stack's deploy/.env).");
+        }
+
+        if (!await ParliamentMaintenance.IsDataInventedAsync(connectionString, cancellationToken))
+        {
+            throw new InvalidOperationException("Refused: --demo-appeal needs the Seimas stand-in's invented parliament data, and this database holds none or real data.");
+        }
     }
 
     /// <summary>Two comments under the bill's first published argument and one under its first statement, with "Sutinku"; repeatable.</summary>
@@ -273,7 +278,7 @@ public static class DemoAppeal
             positions.Add(new InventedPosition(Id(n), side, since, taken));
         }
 
-        // The prototype's named authors (design 8.12: nobody opened anything; the description is a moderator's).
+        // The named authors (design 8.12: nobody opened anything; the description is a moderator's).
         Add(1, Sides.Against, true, "Rūta Mockutė");
         Add(2, Sides.For, true, "Giedrė L.");
         Add(3, Sides.For, true, "Mindaugas R.");

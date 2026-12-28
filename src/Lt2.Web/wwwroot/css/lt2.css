@@ -586,11 +586,6 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
   .btn, .mark, .top__nav a { transition: background-color 0.12s, color 0.12s, border-color 0.12s; }
 }
 
-/* ==========================================================================
- * Application additions (not in the prototype). Everything above this line is
- * design/ui/lt2.css copied unchanged; keep it that way and add below.
- * ========================================================================== */
-
 /* Fonts: Sofia Sans, Sofia Sans Extra Condensed and Brygada 1918 are served from our own origin by
    ../fonts/fonts.css, which App.razor links before this file. The OFL licence texts sit next to the
    font files and must stay there. Nothing is requested from Google or any other host. */
@@ -605,7 +600,7 @@ body > .page { width: 100%; }
 .logo-leaf { fill: var(--leaf); stroke: var(--leaf); }
 .logo-brand { fill: var(--brand); stroke: var(--brand); }
 
-/* Sign-in page layout (from prototype prisijungimas.html). */
+/* Sign-in page layout. */
 .welcome { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); gap: var(--sp-7); align-items: center; }
 .welcome lt2-logo-spin { width: min(22rem, 70%); }
 @media (max-width: 54rem) {
@@ -702,7 +697,7 @@ body > .page { width: 100%; }
 /* ---------- Surfaces (design 8.16) ---------- */
 
 /* The ground frames, a sheet carries the content, a quiet sheet opens inside a sheet and steps back from it. In the dark
-   theme the prototype's quiet sheet was lighter than the sheet, so it stood forward instead; here it lies between the
+   theme a quiet sheet lighter than the sheet would stand forward; here it lies between the
    sheet and the ground, as in the light theme, which also keeps a quiet note readable on it. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --sheet-2: #111915; }
@@ -1313,7 +1308,7 @@ a.mark:hover { text-decoration: underline; text-underline-offset: 3px; }
 .statement__link, .statement__link a, #invite-url, .facts dd a { overflow-wrap: anywhere; }
 .statement__meta { flex-wrap: wrap; }
 
-/* ---------- The front page (design 8.7, reworked 2026-11-15; mockup design/ui/pradzia.html) ---------- */
+/* ---------- The front page (design 8.7, reworked 2026-11-15) ---------- */
 
 /* The visitor's head (owner, 2026-11-17: see below for the columns from 54rem): the turning logo beside the headline; under
    both, across the head, the trial note with the links to register or sign in. The note starts at the page's edge and is a line of text
@@ -1515,8 +1510,7 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 /* A vote's majority chip and its numbers on one line (design 8.18, "The majority"). */
 .result-line { gap: var(--sp-1) var(--sp-2); }
 
-/* A day's column (owner, 2026-11-18; 2026-11-19): the rows it shows, then, once every known row shows, the bills the open
-   data does not know yet folded into one line, then the shared "Rodoma N iš M · Rodyti daugiau" (ShowMore), each under the
+/* A day's column (owner, 2026-11-18; 2026-11-19): the rows it shows, then the shared "Rodoma N iš M · Rodyti daugiau" (ShowMore), each under the
    rows, at the rows' left edge. */
 .tl-rows { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
 .tl-items > .tl-item { scroll-margin-top: var(--list-landing); }
@@ -1529,9 +1523,9 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 }
 .tl--stacked .tl-date b { font-size: var(--fs-4); }
 .tl--stacked .tl-day + .tl-day { margin-block-start: var(--sp-4); }
-.tl-unknown > summary, .tl-changes > summary { padding-block: var(--sp-1); }
-.tl-unknown__list, .tl-changes__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
-.tl-unknown__list > li, .tl-changes__list > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); }
+.tl-changes > summary { padding-block: var(--sp-1); }
+.tl-changes__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.tl-changes__list > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); }
 
 /* The organisations on a bill: names with their stance, never counted (design 8.7, "The row lines up"). The label on a
    line of its own, then one organisation per line: the stances one column, the names another, so every name starts at

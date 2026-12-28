@@ -10,8 +10,10 @@ public interface IAgendaEntryApi
     Task<ApiResult<AgendaEntryDaysResponse>> GetDaysAsync(CancellationToken cancellationToken = default);
 
     /// <summary>What saving would do; stores nothing.</summary>
-    Task<ApiResult<AgendaEntryResponse>> PreviewAsync(AgendaEntryPreviewRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<AgendaEntryResponse>> PreviewAsync(AgendaEntryPreviewRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IAgendaEntryApi>();
 
     /// <summary>PUT: the day's whole entered agenda, read again and applied.</summary>
-    Task<ApiResult<AgendaEntryResponse>> SaveAsync(DateOnly day, AgendaEntryRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<AgendaEntryResponse>> SaveAsync(DateOnly day, AgendaEntryRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IAgendaEntryApi>();
 }

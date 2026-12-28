@@ -10,10 +10,7 @@
    turn into one request), so the island carries no list of the page's bills. While the server prerenders and before the
    island has started the mark is empty and the side column shows the page's numbers with the buttons disabled: the same
    HTML for every member. *@
-@if (Mark)
-{
-    <MyAgendaMark Number="@Number" Place="@Place" />
-}
+<MyAgendaMark Number="@Number" Place="@Place" />
 @if (Record is { } record)
 {
     @if (SeimasTotals is { } totals)
@@ -34,9 +31,6 @@
 
     /// <summary>The row's place, for the element ids (see MyAgendaMark).</summary>
     [Parameter, EditorRequired] public string Place { get; set; } = "";
-
-    /// <summary>The row has the member's mark under its title (a bill the open data knows).</summary>
-    [Parameter] public bool Mark { get; set; }
 
     /// <summary>The bill's public numbers as the page has them, for a side column that is the member's; null for none.</summary>
     [Parameter] public AgendaRecordResponse? Record { get; set; }

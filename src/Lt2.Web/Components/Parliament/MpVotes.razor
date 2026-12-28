@@ -27,23 +27,23 @@
     @* Design 7.3, 8.18: filtered as the history of votes is, by one GET form on the ground above the list (8.16) and the
        ballot's links, so it works with JavaScript off and any view can be linked to; no island and no script. *@
     <div class="stack page-head__rest">
-        <form class="list-filters" method="get" action="@MpVotePaging.Path(Slug)" data-enhance role="search" id="mp-votes-search">
+        <form class="list-filters" method="get" action="@_state.List.Path" data-enhance role="search" id="mp-votes-search">
             @if (_state.Mine)
             {
                 <input type="hidden" name="@MineOnly.Parameter" value="@MineOnly.Value" />
             }
-            @if (MpVotePaging.SlugOf(_state.Choice) is { } ballot)
+            @if (VoteList.SlugOf(_state.Choice) is { } ballot)
             {
                 <input type="hidden" name="balsas" value="@ballot" />
             }
             <Lt2.Web.Components.Appeals.SearchBar Id="mp-votes-q" Label="@A["List.Search"]" Value="@_state.Query" MaxLength="VoteListQuery.MaxQueryLength"
-                ClearHref="@(_state.Filtered ? Cleared : null)" ClearId="mp-votes-clear" ClearText="@F.T["Ballots.Clear"]" />
+                ClearHref="@(_state.Filtered ? _state.Cleared : null)" ClearId="mp-votes-clear" ClearText="@F.T["Ballots.Clear"]" />
             @* The filters beyond the search, closed until one is set (owner, 2026-12-04). *@
             <FilterBox Id="mp-votes-filters" Active="_state.Active" Tools="Choices">
                 <div class="field">
                     <label for="mp-votes-kind">@F.T["Votes.Kind"]</label>
                     <select class="input" id="mp-votes-kind" name="kas">
-                        @foreach (var (slug, apiKind) in MpVotePaging.Kinds)
+                        @foreach (var (slug, apiKind) in _state.List.Kinds)
                         {
                             <option value="@slug" selected="@(slug == _state.Kind)">@F.T["Votes.Kind." + apiKind]</option>
                         }
@@ -62,19 +62,19 @@
         </form>
     </div>
 
-    <div class="sheet stack" id="@MpVotePaging.ListId">
-        <ListSwitch Votes="true" Shown="Part" Marked="_marked" Mine="votes.Total" All="_all" Href="List" />
+    <div class="sheet stack" id="@_state.List.ListId">
+        <ListSwitch Votes="true" Shown="_state.Part" Marked="_marked" Mine="votes.Total" All="_all" Href="_state.WithPart" />
         @if (votes.Items.Count == 0)
         {
             @if (_state.Filtered)
             {
-                <p id="mp-votes-none">@F.T["Votes.None"] <a href="@Cleared">@F.T["Ballots.Clear"]</a></p>
+                <p id="mp-votes-none">@F.T["Votes.None"] <a href="@_state.Cleared">@F.T["Ballots.Clear"]</a></p>
             }
             else if (_state.Mine)
             {
                 <p id="mp-votes-none">@A["Interest.MineNone.Votes"]</p>
             }
-            else if (Part == ListPart.Marked)
+            else if (_state.Part == ListPart.Marked)
             {
                 <p id="mp-votes-none">@F.T["Votes.None"]</p>
             }
@@ -85,7 +85,7 @@
         }
         else
         {
-            @foreach (var day in MpVotePaging.Days(votes.Items))
+            @foreach (var day in VoteList.Days(votes.Items, v => v.Vote.HeldAt))
             {
                 <section class="tl-day tl-past" aria-label="@F.Date(day.Day)" id="day-@Display.Day(day.Day)">
                     <TimelineDate Label="@F.T.Format("Votes.Year", day.Day.Year)" Day="day.Day" />
@@ -96,8 +96,8 @@
             }
             @* The shared "show more" grows the list in place; "Ankstesni balsavimai" opens an older page once this one is full. *@
             <Lt2.Web.Client.Components.ShowMore Id="mp-votes-more" StatusId="mp-votes-shown" Shown="votes.Items.Count" Total="votes.Total"
-                Href="@MpVotePaging.More(Slug, _state, votes.Items.Count, votes.Total)">
-                @if (MpVotePaging.Older(Slug, _state, votes.Items, votes.Total) is { } older)
+                Href="@_state.More(votes.Items.Count, votes.Total)">
+                @if (_state.Older(votes.Items, v => v.Vote.HeldAt, votes.Total) is { } older)
                 {
                     <a href="@older" id="mp-votes-older">@F.T["Mp.Votes.Older"]</a>
                 }
@@ -105,7 +105,7 @@
         }
         @if (_all > votes.Total)
         {
-            <p class="num"><a href="@List(ListPart.All)" id="to-all">@A.Format("Interest.ToAll.Votes", Display.Number(_all))</a></p>
+            <p class="num"><a href="@_state.WithPart(ListPart.All)" id="to-all">@A.Format("Interest.ToAll.Votes", Display.Number(_all))</a></p>
         }
     </div>
 
@@ -142,7 +142,7 @@
                 }
                 else
                 {
-                    <a href="@MpVotePaging.Address(Slug, _state with { Choice = choice, Shown = MpVotePaging.First })" id="@id">@ChoiceName(choice) <span class="num">@Display.Number(count)</span></a>
+                    <a href="@_state.WithBallot(choice)" id="@id">@ChoiceName(choice) <span class="num">@Display.Number(count)</span></a>
                 }
             }
         </span>
@@ -150,23 +150,13 @@
 
     private MpProfileResponse? _mp;
     private MpVotesResponse? _votes;
-    private MpVoteState _state = MpVotePaging.Read(null, null, null, null, null);
+    private VoteListState _state = VoteList.OfMp("").Read();
     private IReadOnlyList<(string? Choice, int Count)> _choices = [];
     private DateTimeOffset? _updatedAt;
 
     /// <summary>What the same search, filters and ballot find in all, and on the marked bills (design 8.18).</summary>
     private int _all;
     private int _marked;
-
-    /// <summary>The part of the list shown (design 8.12.5): the votes on the marked bills, on the member's own, or every vote.</summary>
-    private ListPart Part => _state.Mine ? ListPart.Mine : _state.BroadInterest == true ? ListPart.Marked : ListPart.All;
-
-    /// <summary>The same list with another part, from its first rows.</summary>
-    private string List(ListPart part) =>
-        MpVotePaging.Address(Slug, _state with { Mine = part == ListPart.Mine, BroadInterest = part switch { ListPart.Marked => true, ListPart.All => false, _ => null }, Shown = MpVotePaging.First });
-
-    /// <summary>The list without its search, filters and ballot, "Mano" staying.</summary>
-    private string Cleared => MpVotePaging.Address(Slug, MpVotePaging.Read(null, null, null, null, null, _state.Mine ? MineOnly.Value : null));
 
     [Parameter] public string Slug { get; set; } = "";
 
@@ -193,7 +183,7 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        _state = MpVotePaging.Read(Query, Kind, Ballot, Until, Show, Mine, CommitteeParameter, BroadInterest);
+        _state = VoteList.OfMp(Slug).Read(Query, Kind, Until, Show, Mine, CommitteeParameter, BroadInterest, Ballot);
         _committees = (await Api.GetCommitteesAsync()).Value ?? [];
         if (_state.Committee is { } slug && _committees.All(c => c.Slug != slug))
         {
@@ -218,7 +208,7 @@
             _votes = await ReadAsync();
         }
 
-        if (_votes is { BroadInterestTotal: 0 } && Part == ListPart.Marked && BroadInterestOnly.Read(BroadInterest) is null)
+        if (_votes is { BroadInterestTotal: 0 } && _state.Part == ListPart.Marked && BroadInterestOnly.Read(BroadInterest) is null)
         {
             // No vote is on a marked bill: the list opens with every vote.
             _state = _state with { BroadInterest = null };
@@ -243,7 +233,7 @@
     private async Task<MpVotesResponse?> ReadAsync(bool whole = false) =>
         (await Api.GetMpVotesAsync(
             Slug, _state.Query, _state.ApiKind, _state.Choice, _state.Until, whole ? 1 : _state.Shown, committee: _state.Committee,
-            mine: _state.Mine && !whole, broadInterest: Part == ListPart.Marked)).Value;
+            mine: _state.Mine && !whole, broadInterest: _state.Part == ListPart.Marked)).Value;
 
     private string ChoiceName(string? choice) => choice is null ? F.T["Ballots.All"] : F.Choice(choice);
 }

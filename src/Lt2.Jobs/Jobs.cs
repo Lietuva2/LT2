@@ -261,33 +261,6 @@ public sealed class ConfirmedCountsJob(IAppealsMaintenance maintenance, ILogger<
 }
 
 /// <summary>
-/// The agenda watcher (design 8.4): reads the upcoming plenary agenda hourly when <c>Agenda:BaseAddress</c> is set. A page
-/// it cannot read is an error line (the alert of design 8.4) and changes nothing. Each run, also while the watcher is off, first
-/// deletes the kept pages not fetched for 90 days (design 5.1).
-/// </summary>
-public sealed class AgendaWatchJob(IAgendaWatch watch, IPulses pulses, ILogger<AgendaWatchJob> logger)
-{
-    [SingleRun]
-    [AutomaticRetry(Attempts = 0, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
-    public async Task RunAsync(CancellationToken cancellationToken)
-    {
-        var outcome = await watch.RunAsync(cancellationToken);
-        if (outcome.Status is AgendaWatchStatuses.Refused or AgendaWatchStatuses.Failed)
-        {
-            logger.LogError("Agenda watcher {Status}: {Problem}", outcome.Status, outcome.Problem);
-        }
-
-        // Design 9.4: several failed runs in a row are an alert.
-        await (outcome.Status switch
-        {
-            AgendaWatchStatuses.Refused or AgendaWatchStatuses.Failed => pulses.FailedAsync(PulseNames.AgendaWatch, cancellationToken),
-            AgendaWatchStatuses.Off => pulses.ForgetAsync(PulseNames.AgendaWatch, cancellationToken),
-            _ => pulses.GoodAsync(PulseNames.AgendaWatch, cancellationToken),
-        });
-    }
-}
-
-/// <summary>
 /// Design 8.4, "Reading the draft agenda": hourly in the day, reads the upcoming sitting days' draft agenda documents on
 /// e-seimas and saves each changed day after the checks. A held or unreadable document is logged as an error by the reader.
 /// </summary>

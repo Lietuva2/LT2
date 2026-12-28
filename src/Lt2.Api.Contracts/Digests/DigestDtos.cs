@@ -365,7 +365,9 @@ public interface IDigestsApi
     /// <summary>The moderators' summaries screen: sending as it is now and the summaries, prepared ones first.</summary>
     Task<ApiResult<DigestModerationResponse>> GetModerationAsync(CancellationToken cancellationToken = default);
 
-    Task<ApiResult<DigestRunResponse>> ApproveAsync(Guid runId, CancellationToken cancellationToken = default);
+    Task<ApiResult<DigestRunResponse>> ApproveAsync(Guid runId, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IDigestsApi>();
 
-    Task<ApiResult<DigestRunResponse>> CancelAsync(Guid runId, CancelDigestRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<DigestRunResponse>> CancelAsync(Guid runId, CancelDigestRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IDigestsApi>();
 }

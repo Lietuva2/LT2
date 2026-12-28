@@ -169,14 +169,8 @@ internal sealed class ServerMpMailApi(MpMailReads reads, IHttpContextAccessor ac
     public async Task<ApiResult<MpMailChoiceResponse>> GetMineAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MineAsync(cancellationToken));
 
-    public Task<ApiResult<MpMailChoiceResponse>> SetMineAsync(MpMailFrequencyRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMpMailApi>();
-
     public async Task<ApiResult<MpOfficeCopiesResponse>> GetOfficeCopiesAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.OfficeCopiesAsync(cancellationToken));
-
-    public Task<ApiResult<MpOfficeCopiesResponse>> SetOfficeCopiesAsync(MpMailFrequencyRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMpMailApi>();
 }
 
 /// <summary>
@@ -201,23 +195,8 @@ internal sealed class ServerMpSendingAdminApi(MpSendingAdminReads reads, ErrorMa
     public async Task<ApiResult<IntroductionResponse>> GetIntroductionAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.IntroductionAsync(cancellationToken));
 
-    public Task<ApiResult<IntroductionVersionResponse>> SaveIntroductionAsync(IntroductionRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMpSendingAdminApi>();
-
-    public Task<ApiResult> SendIntroductionTestAsync(CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMpSendingAdminApi>();
-
-    public Task<ApiResult<IntroductionSentResponse>> SendIntroductionAsync(CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMpSendingAdminApi>();
-
     public async Task<ApiResult<SuppressionResponse>> GetSuppressionAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.SuppressionAsync(cancellationToken));
-
-    public Task<ApiResult> SuppressAsync(SuppressRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMpSendingAdminApi>();
-
-    public Task<ApiResult> UnsuppressAsync(UnsuppressRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMpSendingAdminApi>();
 }
 
 internal static class MpSendingMapping

@@ -132,13 +132,6 @@ internal sealed class RecurringJobs(IRecurringJobManager jobs, IConfiguration co
             "35 3 * * *",
             new RecurringJobOptions { TimeZone = vilnius });
 
-        jobs.AddOrUpdate<AgendaWatchJob>(
-            "agenda-watch",
-            job => job.RunAsync(CancellationToken.None),
-            "20 * * * *",
-            new RecurringJobOptions { TimeZone = vilnius });
-        jobs.Trigger("agenda-watch");
-
         // Design 8.4, "Reading the draft agenda": hourly at :25 from 07:00 to 22:00 (e-seimas answers from about 07:00).
         jobs.AddOrUpdate<AgendaDocumentsJob>(
             "agenda-documents",
@@ -187,7 +180,7 @@ internal sealed class RecurringJobs(IRecurringJobManager jobs, IConfiguration co
             "*/15 * * * *",
             new RecurringJobOptions { TimeZone = vilnius });
 
-        // Design 8.11.2: every 15 minutes, a few minutes after the import (:00, :15 …) and the agenda watcher (:20). The local
+        // Design 8.11.2: every 15 minutes, a few minutes after the import (:00, :15 …). The local
         // stack may set Jobs:FollowsCron (deploy/.env: every minute), so the end-to-end follow email arrives without a wait.
         jobs.AddOrUpdate<FollowJob>(
             "follows",

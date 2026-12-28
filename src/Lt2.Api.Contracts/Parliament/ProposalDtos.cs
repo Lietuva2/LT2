@@ -189,20 +189,26 @@ public interface IProposalsApi
     Task<ApiResult<MyProposalsResponse>> GetMineAsync(CancellationToken cancellationToken = default);
 
     /// <summary>PUT: supports the proposal; again, it changes nothing.</summary>
-    Task<ApiResult<ProposalSupportResponse>> SupportAsync(string billNumber, Guid id, CancellationToken cancellationToken = default);
+    Task<ApiResult<ProposalSupportResponse>> SupportAsync(string billNumber, Guid id, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IProposalsApi>();
 
     /// <summary>DELETE: takes the support back.</summary>
-    Task<ApiResult<ProposalSupportResponse>> WithdrawAsync(string billNumber, Guid id, CancellationToken cancellationToken = default);
+    Task<ApiResult<ProposalSupportResponse>> WithdrawAsync(string billNumber, Guid id, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IProposalsApi>();
 
     /// <summary>PUT, moderator: writes or corrects a proposal's description.</summary>
-    Task<ApiResult> DescribeAsync(Guid id, ProposalDescriptionRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> DescribeAsync(Guid id, ProposalDescriptionRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IProposalsApi>();
 
     /// <summary>DELETE, moderator: removes it.</summary>
-    Task<ApiResult> RemoveDescriptionAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<ApiResult> RemoveDescriptionAsync(Guid id, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IProposalsApi>();
 
     /// <summary>POST, moderator: the server's AI reads the proposal's document and describes it now; it answers once that is done.</summary>
-    Task<ApiResult> DescribeByAiAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<ApiResult> DescribeByAiAsync(Guid id, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IProposalsApi>();
 
     /// <summary>POST, moderator: the server looks up and reads the main committee's conclusions on the bill now; it answers once that is done.</summary>
-    Task<ApiResult<BillConclusionsResponse>> LookUpConclusionsAsync(string billNumber, CancellationToken cancellationToken = default);
+    Task<ApiResult<BillConclusionsResponse>> LookUpConclusionsAsync(string billNumber, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IProposalsApi>();
 }

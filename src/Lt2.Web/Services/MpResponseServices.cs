@@ -272,12 +272,6 @@ internal sealed class ServerMpResponsesApi(MpResponseReads reads, ErrorMapper er
     public async Task<ApiResult<MyMpResponseResponse>> GetMineAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MineAsync(number, cancellationToken));
 
-    public Task<ApiResult<MpResponseSavedResponse>> SaveAsync(string number, MpResponseRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMpResponsesApi>();
-
-    public Task<ApiResult> WithdrawAsync(string number, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMpResponsesApi>();
-
     public async Task<ApiResult<MpBillsResponse>> GetMyBillsAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MyBillsAsync(cancellationToken));
 }
@@ -287,13 +281,4 @@ internal sealed class ServerMpResponseModerationApi(MpResponseReads reads, Error
 {
     public async Task<ApiResult<MpResponseModerationResponse>> GetAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.ModerationAsync(cancellationToken));
-
-    public Task<ApiResult> KeepAsync(Guid id, ModerationRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMpResponseModerationApi>();
-
-    public Task<ApiResult> HideAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMpResponseModerationApi>();
-
-    public Task<ApiResult> RestoreAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IMpResponseModerationApi>();
 }

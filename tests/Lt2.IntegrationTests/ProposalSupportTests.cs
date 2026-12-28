@@ -267,7 +267,7 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
         await CountsAsync(SupportAsync(member, 1));
         await CountsAsync(SupportAsync(member, 5, Other));
         await Database.ExecuteAsync(
-            "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, (now() + interval '3 days')::date, 'adoption', 'agenda', now(), now())", ("b", Bill));
+            "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, (now() + interval '3 days')::date, 'adoption', 'entry', now(), now())", ("b", Bill));
         try
         {
             async Task<List<string>> NumbersAsync(string sort) =>
@@ -325,7 +325,7 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
         await using var _d = await admin.WithSettingAsync("Digest:ProposalMinimum", 1);
         await using var _s = await admin.WithSettingAsync("Proposals:SideMinimum", 1);
         await Database.ExecuteAsync(
-            "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, 'adoption', 'agenda', now(), now())",
+            "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, 'adoption', 'entry', now(), now())",
             ("b", Bill), ("d", monday.AddDays(3)));
         try
         {

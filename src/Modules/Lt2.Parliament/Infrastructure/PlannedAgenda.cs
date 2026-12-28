@@ -58,7 +58,7 @@ internal sealed class PlannedAgenda(IDbContextFactory<ParliamentDb> contexts, Ti
 
     public async Task<IReadOnlyList<ApprovedDayChanges>> ApprovedChangesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
-        // The draft is the day's entered and watched rows in force when the approved agenda first came: those it took off
+        // The draft is the day's entered rows in force when the approved agenda first came: those it took off
         // then (gone_at at or after its first row) and any still in force; the approved bills are its rows in force.
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var rows = await db.PlannedItems.AsNoTracking()
@@ -75,7 +75,7 @@ internal sealed class PlannedAgenda(IDbContextFactory<ParliamentDb> contexts, Ti
             }
 
             var since = approvedRows.Min(r => r.FirstSeen);
-            var draft = day.Where(r => r.Source is PlannedSources.Entry or PlannedSources.Agenda && (r.GoneAt is null || r.GoneAt >= since))
+            var draft = day.Where(r => r.Source == PlannedSources.Entry && (r.GoneAt is null || r.GoneAt >= since))
                 .Select(r => r.BillNumber).Distinct().ToList();
             var approved = approvedRows.Where(r => r.GoneAt is null).Select(r => r.BillNumber).Distinct().ToList();
             if (ApprovedAgendaRules.Changes(draft, approved) is { } change)
@@ -123,9 +123,7 @@ internal sealed class PlannedAgenda(IDbContextFactory<ParliamentDb> contexts, Ti
     /// <summary>
     /// The days of one bill, from its rows in force, the earliest first (design 8.4; owner, 2026-12-04: a bill on two days'
     /// agendas is on both). A moderator's row decides alone: its day only. Otherwise each day an approved agenda lists it, and
-    /// the days of the source seen last of the entered agenda and the watcher (between them the one seen last wins, so a bill
-    /// moved by one is not kept at its old day by the other), on the days no approved agenda decides; within a day the row
-    /// seen last. Never empty for rows that are not.
+    /// the days it is entered on, where no approved agenda decides; within a day the row seen last. Never empty for rows that are not.
     /// </summary>
     internal static IReadOnlyList<PlannedItem> Days(IEnumerable<PlannedItem> rows)
     {
@@ -137,9 +135,7 @@ internal sealed class PlannedAgenda(IDbContextFactory<ParliamentDb> contexts, Ti
 
         var approved = list.Where(p => p.Source == PlannedSources.Approved).ToList();
         var approvedDays = approved.Select(p => p.PlannedDate).ToHashSet();
-        var drafts = list.Where(p => p.Source != PlannedSources.Approved && !approvedDays.Contains(p.PlannedDate)).ToList();
-        var lastSource = drafts.MaxBy(p => p.LastSeen)?.Source;
-        return approved.Concat(drafts.Where(p => p.Source == lastSource))
+        return approved.Concat(list.Where(p => p.Source == PlannedSources.Entry && !approvedDays.Contains(p.PlannedDate)))
             .GroupBy(p => p.PlannedDate)
             .Select(day => day.MaxBy(p => p.LastSeen)!)
             .OrderBy(p => p.PlannedDate)
@@ -159,7 +155,7 @@ internal sealed class PlannedAgenda(IDbContextFactory<ParliamentDb> contexts, Ti
             .FirstOrDefault();
 
     private static PlannedDate ToDate(PlannedItem p) => new(
-        p.BillNumber, p.PlannedDate, p.Stage, p.SourceUrl, p.Source == PlannedSources.Moderator, p.Source == PlannedSources.Entry, p.Source == PlannedSources.Approved);
+        p.BillNumber, p.PlannedDate, p.Stage, p.SourceUrl, p.Source == PlannedSources.Moderator, p.Source == PlannedSources.Approved);
 
     private DateOnly Today() => VilniusTime.Today(clock);
 }

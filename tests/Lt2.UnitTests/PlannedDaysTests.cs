@@ -7,7 +7,7 @@ namespace Lt2.UnitTests;
 /// <summary>
 /// Design 8.4, "Where the date comes from" (owner, 2026-12-04): the days a bill is planned on, from its rows in force. A bill on
 /// two days' agendas (svarstymas on Tuesday, priėmimas on Thursday) is on both, the earliest first; a moderator's row decides
-/// alone; an approved day stands; between the entered agenda and the watcher the source seen last gives the other days.
+/// alone; an approved day stands, and the entered agenda gives the other days.
 /// </summary>
 public sealed class PlannedDaysTests
 {
@@ -48,15 +48,6 @@ public sealed class PlannedDaysTests
     {
         Days(Row(Tuesday, PlannedSources.Approved, "consideration", 1), Row(Thursday, PlannedSources.Entry, "adoption", 0))
             .ShouldBe([(Tuesday, "consideration"), (Thursday, "adoption")]);
-    }
-
-    [Fact]
-    public void Between_the_entered_agenda_and_the_watcher_the_one_seen_last_gives_the_days()
-    {
-        Days(Row(Tuesday, PlannedSources.Agenda, "consideration", 1), Row(Thursday, PlannedSources.Entry, "adoption", 5))
-            .ShouldBe([(Thursday, "adoption")], "the watcher's older day is not kept beside the entered one");
-        Days(Row(Tuesday, PlannedSources.Agenda, "consideration", 9), Row(Thursday, PlannedSources.Entry, "adoption", 5))
-            .ShouldBe([(Tuesday, "consideration")]);
     }
 
     [Fact]

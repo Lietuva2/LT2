@@ -310,8 +310,8 @@ stand for an independent test, and nothing we publish calls it one.
   of it for a few seconds for other visitors (9.5). Only a request without the session cookie and without a signed-in
   user is answered from that copy or fills it, never a private, staff, MP, token or API address, and never an answer that
   sets a cookie or forbids storing.
-- **A page that parses to nothing changes nothing.** When the agenda watcher finds sitting dates but no bill at all
-  while planned items exist, it keeps the items, records the run as failed and alerts (8.3, 8.4).
+- **A document that parses to nothing changes nothing.** An agenda document with no bill, or naming another day, leaves
+  the day as it was, and the run is recorded as failed (8.4).
 
 ## 6.9 Rules for closed bills, staff accounts and settings
 

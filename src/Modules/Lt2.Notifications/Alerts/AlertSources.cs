@@ -42,19 +42,17 @@ internal sealed class BouncesSource(IDbContextFactory<NotificationsDb> contexts,
 }
 
 /// <summary>
-/// The runs that read the draft agendas (design 8.4): the watcher and the documents' reader. One that is switched off keeps no
-/// record of its runs, so with both off there is nothing to look at, and an alert raised before that ends.
+/// The run that reads the draft agendas' documents (design 8.4). Switched off it keeps no record of its runs, so there is
+/// nothing to look at, and an alert raised before that ends.
 /// </summary>
 internal sealed class AgendaFailingSource(IDbContextFactory<NotificationsDb> contexts) : IAlertSource
 {
-    private static readonly string[] Names = [PulseNames.AgendaWatch, PulseNames.AgendaDocuments];
-
     public string Kind => AlertKinds.AgendaFailing;
 
     public async Task<AlertReading> ReadAsync(CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var runs = await db.Pulses.AsNoTracking().Where(p => Names.Contains(p.Name)).ToListAsync(cancellationToken);
+        var runs = await db.Pulses.AsNoTracking().Where(p => p.Name == PulseNames.AgendaDocuments).ToListAsync(cancellationToken);
         return runs.Count == 0
             ? new AlertReading(Kind, AlertStates.Off)
             : AlertRules.FailingSince(runs) is { } since

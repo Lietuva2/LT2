@@ -86,7 +86,7 @@ Voting with delegation is not designed; do not build towards it.
   (`SiteCertificate` reads the certificate of `Site:Address`). `AlertsJob` (every 5 minutes) runs `IAlertCheck`
   (`AlertCheck`): the pure `AlertRules.Take` says which email a reading calls for (`AlertSteps`), one `email.alert` per moderator or administrator
   who chose the kind (`notify.alert_receiver`; the address from `IStaffAddresses`), with `ReplaceKey` `alert:{kind}:{user}`. A job or a command says how its run went through `IPulses`
-  (`PulseNames`; `AgendaWatchJob`, `AgendaDocumentsJob`, `jobs backup-done`). An alert's sentence is `Alert.Detail.{kind}`
+  (`PulseNames`; `AgendaDocumentsJob`, `jobs backup-done`). An alert's sentence is `Alert.Detail.{kind}`
   in `EmailTemplates.resx`, written into `notify.alert.detail` so the page shows the same. A new alert: a constant in `AlertKinds`, its source, and its texts (`Alert.Name.`,
   `Alert.Detail.`, `Alert.What.`; `AppealUi` `Alerts.Kind.`, `Alerts.When.`), which `AlertTemplateTests` asks for. The page is
   `AlertsStaff.razor` over `IAlertsApi` (`/api/v1/moderation/alerts`, `AlertReads`, `IAlertChoices`). Tests: `AlertRuleTests`,
@@ -301,7 +301,7 @@ are exactly the places the restriction reaches an author, plus the profile; an M
 the person who wrote it (`written_by_user_id`), as `RestrictWriterOfStatementAsync` does. `GET /admin/accounts/locked`
 (`LockedAccountResponse`: `id`, `displayName`, `lockedAt`, `statement`; `IIdentityAdministration.LockedAccountsAsync`, newest first) and
 `POST /admin/accounts/{id}/unlock` (`StatementRequest`, `UnlockAccountByIdAsync`) serve the list; the statement is kept in
-`identity.profile.locked_statement` (migration `LockStatement`, cleared on unlock). The menus: `MyAccountState.IsAdministratorAsync`
+`identity.profile.locked_statement` (cleared on unlock). The menus: `MyAccountState.IsAdministratorAsync`
 (`GET /me` active role `administrator`, asked once, never while prerendering) lets `ModerationActions` (argument, where "restrict" is
 offered), `CommentModerationActions`, `OrgModerationActions` (a statement where "restrict" is offered) and `ProfileModerationView` add
 `lock` last, after hiding in the one run set apart; `<LockAuthor>` (`Lt2.Web.Client/Appeals`) is the form (the sentence `Acc.Lock.Sentence`,
@@ -415,7 +415,7 @@ in one place, the vote's page (`/seimas/balsavimai/{id}#ballots`, design 8.17: `
 Lt2.Web.Client): a name search without case or diacritics, a faction dropdown (with "Be frakcijos"), the ballot, 20 rows
 then 50 more, its state in the address (`q`, `frakcija`, `balsas`, `rodyti`) with no script; a closed bill's page only
 links to it. The history of votes (`/seimas/balsavimai`, design 8.18: `VoteHistoryPage`, its address state in
-`VoteHistory` in Lt2.Web.Client, `GET /api/v1/votes` read and counted in the database a part at a time) groups votes by
+`VoteList.Seimas` in Lt2.Web.Client, `GET /api/v1/votes` read and counted in the database a part at a time) groups votes by
 Vilnius day, 30 then 50 more up to 300, with no participants' numbers; its rows share `VotedItemMain` with the start
 page's "Balsuota". Its heading and form scroll away and the days' dates stick at the top (design 8.16.5); an MP's votes
 (`MpVotes`) keep their h1 in the sticky `div.page-head#page-head`, the crumbs above it.
@@ -424,7 +424,7 @@ page's "Balsuota". Its heading and form scroll away and the days' dates stick at
 (`kl_gr_id`, no `kl_stad_id`, `nr` the items' agenda numbers); `SeimasParsers.Proceedings` keeps the vote's
 `ParsedVoteReference.GroupId` and the group (`ParsedItemGroup`: the normalised numbers, `SeimasParsers.AgendaNumber`, and
 the proceedings' items with that `kl_gr_id`), and `ParliamentImporter.ApplyProceedings`/`GroupBillsAsync` writes one
-`parliament.vote_bill` row (table `VoteBill`, migration `VoteBill`) for each bill: the item's own, then the group's in the
+`parliament.vote_bill` row (table `VoteBill`) for each bill: the item's own, then the group's in the
 agenda's order; `vote.bill_id` is the first, the vote's main bill. Every reader of a bill's votes joins `vote_bill`:
 `BillCatalogue` (active, final votes, rejections, stage results for the follow emails and the closing job),
 `ParliamentQueries.BillsAsync`/`BillAsync` (each row's `VoteRef.Bill` the bill asked for), `VoteHistoryAsync` and
@@ -533,7 +533,7 @@ inserts) calls `RefreshBillCardsAsync`. The jobs' triggers are audited as `jobs.
 **What each run brought (design 7.2, owner 2026-12-03).** `ParliamentImporter.ApplyStoredAsync` notes, before it saves,
 what the change tracker holds (`Import/ImportChangeNotes.cs`, kinds `ImportChangeKinds` in `Lt2.Vocabulary/ImportCodes.cs`)
 as `parliament.import_change` rows in the same transaction; `ApplyApprovedAgendasAsync` notes a changed approved day;
-`ImportAsync` counts `import_run.changed_answers` (migration `ImportChanges`). Read: `IParliamentQueries.ImportLogAsync`
+`ImportAsync` counts `import_run.changed_answers`. Read: `IParliamentQueries.ImportLogAsync`
 (a Vilnius day's runs, the first `ImportLog.ItemsShown` (10) things of each kind looked up) → `ParliamentReads.ImportLogAsync`
 (readable titles) → `GET /api/v1/meta/imports/log?day=` (`GetImportLogEndpoint`, `IMetaApi.GetImportLogAsync`). Page:
 `Components/Parliament/ImportLogPage.razor` at `/seimo-duomenys` (`VisitorCache.Pages`), folding what says the same into one line by the pure `Lt2.Web.Client/Parliament/ImportLogRules.cs` (`ImportLogLineKind`); `SourceLine` and the methodology link to it. Why a run failed: pure
@@ -546,7 +546,7 @@ as `parliament.import_change` rows in the same transaction; `ApplyApprovedAgenda
 
 **A moderator corrects a vote's classification (design 7.2, owner 2026-11-20).** Storage: `parliament.vote` keeps the
 correction apart from the rules' result (`kind_override`, `stage_override`, `overridden_at`, `overridden_by`,
-`override_statement`; migration `VoteClassificationOverride`), and `kind`/`stage` hold the classification in force,
+`override_statement`), and `kind`/`stage` hold the classification in force,
 written only through the pure `VoteClassification.Effective` (Parliament `Domain/VoteClassification.cs`, with
 `Corrected`, `CheckCorrection`, `CheckReturn` and the codes) by `ParliamentImporter.ApplyProceedings` on every parse and by
 the moderator's action, so every reader (the queries, `BillCatalogue`, the closing job, analytics) needs nothing of its
@@ -611,8 +611,7 @@ itself; the proposals' "Rodyti daugiau" uses it too). Tests: unit `BillDebatesTe
 
 **Staff enter the agenda a day at a time (design 8.3, 8.4 "Entering a day's agenda", owner 2026-11-25).** The rules are
 pure, `AgendaEntryRules` (Parliament `Domain/AgendaEntryRules.cs`): `Parse` (`number | stage | title`, exactly three
-fields, blank lines ignored; `BillNumbers` for the number; the stage by the watcher's own `AgendaParser.StageOf`, called,
-not copied; title non-empty, at most 2 000; a number's first line kept; refusals with their 1-based line and a code of
+fields, blank lines ignored; `BillNumbers` for the number; the stage by `AgendaParser.StageOf`; title non-empty, at most 2 000; a number's first line kept; refusals with their 1-based line and a code of
 `AgendaEntryRefusals`), `DayAccepted` (today to today+31, Vilnius), `Source` (https on `e-seimas.lrs.lt` or `www.lrs.lt`)
 and `Diff` (each line `AgendaEntryChanges` added / stage-changed / unchanged, the numbers taken off). The service
 `IAgendaEntries` (`AgendaEntries.cs`, `Application/AgendaEntries`): `DaysAsync`, `PreviewAsync` (no writes; refused lines in
@@ -622,11 +621,11 @@ bills inserted `ON CONFLICT DO NOTHING` with the line's title and no e-seimas li
 as sent and the counts; audit `agenda.entered`, target `agenda:{day}`, the address and counts). Refusals
 `AgendaEntryProblems` (`agenda-entry.day`, `.source`, `.lines`, `.empty`, `.too-long`, each on its field; `.approved` on
 `day` when the day has `approved` rows). The source values
-of `planned_item` are `PlannedSources` (`Domain/AgendaEntry.cs`; module-internal, the watcher's own literals untouched);
+of `planned_item` are `PlannedSources` (`Domain/AgendaEntry.cs`; module-internal);
 `PlannedAgenda.Current` keeps the moderator's row first, then an `approved` row, then the row seen last, and
-`PlannedDate.Entered` says an entered date, `PlannedDate.Approved` (and `PlannedDateResponse.Approved`) one from the
-approved agenda. Reads: `AgendaReadAsync` is the later of the watcher's last good read and the last save (`AgendaReadInfo.WatcherUrl`
-keeps the watcher's own address), and `ParliamentReads.BillAsync` links an entered date's own document as `PlannedAgendaUrl`.
+`PlannedDate.Approved` (and `PlannedDateResponse.Approved`) says one from the
+approved agenda. Reads: `AgendaReadAsync` is the later of the last good read of a document and the last save, and
+`ParliamentReads.BillAsync` links an entered date's own document as `PlannedAgendaUrl`.
 Routes `ParliamentRoutes.AgendaEntries`, `AgendaEntryPreview`, `AgendaEntryDay` (`Endpoints/Parliament/AgendaEntryEndpoints`,
 policy `Moderator`), contracts and validators in `Lt2.Api.Contracts/Parliament/AgendaEntryDtos.cs`, `IAgendaEntryApi`
 (`ServerAgendaEntryApi` and `AgendaEntryWrites` in `Services/AgendaEntryServices.cs`, which refreshes `IBillCards` after a save
@@ -1071,13 +1070,13 @@ The line of what the approval changed, on the agenda page and the front page (de
   0 = off), counted by `broad_interest_tried_at`. `BroadInterestRules` holds who is due, a moderator's check and the answer's
   reading. Columns `broad_interest`, `broad_interest_reason`, `broad_interest_by` (`InterestJudges`). The list's filter is
   `BillListQuery.BroadInterestOnly` (`broadInterest=true`). Both views of `/projektai`, `/darbotvarke`, `/seimas/balsavimai` and
-  `/p/{slug}/balsavimai` open with the marked bills (`OpensMarked` of `AppealList`, `AgendaPage`, `VoteHistoryState`,
-  `MpVoteState`: no search, no filter; `aktualus=visi` is everything, `BroadInterestOnly`) and have `<ListSwitch>`
+  `/p/{slug}/balsavimai` open with the marked bills (`OpensMarked` of `AppealList`, `AgendaPage`, `VoteListState`:
+  no search, no filter; `aktualus=visi` is everything, `BroadInterestOnly`) and have `<ListSwitch>`
   (`#interest-marked`, `#interest-mine` for a member, `#interest-all`; `#to-all` after the last row, `#committees-to-all` on the agenda's second sheet) from
   `allTotal` and `broadInterestTotal`; the votes and an MP's votes count and narrow by the numbers of
   `IAppealsModule.BroadInterestBillsAsync` (`VoteHistoryFilter.Marked`, `MpVoteFilter.Marked`), the agenda page by
   `AgendaItemResponse.BroadInterest`, a planned day's head saying "3 iš 24 projektų" (`AgendaWords.BillsOf`). A link that
-  promises everything uses `AgendaPaging.Whole` or `MpVotePaging.Whole`. The rows' tag is `Components/Appeals/BroadInterestTag.razor` (`data-broad-interest`), from
+  promises everything uses `AgendaPaging.Whole` or `VoteList.Whole`. The rows' tag is `Components/Appeals/BroadInterestTag.razor` (`data-broad-interest`), from
   `BroadInterest` of `BillListItemResponse`, `AgendaItemResponse`, `AgendaVoteResponse` and, in the lists of votes, `BillLink`
   (`ParliamentReads.RowWordsAsync`); the bill page's line
   `#broad-interest` under `#description-source` (`BillRecordResponse.BroadInterest`). The panel's actions `interest` and `uninterest`
@@ -1149,7 +1148,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   no pending automatic close) under the bill's lock and freezes the counts with `ClosingRules.Close`. Audited
   `record.closed` (moderator, reason, day, source, statement) through
   `ModerationRecorder`'s `auditAction`, a `moderation_action` row `close`. Columns `closed_reason`, `closed_decided_on`,
-  `closed_source_url` (migration `RecordClosedReason`); `BillRecordResponse.ClosedReason|ClosedDecidedOn|ClosedSourceUrl`,
+  `closed_source_url`; `BillRecordResponse.ClosedReason|ClosedDecidedOn|ClosedSourceUrl`,
   `ModerationBillResponse.ClosedReason`. The page (`BillPage`, `#seimas-result`) shows "Seimas projektą atmetė {data}."
   or "Iniciatoriai projektą atsiėmė {data}." (`#closed-decision`) with "Šaltinis" (`#closed-source`, `rel="external
   noopener"`) and the frozen counts "Skaičiai užfiksuoti …" (`Closed.Frozen.Ended`); no ballots. "Atšaukti uždarymą"
@@ -1171,7 +1170,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   agendas is on each (`PlannedAgenda.Days`, `PlannedDaysTests`; its planned date elsewhere is the first, except in a before-vote summary: `IPlannedAgenda.DaysForBillsAsync`, `DigestRules.DayOf`), and each day
   links its own document (`AgendaDayResponse.SourceUrl` from `IPlannedAgenda.DayDocumentsAsync`, `#day-…-source` in
   `TimelineDate`; `AgendaEntryTests.A_bill_on_two_days_agendas_*`). Tests:
-  `AgendaRulesTests.The_seimas_order_*`, `AgendaTests.The_agenda_page_offers_the_seimas_order_*`. The front page (design 8.7, reworked 2026-11-15; mockup `design/ui/pradzia.html`) is that agenda as a
+  `AgendaRulesTests.The_seimas_order_*`, `AgendaTests.The_agenda_page_offers_the_seimas_order_*`. The front page (design 8.7, reworked 2026-11-15) is that agenda as a
   timeline of sitting days: a visitor first gets "Kaip tai veikia" (the same texts as `/metodika#how-it-works`) and
   links to register or sign in, never a form; a member gets "Jūsų projektai" (the bills they follow, and only those: owner,
   2026-11-17, "followed only"; a side alone shows in its row) and their marks in the rows, islands filled
@@ -1224,9 +1223,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   module counts by `BillListRules.Activity`: participants + published arguments + followers; 0 for a hidden record), then
   voted that day (`AgendaItemResponse.Seimas` set), then the place in the day's agenda (`PlannedDate.Position` from
   `planned_item.position`, written by `AgendaEntries.SaveAsync` as the line's number, by `ParliamentImporter.ApplyApprovedDayAsync`
-  from `agenda_item.position` with the sittings by time, by the watcher in page order; a moderator's row takes its other
+  from `agenda_item.position` with the sittings by time; a moderator's row takes its other
   row's, `PlannedAgenda.PositionOf`; none last), then stage (adoption, consideration, presentation; the parser reads a
-  combined stage as its furthest, `AgendaParser.StageOf`), then number, bills without a title last (owner, 2026-12-01;
+  combined stage as its furthest, `AgendaParser.StageOf`), then number (owner, 2026-12-01;
   `AgendaTests.Bills_of_equal_activity_go_voted_that_day_first_then_by_their_place_in_the_days_agenda`); the votes by Vilnius day, newest first, each
   day the same way. `AgendaRules.Day` cuts a day: the front page (`Home.razor`) shows `FrontDays` (2) planned and voted
   days of `FrontPerDay` (5), on two sheets (owner, 2026-11-21): `section#home-coming` (h2 `#h-home-coming`, "Visa
@@ -1235,21 +1234,18 @@ The line of what the approval changed, on the agenda page and the front page (de
   sticky `div.row.list-head` (design 8.16.5); and `/darbotvarke` `PagePerDay` (10), and only those (owner, 2026-11-18: the hidden rows are
   not in the HTML). A day grows by the shared `<ShowMore>` (owner, 2026-11-19, design 8.16.4; "Rodyti likusius" and
   `Agenda.ShowRest` gone): one day is `PlannedDay` / `VotedDay` (`Lt2.Web/Components/Agenda`, used by both pages), whose
-  line `#{day}-more` (status `#{day}-shown`, "Rodoma N iš M") stands under a day with more known rows than its first page
+  line `#{day}-more` (status `#{day}-shown`, "Rodoma N iš M") stands under a day with more rows than its first page
   (`AgendaRules.Paged`) and links to `AgendaPaging.MorePlanned` / `MoreVoted`: the same page with the day grown by
   `AgendaRules.MorePerDay` (50, `ListPaging.RowStep`; `NextAsked`), `?diena=2026-11-24:60` / `?balsuota=2026-11-17:60` (pages `AgendaPaging.Agenda`,
   blocks `#day-…`/`#voted-day-…`, and `AgendaPaging.Front`, `#home-day-…`/`#home-voted-…`; the parameter repeats for every
   day grown, `AgendaPaging.Grown` carrying on only days shown beyond their first rows). `AgendaPaging.Read` takes
-  `day:N` only (a bare day, a word, a number ≤ 0 dropped); `AgendaRules.ShownKnown` ignores a number not above the first
-  rows and caps at the day (and `MaxAsked`). N is `AgendaDayView.ShownCount`: the known rows shown, plus the unknown bills
-  once their line shows; M is the head's count; the last page has the status and no link. Enhanced navigation swaps it in
+  `day:N` only (a bare day, a word, a number ≤ 0 dropped); `AgendaRules.ShownOf` ignores a number not above the first
+  rows and caps at the day (and `MaxAsked`). N is `AgendaDayView.Shown`; M is the head's count (`Count`); the last page has the status and no link. Enhanced navigation swaps it in
   with script. `/darbotvarke` has two sheets, `#agenda-coming` (heading row `#h-coming` "Seimo posėdžiai") and `#agenda-committees`
   (`#h-committee-days` "Komitetų posėdžiai"), each `div.row.list-head` sticking at the top (owner, 2026-12-04: the
   reader sees whose sittings a day holds). Neither page has a note, a hint or `#not-a-poll` under its lists, and the rows show one
-  number a side (`RecordFigures`; owner, 2026-11-21). The unknown bills are
-  `UnknownBills` (`details.tl-unknown`) after the last known row once every known row shows (`AgendaDayView.UnknownShown`),
-  on both pages;
-  rows `TimelineItem` and `VotedItem` with `Member` as on the front page (owner, 2026-11-19: the same rows;
+  number a side (`RecordFigures`; owner, 2026-11-21). The
+  rows are `TimelineItem` and `VotedItem` with `Member` as on the front page (owner, 2026-11-19: the same rows;
   `AgendaPage` renders them through `AuthorizeView`, carries `<NeedsScript />` for a member, and has no "Jūsų projektai"),
   heads `TimelineDate` (date in words, weekday, count via `AgendaWords`).
   The agenda answer is still built and cached whole (the order needs every row's activity); only the rendering is cut.
@@ -1307,7 +1303,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   Parliament module's, the activity the Appeals module's; every order's keys are read for all active bills the search keeps,
   and only the requested page becomes rows. With a search or "Mano", the answer's `OtherTotal` is the same search's count in the
   other tab with only the filters `AppealList.OtherLink` carries (`BillListQuery.OtherOnly`: the committee and "Mano";
-  no planned or committee-day box), which `AppealList` shows as "Uždarytuose rasta" / "Aktyviuose rasta". An MP's votes (`/p/{slug}/balsavimai`, `MpVotePaging`, design 7.3) are by day,
+  no planned or committee-day box), which `AppealList` shows as "Uždarytuose rasta" / "Aktyviuose rasta". An MP's votes (`/p/{slug}/balsavimai`, `VoteList.OfMp`, design 7.3) are by day,
   filtered by `?q=`, `?kas=`, `?balsas=` (the ballot's links with counts) and `?iki=`, 50 then +50 by `?rodyti=` (rows
   `#vote-{n}`), at most 300, then "Ankstesni balsavimai" by `?iki=`; `GET /mps/{slug}/votes` takes `q`, `kind`, `choice`,
   `until`, `limit` (`MpVoteLimits`) and answers `Total` and `Counts`, counted in the database (`ParliamentQueries.MpVotesAsync`). Every "show more" is `<ShowMore>` (design 8.16.4, below); a press adds 50 rows or 20 texts (`ListPaging`,

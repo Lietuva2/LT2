@@ -5,7 +5,7 @@
 | Runtime | **.NET 10 (LTS)**, C# 14 | Supported until November 2028, which covers the 2028 Seimas election. |
 | Database | **PostgreSQL 19** | `jsonb` for snapshots and settings, `FOR UPDATE SKIP LOCKED` for the outbox. |
 | ORM | **EF Core 10** with **Npgsql**, `EFCore.NamingConventions` (snake_case) | One `DbContext` per module, each on its own schema. Raw SQL only for aggregate queries and materialised statistics. `Lt2.Migrator` applies every module's migrations. |
-| Web API | ASP.NET Core **Minimal APIs**, one file per endpoint or per close group of endpoints, `/api/v1`, built-in OpenAPI document (`/openapi/v1.json`), RFC 9457 problem details | The API is complete; the UI uses nothing else. |
+| Web API | ASP.NET Core **Minimal APIs**, one file per endpoint or per close group of endpoints, `/api/v1`, built-in OpenAPI document (`/openapi/v1.json`), RFC 9457 problem details | Everything the browser's components do goes through it. |
 | UI | **Blazor Web App**: static server rendering for public pages, **Interactive WebAssembly** for signed-in features | See 3.1. |
 | Request handling | Plain handler classes injected into endpoints | No mediator library: MediatR and MassTransit are commercial, and the indirection buys little here. |
 | Validation | **FluentValidation**, validators in the shared contracts project | Same rules run in the browser and on the server. |
@@ -55,14 +55,16 @@ server it reads in-process, for the pages the server renders and the islands it 
 browser over HTTP, so its endpoint's policy, rate limit and validator always apply; on the server a write refuses to run,
 except for the few server-rendered forms that work without JavaScript (feedback, signing out, the MP mail pages, a member's
 stop page), which share their endpoint's handler and apply its checks. Integration tests exercise the HTTP path for every
-operation, so the API cannot fall behind the UI.
+operation, so the API cannot fall behind the UI. A new page or form that only the server renders, with no island and no
+client in the browser, may call its module's interface directly and gets no endpoint; what an island uses is always in the
+API.
 
 React would be the choice if a large front-end team or a native mobile app were planned. Neither is, and the cost is a
 second stack for a team of one or two.
 
 UI components: no component library. MudBlazor and similar need interactivity for most controls, which defeats static
 rendering. The visual language (`--slate`, `--leaf`, `--brand`, the chips, the result card) is a small set of Razor
-components and one stylesheet (`wwwroot/css/lt2.css`); the interface prototype is in `design/ui/`. The seat map and
+components and one stylesheet (`wwwroot/css/lt2.css`), which is the source of every colour, size and component. The seat map and
 charts are SVG rendered by Razor, with no chart library; `lt2-logo-spin.js` animates the logo. The page itself carries the still logo, which is what a phone or
 tablet, a reader who prefers reduced motion and a browser without JavaScript keep; elsewhere the turning one takes its place
 once the page has loaded and the browser is idle, and its script is fetched only then. While our fonts load, a font of the

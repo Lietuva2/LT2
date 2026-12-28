@@ -9,6 +9,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   (2026-11-19).
 
 - Product code on `master`; the concept website and the discovery notes stay on `docs` (2026-11-12).
+- A new page or form that only the server renders calls its module's interface directly and gets no API endpoint; the
+  existing ones stay as they are (section 3, 2026-12-28).
 
 ## 6. Security and data protection
 
@@ -218,9 +220,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 
 ## 8.4 Summaries to MPs
 
-- The upcoming agenda is entered by staff a day at a time from the e-seimas agenda documents, through a browser agent,
-  until the Seimas gives programmatic access to TAIS; the watcher stays as built and will replace the entry then. An
-  entered day creates the bills the site does not know (8.4, 2026-11-25).
+- The upcoming agenda is entered a day at a time from the e-seimas agenda documents, by the server or by staff; nothing
+  reads the lrs.lt agenda pages (2026-12-28). An entered day creates the bills the site does not know (8.4, 2026-11-25).
 - Sittings are dated from the agenda feed: a sitting the open data lists without a start time takes its day from its
   agenda's planned time, so the evening sitting's bills keep their day before lrs.lt sets the evening's start (8.4, 7.2,
   2026-12-01). The designer's choices as built: the actual start and the planned start are stored apart, and nothing
@@ -281,11 +282,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   the summaries, the moderators' summary screen and the statistics (8.7, 8.11.1, 8.12.5, 8.16.5; owner, 2026-11-21).
 - A day's rows go by activity (participants, published arguments and, since 2026-11-25, followers); equal activity
   (2026-12-01): voted by the Seimas that day first, then the place in the day's agenda (entered document, approved agenda,
-  morning before evening), then stage (priėmimas, svarstymas, pateikimas; a combined stage as its furthest), then number;
-  bills the open data does not know yet last, folded into one line. A member's own followed bills are not moved up for them ("Jūsų projektai" is their
+  morning before evening), then stage (priėmimas, svarstymas, pateikimas; a combined stage as its furthest), then number. A member's own followed bills are not moved up for them ("Jūsų projektai" is their
   place) (8.11.1, 2026-11-18).
-- A longer day grows by the one "show more" ("Rodoma N iš M · Rodyti daugiau", by the address), as every list does (8.16.4); M is the day's count; the unknown bills come as the last line once every known
-  row shows (8.11.1, 2026-11-19).
+- A longer day grows by the one "show more" ("Rodoma N iš M · Rodyti daugiau", by the address), as every list does (8.16.4); M is the day's count (8.11.1, 2026-11-19).
 - Every voted row says how the vote went in a neutral chip: the majority of those who voted ("Dauguma už", "Dauguma
   prieš", "Nėra daugumos"; a consensus "Pritarta bendru sutarimu"), never "Priimta" read from the numbers, which cannot
   see qualified majorities or the quorum (8.18, 2026-11-18).

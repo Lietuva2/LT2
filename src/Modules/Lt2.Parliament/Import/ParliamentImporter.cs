@@ -750,7 +750,7 @@ internal sealed class ParliamentImporter(
     /// approved, and its bills are the items its sittings' latest agendas list (<see cref="AgendaItem.Listed"/>), the sittings
     /// dated that day by their agenda that have not started included, so an evening sitting's bills keep their day before it
     /// starts. The day's rows of the approved agenda follow the list as an entered day does (<see cref="AgendaEntryRules.Diff"/>);
-    /// the day's entered and watched rows are taken off; a moderator's rows are not touched and still win
+    /// the day's entered rows are taken off; a moderator's rows are not touched and still win
     /// (<see cref="PlannedAgenda.Current"/>). Run on every run, not when an agenda answer changes: the proposed agenda read
     /// before the start is usually the approved one, byte for byte.
     /// </summary>
@@ -840,8 +840,8 @@ internal sealed class ParliamentImporter(
             changed++;
         }
 
-        // The draft of the day, entered or watched, gives way to the approved agenda.
-        foreach (var row in rows.Where(r => r.Source is PlannedSources.Entry or PlannedSources.Agenda))
+        // The entered draft of the day gives way to the approved agenda.
+        foreach (var row in rows.Where(r => r.Source == PlannedSources.Entry))
         {
             row.GoneAt = now;
             changed++;

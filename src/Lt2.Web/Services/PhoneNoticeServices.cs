@@ -34,10 +34,4 @@ internal sealed class ServerPhoneNoticesApi(PhoneNoticeReads reads, ErrorMapper 
 {
     public async Task<ApiResult<PhoneNoticesResponse>> GetAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MineAsync(cancellationToken));
-
-    public Task<ApiResult> AddDeviceAsync(PhoneDeviceRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IPhoneNoticesApi>();
-
-    public Task<ApiResult> RemoveDeviceAsync(string id, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IPhoneNoticesApi>();
 }

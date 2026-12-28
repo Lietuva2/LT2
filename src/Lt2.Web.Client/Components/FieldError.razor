@@ -1,4 +1,4 @@
-@* The error line under a field (design/ui: .field__error). Its id is the input's id + "-error", unique on the page, so
+@* The error line under a field (.field__error). Its id is the input's id + "-error", unique on the page, so
    the input points at it with aria-describedby (InteractiveBase.DescribedBy). *@
 @if (Errors.TryGetValue(Field, out var messages))
 {

@@ -17,7 +17,7 @@ Read before touching the Parliament module's client or import. The design is [07
   proceedings) reads `starts_at` only; a sitting's day is `ImportSchedule.SittingDay` (`starts_at ?? planned_starts_at`).
   Only the next `Seimas:UpcomingSittings` (4) unstarted sittings' agendas are read, on every run
   (`ImportSchedule.UpcomingSittings`: numbered after the last started one, not planned for a past day, by number); never
-  their proceedings. The upcoming-agenda watcher is a separate source.
+  their proceedings.
 - The sitting agenda's `KlausimoStadija` provides the agenda ID, stage and e-seimas link. The full proceedings
   link via `kl_stad_id` and include votes on items absent from the agenda and votes on groups of items. A vote on a
   group ("Klausimų grupė") stands only under the group's discussion (`kl_gr_id`, no `kl_stad_id`, no bill; `nr` lists the
@@ -70,10 +70,10 @@ Read before touching the Parliament module's client or import. The design is [07
   sittings (`agenda_item.listed`), an unstarted evening's included, replace that day's entered draft in `planned_item`
   (`approved` rows, `ParliamentImporter.ApplyApprovedAgendasAsync` on every run, design 8.4 "The approved agenda");
   before that, the draft stands. Staff enter the agenda from the e-seimas agenda documents (design 8.4); `www.lrs.lt` and
-  `e-seimas.lrs.lt` answer a server's request with a Cloudflare challenge (403), `apps.lrs.lt/sip/p2b.*` does not. The watcher
-  (`AgendaWatcher`, off while `Agenda:BaseAddress` is empty) keeps its pages in `agenda_snapshot`, not `raw_document`:
+  `e-seimas.lrs.lt` answer a server's request with a Cloudflare challenge (403), `apps.lrs.lt/sip/p2b.*` does not. `AgendaDocumentReader`
+  (off while `ESeimas:BaseAddress` is empty) reads them once the server is let through, and keeps the texts in `agenda_snapshot`, not `raw_document`:
   a fetch identical to the address's latest row (hash, stand-in mark, failure) only moves its `last_fetched_at`, and each
-  run first deletes rows not fetched for `AgendaWatcher.Retention` (90 days), even while it is off. Nothing re-parses
+  run first deletes rows not fetched for `AgendaSnapshot.Retention` (90 days), even while it is off. Nothing re-parses
   them; only the latest good one's time and address ("last read", design 8.4) and the stand-in checks read them.
 - The full proceedings also list each discussion's speeches (`kalbos/kalbetojas`: `klb_id`, the MP's `asm_id` or
   `pran_id` for anyone else, `asmuo`, `pareigos`, `nuo`, `iki`; register E17-E25), stored in `parliament.speech` for the

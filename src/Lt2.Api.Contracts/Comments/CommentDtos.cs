@@ -231,16 +231,21 @@ public interface ICommentsApi
 
     Task<ApiResult<MyCommentsResponse>> GetMineAsync(string number, CancellationToken cancellationToken = default);
 
-    Task<ApiResult<CommentCreatedResponse>> WriteAsync(string kind, Guid targetId, CommentRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<CommentCreatedResponse>> WriteAsync(string kind, Guid targetId, CommentRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<ICommentsApi>();
 
-    Task<ApiResult> DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<ApiResult> DeleteAsync(Guid id, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<ICommentsApi>();
 
     /// <summary>The author edits their comment while nobody has said "Sutinku" (design 8.23.3, owner 2026-11-17).</summary>
-    Task<ApiResult> EditAsync(Guid id, CommentRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> EditAsync(Guid id, CommentRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<ICommentsApi>();
 
-    Task<ApiResult> AgreeAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<ApiResult> AgreeAsync(Guid id, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<ICommentsApi>();
 
-    Task<ApiResult> RemoveAgreementAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<ApiResult> RemoveAgreementAsync(Guid id, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<ICommentsApi>();
 }
 
 /// <summary>Moderators: reported and hidden comments, the bill page's answer, and the actions (design 8.23.8).</summary>
@@ -250,13 +255,17 @@ public interface ICommentModerationApi
 
     Task<ApiResult<IReadOnlyList<QueueCommentResponse>>> GetOnBillAsync(string number, CancellationToken cancellationToken = default);
 
-    Task<ApiResult> HideAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> HideAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<ICommentModerationApi>();
 
-    Task<ApiResult> RestoreAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> RestoreAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<ICommentModerationApi>();
 
-    Task<ApiResult> KeepAsync(Guid id, ModerationRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> KeepAsync(Guid id, ModerationRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<ICommentModerationApi>();
 
     Task<ApiResult<AuthorViewResponse>> GetWriterAsync(Guid id, CancellationToken cancellationToken = default);
 
-    Task<ApiResult<RestrictionCreatedResponse>> RestrictWriterAsync(Guid id, RestrictionRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<RestrictionCreatedResponse>> RestrictWriterAsync(Guid id, RestrictionRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<ICommentModerationApi>();
 }

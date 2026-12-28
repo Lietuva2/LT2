@@ -68,9 +68,11 @@ public interface IFeedbackApi
 
     Task<ApiResult<IReadOnlyList<FeedbackItemResponse>>> ListAsync(string? kind = null, string? status = null, CancellationToken cancellationToken = default);
 
-    Task<ApiResult> UpdateAsync(Guid id, FeedbackUpdateRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> UpdateAsync(Guid id, FeedbackUpdateRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IFeedbackApi>();
 
-    Task<ApiResult> ReplyAsync(Guid id, FeedbackReplyRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> ReplyAsync(Guid id, FeedbackReplyRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IFeedbackApi>();
 }
 
 public sealed class FeedbackRequestValidator : AbstractValidator<FeedbackRequest>

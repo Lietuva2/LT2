@@ -10,10 +10,12 @@ public interface IDebateModerationApi
     Task<ApiResult<DebateModerationResponse>> GetDebateAsync(long voteId, CancellationToken cancellationToken = default);
 
     /// <summary>PUT: saves every speaker's summary at once.</summary>
-    Task<ApiResult> SaveDebateAsync(long voteId, DebateSaveRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> SaveDebateAsync(long voteId, DebateSaveRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IDebateModerationApi>();
 
     /// <summary>DELETE: removes the debate's summaries.</summary>
-    Task<ApiResult> RemoveDebateAsync(long voteId, CancellationToken cancellationToken = default);
+    Task<ApiResult> RemoveDebateAsync(long voteId, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IDebateModerationApi>();
 
     /// <summary>GET: "Kalbos be santraukų".</summary>
     Task<ApiResult<DebateQueueResponse>> QueueAsync(CancellationToken cancellationToken = default);

@@ -28,12 +28,11 @@ public sealed record AgendaRecordResponse(Guid? Id, string Status, SideCountsRes
 public sealed record AgendaOrganisationResponse(string Slug, string Name, Organisations.OrganisationLabelResponse Label, string Stance);
 
 /// <summary>
-/// One planned item. <c>Title</c> is null when the bill is not (yet) in the open data, and then the bill has no page here
-/// and no <c>Record</c>. <c>Organisations</c> are those with a public statement on it, ordered as on the bill's page (for,
+/// One planned item. <c>Organisations</c> are those with a public statement on it, ordered as on the bill's page (for,
 /// against, remarks; within each, in the order published); none while its record is hidden.
 /// </summary>
 public sealed record AgendaItemResponse(
-    string Number, string? Title, string? Stage, bool SetByModerator, string? SourceUrl, AgendaRecordResponse? Record,
+    string Number, string Title, string? Stage, bool SetByModerator, string? SourceUrl, AgendaRecordResponse? Record,
     IReadOnlyList<AgendaOrganisationResponse> Organisations, string? PlainTitle = null)
 {
     /// <summary>
@@ -50,7 +49,7 @@ public sealed record AgendaItemResponse(
 
     /// <summary>
     /// The bill's place in the day's agenda (design 8.11.1, "The order within a day"): its line in the entered agenda document,
-    /// the approved agenda or the agenda page, counted from 1, as the latest import or entry put it; null when it has none.
+    /// or the approved agenda, counted from 1, as the latest import or entry put it; null when it has none.
     /// The agenda page's "pagal Seimo darbotvarkę" orders by it (owner, 2026-12-04).
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -74,7 +73,7 @@ public sealed record AgendaSeimasResponse(long VoteId, bool IsConsensus, bool Ha
 /// The items planned for one sitting day ("Planuojama …"), in the agenda's order (design 8.11.1, owner 2026-11-18, 2026-12-01):
 /// by activity (participants plus published arguments plus followers, design 8.12.5; the number is in no row), then those the
 /// Seimas voted on that day, then the place in the day's agenda, then stage (adoption, consideration, presentation), then
-/// number; items without a title last.
+/// number.
 /// </summary>
 /// <param name="Approved">For a day whose agenda the Seimas approved, what the approval added and left out against the draft
 /// (design 8.11.1); null for a day not yet approved or that had no draft.</param>
@@ -82,7 +81,7 @@ public sealed record AgendaDayResponse(DateOnly Date, IReadOnlyList<AgendaItemRe
 {
     /// <summary>
     /// The day's own agenda document on lrs.lt (design 8.11.1, "Darbotvarkė lrs.lt" beside the day; owner, 2026-12-04): the one
-    /// its last entry named, else the address the watcher read it from; null when none.
+    /// its last entry named; null when none.
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? SourceUrl { get; init; }
@@ -108,7 +107,7 @@ public sealed record AgendaVoteResponse(
 }
 
 /// <param name="RecentVotes">By Vilnius day, newest day first; within a day in the agenda's order (as the planned items).</param>
-/// <param name="AgendaReadAt">When the lrs.lt agenda was last read; null when never.</param>
+/// <param name="AgendaReadAt">When the agenda was last read or entered; null when never.</param>
 /// <param name="AgendaSourceUrl">Where it was read from last (each day names its own document, <see cref="AgendaDayResponse.SourceUrl"/>).</param>
 public sealed record AgendaResponse(
     IReadOnlyList<AgendaDayResponse> Days, IReadOnlyList<AgendaVoteResponse> RecentVotes, DateTimeOffset? AgendaReadAt, string? AgendaSourceUrl)

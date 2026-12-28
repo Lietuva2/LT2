@@ -13,8 +13,8 @@ namespace Lt2.IntegrationTests;
 /// <summary>
 /// Design 8.4, "Entering a day's agenda" (owner, 2026-11-25), over HTTP: a moderator or an administrator in a staff-passkey
 /// session previews a sitting day's lines (nothing stored), saves them as the day's whole entered agenda (bills the site does not
-/// know are created, a changed stage replaces the row, a bill missing from the list leaves the day; the watcher's and the
-/// moderators' rows and other days are untouched), audited; the agenda and the bill's page show the day's document. Invented
+/// know are created, a changed stage replaces the row, a bill missing from the list leaves the day; the moderators'
+/// rows and other days are untouched), audited; the agenda and the bill's page show the day's document. Invented
 /// numbers XVP-91xx only, removed after each test.
 /// </summary>
 public sealed class AgendaEntryTests(DatabaseFixture database) : ApiTest(database), IAsyncLifetime
@@ -150,12 +150,11 @@ public sealed class AgendaEntryTests(DatabaseFixture database) : ApiTest(databas
         using var moderator = await ModeratorAsync();
         await SaveAsync(moderator.Browser, NextDay, OtherDocument, "XVP-9104 | svarstymas | Kitos dienos projektas");
 
-        // The watcher's row and a moderator's row on the same day.
+        // A moderator's row on the same day.
         await Database.ExecuteAsync(
             """
             INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, source_url, first_seen, last_seen, note)
-            VALUES (gen_random_uuid(), 'XVP-9102', @d, 'presentation', 'agenda', 'https://www.lrs.lt/darbotvarke', now() - interval '1 hour', now() - interval '1 hour', NULL),
-                   (gen_random_uuid(), 'XVP-9103', @d, 'adoption', 'moderator', NULL, now() - interval '1 hour', now() - interval '1 hour', 'Pataisyta data.')
+            VALUES (gen_random_uuid(), 'XVP-9103', @d, 'adoption', 'moderator', NULL, now() - interval '1 hour', now() - interval '1 hour', 'Pataisyta data.')
             """,
             ("d", Day));
         var othersBefore = await OtherRowsAsync();
@@ -188,7 +187,7 @@ public sealed class AgendaEntryTests(DatabaseFixture database) : ApiTest(databas
                 "SELECT string_agg(bill_number || ' ' || stage || ' ' || (gone_at IS NULL) || ' ' || source_url, ' | ' ORDER BY bill_number, gone_at NULLS LAST) FROM parliament.planned_item WHERE planned_date = @d AND source = 'entry'",
                 ("d", Day)))
             .ShouldBe($"XVP-9102 presentation false {Document} | XVP-9102 consideration true {OtherDocument} | XVP-9105 consideration false {Document}");
-        (await OtherRowsAsync()).ShouldBe(othersBefore, "the watcher's and the moderators' rows and the other day are untouched");
+        (await OtherRowsAsync()).ShouldBe(othersBefore, "the moderators' rows and the other day are untouched");
 
         // Saved once more unchanged: seen again, nothing replaced.
         var same = await SaveAsync(moderator.Browser, Day, OtherDocument, "XVP-9102 | svarstymas | Pirmasis projektas");

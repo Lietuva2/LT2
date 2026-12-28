@@ -215,21 +215,6 @@ internal sealed class ServerCommentsApi(CommentReads reads, ErrorMapper errors) 
 
     public async Task<ApiResult<MyCommentsResponse>> GetMineAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MineAsync(number, cancellationToken));
-
-    public Task<ApiResult<CommentCreatedResponse>> WriteAsync(string kind, Guid targetId, CommentRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<ICommentsApi>();
-
-    public Task<ApiResult> DeleteAsync(Guid id, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<ICommentsApi>();
-
-    public Task<ApiResult> EditAsync(Guid id, CommentRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<ICommentsApi>();
-
-    public Task<ApiResult> AgreeAsync(Guid id, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<ICommentsApi>();
-
-    public Task<ApiResult> RemoveAgreementAsync(Guid id, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<ICommentsApi>();
 }
 
 /// <summary>Server-side <see cref="ICommentModerationApi"/>: the reads, for moderators in a staff-passkey session, through <see cref="CommentReads"/>.</summary>
@@ -241,18 +226,6 @@ internal sealed class ServerCommentModerationApi(CommentReads reads, ErrorMapper
     public async Task<ApiResult<IReadOnlyList<QueueCommentResponse>>> GetOnBillAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.OnBillAsync(number, cancellationToken));
 
-    public Task<ApiResult> HideAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<ICommentModerationApi>();
-
-    public Task<ApiResult> RestoreAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<ICommentModerationApi>();
-
-    public Task<ApiResult> KeepAsync(Guid id, ModerationRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<ICommentModerationApi>();
-
     public async Task<ApiResult<AuthorViewResponse>> GetWriterAsync(Guid id, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.WriterAsync(id, cancellationToken));
-
-    public Task<ApiResult<RestrictionCreatedResponse>> RestrictWriterAsync(Guid id, RestrictionRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<ICommentModerationApi>();
 }

@@ -12,7 +12,7 @@
    by the links "Ankstesni balsavimai" of the start page). Public, server-rendered, the same for everyone: no island, no script, nothing about the caller and no
    participants' numbers in the rows, except a member's "Mano" (mano=taip, design 8.18; owner, 2026-12-04): only votes on the bills
    they follow, rendered for them and never kept (today's numbers beside an old vote would read as what people asked then). The state
-   is the address (VoteHistory reads it); the controls are one GET form on the ground above the list's sheet (8.16). The
+   is the address (VoteList.Seimas reads it); the controls are one GET form on the ground above the list's sheet (8.16). The
    votes are read and counted a part at a time by the API (GET /api/v1/votes), never all loaded. *@
 <PageTitle>@F.T["Votes.Title"] · Lietuva 2.0</PageTitle>
 <LinkPreview Title="@F.T["Votes.Title"]" />
@@ -20,19 +20,19 @@
 @* Design 8.21, 8.16.5: the page's name with what it holds behind an "i", then the search. *@
 <PageHeading Title="@F.T["Votes.Heading"]" Hint="@F.T["Votes.Lead"]" />
 <div class="stack list-top">
-    <form class="list-filters" method="get" action="@VoteHistory.Path" data-enhance role="search" id="votes-search">
+    <form class="list-filters" method="get" action="@VoteList.Seimas.Path" data-enhance role="search" id="votes-search">
         @if (_state.Mine)
         {
             <input type="hidden" name="@MineOnly.Parameter" value="@MineOnly.Value" />
         }
         <Lt2.Web.Components.Appeals.SearchBar Id="votes-q" Label="@A["List.Search"]" Value="@_state.Query" MaxLength="VoteListQuery.MaxQueryLength"
-            ClearHref="@(_state.Filtered ? Cleared : null)" ClearId="votes-clear" ClearText="@F.T["Ballots.Clear"]" />
+            ClearHref="@(_state.Filtered ? _state.Cleared : null)" ClearId="votes-clear" ClearText="@F.T["Ballots.Clear"]" />
         @* The filters beyond the search, closed until one is set (owner, 2026-12-04). *@
         <FilterBox Id="votes-filters" Active="_state.Active">
             <div class="field">
                 <label for="votes-kind">@F.T["Votes.Kind"]</label>
                 <select class="input" id="votes-kind" name="kas">
-                    @foreach (var (slug, apiKind) in VoteHistory.Kinds)
+                    @foreach (var (slug, apiKind) in VoteList.Seimas.Kinds)
                     {
                         <option value="@slug" selected="@(slug == _state.Kind)">@F.T["Votes.Kind." + apiKind]</option>
                     }
@@ -51,19 +51,19 @@
     </form>
 </div>
 
-<div class="sheet stack" id="@VoteHistory.ListId">
-    <ListSwitch Votes="true" Shown="Part" Marked="_marked" Mine="_total" All="_all" Href="List" />
+<div class="sheet stack" id="@VoteList.Seimas.ListId">
+    <ListSwitch Votes="true" Shown="_state.Part" Marked="_marked" Mine="_total" All="_all" Href="_state.WithPart" />
     @if (_items.Count == 0)
     {
         @if (_state.Filtered)
         {
-            <p id="votes-none">@F.T["Votes.None"] <a href="@Cleared">@F.T["Ballots.Clear"]</a></p>
+            <p id="votes-none">@F.T["Votes.None"] <a href="@_state.Cleared">@F.T["Ballots.Clear"]</a></p>
         }
         else if (_state.Mine)
         {
             <p id="votes-none">@A["Interest.MineNone.Votes"]</p>
         }
-        else if (Part == ListPart.Marked)
+        else if (_state.Part == ListPart.Marked)
         {
             <p id="votes-none">@F.T["Votes.None"]</p>
         }
@@ -76,8 +76,8 @@
     {
         <VoteTimeline Votes="_items" />
         @* The shared "show more" grows the list in place. "Senesni balsavimai" opens an older page once this one is full. *@
-        <Lt2.Web.Client.Components.ShowMore Id="votes-more" StatusId="votes-shown" Shown="_items.Count" Total="_total" Href="@VoteHistory.More(_state, _items.Count, _total)">
-            @if (VoteHistory.Older(_state, _items, _total) is { } older)
+        <Lt2.Web.Client.Components.ShowMore Id="votes-more" StatusId="votes-shown" Shown="_items.Count" Total="_total" Href="@_state.More(_items.Count, _total)">
+            @if (_state.Older(_items, v => v.Summary.Vote.HeldAt, _total) is { } older)
             {
                 <a href="@older" id="votes-older">@F.T["Votes.Older"]</a>
             }
@@ -87,30 +87,20 @@
     }
     @if (_all > _total)
     {
-        <p class="num"><a href="@List(ListPart.All)" id="to-all">@A.Format("Interest.ToAll.Votes", Display.Number(_all))</a></p>
+        <p class="num"><a href="@_state.WithPart(ListPart.All)" id="to-all">@A.Format("Interest.ToAll.Votes", Display.Number(_all))</a></p>
     }
 </div>
 
 <SourceLine UpdatedAt="@_updatedAt" />
 
 @code {
-    private VoteHistoryState _state = VoteHistory.Read(null, null, null, null);
+    private VoteListState _state = VoteList.Seimas.Read();
     private IReadOnlyList<VoteListItem> _items = [];
     private int _total;
 
     /// <summary>What the same search and filters find in all, and on the marked bills (design 8.18).</summary>
     private int _all;
     private int _marked;
-
-    /// <summary>The part of the list shown (design 8.12.5): the votes on the marked bills, on the member's own, or every vote.</summary>
-    private ListPart Part => _state.Mine ? ListPart.Mine : _state.BroadInterest == true ? ListPart.Marked : ListPart.All;
-
-    /// <summary>The same list with another part, from its first rows.</summary>
-    private string List(ListPart part) =>
-        VoteHistory.Address(_state with { Mine = part == ListPart.Mine, BroadInterest = part switch { ListPart.Marked => true, ListPart.All => false, _ => null }, Shown = VoteHistory.First });
-
-    /// <summary>The list without its search and filters, "Mano" staying.</summary>
-    private string Cleared => VoteHistory.Address(VoteHistory.Read(null, null, null, null, _state.Mine ? MineOnly.Value : null));
 
     private DateTimeOffset? _updatedAt;
 
@@ -135,7 +125,7 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        _state = VoteHistory.Read(Query, Kind, Until, Show, Mine, CommitteeParameter, BroadInterest);
+        _state = VoteList.Seimas.Read(Query, Kind, Until, Show, Mine, CommitteeParameter, BroadInterest);
         _committees = (await Api.GetCommitteesAsync()).Value ?? [];
         if (_state.Committee is { } slug && _committees.All(c => c.Slug != slug))
         {
@@ -159,7 +149,7 @@
             page = await ReadAsync();
         }
 
-        if (page is { BroadInterestTotal: 0 } && Part == ListPart.Marked && BroadInterestOnly.Read(BroadInterest) is null)
+        if (page is { BroadInterestTotal: 0 } && _state.Part == ListPart.Marked && BroadInterestOnly.Read(BroadInterest) is null)
         {
             // No vote is on a marked bill: the list opens with every vote.
             _state = _state with { BroadInterest = null };
@@ -182,5 +172,5 @@
     private async Task<VoteListResponse?> ReadAsync(bool whole = false) =>
         (await Api.GetVotesAsync(
             _state.Query, _state.ApiKind, _state.Until, whole ? 1 : _state.Shown, committee: _state.Committee, mine: _state.Mine && !whole,
-            broadInterest: Part == ListPart.Marked)).Value;
+            broadInterest: _state.Part == ListPart.Marked)).Value;
 }

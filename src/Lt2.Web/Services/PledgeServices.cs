@@ -189,21 +189,6 @@ internal sealed class ServerPledgeApi(PledgeReads reads, IHttpContextAccessor ac
     public async Task<ApiResult<IReadOnlyList<PledgeCampaignResponse>>> CampaignsAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.CampaignsAsync(cancellationToken));
 
-    public Task<ApiResult<PledgeCampaignCreatedResponse>> OpenAsync(PledgeCampaignRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IPledgeApi>();
-
-    public Task<ApiResult> EditAsync(Guid id, PledgeCampaignRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IPledgeApi>();
-
-    public Task<ApiResult> CloseAsync(Guid id, PledgeCloseRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IPledgeApi>();
-
-    public Task<ApiResult> AddReceivedAsync(Guid id, PledgeReceivedRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IPledgeApi>();
-
-    public Task<ApiResult<PledgePayLinkResponse>> SendPayLinkAsync(Guid id, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IPledgeApi>();
-
     /// <summary>The page's "Mokėti per Paysera" forms (design 8.30.5): a server-rendered form's write, with the endpoint's checks.</summary>
     public async Task<ApiResult<PledgePayResponse>> PayAsync(PledgePayRequest request, CancellationToken cancellationToken = default)
     {

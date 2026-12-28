@@ -89,12 +89,6 @@ internal sealed class ServerFeedbackApi(FeedbackReads reads, IHttpContextAccesso
     public async Task<ApiResult<IReadOnlyList<FeedbackItemResponse>>> ListAsync(string? kind = null, string? status = null, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.ListAsync(kind, status, cancellationToken));
 
-    public Task<ApiResult> UpdateAsync(Guid id, FeedbackUpdateRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IFeedbackApi>();
-
-    public Task<ApiResult> ReplyAsync(Guid id, FeedbackReplyRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IFeedbackApi>();
-
     /// <summary>Asked only with a request.</summary>
     private IIdentityModule Identity => accessor.HttpContext!.RequestServices.GetRequiredService<IIdentityModule>();
 }

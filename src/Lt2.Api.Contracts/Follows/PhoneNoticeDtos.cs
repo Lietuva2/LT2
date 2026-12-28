@@ -46,8 +46,10 @@ public interface IPhoneNoticesApi
     /// Turns them on in the browser that made the subscription; the same one again changes nothing.
     /// <c>push.not-offered</c>, <c>push.browser-unsupported</c>, <c>push.subscription-invalid</c>.
     /// </summary>
-    Task<ApiResult> AddDeviceAsync(PhoneDeviceRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> AddDeviceAsync(PhoneDeviceRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IPhoneNoticesApi>();
 
     /// <summary>Turns them off in one of the caller's browsers; one that is not theirs changes nothing.</summary>
-    Task<ApiResult> RemoveDeviceAsync(string id, CancellationToken cancellationToken = default);
+    Task<ApiResult> RemoveDeviceAsync(string id, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IPhoneNoticesApi>();
 }

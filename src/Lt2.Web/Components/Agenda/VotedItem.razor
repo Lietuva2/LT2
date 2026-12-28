@@ -12,7 +12,7 @@
     <VotedItemMain VoteId="Vote.VoteId" Number="@Vote.Number" Title="@Vote.Title" PlainTitle="@Vote.PlainTitle" Stage="@Vote.Stage" BroadInterest="Vote.BroadInterest" OfficialNote="@Vote.OfficialNote" />
     @if (Member)
     {
-        <Lt2.Web.Client.Agenda.MyAgendaItem @key="Place" Number="@Vote.Number" Place="@Place" Mark="true" @rendermode="Islands.Mode" />
+        <Lt2.Web.Client.Agenda.MyAgendaItem @key="Place" Number="@Vote.Number" Place="@Place" @rendermode="Islands.Mode" />
     }
     <div class="tl-item__side">
         <VotedItemResult IsConsensus="Vote.IsConsensus" Totals="Vote.Totals" />

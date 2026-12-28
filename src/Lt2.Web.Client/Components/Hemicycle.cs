@@ -7,7 +7,7 @@ namespace Lt2.Web.Client.Components;
 /// bill's page; a PNG for the vote's link preview, design 8.22.5). MPs sit where the Seimas's seating plan puts them
 /// (<see cref="SeatingPlan"/>): the hall's four sectors with aisles between them, six rows each. A vote whose MPs the plan
 /// does not seat (an earlier term) is drawn as a plain hemicycle with factions together (<see cref="Layout"/>).
-/// Each seat is a small square turned to face the centre, as in the prototype (design/ui/index.html, drawHemi).
+/// Each seat is a small square turned to face the centre.
 /// Coordinates are in a 200 × 104 view box with the centre at (100, 100).
 /// </summary>
 public static class Hemicycle
@@ -113,7 +113,7 @@ public static class Hemicycle
         return -1;
     }
 
-    /// <returns>The seats, read left to right, and the side of each seat's square (as the prototype's 13 at a 22 row step).</returns>
+    /// <returns>The seats, read left to right, and the side of each seat's square (13 at a 22 row step).</returns>
     public static (IReadOnlyList<Seat> Seats, double Side) Layout(int count)
     {
         if (count <= 0)

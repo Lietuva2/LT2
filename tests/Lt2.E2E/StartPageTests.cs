@@ -10,8 +10,7 @@ namespace Lt2.E2E;
 /// sees their own bills first and no introduction, takes a side in a row with one press (the first time after the consent,
 /// asked in the row), changes and withdraws it there, and the row then shows the bill's live numbers; with JavaScript off
 /// the public page is complete and nothing of a member's own is in it; the page's HTML is the same for two members; no
-/// sideways scroll at 390 px; at 1280 px the first screen shows the agenda's heading; at 360, 390 and 1280 px a row's
-/// organisation names start at one place and the side buttons end where the bar ends ("The row lines up"). Screenshots for the owner go to
+/// sideways scroll at 390 px. Screenshots for the owner go to
 /// LT2_E2E_START_SHOTS (default output/start-page/built).
 /// </summary>
 public sealed partial class StartPageTests : E2ETest
@@ -48,43 +47,12 @@ public sealed partial class StartPageTests : E2ETest
         await Assertions.Expect(page.Locator("#home-recent")).ToHaveClassAsync(new Regex(@"\bsheet\b"));
         await Assertions.Expect(page.Locator("main a[href='/organizacijos/nauja']")).ToHaveCountAsync(0);
 
-        // Design 8.7 (owner, 2026-11-16): the trial note has the same left and right edges as the invented-data notice.
-        var invented = (await page.Locator("#invented-data").BoundingBoxAsync())!;
-        var trial = (await page.Locator("#home-sign-in .note").BoundingBoxAsync())!;
-        Math.Abs(trial.X - invented.X).ShouldBeLessThanOrEqualTo(1, "the two notes start at the same place");
-        Math.Abs(trial.X + trial.Width - (invented.X + invented.Width)).ShouldBeLessThanOrEqualTo(1, "the two notes end at the same place");
         await E2ESteps.NoSidewaysScrollAsync(page, $"/ at {width}");
-        if (width == 1280)
-        {
-            var heading = await page.Locator("#h-home-coming").BoundingBoxAsync();
-            (heading!.Y + heading.Height).ShouldBeLessThanOrEqualTo(height, "the agenda's heading is on the first screen");
-        }
 
         (await page.EvaluateAsync<bool>("() => document.querySelector('.home-how').compareDocumentPosition(document.querySelector('#home-coming')) & Node.DOCUMENT_POSITION_FOLLOWING"))
             .ShouldBeTrue("the steps come before the agenda, on a phone too");
-        await SidesFitSideBySideAsync(page.Locator(AskRows).First);
         Directory.CreateDirectory(Shots);
         await page.ScreenshotAsync(new() { Path = Path.Combine(Shots, $"visitor-{width}.png"), FullPage = true });
-    }
-
-    [E2ETheory]
-    [InlineData(360, 740)]
-    [InlineData(390, 844)]
-    [InlineData(1280, 900)]
-    public async Task A_row_lines_up_at_every_width(int width, int height)
-    {
-        var browser = await E2ERun.BrowserAsync();
-        await using var context = await browser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT", ViewportSize = new() { Width = width, Height = height } });
-        var page = await context.NewPageAsync();
-        await page.GotoAsync(Base + "/");
-
-        // The demonstration bill: several organisations with a statement, the numbers and the sides to take.
-        var row = page.Locator("#home-coming li.tl-item[id$='-XVP-0412']:has(.tl-ask)").First;
-        await Assertions.Expect(row).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
-        (await row.Locator(".org-item__name").CountAsync()).ShouldBeGreaterThan(1, "the demonstration bill names several organisations");
-        (await row.Locator(".tl-item__side .nowrap").CountAsync()).ShouldBeGreaterThan(1, "the demonstration bill has numbers, in parts");
-        await RowLinesUpAsync(row, $"XVP-0412 at {width}");
-        await E2ESteps.NoSidewaysScrollAsync(page, $"/ at {width}");
     }
 
     [E2EFact]
@@ -268,19 +236,11 @@ public sealed partial class StartPageTests : E2ETest
                 await Assertions.Expect(row.Locator(".mine")).ToContainTextAsync("Sekate", new() { Timeout = E2ESteps.Slow });
                 await Assertions.Expect(page.Locator($"#home-for-{place}")).ToHaveAttributeAsync("aria-pressed", "true");
                 (await row.InnerTextAsync()).ShouldNotContain("Argumentai ir pozicijos");
-                await SidesFitSideBySideAsync(row);
-                await RowLinesUpAsync(row, $"a member's row at {width}");
 
                 // The page's agenda may be a minute old and still hold no numbers: the live ones come with the member's own side.
                 await Assertions.Expect(row.Locator($"#home-counts-{place}")).ToBeVisibleAsync();
                 (await page.EvaluateAsync<bool>("() => document.querySelector('#my-agenda').compareDocumentPosition(document.querySelector('#home-coming')) & Node.DOCUMENT_POSITION_FOLLOWING"))
                     .ShouldBeTrue("the member's own bills come first");
-                if (width == 1280)
-                {
-                    var heading = await page.Locator("#h-home-coming").BoundingBoxAsync();
-                    (heading!.Y + heading.Height).ShouldBeLessThanOrEqualTo(height, "the agenda's heading is on the first screen");
-                }
-
                 await OpenTheConsentInARowAsync(page, otherPlace);
                 await E2ESteps.NoSidewaysScrollAsync(page, $"/ for a member at {width}, with the consent open");
                 Directory.CreateDirectory(Shots);
@@ -357,12 +317,6 @@ public sealed partial class StartPageTests : E2ETest
             }
 
             await Assertions.Expect(page.Locator("#my-agenda")).ToHaveCountAsync(0, new() { Timeout = 1000 });
-            if (width == 390)
-            {
-                var heading = await page.Locator("#h-home-coming").BoundingBoxAsync();
-                (heading!.Y + heading.Height).ShouldBeLessThanOrEqualTo(height, "the agenda's heading is on a phone's first screen");
-            }
-
             await E2ESteps.NoSidewaysScrollAsync(page, $"/ for a new member at {width}");
             await page.ScreenshotAsync(new() { Path = Path.Combine(Shots, $"new-member-{width}.png"), FullPage = true });
         }
@@ -555,48 +509,6 @@ public sealed partial class StartPageTests : E2ETest
         await Assertions.Expect(page.Locator("#home-coming .tl-item").First).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("#home-coming .tl-item a.btn").First).ToBeVisibleAsync();
         await Assertions.Expect(page.Locator("#home-votes-older")).ToBeVisibleAsync();
-    }
-
-    /// <summary>"už" and "prieš" stand side by side in the row, both whole.</summary>
-    private static async Task SidesFitSideBySideAsync(ILocator row)
-    {
-        var sides = row.Locator(".tl-ask__sides > *");
-        (await sides.CountAsync()).ShouldBe(2);
-        var a = (await sides.Nth(0).BoundingBoxAsync())!;
-        var b = (await sides.Nth(1).BoundingBoxAsync())!;
-        ((double)Math.Abs(a.Y - b.Y)).ShouldBeLessThan(2, "on one line");
-        (await sides.EvaluateAllAsync<bool>("els => els.every(e => e.scrollWidth <= e.clientWidth + 1)")).ShouldBeTrue("the words fit in the buttons");
-    }
-
-    /// <summary>
-    /// Design 8.7, "The row lines up": every organisation's name starts at the same place, its stance before it; "Prašau
-    /// balsuoti" with its two buttons is exactly as wide as the bar; each part of a line of numbers stays on one line.
-    /// </summary>
-    private static async Task RowLinesUpAsync(ILocator row, string where)
-    {
-        var names = row.Locator(".org-item__name");
-        var lefts = new List<float>();
-        for (var i = 0; i < await names.CountAsync(); i++)
-        {
-            var name = names.Nth(i);
-            lefts.Add((await name.BoundingBoxAsync())!.X);
-            (await name.EvaluateAsync<string>("e => e.previousElementSibling?.className ?? ''")).ShouldStartWith("choice", Case.Sensitive, $"the stance before the name: {where}");
-        }
-
-        if (lefts.Count > 0)
-        {
-            ((double)(lefts.Max() - lefts.Min())).ShouldBeLessThanOrEqualTo(1, $"every organisation's name starts at the same place: {where}");
-        }
-
-        var sides = (await row.Locator(".tl-ask").BoundingBoxAsync())!;
-        var bar = (await row.Locator(".splitbar").First.BoundingBoxAsync())!;
-        ((double)Math.Abs(sides.X + sides.Width - (bar.X + bar.Width))).ShouldBeLessThanOrEqualTo(1, $"the buttons end where the bar ends: {where}");
-        ((double)Math.Abs(sides.X - bar.X)).ShouldBeLessThanOrEqualTo(1, $"the buttons start where the bar starts: {where}");
-        var parts = row.Locator(".tl-item__side .nowrap");
-
-        // One line is less than two font sizes high; a part broken over two lines is more.
-        (await parts.EvaluateAllAsync<string[]>("els => els.filter(e => e.getBoundingClientRect().height >= 2 * parseFloat(getComputedStyle(e).fontSize)).map(e => e.textContent)"))
-            .ShouldBeEmpty($"a line of numbers breaks only between its parts: {where}");
     }
 
     /// <summary>The member's own side on the bill, from their own answer.</summary>

@@ -57,9 +57,6 @@ public interface IParliamentDataNotice
     Task<bool> IsParliamentDataInventedAsync(CancellationToken cancellationToken);
 }
 
-/// <summary>What one agenda read did: one of <see cref="AgendaWatchStatuses"/> (off, succeeded, refused or failed).</summary>
-public sealed record AgendaOutcome(string Status, int Rows, int Changes, string? Problem);
-
 /// <summary>
 /// One main committee's conclusion the server read (design 8.32.3): its e-seimas document, the bill, the day it is dated when
 /// read, what it did (<see cref="ConclusionDocumentStatuses"/>) and why, for a failed one (<see cref="ReadingProblems"/>).
@@ -164,14 +161,4 @@ public sealed record AgendaDocumentOutcome(string Address, DateOnly? Day, string
 public interface IAgendaDocuments
 {
     Task<IReadOnlyList<AgendaDocumentOutcome>> RunAsync(CancellationToken cancellationToken);
-}
-
-/// <summary>
-/// The agenda watcher (design 8.4, 6.8): reads the upcoming plenary agenda from lrs.lt (or the local stand-in), keeps
-/// the page raw (once per distinct page, for 90 days after its last fetch, design 5.1), and updates the planned dates. A page it
-/// cannot read changes nothing and is logged as an error.
-/// </summary>
-public interface IAgendaWatch
-{
-    Task<AgendaOutcome> RunAsync(CancellationToken cancellationToken);
 }

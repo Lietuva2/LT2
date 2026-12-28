@@ -6,15 +6,15 @@ namespace Lt2.Parliament.Domain;
 /// </summary>
 internal static class PlannedSources
 {
-    /// <summary>Read from the lrs.lt agenda page by the watcher (design 8.4).</summary>
-    public const string Agenda = "agenda";
-
-    /// <summary>Entered by staff a day at a time from the day's agenda document (design 8.4, "Entering a day's agenda").</summary>
+    /// <summary>
+    /// The day's draft agenda: read from its document by the server or entered by staff, a day at a time (design 8.4, "Entering a
+    /// day's agenda", "Reading the draft agenda").
+    /// </summary>
     public const string Entry = "entry";
 
     /// <summary>
     /// The sitting's agenda as the Seimas approved it, from the open data (design 8.4, "The approved agenda"): it replaces the
-    /// day's entered and watched rows, and only a moderator's row wins over it.
+    /// day's entered rows, and only a moderator's row wins over it.
     /// </summary>
     public const string Approved = "approved";
 

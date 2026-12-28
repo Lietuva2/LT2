@@ -164,14 +164,16 @@ public sealed class E2ERun : IAsyncLifetime
     /// The demonstration data many tests read (the records of XVP-0412, XVP-0533 and XVP-0707, the invented organisations and
     /// arguments: the migrator's <c>--demo-appeal</c>, README.md). A stack made afresh has none until it is written, and the
     /// migrator refuses until the worker's first import from the stand-in is in, so this waits for that (up to three
-    /// minutes). A stack that has it is left alone: the command is not run again over records people may have used by hand.
+    /// minutes). The invented agendas are dated from the day it ran, so it runs again when no planned day is left ahead; a
+    /// stack that has both is left alone.
     /// Without <paramref name="seed"/> (<c>LT2_E2E_INVITATION</c>: a stack whose migrator cannot be run from here) a missing
     /// demonstration only fails the run at once with what to do.
     /// </summary>
     private static async Task DemonstrationAsync(bool seed)
     {
-        const string Count = "select count(*) from appeals.bill_record where bill_number in ('XVP-0412', 'XVP-0533', 'XVP-0707')";
-        if ((await E2ESteps.SqlAsync(Count)).Trim() == "3")
+        const string There = "select (select count(*) from appeals.bill_record where bill_number in ('XVP-0412', 'XVP-0533', 'XVP-0707')) = 3 "
+            + "and (select count(distinct planned_date) from parliament.planned_item where gone_at is null and planned_date > current_date) >= 2";
+        if ((await E2ESteps.SqlAsync(There)).Trim() == "t")
         {
             return;
         }
@@ -183,7 +185,7 @@ public sealed class E2ERun : IAsyncLifetime
             try
             {
                 await Compose.RunAsync("run", "--rm", "--no-deps", "migrator", "--demo-appeal");
-                Console.Error.WriteLine("E2E run: the stack had no demonstration data; the migrator wrote it (--demo-appeal), so the leftovers read before this run lack it.");
+                Console.Error.WriteLine("E2E run: the stack had no demonstration data or no planned days ahead; the migrator wrote it (--demo-appeal), so the leftovers read before this run lack it.");
                 return;
             }
             catch (ShouldAssertException ex) when (ex.Message.Contains("parliament data", StringComparison.Ordinal) && DateTime.UtcNow < until)

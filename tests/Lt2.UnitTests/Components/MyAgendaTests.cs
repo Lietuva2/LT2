@@ -122,7 +122,7 @@ public sealed class MyAgendaTests : BunitContext
     }
 
     /// <summary>One row's island as the page places it: the mark and, with a record, the side column.</summary>
-    private sealed record Row(string Number, string Place, AgendaRecordResponse? Record = null, bool Mark = true);
+    private sealed record Row(string Number, string Place, AgendaRecordResponse? Record = null);
 
     /// <summary>
     /// A page's islands starting in the same turn, as the browser starts them: "Jūsų projektai" (when asked) and each row's
@@ -144,8 +144,7 @@ public sealed class MyAgendaTests : BunitContext
                 b.SetKey(row.Place);
                 b.AddComponentParameter(2, nameof(MyAgendaItem.Number), row.Number);
                 b.AddComponentParameter(3, nameof(MyAgendaItem.Place), row.Place);
-                b.AddComponentParameter(4, nameof(MyAgendaItem.Mark), row.Mark);
-                b.AddComponentParameter(5, nameof(MyAgendaItem.Record), row.Record);
+                b.AddComponentParameter(4, nameof(MyAgendaItem.Record), row.Record);
                 b.CloseComponent();
             }
         });

@@ -105,41 +105,11 @@ internal sealed class ServerFollowsApi(FollowReads reads, ErrorMapper errors) : 
     public async Task<ApiResult<FollowingResponse>> GetFollowingAsync(string kind, string key, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.FollowingAsync(kind, key, cancellationToken));
 
-    public Task<ApiResult> FollowBillAsync(string number, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IFollowsApi>();
-
-    public Task<ApiResult> UnfollowBillAsync(string number, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IFollowsApi>();
-
-    public Task<ApiResult> UnfollowFinishedBillsAsync(CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IFollowsApi>();
-
-    public Task<ApiResult> FollowMpAsync(string slug, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IFollowsApi>();
-
-    public Task<ApiResult> UnfollowMpAsync(string slug, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IFollowsApi>();
-
-    public Task<ApiResult> FollowOrganisationAsync(string slug, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IFollowsApi>();
-
-    public Task<ApiResult> UnfollowOrganisationAsync(string slug, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IFollowsApi>();
-
-    public Task<ApiResult> FollowMemberAsync(string profileId, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IFollowsApi>();
-
-    public Task<ApiResult> UnfollowMemberAsync(string profileId, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IFollowsApi>();
-
     public async Task<ApiResult<FollowersResponse>> GetBillFollowersAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.BillFollowersAsync(number, cancellationToken));
 
     public async Task<ApiResult<NoticeSettingsResponse>> GetNoticesAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.NoticesAsync(cancellationToken));
-
-    public Task<ApiResult> SetNoticesAsync(NoticeSettingsRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IFollowsApi>();
 }
 
 /// <summary>
@@ -160,7 +130,4 @@ internal sealed class ServerNoticeFrequencyApi(FollowReads reads, ErrorMapper er
 {
     public async Task<ApiResult<NoticeFrequencyResponse>> GetAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.FrequencyAsync(cancellationToken));
-
-    public Task<ApiResult> SetAsync(NoticeFrequencyRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<INoticeFrequencyApi>();
 }

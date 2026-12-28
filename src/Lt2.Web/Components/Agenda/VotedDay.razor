@@ -15,9 +15,9 @@
                 <VotedItem Vote="v" Member="Member" />
             }
         </ul>
-        @if (AgendaRules.Paged(First, View.Known))
+        @if (AgendaRules.Paged(First, View.Count))
         {
-            <Lt2.Web.Client.Components.ShowMore Id="@($"{Id}-more")" StatusId="@($"{Id}-shown")" Shown="View.ShownCount" Total="View.Count" Href="@More" />
+            <Lt2.Web.Client.Components.ShowMore Id="@($"{Id}-more")" StatusId="@($"{Id}-shown")" Shown="View.Shown.Count" Total="View.Count" Href="@More" />
         }
     </div>
 </section>
@@ -28,7 +28,7 @@
 
     [Parameter, EditorRequired] public DateOnly Day { get; set; }
 
-    /// <summary>The day's votes as the page cuts them (every vote is known).</summary>
+    /// <summary>The day's votes as the page cuts them.</summary>
     [Parameter, EditorRequired] public AgendaDayView<AgendaVoteResponse> View { get; set; } = default!;
 
     /// <summary>How many votes the page shows of a day at first (the front page five, the agenda page ten).</summary>
@@ -45,7 +45,7 @@
 
     private string Id => Page.VotedDayId(Day);
 
-    private string? More => AgendaRules.NextAsked(View.Shown.Count, View.Known) is { } asked
+    private string? More => AgendaRules.NextAsked(View.Shown.Count, View.Count) is { } asked
         ? AgendaPaging.MoreVoted(Page, Planned, Voted, Day, asked)
         : null;
 }

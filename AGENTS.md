@@ -106,9 +106,11 @@ measurements, timing) is deleted, not patched again.
   in `agents/code-map.md`; a new one is added there.
 - **The API is complete.** The UI uses only `/api/v1`, through client interfaces in `Lt2.Api.Contracts`: HTTP in the
   browser; on the server the clients only read, in-process. A write runs on the server only for a server-rendered form
-  (feedback, sign-out, the MP mail and stop pages), with its endpoint's handler and checks; every other server write throws
-  (`ServerWrites`, `ServerWriteTests`). An operation's logic is one host handler that its endpoint and its server client
+  (feedback, sign-out, the MP mail and stop pages), with its endpoint's handler and checks; the interface itself refuses every other server
+  write (`BrowserOnly`, `ServerWriteTests`). An operation's logic is one host handler that its endpoint and its server client
   both call (`agents/code-map.md`, "One handler per operation"). Every operation has an integration test over HTTP.
+  **The exception, for new pages** (owner, 2026-12-28): what only a server-rendered page or form needs, with no island and
+  no client in the browser, calls the module's interface directly and gets no endpoint, contract or client.
 - **Public pages work without JavaScript** and are server-rendered; only signed-in features use WebAssembly. An action
   never reloads the page. UI conventions: `agents/interface.md`.
 - **Counted rules are pure functions** with unit tests named as the rule (statistics, thresholds, eligibility, `GroupRules`).
@@ -121,8 +123,8 @@ measurements, timing) is deleted, not patched again.
   `Lt2.Vocabulary`, a project that references only the base library), used by the module, the pages and the client; never
   retype a value as a literal. Tests keep literals: they pin the wire format.
 - **Imports are repeatable:** store every open-data response raw, parse separately, upsert by Seimas identifiers. The
-  one exception: the agenda watcher's pages and the e-seimas agenda documents (`agenda_snapshot`) are kept once per
-  distinct page and deleted 90 days after their last fetch; nothing parses them again.
+  one exception: the e-seimas agenda documents (`agenda_snapshot`) are kept once per
+  distinct text and deleted 90 days after their last fetch; nothing parses them again.
 - A feature's parts are named alike across the solution: contract and validator in `Lt2.Api.Contracts/<Area>`, handler
   in its module's `Application/`, endpoint in `Lt2.Web/Endpoints/<Module>`, tests in the test projects (design 4).
 - Times are UTC in the database; display and schedules use `Europe/Vilnius` through `VilniusTime`. Use `TimeProvider`,

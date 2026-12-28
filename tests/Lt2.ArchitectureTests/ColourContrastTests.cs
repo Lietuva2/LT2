@@ -6,13 +6,11 @@ namespace Lt2.ArchitectureTests;
 /// <summary>
 /// Design 8.16.3 and <c>agents/interface.md</c>: text keeps 4.5:1 and a control 3:1 in both themes; the focus ring is a
 /// control's indicator (WCAG 1.4.11), so it keeps 3:1 against every surface it is drawn on. Read from the tokens in
-/// <c>lt2.css</c>, which are copied from <c>design/ui/lt2.css</c>.
+/// <c>lt2.css</c>.
 /// </summary>
 public sealed partial class ColourContrastTests
 {
     private static readonly string Css = File.ReadAllText(Path.Combine(Lt2.Tests.Repository.Root.FullName, "src", "Lt2.Web", "wwwroot", "css", "lt2.css"));
-
-    private static readonly string DesignCss = File.ReadAllText(Path.Combine(Lt2.Tests.Repository.Root.FullName, "design", "ui", "lt2.css"));
 
     public static TheoryData<string, string, string, double> Pairs => new()
     {
@@ -33,18 +31,6 @@ public sealed partial class ColourContrastTests
         var tokens = Tokens(Css, theme);
 
         Ratio(tokens[front], tokens[back]).ShouldBeGreaterThanOrEqualTo(least, $"{theme}: --{front} {tokens[front]} on --{back} {tokens[back]}");
-    }
-
-    [Theory]
-    [InlineData("light")]
-    [InlineData("dark")]
-    public void The_sites_tokens_are_the_designs(string theme)
-    {
-        var site = Tokens(Css, theme);
-        foreach (var (name, value) in Tokens(DesignCss, theme))
-        {
-            site.GetValueOrDefault(name).ShouldBe(value, $"{theme}: --{name}");
-        }
     }
 
     /// <summary>A theme's colour tokens: the light theme's first <c>:root</c> block, the dark theme's <c>[data-theme="dark"]</c> one.</summary>

@@ -7,7 +7,7 @@ namespace Lt2.ArchitectureTests;
 
 /// <summary>
 /// Design 3.1: on the server the API clients only read; a write is sent by the browser over HTTP, where its endpoint applies
-/// the policy, the rate limit and the validator. A server client's write therefore refuses to run (<c>ServerWrites.BrowserOnly</c>),
+/// the policy, the rate limit and the validator. A server client's write therefore refuses to run (the interface's default, <c>BrowserOnly</c>),
 /// except the few a server-rendered form sends, listed here with their forms, which apply the endpoint's checks themselves.
 /// A write is what the browser's client sends as anything but GET: each method of each client interface is called on the
 /// browser's implementation over a recording handler, and its server implementation is called with the same arguments on an
@@ -80,7 +80,7 @@ public sealed class ServerWriteTests
                 var verb = await VerbAsync(http, method, arguments);
                 if (verb is null)
                 {
-                    failures.Add($"{name}: the browser's client sent no request");
+                    failures.Add($"{name}: the browser's client sent no request (a write it does not implement is refused by the interface)");
                     continue;
                 }
 
@@ -98,7 +98,7 @@ public sealed class ServerWriteTests
                 }
                 else if (!FormWrites.ContainsKey(name) && !refused)
                 {
-                    failures.Add($"{name}: a {verb} the server's client runs ({refusal?.GetType().Name ?? "no exception"}); throw ServerWrites.BrowserOnly<{api.Name}>() or list its form here");
+                    failures.Add($"{name}: a {verb} the server's client runs ({refusal?.GetType().Name ?? "no exception"}); leave it to the interface (BrowserOnly.Write<{api.Name}>()) or list its form here");
                 }
             }
         }

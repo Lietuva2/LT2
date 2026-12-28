@@ -159,30 +159,12 @@ internal sealed class ServerProfilesApi(MyProfileForms forms, MemberReads reads,
     private async Task<ApiResult<MyProfileResponse>> ReadMineAsync(CancellationToken cancellationToken) =>
         errors.ToApiResult(await forms.MineAsync(cancellationToken));
 
-    public Task<ApiResult> AcceptConsentAsync(ProfileConsentRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IProfilesApi>();
-
-    public Task<ApiResult<MyProfileResponse>> SaveAsync(ProfileRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IProfilesApi>();
-
     public async Task<ApiResult<MemberProfileResponse>> GetMemberAsync(string id, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MemberAsync(id, cancellationToken));
 
     public async Task<ApiResult<MemberTextsResponse>> GetTextsAsync(string id, int shown, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.TextsAsync(id, shown, cancellationToken));
 
-    public Task<ApiResult> ReportAsync(string id, MemberReportRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IProfilesApi>();
-
     public async Task<ApiResult<IReadOnlyList<ProfileModerationResponse>>> GetModerationAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.ModerationAsync(cancellationToken));
-
-    public Task<ApiResult> HideAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IProfilesApi>();
-
-    public Task<ApiResult> KeepAsync(Guid id, ModerationRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IProfilesApi>();
-
-    public Task<ApiResult> RestoreAsync(Guid id, StatementRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IProfilesApi>();
 }

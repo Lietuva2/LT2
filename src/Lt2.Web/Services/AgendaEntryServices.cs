@@ -84,10 +84,4 @@ internal sealed class ServerAgendaEntryApi(AgendaEntryWrites writes, ErrorMapper
 {
     public async Task<ApiResult<AgendaEntryDaysResponse>> GetDaysAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await writes.DaysAsync(cancellationToken));
-
-    public Task<ApiResult<AgendaEntryResponse>> PreviewAsync(AgendaEntryPreviewRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAgendaEntryApi>();
-
-    public Task<ApiResult<AgendaEntryResponse>> SaveAsync(DateOnly day, AgendaEntryRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAgendaEntryApi>();
 }

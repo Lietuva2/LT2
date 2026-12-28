@@ -62,7 +62,7 @@ public static class AgendaPaging
     /// <summary>The front page's timeline: <c>#home-day-…</c>, <c>#home-voted-…</c>.</summary>
     public static readonly AgendaPagingPage Front = new("/", "home-day-", "home-voted-");
 
-    /// <summary>A planned row's id (the same on both pages, and in the line of unknown bills).</summary>
+    /// <summary>A planned row's id (the same on both pages).</summary>
     public static string PlannedRowId(DateOnly day, string number) => "agenda-" + Display.Day(day) + "-" + number;
 
     /// <summary>A voted row's id.</summary>
@@ -72,7 +72,7 @@ public static class AgendaPaging
     /// The days in the address with how many known rows each asks for: <c>yyyy-MM-dd:N</c> with a well-formed day and a whole
     /// number above zero, at most <see cref="MaxDays"/> days; a day named twice keeps the larger number. Anything else (a bare
     /// day, a word, a negative number) is left out. Whether the number is more than the page's first rows is the page's to
-    /// say (<see cref="AgendaRules.ShownKnown"/>).
+    /// say (<see cref="AgendaRules.ShownOf"/>).
     /// </summary>
     public static IReadOnlyDictionary<DateOnly, int> Read(IEnumerable<string?>? values)
     {

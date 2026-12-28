@@ -37,5 +37,6 @@ public interface INoticeFrequencyApi
     Task<ApiResult<NoticeFrequencyResponse>> GetAsync(CancellationToken cancellationToken = default);
 
     /// <summary><c>notices.frequency-invalid</c>.</summary>
-    Task<ApiResult> SetAsync(NoticeFrequencyRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> SetAsync(NoticeFrequencyRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<INoticeFrequencyApi>();
 }

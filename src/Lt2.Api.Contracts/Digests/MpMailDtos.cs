@@ -138,12 +138,14 @@ public interface IMpMailApi
     Task<ApiResult<MpMailChoiceResponse>> GetMineAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Changes it, in a passkey session (<c>mp.passkey-required</c> otherwise).</summary>
-    Task<ApiResult<MpMailChoiceResponse>> SetMineAsync(MpMailFrequencyRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<MpMailChoiceResponse>> SetMineAsync(MpMailFrequencyRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IMpMailApi>();
 
     /// <summary>An office member's own copies (design 8.19.3); <c>mp.not-office</c> for anyone but an office member.</summary>
     Task<ApiResult<MpOfficeCopiesResponse>> GetOfficeCopiesAsync(CancellationToken cancellationToken = default);
 
-    Task<ApiResult<MpOfficeCopiesResponse>> SetOfficeCopiesAsync(MpMailFrequencyRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<MpOfficeCopiesResponse>> SetOfficeCopiesAsync(MpMailFrequencyRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IMpMailApi>();
 }
 
 /// <summary>Administrators' routes and pages for MP mail (design 8.19.5, 8.19.6).</summary>
@@ -247,16 +249,21 @@ public interface IMpSendingAdminApi
 {
     Task<ApiResult<IntroductionResponse>> GetIntroductionAsync(CancellationToken cancellationToken = default);
 
-    Task<ApiResult<IntroductionVersionResponse>> SaveIntroductionAsync(IntroductionRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult<IntroductionVersionResponse>> SaveIntroductionAsync(IntroductionRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IMpSendingAdminApi>();
 
-    Task<ApiResult> SendIntroductionTestAsync(CancellationToken cancellationToken = default);
+    Task<ApiResult> SendIntroductionTestAsync(CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IMpSendingAdminApi>();
 
     /// <summary>Needs a fresh passkey confirmation (<c>passkey.confirmation-required</c>).</summary>
-    Task<ApiResult<IntroductionSentResponse>> SendIntroductionAsync(CancellationToken cancellationToken = default);
+    Task<ApiResult<IntroductionSentResponse>> SendIntroductionAsync(CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IMpSendingAdminApi>();
 
     Task<ApiResult<SuppressionResponse>> GetSuppressionAsync(CancellationToken cancellationToken = default);
 
-    Task<ApiResult> SuppressAsync(SuppressRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> SuppressAsync(SuppressRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IMpSendingAdminApi>();
 
-    Task<ApiResult> UnsuppressAsync(UnsuppressRequest request, CancellationToken cancellationToken = default);
+    Task<ApiResult> UnsuppressAsync(UnsuppressRequest request, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IMpSendingAdminApi>();
 }

@@ -209,7 +209,7 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
 
     private Task PlanAsync(string bill, DateOnly date) =>
         Database.ExecuteAsync(
-            "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, 'adoption', 'agenda', now(), now())",
+            "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, 'adoption', 'entry', now(), now())",
             ("b", bill), ("d", date));
 
     private static DateOnly Today => ReasonsToComeSteps.VilniusToday();

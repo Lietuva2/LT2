@@ -20,9 +20,6 @@ internal static class AgendaWords
     /// <summary>"26 balsavimai": the stage votes of a day.</summary>
     public static string Votes(IStringLocalizer<PageText> t, int n) => Counted(t, "Agenda.Votes", n);
 
-    /// <summary>"Dar 12 projektų, kurių atviruosiuose Seimo duomenyse dar nėra" (design 8.11.1).</summary>
-    public static string Unknown(IStringLocalizer<PageText> t, int n) => Counted(t, "Agenda.Unknown", n);
-
     private static string Counted(IStringLocalizer<PageText> t, string key, int n)
     {
         ArgumentNullException.ThrowIfNull(t);

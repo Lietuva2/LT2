@@ -339,8 +339,8 @@ public interface IParliamentQueries
         IReadOnlyCollection<string> billNumbers, DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
     /// <summary>
-    /// When the upcoming agenda was last read: the later of the watcher's last good read of the lrs.lt page and the last save of
-    /// an entered day, with that one's address (design 8.4, 8.11.1); and the watcher's own last good read's address.
+    /// When the upcoming agenda was last read: the later of the last good read of a day's agenda document and the last
+    /// save of an entered day, with that one's address (design 8.4, 8.11.1).
     /// </summary>
     Task<AgendaReadInfo> AgendaReadAsync(CancellationToken cancellationToken);
 
@@ -398,8 +398,7 @@ public sealed record VoteBallotsInfo(
     IReadOnlyDictionary<string, int> Seats);
 
 /// <summary>
-/// The last read of the upcoming agenda (design 8.4): the watcher's last good read or the last entered day's save, whichever
-/// is later, and its address; both null when it was never read nor entered. <paramref name="WatcherUrl"/> is the address of the
-/// watcher's last good read alone (null when it never read one), the source of a date the watcher read.
+/// The last read of the upcoming agenda (design 8.4): the last good read of an agenda document or the last entered day's save,
+/// whichever is later, and its address; both null when it was never read nor entered.
 /// </summary>
-public sealed record AgendaReadInfo(DateTimeOffset? ReadAt, string? SourceUrl, string? WatcherUrl = null);
+public sealed record AgendaReadInfo(DateTimeOffset? ReadAt, string? SourceUrl);

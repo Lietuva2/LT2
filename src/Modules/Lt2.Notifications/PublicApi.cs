@@ -95,9 +95,6 @@ public interface IPulses
 /// <summary>The names <see cref="IPulses"/> knows, besides the outbox's own.</summary>
 public static class PulseNames
 {
-    /// <summary>The agenda watcher's run (design 8.4).</summary>
-    public const string AgendaWatch = "agenda-watch";
-
     /// <summary>The run that reads the draft agenda documents (design 8.4).</summary>
     public const string AgendaDocuments = "agenda-documents";
 

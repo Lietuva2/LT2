@@ -108,6 +108,11 @@ public static class MigrationRunner
         await using (var migrator = await OpenWithRetryAsync(connectionString, cancellationToken))
         {
             await DatabaseRoles.EnsureSchemasAsync(migrator, databases.SelectMany(d => d.Schemas), cancellationToken);
+            var adopted = await SquashedMigrations.AdoptAsync(migrator, cancellationToken);
+            if (adopted.Count > 0)
+            {
+                Log.Information("Migration history rewritten to the one Initial migration in {Schemas}", string.Join(", ", adopted));
+            }
         }
 
         foreach (var database in databases)
@@ -179,6 +184,8 @@ public static class MigrationRunner
                     Log.Information(
                         "Demonstration record on {Bill}: {Status}; invented accounts created: {Created}; AI description on {AiBill}: {AiStatus}; invented organisations created: {Organisations}; invented accounts that accepted the terms of use now: {Terms}; invented accounts that gave the positions consent's newest text now: {Consents}; invented supports of proposals: {Supports}; invented accounts counted as confirmed persons now: {Confirmed}; closed demonstration bill {ClosedBill}: {Closed}; invented closed bills: {ClosedBills}",
                         DemoAppeal.Bill, demo.Status, demo.AccountsCreated, DemoAppeal.AiBill, demo.AiDescription, demo.Organisations, demo.TermsAccepted, demo.PositionConsentsGiven, demo.ProposalSupports, demo.Confirmed, DemoAppeal.ClosedBill, demo.ClosedBill, demo.ClosedBills);
+                    var sittings = await DemoAgenda.RunAsync(configuration, connectionString, TimeProvider.System, cancellationToken);
+                    Log.Information("Invented agendas entered for {First} to {Last}", sittings[0], sittings[^1]);
                     break;
                 case "--demo-activity":
                     var activity = await DemoActivity.RunAsync(configuration, connectionString, TimeProvider.System, cancellationToken);

@@ -70,7 +70,7 @@ internal static class AgendaEntryRules
 
     /// <summary>
     /// Reads the day's lines: <c>number | stage | title</c>, exactly three fields, each trimmed; blank lines are ignored. The
-    /// number as everywhere (<see cref="BillNumbers"/>: letters kept, revision dropped); the stage by the agenda watcher's rule
+    /// number as everywhere (<see cref="BillNumbers"/>: letters kept, revision dropped); the stage by <see cref="StageOf"/>
     /// (the first stage word in any form, a combined stage its furthest; none when the field names none); the title as written,
     /// non-empty, at most <see cref="TitleMaxLength"/> characters. A number listed twice keeps its first line.
     /// </summary>
@@ -123,7 +123,7 @@ internal static class AgendaEntryRules
         return new EntryParse(lines, refused);
     }
 
-    /// <summary>The watcher's own rule for a stage (<see cref="AgendaParser.StageOf"/>), on the stage field alone.</summary>
+    /// <summary>The agendas' one rule for a stage (<see cref="AgendaParser.StageOf"/>), on the stage field alone.</summary>
     public static string? StageOf(string field) => AgendaParser.StageOf(field.Trim());
 
     /// <summary>

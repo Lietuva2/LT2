@@ -23,9 +23,6 @@ internal sealed class StandInResponses
     private readonly ConcurrentDictionary<string, byte[]> _responses;
     private readonly HashSet<string> _services;
 
-    /// <summary>The invented upcoming-agenda page (an lrs.lt page, not open data), with date tokens; null when absent.</summary>
-    public string? AgendaTemplate { get; private set; }
-
     /// <summary>The invented answer of data.gov.lt's proposals to draft acts (design 7.2, not open data of the Seimas); null when absent.</summary>
     public byte[]? Proposals { get; set; }
 
@@ -65,7 +62,6 @@ internal sealed class StandInResponses
         }
 
         var dated = new Dictionary<string, string>(StringComparer.Ordinal);
-        var agenda = Path.Combine(directory, "agenda", "darbotvarke.html");
         if (overlay is not null && Directory.Exists(overlay))
         {
             foreach (var file in Directory.EnumerateFiles(overlay, "*.xml"))
@@ -74,16 +70,12 @@ internal sealed class StandInResponses
                 responses[key] = File.ReadAllBytes(file);
                 dated[key] = File.ReadAllText(file);
             }
-
-            var overlayAgenda = Path.Combine(overlay, "agenda", "darbotvarke.html");
-            agenda = File.Exists(overlayAgenda) ? overlayAgenda : agenda;
         }
 
         var proposals = Path.Combine(directory, "data.gov.lt", "pasiulyti_ta.json");
         var acts = Path.Combine(directory, "data.gov.lt", "teises_aktai.json");
         var loaded = new StandInResponses(responses)
         {
-            AgendaTemplate = File.Exists(agenda) ? File.ReadAllText(agenda) : null,
             Proposals = File.Exists(proposals) ? File.ReadAllBytes(proposals) : null,
             LegalActs = File.Exists(acts) ? File.ReadAllBytes(acts) : null,
         };
@@ -127,31 +119,6 @@ internal sealed class StandInResponses
         return day;
     }
 
-    /// <summary>
-    /// The agenda page for <paramref name="today"/>: <c>{{sitting:N}}</c> becomes the N-th Tuesday or Thursday at least
-    /// two days ahead, written "2026 m. lapkričio 17 d. (antradienis)".
-    /// </summary>
-    public static string RenderAgenda(string template, DateOnly today)
-    {
-        ArgumentNullException.ThrowIfNull(template);
-        string[] months = ["sausio", "vasario", "kovo", "balandžio", "gegužės", "birželio", "liepos", "rugpjūčio", "rugsėjo", "spalio", "lapkričio", "gruodžio"];
-        var sittings = Enumerable.Range(2, 30).Select(today.AddDays)
-            .Where(d => d.DayOfWeek is DayOfWeek.Tuesday or DayOfWeek.Thursday)
-            .Take(6)
-            .ToList();
-        for (var n = 1; n <= sittings.Count; n++)
-        {
-            var d = sittings[n - 1];
-            var weekday = d.DayOfWeek == DayOfWeek.Tuesday ? "antradienis" : "ketvirtadienis";
-            template = template.Replace(
-                "{{sitting:" + n.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}}",
-                string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{d.Year} m. {months[d.Month - 1]} {d.Day} d. ({weekday})"),
-                StringComparison.Ordinal);
-        }
-
-        return template;
-    }
-
     /// <summary><c>p2b.ad_seimo_nariai@kadencijos_id=10</c> → <c>p2b.ad_seimo_nariai?kadencijos_id=10</c>.</summary>
     public static string KeyFromFileName(string name)
     {
@@ -193,8 +160,5 @@ internal sealed class StandInResponses
     public string Text(string key) => Encoding.UTF8.GetString(_responses[key]);
 
     /// <summary>The answers as loaded, for a test that changes some of them.</summary>
-    public StandInResponses Copy() => new(new Dictionary<string, byte[]>(_responses, StringComparer.Ordinal)) { AgendaTemplate = AgendaTemplate };
-
-    /// <summary>Tests: replace the agenda page, as if lrs.lt had changed it.</summary>
-    public void ReplaceAgenda(string template) => AgendaTemplate = template;
+    public StandInResponses Copy() => new(new Dictionary<string, byte[]>(_responses, StringComparer.Ordinal));
 }
