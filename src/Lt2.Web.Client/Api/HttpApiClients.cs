@@ -11,11 +11,8 @@ internal sealed class HttpAuthApi(ApiHttp http) : IAuthApi
     public Task<ApiResult<RegistrationInfoResponse>> GetRegistrationAsync(CancellationToken cancellationToken = default) =>
         http.SendAsync<RegistrationInfoResponse>(HttpMethod.Get, ApiRoutes.Auth.Registration, null, cancellationToken);
 
-    public Task<ApiResult<RegisterResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default) =>
-        http.SendAsync<RegisterResponse>(HttpMethod.Post, ApiRoutes.Auth.Register, request, cancellationToken);
-
-    public Task<ApiResult> RequestCodeAsync(RequestCodeRequest request, CancellationToken cancellationToken = default) =>
-        http.SendAsync(HttpMethod.Post, ApiRoutes.Auth.Code, request, cancellationToken);
+    public Task<ApiResult<RequestCodeResponse>> RequestCodeAsync(RequestCodeRequest request, CancellationToken cancellationToken = default) =>
+        http.SendAsync<RequestCodeResponse>(HttpMethod.Post, ApiRoutes.Auth.Code, request, cancellationToken);
 
     public Task<ApiResult<SignInResponse>> SignInAsync(SignInRequest request, CancellationToken cancellationToken = default) =>
         http.SendAsync<SignInResponse>(HttpMethod.Post, ApiRoutes.Auth.SignIn, request, cancellationToken);

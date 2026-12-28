@@ -185,7 +185,7 @@ public sealed class IdentityTests(AdministratorFixture administrator) : E2ETest,
         await SignUpTests.WaitForInteractivityAsync(page);
         await page.GetByLabel("El. paštas").FillAsync(email);
         var codes = await Mailpit.IdsAsync(Mailpit.CodeQuery(email));
-        await page.GetByRole(AriaRole.Button, new() { Name = "Atsiųsti kodą" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Tęsti", Exact = true }).ClickAsync();
         await page.GetByLabel("Šešių skaitmenų kodas").FillAsync(await Mailpit.NewCodeAsync(email, codes));
         await page.GetByRole(AriaRole.Button, new() { Name = "Prisijungti", Exact = true }).ClickAsync();
         await page.WaitForURLAsync(url => !new Uri(url).AbsolutePath.StartsWith("/prisijungti", StringComparison.Ordinal), new() { Timeout = E2ESteps.Slow });

@@ -6,9 +6,9 @@ namespace Lt2.ArchitectureTests;
 /// <summary>
 /// Design 8.22.1: nothing that is not strictly necessary is kept in the browser, and the privacy notice lists it all. The
 /// end-to-end storage test reads the browser; this one reads the code, so a script that starts storing something fails before
-/// any browser runs: only the theme's two scripts touch local storage (with <see cref="BrowserKeys.Theme"/>), only the sign-in
-/// form (with <see cref="BrowserKeys.Landing"/> and <see cref="BrowserKeys.InvitationCode"/>) and the script that takes a link's
-/// invitation code (with <see cref="BrowserKeys.InvitationCode"/> alone) touch session storage, and no script writes a cookie.
+/// any browser runs: only the theme's two scripts touch local storage (with <see cref="BrowserKeys.Theme"/>), only the script that
+/// takes what a link carries after the <c>#</c> and the sign-in steps, which read and remove it, touch session storage (with
+/// <see cref="BrowserKeys.Landing"/> and <see cref="BrowserKeys.InvitationCode"/>), and no script writes a cookie.
 /// </summary>
 public sealed partial class BrowserStorageTests
 {
@@ -32,16 +32,16 @@ public sealed partial class BrowserStorageTests
     }
 
     /// <summary>
-    /// Design 8.11.5: the script that takes a link's invitation code from after the <c>#</c> on any page keeps it under the key the
-    /// inventory lists for the invitation code, in session storage only, and nothing else.
+    /// Design 6.9, 8.11.5: the script that takes an invitation code and the page to come back to from after the <c>#</c> on any page
+    /// keeps them under the keys the inventory lists for them, in session storage only, and nothing else.
     /// </summary>
     [Fact]
-    public void The_invitation_script_keeps_only_the_invitation_code_in_session_storage()
+    public void The_invitation_script_keeps_only_the_invitation_code_and_the_landing_page_in_session_storage()
     {
         var script = StripComments(File.ReadAllText(Path.Combine(Root.FullName, "src", "Lt2.Web", "wwwroot", "js", "lt2-invitation.js")));
-        Regex.Matches(script, @"'(lt2[^']*)'").Select(m => m.Groups[1].Value).Distinct().ShouldBe([BrowserKeys.InvitationCode]);
+        Regex.Matches(script, @"'(lt2[^']*)'").Select(m => m.Groups[1].Value).Distinct().ShouldBe([BrowserKeys.InvitationCode, BrowserKeys.Landing]);
         Regex.Matches(script, @"\b(localStorage|sessionStorage|document\.cookie|indexedDB|caches\.open)\b").Select(m => m.Value).Distinct().ShouldBe(["sessionStorage"]);
-        Regex.Matches(script, @"sessionStorage\.(\w+)").Select(m => m.Groups[1].Value).Distinct().ShouldBe(["setItem"]);
+        Regex.Matches(script, @"sessionStorage\.(\w+)").Select(m => m.Groups[1].Value).Distinct().Order(StringComparer.Ordinal).ShouldBe(["getItem", "setItem"]);
     }
 
     [Fact]
@@ -56,14 +56,13 @@ public sealed partial class BrowserStorageTests
     }
 
     [Fact]
-    public void The_sign_in_form_keeps_only_the_landing_page_and_the_invitation_code_in_session_storage()
+    public void The_sign_in_steps_only_read_and_remove_the_landing_page_and_the_invitation_code()
     {
         var form = File.ReadAllText(Path.Combine(Root.FullName, "src", "Lt2.Web.Client", "Components", "SignInFlow.razor"));
         form.ShouldContain("LandingKey = BrowserKeys.Landing");
         form.ShouldContain("CodeKey = BrowserKeys.InvitationCode");
         form.ShouldNotContain("localStorage");
-        Regex.Matches(form, @"sessionStorage\.setItem"", (\w+)").Select(m => m.Groups[1].Value).Distinct().Order(StringComparer.Ordinal)
-            .ShouldBe(["CodeKey", "LandingKey"]);
+        form.ShouldNotContain("setItem", Case.Sensitive, "a code typed into the form is sent, not kept");
     }
 
     [Fact]

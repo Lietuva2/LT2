@@ -8,31 +8,28 @@ namespace Lt2.Web.Services;
 
 /// <summary>
 /// The handler of signing in, registering, passkeys and signing out (design 6.2, 6.4), the one place each operation is
-/// written: the HTTP endpoints (<c>Endpoints/Auth</c>) and the server-rendered "Atsijungti" (<see cref="ServerAuthApi"/>)
-/// call it. A sign-in or a registration that ended another account's session in this browser ends that account's kept
+/// written: the HTTP endpoints (<c>Endpoints/Auth</c>) and the server-rendered sign-in form and "Atsijungti"
+/// (<see cref="ServerAuthApi"/>) call it. A sign-in or a registration that ended another account's session in this browser ends that account's kept
 /// analytics comparison too (design 8.26.6). The answers never say whether an address is registered (the module's own rule).
 /// </summary>
 internal sealed class AuthWrites(IIdentityModule identity, AnalyticsCopies analytics)
 {
     /// <summary>
-    /// A pending account, or a code for the address whatever it is (design 6.2); on a trial site without email a new address
-    /// with a working code is signed in. <paramref name="user"/> is the browser's session before the request.
+    /// A code for the address, whether it is a member's or a new one, which gets a pending account (design 6.2); on a trial site
+    /// without email a new address is signed in instead. <paramref name="user"/> is the browser's session before the request.
     /// </summary>
-    public async Task<Result<RegisterResponse>> RegisterAsync(RegisterRequest request, ClaimsPrincipal user, CancellationToken ct)
+    public async Task<Result<RequestCodeResponse>> RequestCodeAsync(RequestCodeRequest request, ClaimsPrincipal user, CancellationToken ct)
     {
         var before = user.UserId();
-        var result = await identity.RegisterAsync(AuthMapping.ToRegistration(request), ct);
+        var result = await identity.RequestSignInCodeAsync(AuthMapping.ToRequest(request), ct);
         if (!result.IsSuccess)
         {
             return result.Error!;
         }
 
         Ended(result.Value.AccountChanged, before, analytics);
-        return new RegisterResponse(result.Value.SignedIn, result.Value.AccountChanged);
+        return new RequestCodeResponse(result.Value.SignedIn, result.Value.AccountChanged);
     }
-
-    public async Task<Result<Unit>> RequestCodeAsync(RequestCodeRequest request, CancellationToken ct) =>
-        await identity.RequestSignInCodeAsync(request.Email, request.BotCheck, ct);
 
     public async Task<Result<SignInResponse>> SignInAsync(SignInRequest request, ClaimsPrincipal user, CancellationToken ct)
     {
@@ -108,7 +105,7 @@ internal sealed class AuthReads(IIdentityModule identity)
 /// <summary>Mapping between the Identity module's sign-in types and the Auth contracts.</summary>
 internal static class AuthMapping
 {
-    public static Registration ToRegistration(RegisterRequest request) =>
+    public static CodeRequest ToRequest(RequestCodeRequest request) =>
         new(request.Email, request.InvitationCode, request.OfficeInvitation, request.BotCheck);
 
     public static BotChallengeResponse ToResponse(BotChallenge challenge) => new()
@@ -122,20 +119,24 @@ internal static class AuthMapping
 }
 
 /// <summary>
-/// Server-side <see cref="IAuthApi"/> (design 3.1). Every write is sent by the browser over HTTP (<see cref="ServerWrites"/>);
-/// the one a server-rendered form sends here is "Atsijungti" (<c>SignOutForm</c>), through <see cref="AuthWrites"/> as the
-/// endpoint, which has no policy, limit or validator.
+/// Server-side <see cref="IAuthApi"/> (design 3.1). The writes are sent by the browser over HTTP (<see cref="ServerWrites"/>), but
+/// for the two that server-rendered forms send here, both through <see cref="AuthWrites"/> as their endpoints: the sign-in page's
+/// form, with the endpoint's validator (the page carries its rate limit, and a visitor may ask, so there is no policy), and
+/// "Atsijungti" (<c>SignOutForm</c>), whose endpoint has no policy, limit or validator.
 /// </summary>
-internal sealed class ServerAuthApi(AuthReads reads, AuthWrites writes, IHttpContextAccessor accessor) : IAuthApi
+internal sealed class ServerAuthApi(AuthReads reads, AuthWrites writes, IHttpContextAccessor accessor, ErrorMapper errors) : IAuthApi
 {
     public async Task<ApiResult<RegistrationInfoResponse>> GetRegistrationAsync(CancellationToken cancellationToken = default) =>
         ApiResult<RegistrationInfoResponse>.Ok(await reads.RegistrationAsync(cancellationToken));
 
-    public Task<ApiResult<RegisterResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAuthApi>();
-
-    public Task<ApiResult> RequestCodeAsync(RequestCodeRequest request, CancellationToken cancellationToken = default) =>
-        throw ServerWrites.BrowserOnly<IAuthApi>();
+    /// <summary>The sign-in page's form (design 6.2), which works before the browser has loaded anything.</summary>
+    public async Task<ApiResult<RequestCodeResponse>> RequestCodeAsync(RequestCodeRequest request, CancellationToken cancellationToken = default)
+    {
+        var http = accessor.HttpContext;
+        return await ServerWrites.RefusalAsync(http, null, request, errors, cancellationToken) is { } refused
+            ? ApiResult<RequestCodeResponse>.Fail(refused)
+            : errors.ToApiResult(await writes.RequestCodeAsync(request, http!.User, cancellationToken));
+    }
 
     public Task<ApiResult<SignInResponse>> SignInAsync(SignInRequest request, CancellationToken cancellationToken = default) =>
         throw ServerWrites.BrowserOnly<IAuthApi>();

@@ -54,14 +54,14 @@ code review.
   it. The rules are pure functions (`SignInCodeRules`, `KnownBrowserRules.CodesToTry`); the answers to a code request and a
   wrong code are the same whether the address has an account and whether the browser is known. So is the work behind them,
   so the time does not tell either: an unknown address (and, for a code, a locked or limited account) runs the same reads,
-  lock and update against an id no account has (`SignInCodeIssuer.IssueToNobodyAsync`, `CodeSignInHandler`), and a
-  registration of a member's address asks the take-over question as a new one does; only the rows a real answer writes (the
-  code and its email, a new account) differ (`UnknownAddressWorkTests`, which compares the statements, not the clock). The account page lists
+  lock and update against an id no account has (`CodeSignInHandler`), and
+  a code request asks the take-over question for every address; only the rows a real answer writes (the
+  code and its email, a new address's pending account) differ (`UnknownAddressWorkTests`, which compares the statements, not the clock). The account page lists
   "Žinomos naršyklės" beside the sessions with "Pamiršti" (`GET|DELETE /me/known-browsers`), at most 20 per account, deleted
   after a year unseen, exported and deleted with the account; `identity.known_device` is withheld from `lt2_readonly`.
 - **Bot check (design 6.2, 6.4).** A proof of work in the ALTCHA protocol, written here (`BotCheckRules`, pure: challenge,
-  `Check`, expiry from the salt's `?expires=`, the salt ending with `&` (`SaltEnd`) so the number cannot re-date it; `Application/BotCheck.cs`: the key, issuing, the single-use insert). Registration
-  and a code request (the resend too) carry it in `botCheck` of the body, checked first in `RegisterHandler` and
+  `Check`, expiry from the salt's `?expires=`, the salt ending with `&` (`SaltEnd`) so the number cannot re-date it; `Application/BotCheck.cs`: the key, issuing, the single-use insert). A
+  code request (to sign in or to register, the resend too) carries it in `botCheck` of the body or the page's form, checked first in
   `RequestCodeHandler` (so for every caller), before anything about the address; one answer, 400 `bot-check.failed`. Not on
   sign-in by code or passkey, nor on the email change (a signed-in account, its own limits). `GET /api/v1/bot-check/challenge`
   is no-store, per client address (`RateLimitPolicies.BotChallenge`), 204 while `BotCheck:Enabled` is off. The key is the
@@ -123,8 +123,8 @@ code review.
   embed, no advertising or measurement cookie. What the site keeps is one list, `Security/BrowserStorage.Inventory` (the
   session, the passkey step, the request-forgery and the known-browser cookies; `lt2-theme` in local storage once a theme is
   chosen; the framework's `blazor-resource-hash:Lt2.Web.Client` in local storage (`BrowserKeys.FrameworkResourceHash`);
-  `lt2.return-path` and `lt2.invitation-code` in session storage, `Lt2.Web.Client/BrowserKeys`; `lt2.invitation-code` is written by
-  `SignInFlow` and by `js/lt2-invitation.js`, which takes a link's `#kodas=` on any page, design 8.11.5). The privacy notice's
+  `lt2.return-path` and `lt2.invitation-code` in session storage, `Lt2.Web.Client/BrowserKeys`; both are written
+  only by `js/lt2-invitation.js`, which takes a link's `#kodas=` and `#tikslas=` on any page, design 8.11.5). The privacy notice's
   "Slapukai ir naršyklės atmintis" is built from it (`data-storage` on each row); `TermsTests` (E2E) visits the site as a
   visitor and as a member and fails on any cookie or storage key outside it, `BrowserStorageTests` (architecture) on any script
   that starts using storage. A new cookie or key is a design change, not a build detail; the account item's open state is not

@@ -14,13 +14,13 @@ using Npgsql;
 namespace Lt2.IntegrationTests;
 
 /// <summary>
-/// Registration (design 6.2): <c>POST /api/v1/auth/register</c> creates a pending account from the address and the
+/// Registration (design 6.2): <c>POST /api/v1/auth/code</c> with a new address creates a pending account from the address and the
 /// invitation code; <c>PUT /api/v1/me/registration</c> completes it once the address is proven.
 /// </summary>
 public sealed class RegisterTests(DatabaseFixture database) : ApiTest(database)
 {
     /// <summary>The one answer to a registration where email is sent (design 6.2): a code went out, nobody is signed in.</summary>
-    private const string CodeSentAnswer = """{"signedIn":false,"accountChanged":false}""";
+    internal const string CodeSentAnswer = """{"signedIn":false,"accountChanged":false}""";
 
     [Fact]
     public async Task Registration_creates_a_pending_account_with_nothing_but_the_address_and_the_invitation_code()
@@ -144,7 +144,7 @@ public sealed class RegisterTests(DatabaseFixture database) : ApiTest(database)
         var email = TestData.Email();
         await browser.RegisterAsync(email);
 
-        using var again = await browser.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = email, InvitationCode = other.ToLowerInvariant() });
+        using var again = await browser.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = email, InvitationCode = other.ToLowerInvariant() });
 
         again.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         (await again.Content.ReadAsStringAsync()).ShouldBe(CodeSentAnswer, "the same answer for every address");
@@ -161,8 +161,8 @@ public sealed class RegisterTests(DatabaseFixture database) : ApiTest(database)
         var usesBefore = await UsesLeftAsync();
 
         using var again = await NewBrowser().PostAsync(
-            ApiRoutes.Auth.Register,
-            new RegisterRequest { Email = email.ToUpperInvariant(), InvitationCode = TestData.Invitation });
+            ApiRoutes.Auth.Code,
+            new RequestCodeRequest { Email = email.ToUpperInvariant(), InvitationCode = TestData.Invitation });
 
         again.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         (await again.Content.ReadAsStringAsync()).ShouldBe(CodeSentAnswer, "the same answer for every address");
@@ -294,8 +294,8 @@ public sealed class RegisterTests(DatabaseFixture database) : ApiTest(database)
         await browser.RegisterAsync($"{local}@gmail.com");
 
         using var alias = await browser.PostAsync(
-            ApiRoutes.Auth.Register,
-            new RegisterRequest { Email = $"{local.Replace(".", "")}+antra@googlemail.com", InvitationCode = TestData.Invitation });
+            ApiRoutes.Auth.Code,
+            new RequestCodeRequest { Email = $"{local.Replace(".", "")}+antra@googlemail.com", InvitationCode = TestData.Invitation });
 
         alias.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.profile WHERE normalized_email = @e", ("e", $"{local.Replace(".", "")}@gmail.com")))
@@ -303,21 +303,96 @@ public sealed class RegisterTests(DatabaseFixture database) : ApiTest(database)
     }
 
     [Fact]
-    public async Task An_unknown_invitation_code_is_refused()
+    public async Task An_unknown_invitation_code_is_refused_at_the_last_step()
     {
         using var browser = NewBrowser();
-        using var response = await browser.PostAsync(
-            ApiRoutes.Auth.Register,
-            new RegisterRequest { Email = TestData.Email(), InvitationCode = "NERA-TOKIO" });
-        await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invitation.invalid");
+        await browser.RegistrationIsRefusedAsync("NERA-TOKIO", "invitation.invalid");
+    }
+
+    /// <summary>
+    /// Design 6.2: the last step asks for a code only when the registration holds none that works; asking for a code again without
+    /// one keeps the invitation a link brought.
+    /// </summary>
+    [Fact]
+    public async Task The_last_step_asks_for_an_invitation_only_when_the_registration_holds_none()
+    {
+        using var invited = NewBrowser();
+        var email = TestData.Email();
+        await invited.RegisterAsync(email);
+        await invited.SignInWithCodeAsync(email, await invited.RegisterAsync(email, invitation: null));
+        (await invited.GetJsonAsync<MeResponse>(ApiRoutes.Me.Root)).InvitationNeeded.ShouldBeFalse();
+        await invited.CompleteRegistrationAsync();
+        (await invited.GetJsonAsync<MeResponse>(ApiRoutes.Me.Root)).InvitationNeeded.ShouldBeFalse("a member needs none");
+
+        using var uninvited = NewBrowser();
+        var other = TestData.Email();
+        await uninvited.SignInWithCodeAsync(other, await uninvited.RegisterAsync(other, "NERA-TOKIO"));
+        (await uninvited.GetJsonAsync<MeResponse>(ApiRoutes.Me.Root)).InvitationNeeded.ShouldBeTrue();
+    }
+
+    /// <summary>
+    /// Design 6.2: the sign-in page's form is the server's own, usable before WebAssembly has come; it answers a new address and a
+    /// member's with the same step, and the code signs in.
+    /// </summary>
+    [Fact]
+    public async Task The_sign_in_pages_own_form_emails_a_code_and_shows_the_same_step_for_a_new_address_and_a_members()
+    {
+        string member;
+        using (var own = NewBrowser())
+        {
+            member = await own.RegisterAndSignInAsync();
+        }
+
+        var titles = new List<string>();
+        foreach (var email in new[] { member, TestData.Email("nauja") })
+        {
+            using var browser = NewBrowser();
+            using var posted = await browser.PostSignInFormAsync(email, TestData.Invitation);
+            var html = System.Net.WebUtility.HtmlDecode(await posted.Content.ReadAsStringAsync());
+            posted.StatusCode.ShouldBe(HttpStatusCode.OK, html);
+            html.ShouldContain("id=\"code\"");
+            html.ShouldContain("data-posted=\"true\"");
+            html.ShouldNotContain("id=\"registration-steps\"");
+            titles.Add(System.Text.RegularExpressions.Regex.Match(html, "id=\"form-title\">([^<]*)<").Groups[1].Value);
+            await browser.SignInWithCodeAsync(email);
+        }
+
+        titles.ShouldBe(["Kodas iš laiško", "Kodas iš laiško"]);
+    }
+
+    [Fact]
+    public async Task The_sign_in_pages_own_form_says_what_is_wrong_and_keeps_what_was_typed()
+    {
+        using var browser = NewBrowser();
+        using (var wrong = await browser.PostSignInFormAsync("ruta"))
+        {
+            var html = System.Net.WebUtility.HtmlDecode(await wrong.Content.ReadAsStringAsync());
+            html.ShouldContain("id=\"email-error\"");
+            System.Text.RegularExpressions.Regex.Match(html, "<input[^>]*id=\"email\"[^>]*>").Value.ShouldContain("value=\"ruta\"");
+        }
+
+        var email = TestData.Email();
+        using var unproven = await browser.PostSignInFormAsync(email, botCheck: "blogas");
+        System.Net.WebUtility.HtmlDecode(await unproven.Content.ReadAsStringAsync()).ShouldContain("Nepavyko patikrinti, ar jūs ne robotas.");
+        (await AccountsAsync(email)).ShouldBe(0, "refused before the address is looked at");
+    }
+
+    /// <summary>A code nobody typed that is too long to be any code never stops the person (design 6.2).</summary>
+    [Fact]
+    public async Task An_overlong_code_in_the_sign_in_pages_form_is_dropped()
+    {
+        using var browser = NewBrowser();
+        var email = TestData.Email();
+        using var posted = await browser.PostSignInFormAsync(email, new string('A', 65));
+        (await posted.Content.ReadAsStringAsync()).ShouldContain("id=\"code\"");
+        (await Factory.LatestCodeAsync(email)).ShouldNotBeNull();
     }
 
     [Fact]
     public async Task During_the_closed_trial_an_invitation_is_required()
     {
         using var browser = NewBrowser();
-        using var response = await browser.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = TestData.Email() });
-        await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invitation.required");
+        await browser.RegistrationIsRefusedAsync(null, "invitation.required");
     }
 
     [Fact]
@@ -325,8 +400,8 @@ public sealed class RegisterTests(DatabaseFixture database) : ApiTest(database)
     {
         using var browser = NewBrowser();
         using var response = await browser.PostAsync(
-            ApiRoutes.Auth.Register,
-            new RegisterRequest { Email = $"ruta.{Guid.NewGuid():N}@mailinator.com", InvitationCode = TestData.Invitation });
+            ApiRoutes.Auth.Code,
+            new RequestCodeRequest { Email = $"ruta.{Guid.NewGuid():N}@mailinator.com", InvitationCode = TestData.Invitation });
         await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "email.disposable");
     }
 

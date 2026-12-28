@@ -8,10 +8,11 @@ public static class ApiRoutes
     public static class Auth
     {
         public const string Group = Prefix + "/auth";
-        public const string Register = Group + "/register";
 
         /// <summary>What registering needs now (design 6.2): whether by invitation only.</summary>
         public const string Registration = Group + "/registration";
+
+        /// <summary>The one request of signing in and registering (design 6.2): a code to the address, whether it is a member's or new.</summary>
         public const string Code = Group + "/code";
         public const string SignIn = Group + "/sign-in";
         public const string SignOut = Group + "/sign-out";

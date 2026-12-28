@@ -6,23 +6,37 @@
 @inject NavigationManager Navigation
 @inject Passkeys PasskeyBrowser
 @inject BotCheckBrowser BotCheckScript
-@inject IValidator<RegisterRequest> RegisterValidator
 @inject IValidator<RequestCodeRequest> CodeValidator
 @inject IValidator<SignInRequest> SignInValidator
 @inject IValidator<CompleteRegistrationRequest> CompletionValidator
 @inject IJSRuntime JS
 
-@* The sign-in and registration steps (design 6.2, layout of design/ui/prisijungimas.html): an email code or a passkey,
-   registration (with an invitation code while one is needed), the code, then the display name, the age declaration and the terms of use (design 8.22.2). Used by the sign-in
-   page and the front page; the controls stay disabled until WebAssembly runs, and without JavaScript the note says why. *@
+@* The steps of signing in and registering (design 6.2): the address, or a passkey; the code from the email; then, for a new
+   account, the display name, the age declaration and the terms of use (design 8.22.2). The sign-in page's own form asks for the
+   address (Pages/SignIn.razor) and shows this from the code on (Email), and its passkey button on its own (PasskeyOnly); the
+   pages an emailed link opens show all of it (ReturnTo). The controls stay disabled until WebAssembly runs, and without
+   JavaScript the note says why. *@
+@if (PasskeyOnly && _step == Step.Address)
+{
+    <div class="stack stack--tight" id="passkey-sign-in">
+        @PasskeyPart
+        <Messages Inline="true" Message="@Message" Info="@Info" />
+    </div>
+    return;
+}
 <div class="stack">
     <noscript><p class="note">@L["NoScript"]</p></noscript>
     @switch (_step)
     {
-        case Step.SignIn:
+        case Step.Address:
             <form class="sheet sheet--cut stack" action="@FormAction" @onsubmit="RequestCodeAsync" novalidate aria-labelledby="form-title">
-                <h2 id="form-title">@L["SignIn.Title"]</h2>
-                <p>@L["SignIn.Intro"]</p>
+                @* Design 8.5.3 (owner, 2026-11-27): an office invitation asks only for the address. A new one registers, one with an
+                   account gets a sign-in code; the form says neither, as the person need not know which it is. *@
+                <h2 id="form-title">@L[OfficeInvitation is null ? "SignIn.Title" : "SignIn.OfficeTitle"]</h2>
+                @if (OfficeInvitation is null)
+                {
+                    <p>@L["SignIn.Intro"]</p>
+                }
                 <div class="field @ErrorClass("email")">
                     <label for="email">@L["Email.Label"]</label>
                     <input class="input" id="email" type="email" autocomplete="email webauthn" inputmode="email"
@@ -30,61 +44,14 @@
                            aria-invalid="@Invalid("email")" aria-describedby="@DescribedBy("email", "email")" />
                     <FieldError Errors="Errors" Field="email" For="email" />
                 </div>
-                <button class="btn btn--wide" type="submit" disabled="@Locked">@L["SignIn.SendCode"]</button>
-                <button class="btn btn--plain btn--wide" type="button" disabled="@Locked" @onclick="SignInWithPasskeyAsync">@L["SignIn.Passkey"]</button>
-                <p class="small">@L["SignIn.PasskeyHint"]</p>
-                <p class="small">@L["SignIn.NoAccount"] <button type="button" class="linkish" disabled="@Locked" @onclick="() => Go(Step.Register)">@L[AsksCode ? "SignIn.ToRegisterInvited" : "SignIn.ToRegister"]</button></p>
-                <p class="small" id="verification-hint">@L["SignIn.Verification"]</p>
-                <Messages Inline="true" Message="@Message" Info="@Info" />
-            </form>
-            break;
-
-        case Step.Register:
-            <form class="sheet sheet--cut stack" action="@FormAction" @onsubmit="RegisterAsync" novalidate aria-labelledby="form-title">
+                @if (OfficeInvitation is null && InvitationRequired != false)
+                {
+                    <p class="small" id="invitation-needed">@L["Invitation.Later"]</p>
+                }
+                <button class="btn btn--wide" type="submit" disabled="@Locked">@L[OfficeInvitation is null ? "SignIn.Submit" : "SignIn.SendCode"]</button>
                 @if (OfficeInvitation is null)
                 {
-                <p class="label">@L["Register.Label"]</p>
-                <h2 id="form-title">@L["Register.Title"]</h2>
-                }
-                else
-                {
-                @* Design 8.5.3 (owner, 2026-11-27): only the address. A new one registers, one with an account gets a sign-in
-                   code; the form says neither, as the person need not know which it is. *@
-                <h2 id="form-title">@L["Register.OfficeTitle"]</h2>
-                }
-                <div class="field @ErrorClass("email")">
-                    <label for="reg-email">@L["Email.Label"]</label>
-                    <input class="input" id="reg-email" type="email" autocomplete="email" inputmode="email"
-                           @bind="_email" @bind:event="oninput" disabled="@Locked"
-                           aria-invalid="@Invalid("email")" aria-describedby="@DescribedBy("email", "reg-email")" />
-                    <FieldError Errors="Errors" Field="email" For="reg-email" />
-                </div>
-                @if (OfficeInvitation is null && AsksCode)
-                {
-                <div class="field @ErrorClass("invitationCode")">
-                    <label for="reg-invite">@L["Invitation.Label"]</label>
-                    <input class="input num" id="reg-invite" autocomplete="off" autocapitalize="characters"
-                           @bind="_invitation" @bind:event="oninput" disabled="@Locked"
-                           aria-invalid="@Invalid("invitationCode")" aria-describedby="@DescribedBy("invitationCode", "reg-invite", "reg-invite-hint")" />
-                    <p class="field__hint" id="reg-invite-hint">@L["Invitation.Hint"]</p>
-                    <FieldError Errors="Errors" Field="invitationCode" For="reg-invite" />
-                </div>
-                }
-                else if (OfficeInvitation is null && !string.IsNullOrWhiteSpace(_invitation) && !IsUnusable(_invitation))
-                {
-                @* Design 6.2: a link's code is still sent and counted where none is needed, so the form says what its owner sees. *@
-                <p class="small" id="reg-invited">@L["Invitation.FromLink"]</p>
-                }
-                @if (OfficeInvitation is null)
-                {
-                <button class="btn btn--wide" type="submit" disabled="@Locked">@L["Register.Submit"]</button>
-                <p class="fine">@L["Register.Fine"]</p>
-                <p class="small" id="verification-hint">@L["SignIn.Verification"]</p>
-                <p class="small">@L["Register.HaveAccount"] <button type="button" class="linkish" disabled="@Locked" @onclick="() => Go(Step.SignIn)">@L["Register.ToSignIn"]</button></p>
-                }
-                else
-                {
-                <button class="btn btn--wide" type="submit" disabled="@Locked">@L["SignIn.SendCode"]</button>
+                    @PasskeyPart
                 }
                 <Messages Inline="true" Message="@Message" Info="@Info" />
             </form>
@@ -92,7 +59,17 @@
 
         case Step.Complete:
             <form class="sheet sheet--cut stack" action="@FormAction" @onsubmit="CompleteAsync" novalidate aria-labelledby="form-title">
-                <p class="label">@L[_unproven ? "Register.Label" : "Complete.Label"]</p>
+                @* Only this step is numbered (design 6.2): the ones before it are the same for a member signing in, and may not say
+                   whether the address is new. *@
+                <div class="steps" id="registration-steps">
+                    <p class="label">@L.Format("Steps.Label", Steps.Length, Steps.Length)</p>
+                    <ol class="steps__bar">
+                        @foreach (var step in Steps)
+                        {
+                            <li aria-current="@(step == Steps[^1] ? "step" : null)">@L[step]</li>
+                        }
+                    </ol>
+                </div>
                 <h2 id="form-title">@L["Complete.Title"]</h2>
                 @if (_unproven)
                 {
@@ -135,7 +112,8 @@
                         <label for="complete-invite">@L["Invitation.Label"]</label>
                         <input class="input num" id="complete-invite" autocomplete="off" autocapitalize="characters"
                                @bind="_invitation" @bind:event="oninput" disabled="@Locked"
-                               aria-invalid="@Invalid("invitationCode")" aria-describedby="@DescribedBy("invitationCode", "complete-invite")" />
+                               aria-invalid="@Invalid("invitationCode")" aria-describedby="@DescribedBy("invitationCode", "complete-invite", "complete-invite-hint")" />
+                        <p class="field__hint" id="complete-invite-hint">@L["Invitation.Hint"]</p>
                         <FieldError Errors="Errors" Field="invitationCode" For="complete-invite" />
                     </div>
                 }
@@ -157,16 +135,7 @@
         default:
             <form class="sheet sheet--cut stack" action="@FormAction" @onsubmit="SignInAsync" novalidate aria-labelledby="form-title">
                 <h2 id="form-title">@L["Code.Title"]</h2>
-                <p role="status">
-                    @if (_registered)
-                    {
-                        @L["Code.SentAfterRegister.Before"] <b>@Masked</b>@L["Code.SentAfterRegister.After"]
-                    }
-                    else
-                    {
-                        @L["Code.SentAfterRequest.Before"] <b>@Masked</b> @L["Code.SentAfterRequest.After"]
-                    }
-                </p>
+                <p role="status">@L["Code.Sent.Before"] <b>@Masked</b>@L["Code.Sent.After"]</p>
                 <div class="field @ErrorClass("code")">
                     <label for="code">@L["Code.Label"]</label>
                     <input class="input input--code num" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"
@@ -175,16 +144,26 @@
                     <FieldError Errors="Errors" Field="code" For="code" />
                 </div>
                 <button class="btn btn--wide" type="submit" disabled="@Locked">@L["Code.Submit"]</button>
-                @if (_registered)
+                @* The same for everyone, so it never says whether the address is new (design 6.2). *@
+                <p class="small" id="code-next">@L["Code.Next"]</p>
+                @if (SeimasMail.Is(_email))
                 {
-                    @* Design 8.5.2: an MP's official address gets the take-over link in place of the code; said to everyone alike. *@
+                    @* Design 8.5.2: an MP's official address gets the take-over link in place of the code; said for every address
+                       at the Seimas alike. *@
                     <p class="small" id="code-official-address">@L["Code.OfficialAddress"]</p>
                 }
                 <p class="small">
                     @L["Code.NewestOnly"]
                     <button type="button" class="linkish" disabled="@Locked" @onclick="ResendAsync">@L["Code.Resend"]</button>
                     ·
-                    <button type="button" class="linkish" disabled="@Locked" @onclick="() => Go(_registered ? Step.Register : Step.SignIn)">@L["Code.ChangeEmail"]</button>
+                    @if (string.IsNullOrEmpty(Email))
+                    {
+                        <button type="button" class="linkish" disabled="@Locked" @onclick="ChangeAddress">@L["Code.ChangeEmail"]</button>
+                    }
+                    else
+                    {
+                        <a href="@InvitationLink.Page" data-enhance-nav="false" id="code-change-email">@L["Code.ChangeEmail"]</a>
+                    }
                 </p>
                 <Messages Inline="true" Message="@Message" Info="@Info" />
             </form>
@@ -196,7 +175,16 @@
     /// <summary>A step's note stays beside its one field (design 8.16.6).</summary>
     protected override bool NoteForFieldErrors => false;
 
-    private enum Step { SignIn, Register, Code, Complete, OtherAccount }
+    /// <summary>The passkey button and its hint, under the address on the pages that have both.</summary>
+    private RenderFragment PasskeyPart => @<text>
+        <button class="btn btn--plain btn--wide" type="button" id="passkey-button" disabled="@Locked" @onclick="SignInWithPasskeyAsync">@L["SignIn.Passkey"]</button>
+        <p class="small">@L["SignIn.PasskeyHint"]</p>
+    </text>;
+
+    /// <summary>What a registration takes, by name (design 6.2): a trial site without email has no email to open.</summary>
+    private string[] Steps => _unproven ? ["Steps.Address", "Steps.Name"] : ["Steps.Address", "Steps.Email", "Steps.Name"];
+
+    private enum Step { Address, Code, Complete, OtherAccount }
 
     private const string LandingKey = BrowserKeys.Landing;
 
@@ -204,13 +192,12 @@
     /// The invitation code, kept in this tab's session storage until the registration is completed and sent again then
     /// (design 8.14.14, stage B): the server does not keep an organisation's code on a pending account, so nothing ties the
     /// address to the organisation. A link's code (an invitation link or a share line's link, design 8.11.5) is put there by
-    /// <c>js/lt2-invitation.js</c> on whatever page the link opened; this form fills the registration in with it and forgets it
-    /// once the person is signed in to a finished account. On another device the form asks for the code again.
+    /// <c>js/lt2-invitation.js</c> on whatever page the link opened; it is forgotten once the person is signed in to a finished
+    /// account. On another device the last step asks for the code.
     /// </summary>
     private const string CodeKey = BrowserKeys.InvitationCode;
 
-    private Step _step = Step.SignIn;
-    private bool _registered;
+    private Step _step = Step.Address;
     private string _email = "";
     private string? _invitation;
     private string? _displayName;
@@ -221,23 +208,19 @@
     /// <summary>What registering needs now, read before the form is first shown (design 6.2); null when it could not be read.</summary>
     [PersistentState(AllowUpdates = true)] public bool? InvitationRequired { get; set; }
 
-    /// <summary>The form asks for an invitation code only while registering needs one; when that is not known, it does.</summary>
-    private bool AsksCode => InvitationRequired != false;
-
-    /// <summary>
-    /// A link's or this tab's code too long to be any code. Where no field shows it the person could not correct it, so it is dropped
-    /// there (<see cref="ForgetUnusableCodeAsync"/>) instead of stopping the registration.
-    /// </summary>
-    private static bool IsUnusable(string? code) => code?.Trim().Length > AuthRules.InvitationCodeMaxLength;
-
     /// <summary>Signed in with the address not proven: a trial site without email (design 6.2).</summary>
     private bool _unproven;
     private string _code = "";
     private string? _otherName;
     private string? _next;
 
-    [SupplyParameterFromQuery(Name = "registruotis")]
-    public bool? StartWithRegistration { get; set; }
+    /// <summary>The address the sign-in page's form has sent a code to: the flow then starts at the code's step.</summary>
+    [Parameter]
+    public string? Email { get; set; }
+
+    /// <summary>Only the passkey button, for the sign-in page, whose own form asks for the address.</summary>
+    [Parameter]
+    public bool PasskeyOnly { get; set; }
 
     /// <summary>
     /// The page this flow stands on when it is not the sign-in page (owner, 2026-11-17: an MP office member's invitation, design
@@ -254,12 +237,6 @@
     /// </summary>
     [Parameter]
     public string? OfficeInvitation { get; set; }
-
-    /// <summary>
-    /// The page to come back to (design 6.9, 8.11.5, <c>tikslas</c> after the <c>#</c>): checked by <see cref="LandingPath"/>,
-    /// kept in this tab's session storage through the sign-in steps (they reload the page), and never sent to the server.
-    /// </summary>
-    private string? _landing;
 
     /// <summary>
     /// The forms' address: the page without its query. The page rendered on the server would otherwise repeat the address
@@ -281,8 +258,7 @@
     /// <summary>The fields whose errors this step shows under the field itself; any other error goes into the note.</summary>
     private string[] FieldsOnThisStep => _step switch
     {
-        Step.SignIn => ["email"],
-        Step.Register => ["email", "invitationCode"],
+        Step.Address => ["email"],
         Step.Code => ["code"],
         _ => ["displayName", "confirmsAdult", "acceptsTerms", "invitationCode"],
     };
@@ -290,59 +266,21 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         // Design 6.4: the proof of work for the first request is made while the person types, so nobody waits at the button.
-        if (firstRender && RendererInfo.IsInteractive && _step is Step.SignIn or Step.Register or Step.Code)
+        if (firstRender && RendererInfo.IsInteractive && !PasskeyOnly && _step is Step.Address or Step.Code)
         {
             await BotCheckScript.PrepareAsync();
-        }
-
-        if (!firstRender || !RendererInfo.IsInteractive || ReturnTo is not null)
-        {
-            return;
-        }
-
-        // Design 6.8: the code and the page to come back to are after the "#", which only the browser sees. They are taken
-        // into the form and removed from the address bar, so the address can be copied without them. A link's code is
-        // usually already in session storage (js/lt2-invitation.js takes it on any page, a share line's link on the bill's
-        // page included, design 8.11.5); the "#" is read too in case that script did not run.
-        // The address is asked from the browser itself: after a link followed inside the site, this component can render
-        // before the navigation manager has heard of the new address, and its Uri would still be the page left behind.
-        var address = await PageAddress.CurrentAsync(JS, Navigation);
-        var code = InvitationLink.FromFragment(address, InvitationLink.CodeParameter)
-            ?? (await StorageAsync("sessionStorage.getItem", CodeKey) is { Length: > 0 } kept ? kept.Trim() : null);
-        var landing = LandingPath.Accept(InvitationLink.FromFragment(address, LandingPath.Parameter));
-        if (landing is not null)
-        {
-            _landing = landing;
-            await StorageAsync("sessionStorage.setItem", LandingKey, landing);
-        }
-
-        if (code is not null && _step is Step.SignIn or Step.Register)
-        {
-            _step = Step.Register;
-            _invitation = code;
-        }
-
-        if (address.Contains('#', StringComparison.Ordinal))
-        {
-            await RemoveFragmentAsync(address[..address.IndexOf('#', StringComparison.Ordinal)]);
-        }
-
-        if (code is not null)
-        {
-            StateHasChanged();
         }
     }
 
     protected override async Task OnInitializedAsync()
     {
-        // An office invitation's page (design 8.5.3) asks only for the address, on the registration's form: a new address
-        // registers, and one with an account gets a sign-in code from it (design 6.2), so it works for both.
-        if (StartWithRegistration == true || OfficeInvitation is not null)
+        if (Email is { Length: > 0 } sentTo)
         {
-            _step = Step.Register;
+            _email = sentTo;
+            _step = Step.Code;
         }
 
-        if (OfficeInvitation is null)
+        if (OfficeInvitation is null && !PasskeyOnly && _step == Step.Address)
         {
             InvitationRequired ??= (await StartReadAsync(() => Auth.GetRegistrationAsync())).Value?.InvitationRequired;
         }
@@ -371,7 +309,14 @@
 
             _email = me.Value.Email;
             _unproven = !me.Value.EmailProven;
+            _askInvitation = me.Value.InvitationNeeded && OfficeInvitation is null;
             _step = Step.Complete;
+
+            // An organisation's code is not kept on the pending account (design 8.14.14): this tab's own fills the field.
+            if (_askInvitation && RendererInfo.IsInteractive)
+            {
+                _invitation = await KeptCodeAsync();
+            }
         }
     }
 
@@ -406,12 +351,12 @@
     {
         var stored = await StorageAsync("sessionStorage.getItem", LandingKey);
         await StorageAsync("sessionStorage.removeItem", LandingKey);
-        return LandingPath.Accept(stored) ?? _landing ?? otherwise;
+        return LandingPath.Accept(stored) ?? otherwise;
     }
 
     /// <summary>
     /// A link's invitation code is for registering: once the person is signed in to a finished account it is not needed in this
-    /// tab any more (design 8.22.1), so a later visit to the sign-in page does not open the registration with it.
+    /// tab any more (design 8.22.1).
     /// </summary>
     private async Task ForgetCodeAsync(MeResponse? me)
     {
@@ -421,10 +366,17 @@
         }
     }
 
-    private async Task ForgetUnusableCodeAsync()
+    /// <summary>The invitation code this tab keeps, or null; one too long to be any code is forgotten.</summary>
+    private async Task<string?> KeptCodeAsync()
     {
-        _invitation = "";
-        await StorageAsync("sessionStorage.removeItem", CodeKey);
+        var kept = (await StorageAsync("sessionStorage.getItem", CodeKey))?.Trim();
+        if (kept?.Length > AuthRules.InvitationCodeMaxLength)
+        {
+            await StorageAsync("sessionStorage.removeItem", CodeKey);
+            return null;
+        }
+
+        return string.IsNullOrEmpty(kept) ? null : kept;
     }
 
     /// <summary>Session storage may be blocked (private windows, settings): then the share link simply lands on the front page.</summary>
@@ -444,28 +396,15 @@
         }
     }
 
-    /// <summary>The address without its "#" part, in place (no reload); a browser that refuses keeps it, which is harmless.</summary>
-    private async Task RemoveFragmentAsync(string address)
+    private void ChangeAddress()
     {
-        try
-        {
-            await JS.InvokeVoidAsync("history.replaceState", null, "", address);
-        }
-        catch (JSException)
-        {
-            // Nothing to do: the code is never sent anyway.
-        }
-    }
-
-    private void Go(Step step)
-    {
-        _step = step;
+        _step = Step.Address;
         _code = "";
         ClearMessages();
     }
 
     /// <summary>
-    /// Design 6.4: the request that starts a code (registering, asking for one, asking again) carries a solved proof of work, made in
+    /// Design 6.4: the request that starts a code (asking for one, asking again) carries a solved proof of work, made in
     /// the background since the form was shown. If the server refuses the proof alone (it was used, or has expired), the request is
     /// sent once more with a new one, silently; a status line shows only when the work takes longer than a moment.
     /// </summary>
@@ -498,75 +437,42 @@
 
     private Task RequestCodeAsync()
     {
-        var request = new RequestCodeRequest { Email = _email.Trim() };
+        var request = new RequestCodeRequest { Email = _email.Trim(), OfficeInvitation = OfficeInvitation };
         ClearMessages();
         return !Valid(CodeValidator.Validate(request)) ? Task.CompletedTask : RunAsync(async () =>
         {
-            if (Succeeded(await SendCheckedAsync(solution => Auth.RequestCodeAsync(request with { BotCheck = solution })), FieldsOnThisStep))
+            var requested = await AskForCodeAsync(request);
+            if (!Succeeded(requested, FieldsOnThisStep))
             {
-                _registered = false;
-                _step = Step.Code;
+                return;
             }
-        });
-    }
 
-    private async Task RegisterAsync()
-    {
-        if (OfficeInvitation is null && !AsksCode && IsUnusable(_invitation))
-        {
-            await ForgetUnusableCodeAsync();
-        }
-
-        var request = new RegisterRequest
-        {
-            Email = _email.Trim(),
-            InvitationCode = OfficeInvitation is null && !string.IsNullOrWhiteSpace(_invitation) ? _invitation.Trim() : null,
-            OfficeInvitation = OfficeInvitation,
-        };
-        ClearMessages();
-        if (!Valid(RegisterValidator.Validate(request)))
-        {
-            return;
-        }
-
-        await RunAsync(async () =>
-        {
-            var registered = await SendCheckedAsync(solution => Auth.RegisterAsync(request with { BotCheck = solution }));
-            if (Succeeded(registered, FieldsOnThisStep))
+            if (requested.Value is not { SignedIn: true } answer)
             {
-                if (request.InvitationCode is { } code)
-                {
-                    await StorageAsync("sessionStorage.setItem", CodeKey, code);
-                }
-
-                _registered = true;
-                if (registered.Value is { SignedIn: true } answer)
-                {
-                    // A trial site without email (design 6.2): signed in already. This page is loaded again, as after a code, so
-                    // its requests carry the new session's antiforgery token; it then shows the name and the declarations. When the
-                    // browser held another account, that is said first.
-                    _next = ReturnTo ?? FormAction;
-                    if (answer.AccountChanged)
-                    {
-                        _otherName = null;
-                        _step = Step.OtherAccount;
-                        return;
-                    }
-
-                    await GoAsync(_next);
-                    return;
-                }
-
                 _step = Step.Code;
                 return;
             }
 
-            // Registering came to need a code after this form was read: the field shows with what the server said.
-            if (Errors.ContainsKey("invitationCode"))
+            // A trial site without email (design 6.2): signed in already. This page is loaded again, as after a code, so its
+            // requests carry the new session's antiforgery token; it then shows the name and the declarations. When the browser held
+            // another account, that is said first.
+            _next = ReturnTo ?? FormAction;
+            if (answer.AccountChanged)
             {
-                InvitationRequired = true;
+                _otherName = null;
+                _step = Step.OtherAccount;
+                return;
             }
+
+            await GoAsync(_next);
         });
+    }
+
+    /// <summary>The request for a code, with the invitation code a link brought this tab, if one did.</summary>
+    private async Task<ApiResult<RequestCodeResponse>> AskForCodeAsync(RequestCodeRequest request)
+    {
+        var invitation = OfficeInvitation is null ? await KeptCodeAsync() : null;
+        return await SendCheckedAsync(solution => Auth.RequestCodeAsync(request with { InvitationCode = invitation, BotCheck = solution }));
     }
 
     private Task SignInAsync()
@@ -588,20 +494,14 @@
 
     private async Task CompleteAsync()
     {
-        // The code typed in the form when it was asked for again; otherwise the one this tab kept since registering.
-        var kept = _askInvitation ? null : await StorageAsync("sessionStorage.getItem", CodeKey);
-        if (IsUnusable(kept))
-        {
-            await ForgetUnusableCodeAsync();
-            kept = null;
-        }
-
+        // The code in the form when it asks for one; otherwise the one this tab keeps, if a link brought one.
+        var kept = _askInvitation ? null : await KeptCodeAsync();
         var request = new CompleteRegistrationRequest
         {
             DisplayName = string.IsNullOrWhiteSpace(_displayName) ? null : _displayName.Trim(),
             ConfirmsAdult = _adult,
             AcceptsTerms = _terms,
-            InvitationCode = _askInvitation && !string.IsNullOrWhiteSpace(_invitation) ? _invitation.Trim() : string.IsNullOrWhiteSpace(kept) ? null : kept.Trim(),
+            InvitationCode = _askInvitation && !string.IsNullOrWhiteSpace(_invitation) ? _invitation.Trim() : kept,
             OfficeInvitation = _askInvitation ? null : OfficeInvitation,
         };
         ClearMessages();
@@ -639,7 +539,7 @@
 
     private Task ResendAsync() => RunAsync(async () =>
     {
-        if (Succeeded(await SendCheckedAsync(solution => Auth.RequestCodeAsync(new RequestCodeRequest { Email = _email.Trim(), BotCheck = solution })), FieldsOnThisStep))
+        if (Succeeded(await AskForCodeAsync(new RequestCodeRequest { Email = _email.Trim(), OfficeInvitation = OfficeInvitation }), FieldsOnThisStep))
         {
             Info = L["Code.Resent"];
         }

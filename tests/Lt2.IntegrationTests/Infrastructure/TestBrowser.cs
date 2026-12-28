@@ -109,9 +109,24 @@ public sealed class TestBrowser(HttpClient client, Lt2Factory factory, CookieCon
     /// <summary>Registers (a pending account) with the trial invitation and returns the emailed code.</summary>
     public async Task<string> RegisterAsync(string email, string? invitation = TestData.Invitation)
     {
-        using var response = await PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = email, InvitationCode = invitation });
+        using var response = await PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = email, InvitationCode = invitation });
         response.StatusCode.ShouldBe(HttpStatusCode.Accepted, await response.Content.ReadAsStringAsync());
         return await factory.LatestCodeAsync(email) ?? throw new InvalidOperationException("No code was written to the outbox.");
+    }
+
+    /// <summary>
+    /// A new address goes as far as an invitation code that does not work (or none, while one is needed) lets it: the request is
+    /// answered as ever, the code signs in, and the completion is refused with <paramref name="problem"/> (design 6.2).
+    /// </summary>
+    public async Task RegistrationIsRefusedAsync(string? invitation, string problem)
+    {
+        var email = TestData.Email();
+        await SignInWithCodeAsync(email, await RegisterAsync(email, invitation));
+        using var completed = await SendAsync(
+            HttpMethod.Put,
+            ApiRoutes.Me.Registration,
+            new CompleteRegistrationRequest { ConfirmsAdult = true, AcceptsTerms = true, InvitationCode = invitation });
+        await completed.ShouldBeProblemAsync(HttpStatusCode.BadRequest, problem);
     }
 
     /// <summary>Signs in with the newest code emailed to <paramref name="email"/>.</summary>

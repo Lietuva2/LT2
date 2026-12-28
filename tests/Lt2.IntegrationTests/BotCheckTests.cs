@@ -51,7 +51,7 @@ public sealed class BotCheckTests(DatabaseFixture database) : ApiTest(database)
     {
         using var browser = NewBrowser();
         var email = TestData.Email();
-        using var response = await browser.PostAsync(ApiRoutes.Auth.Register, Raw(email, TestData.Invitation));
+        using var response = await browser.PostAsync(ApiRoutes.Auth.Code, Raw(email, TestData.Invitation));
 
         await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bot-check.failed");
         (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.profile WHERE normalized_email = @e", ("e", email.ToLowerInvariant()))).ShouldBe(0);
@@ -135,12 +135,12 @@ public sealed class BotCheckTests(DatabaseFixture database) : ApiTest(database)
         var solution = await browser.SolveAsync();
         var email = TestData.Email();
 
-        using (var first = await browser.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = email, InvitationCode = TestData.Invitation, BotCheck = solution }))
+        using (var first = await browser.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = email, InvitationCode = TestData.Invitation, BotCheck = solution }))
         {
             first.StatusCode.ShouldBe(HttpStatusCode.Accepted, await first.Content.ReadAsStringAsync());
         }
 
-        using (var again = await browser.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = TestData.Email(), InvitationCode = TestData.Invitation, BotCheck = solution }))
+        using (var again = await browser.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = TestData.Email(), InvitationCode = TestData.Invitation, BotCheck = solution }))
         {
             await again.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "bot-check.failed");
         }
@@ -178,16 +178,16 @@ public sealed class BotCheckTests(DatabaseFixture database) : ApiTest(database)
         var registered = TestData.Email();
         await browser.RegisterAsync(registered);
 
-        // A registered address, an unknown one, and a registration whose invitation code is wrong: one answer, never the
+        // A registered address, an unknown one, and one with an invitation code that is wrong: one answer, never the
         // invitation's or the address's.
         var answers = new List<string>();
         foreach (var (route, body) in new (string, string)[]
                  {
                      (ApiRoutes.Auth.Code, Raw(registered)),
                      (ApiRoutes.Auth.Code, Raw(TestData.Email("nera"))),
-                     (ApiRoutes.Auth.Register, Raw(registered, TestData.Invitation)),
-                     (ApiRoutes.Auth.Register, Raw(TestData.Email(), "NERA-TOKIO")),
-                     (ApiRoutes.Auth.Register, Raw(TestData.Email())),
+                     (ApiRoutes.Auth.Code, Raw(registered, TestData.Invitation)),
+                     (ApiRoutes.Auth.Code, Raw(TestData.Email(), "NERA-TOKIO")),
+                     (ApiRoutes.Auth.Code, Raw(TestData.Email())),
                  })
         {
             using var response = await browser.PostAsync(route, body);
@@ -206,7 +206,7 @@ public sealed class BotCheckTests(DatabaseFixture database) : ApiTest(database)
     {
         using var browser = NewBrowser();
         var email = TestData.Email();
-        using (var registered = await browser.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = email, InvitationCode = TestData.Invitation, BotCheck = await browser.SolveAsync() }))
+        using (var registered = await browser.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = email, InvitationCode = TestData.Invitation, BotCheck = await browser.SolveAsync() }))
         {
             registered.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         }
@@ -258,7 +258,7 @@ public sealed class BotCheckTests(DatabaseFixture database) : ApiTest(database)
         challenge.StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
         var email = TestData.Email();
-        using var registered = await browser.PostAsync(ApiRoutes.Auth.Register, Raw(email, TestData.Invitation));
+        using var registered = await browser.PostAsync(ApiRoutes.Auth.Code, Raw(email, TestData.Invitation));
         registered.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         (await Factory.LatestCodeAsync(email)).ShouldNotBeNull();
     }

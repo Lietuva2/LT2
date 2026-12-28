@@ -33,7 +33,7 @@ public sealed class KnownBrowserTests(DatabaseFixture database) : ApiTest(databa
     {
         using var requested = await browser.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = email });
         requested.StatusCode.ShouldBe(HttpStatusCode.Accepted);
-        (await requested.Content.ReadAsStringAsync()).ShouldBeEmpty();
+        (await requested.Content.ReadAsStringAsync()).ShouldBe(RegisterTests.CodeSentAnswer);
     }
 
     private static Task<HttpResponseMessage> SignInAsync(TestBrowser browser, string email, string code) =>
@@ -116,7 +116,7 @@ public sealed class KnownBrowserTests(DatabaseFixture database) : ApiTest(databa
         refusedKnown.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         refusedKnown.StatusCode.ShouldBe(refusedShared.StatusCode);
         (await refusedKnown.Content.ReadAsStringAsync()).ShouldBe(await refusedShared.Content.ReadAsStringAsync());
-        (await refusedKnown.Content.ReadAsStringAsync()).ShouldBeEmpty();
+        (await refusedKnown.Content.ReadAsStringAsync()).ShouldBe(RegisterTests.CodeSentAnswer);
         refusedKnown.Headers.Contains("Set-Cookie").ShouldBe(refusedShared.Headers.Contains("Set-Cookie"));
     }
     [Fact]

@@ -13,7 +13,6 @@ public static class ContractsServiceCollectionExtensions
     /// </summary>
     public static IServiceCollection AddLt2Validators(this IServiceCollection services)
     {
-        services.AddScoped<IValidator<RegisterRequest>, RegisterRequestValidator>();
         services.AddScoped<IValidator<RequestCodeRequest>, RequestCodeRequestValidator>();
         services.AddScoped<IValidator<SignInRequest>, SignInRequestValidator>();
         services.AddScoped<IValidator<PasskeyCredentialRequest>, PasskeyCredentialRequestValidator>();

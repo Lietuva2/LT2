@@ -54,7 +54,7 @@ public sealed partial class MpResponseTests : E2ETest
             // 1. The take-over: registration with the official address, completed through its email's link (design 8.5.2);
             // the profile is then taken over through "Perimti profilį" and its own link (steps 1 to 3), read by count from the
             // official mailbox, which holds earlier runs' and other tests' mail, and the passkey.
-            await page.GotoAsync(Base + "/prisijungti?registruotis=true");
+            await page.GotoAsync(Base + "/prisijungti");
             await E2ESteps.RegisterWithOfficialAddressHereAsync(page, Official, Name);
             await page.GotoAsync(Base + "/paskyra/dalyvavimas");
             var claim = page.Locator("#mp-claim");

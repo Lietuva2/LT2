@@ -48,7 +48,7 @@ public sealed class RegistrationWithoutEmailTests(DatabaseFixture database) : Ap
     }
 
     [Fact]
-    public async Task A_new_address_with_an_invitation_code_is_signed_in_at_once_and_sent_no_code()
+    public async Task A_new_address_is_signed_in_at_once_and_sent_no_code()
     {
         var trial = On;
         using var browser = trial.NewBrowser();
@@ -56,7 +56,7 @@ public sealed class RegistrationWithoutEmailTests(DatabaseFixture database) : Ap
 
         var answer = await RegisterAsync(browser, email);
 
-        answer.ShouldBe(new RegisterResponse(SignedIn: true, AccountChanged: false));
+        answer.ShouldBe(new RequestCodeResponse(SignedIn: true, AccountChanged: false));
         (await trial.OutboxCountAsync(email)).ShouldBe(0, "nothing is emailed");
         var pending = (await browser.Client.GetFromJsonAsync<MeResponse>(ApiRoutes.Me.Root))!;
         pending.RegistrationComplete.ShouldBeFalse("the name and the declarations come next, as after a code");
@@ -84,7 +84,7 @@ public sealed class RegistrationWithoutEmailTests(DatabaseFixture database) : Ap
         {
             var answer = await RegisterAsync(browser, MpSteps.Berzinyte.Address);
 
-            answer.ShouldBe(new RegisterResponse(SignedIn: false, AccountChanged: false));
+            answer.ShouldBe(new RequestCodeResponse(SignedIn: false, AccountChanged: false));
             (await Database.TakeoverTokenAsync(MpSteps.Berzinyte.Address, atRegistration: true)).ShouldNotBeNullOrEmpty();
             using var me = await browser.Client.GetAsync(ApiRoutes.Me.Root);
             me.StatusCode.ShouldBe(HttpStatusCode.Unauthorized, "nobody is signed in by typing an MP's address");
@@ -109,7 +109,7 @@ public sealed class RegistrationWithoutEmailTests(DatabaseFixture database) : Ap
         using var stranger = trial.NewBrowser();
         var answer = await RegisterAsync(stranger, email);
 
-        answer.ShouldBe(new RegisterResponse(SignedIn: false, AccountChanged: false));
+        answer.ShouldBe(new RequestCodeResponse(SignedIn: false, AccountChanged: false));
         (await trial.LatestCodeAsync(email)).ShouldNotBeNull("the code goes to the address, as everywhere");
         using var me = await stranger.Client.GetAsync(ApiRoutes.Me.Root);
         me.StatusCode.ShouldBe(HttpStatusCode.Unauthorized, "typing a registered address never signs anyone in");
@@ -133,16 +133,45 @@ public sealed class RegistrationWithoutEmailTests(DatabaseFixture database) : Ap
         me.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
+    /// <summary>While registering needs an invitation, the last step asks for its code; the address is signed in all the same.</summary>
     [Fact]
-    public async Task A_code_that_does_not_work_is_refused_as_ever()
+    public async Task Without_an_invitation_that_works_a_new_address_is_signed_in_and_the_last_step_asks_for_one()
+    {
+        var trial = On;
+        foreach (var code in new[] { "ZZZZ-ZZZZ", null })
+        {
+            using var browser = trial.NewBrowser();
+            (await RegisterAsync(browser, TestData.Email(), code)).SignedIn.ShouldBeTrue();
+            (await browser.GetJsonAsync<MeResponse>(ApiRoutes.Me.Root)).InvitationNeeded.ShouldBeTrue();
+            using (var refused = await CompleteAsync(browser, code))
+            {
+                await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, code is null ? "invitation.required" : "invitation.invalid");
+            }
+
+            using var completed = await CompleteAsync(browser, TestData.Invitation);
+            completed.StatusCode.ShouldBe(HttpStatusCode.NoContent, await completed.Content.ReadAsStringAsync());
+        }
+
+        static Task<HttpResponseMessage> CompleteAsync(TestBrowser browser, string? code) => browser.SendAsync(
+            HttpMethod.Put, ApiRoutes.Me.Registration, new CompleteRegistrationRequest { ConfirmsAdult = true, AcceptsTerms = true, InvitationCode = code });
+    }
+
+    /// <summary>The page's own form (design 6.2): signed in already, so the page goes on to the name and the consents.</summary>
+    [Fact]
+    public async Task The_sign_in_pages_form_signs_a_new_address_in_and_goes_on_to_the_last_step()
     {
         var trial = On;
         using var browser = trial.NewBrowser();
 
-        using var response = await browser.PostAsync(
-            ApiRoutes.Auth.Register, new RegisterRequest { Email = TestData.Email(), InvitationCode = "ZZZZ-ZZZZ" });
+        using (var posted = await browser.PostSignInFormAsync(TestData.Email()))
+        {
+            posted.StatusCode.ShouldBe(HttpStatusCode.Redirect);
+            posted.Headers.Location!.ToString().ShouldEndWith("/prisijungti");
+        }
 
-        await response.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invitation.invalid");
+        var page = System.Net.WebUtility.HtmlDecode(await browser.Client.GetStringAsync("/prisijungti"));
+        page.ShouldContain("2 žingsnis iš 2");
+        page.ShouldContain("id=\"complete-invite\"", customMessage: "the closed trial's code is asked for here");
     }
 
     [Fact]
@@ -151,7 +180,7 @@ public sealed class RegistrationWithoutEmailTests(DatabaseFixture database) : Ap
         using var browser = NewBrowser();
         var email = TestData.Email();
 
-        (await RegisterAsync(browser, email)).ShouldBe(new RegisterResponse(SignedIn: false, AccountChanged: false));
+        (await RegisterAsync(browser, email)).ShouldBe(new RequestCodeResponse(SignedIn: false, AccountChanged: false));
         (await Factory.LatestCodeAsync(email)).ShouldNotBeNull();
     }
 
@@ -173,9 +202,8 @@ public sealed class RegistrationWithoutEmailTests(DatabaseFixture database) : Ap
             .Message.ShouldContain("Demo:Allowed");
     }
 
-    /// <summary>While registering needs no invitation, the form has no code to type, and an emailed one would reach nobody.</summary>
     [Fact]
-    public async Task Without_an_invitation_a_new_address_is_signed_in_only_while_registering_needs_none()
+    public async Task While_registering_needs_no_invitation_a_new_address_registers_without_one()
     {
         // The setting is changed through the main host; taking the trial's afterwards empties its short copy of the settings.
         var admin = (await AdministratorAsync()).Browser;
@@ -184,16 +212,13 @@ public sealed class RegistrationWithoutEmailTests(DatabaseFixture database) : Ap
             var trial = On;
             using var browser = trial.NewBrowser();
             var email = TestData.Email();
-            (await RegisterAsync(browser, email, code: null)).ShouldBe(new RegisterResponse(SignedIn: true, AccountChanged: false));
+            (await RegisterAsync(browser, email, code: null)).ShouldBe(new RequestCodeResponse(SignedIn: true, AccountChanged: false));
+            (await browser.GetJsonAsync<MeResponse>(ApiRoutes.Me.Root)).InvitationNeeded.ShouldBeFalse();
             await browser.CompleteRegistrationAsync();
 
             using var stranger = trial.NewBrowser();
             (await RegisterAsync(stranger, email, code: null)).SignedIn.ShouldBeFalse("a registered address never signs anyone in");
         }
-
-        using var later = On.NewBrowser();
-        using var refused = await later.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = TestData.Email() });
-        await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invitation.required");
     }
 
     /// <summary>
@@ -243,11 +268,11 @@ public sealed class RegistrationWithoutEmailTests(DatabaseFixture database) : Ap
         await browser.DeleteAccountAsync();
     }
 
-    private static async Task<RegisterResponse> RegisterAsync(TestBrowser browser, string email, string? code = TestData.Invitation)
+    private static async Task<RequestCodeResponse> RegisterAsync(TestBrowser browser, string email, string? code = TestData.Invitation)
     {
-        using var response = await browser.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = email, InvitationCode = code });
+        using var response = await browser.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = email, InvitationCode = code });
         response.StatusCode.ShouldBe(HttpStatusCode.Accepted, await response.Content.ReadAsStringAsync());
-        return (await response.Content.ReadFromJsonAsync<RegisterResponse>())!;
+        return (await response.Content.ReadFromJsonAsync<RequestCodeResponse>())!;
     }
 
     /// <summary>The web application with the trial switch on or off, its mail caught or not, its data declared invented or not.</summary>

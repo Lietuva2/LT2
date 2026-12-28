@@ -92,18 +92,22 @@ public sealed class MpLinkTests(DatabaseFixture database) : ApiTest(database)
         await Database.ForgetAccountAsync(MpSteps.Liepaitis.Address);
 
         // Off by default: an invitation is needed, official address or not.
+        // The address then gets the ordinary code, not the take-over link, and the last step asks for the invitation.
         using (var browser = NewBrowser())
-        using (var refused = await browser.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = MpSteps.Liepaitis.Address }))
         {
+            var start = await Database.ScalarAsync<DateTime>("SELECT now()");
+            await browser.SignInWithCodeAsync(MpSteps.Liepaitis.Address, await browser.RegisterAsync(MpSteps.Liepaitis.Address, invitation: null));
+            (await LinksSinceAsync(MpSteps.Liepaitis.Address, start)).ShouldBe(0);
+            (await browser.MeAsync()).InvitationNeeded.ShouldBeTrue();
+            using var refused = await browser.SendAsync(HttpMethod.Put, ApiRoutes.Me.Registration, new CompleteRegistrationRequest { ConfirmsAdult = true, AcceptsTerms = true });
             await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invitation.required");
         }
 
         await using (await admin.WithSettingAsync(Setting, true))
         {
             using (var ordinary = NewBrowser())
-            using (var refused = await ordinary.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = TestData.Email() }))
             {
-                await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invitation.required");
+                await ordinary.RegistrationIsRefusedAsync(null, "invitation.required");
             }
 
             // Both gates let the official address through: registration and its completion.
@@ -670,8 +674,8 @@ public sealed class MpLinkTests(DatabaseFixture database) : ApiTest(database)
         using var key = new SoftwareAuthenticator();
         try
         {
-            using (var registered = await browser.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = mp.Address, InvitationCode = TestData.Invitation }))
-            using (var ordinary = await otherBrowser.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = other, InvitationCode = TestData.Invitation }))
+            using (var registered = await browser.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = mp.Address, InvitationCode = TestData.Invitation }))
+            using (var ordinary = await otherBrowser.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = other, InvitationCode = TestData.Invitation }))
             {
                 registered.StatusCode.ShouldBe(HttpStatusCode.Accepted);
                 (await registered.Content.ReadAsStringAsync()).ShouldBe(await ordinary.Content.ReadAsStringAsync(), "the answer says nothing about the address");
@@ -748,7 +752,7 @@ public sealed class MpLinkTests(DatabaseFixture database) : ApiTest(database)
         try
         {
             var first = await browser.RegisterWithRegistrationLinkAsync(Database, mp.Address);
-            using (var again = await stranger.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = mp.Address, InvitationCode = TestData.Invitation }))
+            using (var again = await stranger.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = mp.Address, InvitationCode = TestData.Invitation }))
             {
                 again.StatusCode.ShouldBe(HttpStatusCode.Accepted);
             }
@@ -767,7 +771,7 @@ public sealed class MpLinkTests(DatabaseFixture database) : ApiTest(database)
             // The registration again, of a completed account: the ordinary code, and the "Perimti profilį" link stays.
             var claimedToken = await Database.TakeoverTokenAsync(mp.Address);
             var start = await Database.ScalarAsync<DateTime>("SELECT now()");
-            using (var completed = await stranger.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = mp.Address, InvitationCode = TestData.Invitation }))
+            using (var completed = await stranger.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = mp.Address, InvitationCode = TestData.Invitation }))
             {
                 completed.StatusCode.ShouldBe(HttpStatusCode.Accepted);
             }
@@ -791,7 +795,7 @@ public sealed class MpLinkTests(DatabaseFixture database) : ApiTest(database)
             await Database.ExecuteAsync(
                 "UPDATE identity.profile SET normalized_email = lower(@n) WHERE normalized_email = lower(@e)", ("n", moved), ("e", mp.Address));
             start = await Database.ScalarAsync<DateTime>("SELECT now()");
-            using (var pending = await stranger.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = mp.Address, InvitationCode = TestData.Invitation }))
+            using (var pending = await stranger.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = mp.Address, InvitationCode = TestData.Invitation }))
             {
                 pending.StatusCode.ShouldBe(HttpStatusCode.Accepted);
             }

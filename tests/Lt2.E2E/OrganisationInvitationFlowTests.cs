@@ -44,7 +44,6 @@ public sealed class OrganisationInvitationFlowTests(AdministratorFixture adminis
             await page.GotoAsync(Base + invite);
             await Assertions.Expect(page.Locator("#invite-sign-in")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
             await SignUpTests.WaitForInteractivityAsync(page);
-            await page.GetByRole(AriaRole.Button, new() { Name = "Registruokitės su kvietimo kodu." }).ClickAsync();
             await E2ESteps.RegisterHereAsync(page, E2ESteps.NewEmail("pakviesta.kolege"), "Pakviesta Kolegė", SignUpTests.Invitation);
 
             await Assertions.Expect(page.Locator("#invite-accept")).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
@@ -103,9 +102,9 @@ public sealed class OrganisationInvitationFlowTests(AdministratorFixture adminis
             {
                 var n = newcomer.Page;
                 await n.GotoAsync(link);
-                // The bill's page: its visitor's side button signs in, with the code from the link filled in (design 8.11.5).
+                // The bill's page: its visitor's side button signs in, and the form says that a link brought an invitation (design 8.11.5).
                 await n.Locator("a.btn--for").First.ClickAsync();
-                await Assertions.Expect(n.GetByLabel("Kvietimo kodas")).ToHaveValueAsync(Uri.UnescapeDataString(code), new() { Timeout = E2ESteps.Slow });
+                await Assertions.Expect(n.Locator("#invitation-brought")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
                 await E2ESteps.RegisterHereAsync(n, E2ESteps.NewEmail("per.organizacija"), "Atėjusi Per Nuorodą");
                 await n.WaitForURLAsync(new Regex("/seimas/XVP-0412$"), new() { Timeout = E2ESteps.Slow });
                 newcomer.ConsoleErrors.ShouldBeEmpty();

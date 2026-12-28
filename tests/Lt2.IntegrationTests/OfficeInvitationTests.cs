@@ -259,10 +259,7 @@ public sealed class OfficeInvitationTests(DatabaseFixture database) : ApiTest(da
         {
             var code = await TokenAsync(mp);
 
-            // Without any invitation the closed trial refuses; with the office invitation it lets the registration through.
-            await (await person.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = address }))
-                .ShouldBeProblemAsync(HttpStatusCode.BadRequest, "invitation.required");
-            using (var registered = await person.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = address, OfficeInvitation = code.ToLowerInvariant().Replace("-", " ", StringComparison.Ordinal) }))
+            using (var registered = await person.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = address, OfficeInvitation = code.ToLowerInvariant().Replace("-", " ", StringComparison.Ordinal) }))
             {
                 registered.StatusCode.ShouldBe(HttpStatusCode.Accepted, await registered.Content.ReadAsStringAsync());
             }
@@ -309,7 +306,7 @@ public sealed class OfficeInvitationTests(DatabaseFixture database) : ApiTest(da
         try
         {
             var code = await TokenAsync(mp);
-            using (var registered = await person.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = address, OfficeInvitation = code }))
+            using (var registered = await person.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = address, OfficeInvitation = code }))
             {
                 registered.StatusCode.ShouldBe(HttpStatusCode.Accepted, await registered.Content.ReadAsStringAsync());
             }
@@ -347,7 +344,7 @@ public sealed class OfficeInvitationTests(DatabaseFixture database) : ApiTest(da
             foreach (var code in new[] { used, expired, OneTimeCode.New(), "ne-kodas" })
             {
                 using var person = NewBrowser();
-                var answer = await (await person.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = TestData.Email(), OfficeInvitation = code })).ProblemAsync();
+                var answer = await (await person.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = TestData.Email(), OfficeInvitation = code })).ProblemAsync();
                 answer.GetProperty("code").GetString().ShouldBe("invitation.invalid", code);
             }
 

@@ -74,8 +74,7 @@ services:
       Feedback__IssuesUrl: ${LT2_FEEDBACK_ISSUES_URL:-}
       # Requests per client address in each window (design 6.4). The defaults here are the code's; only the local .env
       # raises them, so hand testing and end-to-end runs on one machine never meet a 429.
-      RateLimits__CodeRequest__PermitLimit: ${LT2_RATE_CODE_REQUESTS:-30}
-      RateLimits__Registration__PermitLimit: ${LT2_RATE_REGISTRATIONS:-100}
+      RateLimits__CodeRequest__PermitLimit: ${LT2_RATE_CODE_REQUESTS:-50}
       RateLimits__SignIn__PermitLimit: ${LT2_RATE_SIGN_INS:-100}
       RateLimits__OneTimeCode__PermitLimit: ${LT2_RATE_ONE_TIME_CODES:-30}
       RateLimits__BotChallenge__PermitLimit: ${LT2_RATE_BOT_CHALLENGES:-150}
@@ -85,9 +84,8 @@ services:
       # caught (Email:Caught: true only where Mailpit takes every email, the local .env). Both false by default.
       Demo__Allowed: ${LT2_DEMO_DATA:-false}
       Email__Caught: ${LT2_MAIL_CAUGHT:-false}
-      # Design 6.2: a trial site that sends no email signs a new address with a working invitation code in at registration,
-      # with no code to type. Off by default; the web refuses to start with it on unless LT2_MAIL_CAUGHT and LT2_DEMO_DATA are
-      # both true.
+      # Design 6.2: a trial site that sends no email signs a new address in at once, with no code to type. Off by default; the web
+      # refuses to start with it on unless LT2_MAIL_CAUGHT and LT2_DEMO_DATA are both true.
       Registration__WithoutEmail: ${LT2_TRIAL_NO_EMAIL:-false}
       # Design 8.19.1: a trial site whose mail is all caught lets summaries go before any introduction letter. Off by default;
       # web and worker refuse to start with it on unless LT2_MAIL_CAUGHT is true.

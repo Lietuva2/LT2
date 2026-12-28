@@ -12,7 +12,7 @@ namespace Lt2.Web.Services;
 /// renders and the islands it prerenders; a write from an island is sent by the browser over HTTP, where its endpoint applies
 /// the policy, the rate limit and the validator. A write that no server-rendered form sends therefore refuses to run on the
 /// server (<see cref="BrowserOnly{TApi}"/>), so it can never write without the endpoint's checks; the few that a form sends
-/// (the feedback form, "Atsijungti", the MP mail pages, the members' stop page) apply the same checks here
+/// (the sign-in form, the feedback form, "Atsijungti", the MP mail pages, the members' stop page) apply the same checks here
 /// (<see cref="RefusalAsync{T}"/>) and share the endpoint's handler. <c>ServerWriteTests</c> (architecture) holds the list.
 /// </summary>
 internal static class ServerWrites

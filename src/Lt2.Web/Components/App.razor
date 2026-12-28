@@ -26,7 +26,8 @@
     <script src="@Assets["js/lt2-logo.js"]" data-spin="@Assets["js/lt2-logo-spin.js"]" defer></script>
     <script src="@Assets["js/lt2-feedback.js"]" defer></script>
     <script src="@Assets["js/lt2-account.js"]" defer></script>
-    @* Before Blazor starts: a link's invitation code leaves the address bar before anything reads the address (design 8.11.5). *@
+    @* Before Blazor starts: what a link carries after "#" (an invitation code, the page to return to) leaves the address bar before
+       anything reads the address (design 8.11.5, 6.9). *@
     <script src="@Assets["js/lt2-invitation.js"]"></script>
     @* Before Blazor starts too: a press on a side button before its island runs is kept (design 8.12.1). *@
     <script src="@Assets["js/lt2-early.js"]"></script>
@@ -38,7 +39,7 @@
     <script src="@Assets["js/lt2-navigation.js"]"></script>
     <script src="@Assets["js/lt2-hints.js"]" defer></script>
     <script src="@Assets["js/lt2-dates.js"]" defer></script>
-    @* Design 8.30.2: the pledge page's visitor forms carry the bot check's proof. *@
+    @* Design 6.4: the sign-in page's and the pledge page's server forms carry the bot check's proof. *@
     <script type="module" src="@Assets["js/lt2-pledge.js"]"></script>
     <script src="@Assets["js/lt2-cards.js"]" defer></script>
     <script src="@Assets["js/lt2-menus.js"]" defer></script>

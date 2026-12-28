@@ -226,32 +226,33 @@ internal static partial class E2ESteps
     /// <summary>
     /// The registration form already open on <paramref name="page"/> (any start: the sign-in page, an invitation link, a
     /// share link): the address, the emailed code, then the name, the age and the terms of use (design 6.2, 8.22.2). The invitation code is typed
-    /// only when <paramref name="invitation"/> is given (a link fills it in). Leaves the page where the site lands it.
+    /// at the last step, only when <paramref name="invitation"/> is given (a link brings its own). Leaves the page where the site lands it.
     /// </summary>
     public static async Task RegisterHereAsync(IPage page, string email, string displayName, string? invitation = null)
     {
         await SignUpTests.WaitForInteractivityAsync(page);
         await page.GetByLabel("El. paštas").FillAsync(email);
-        if (invitation is not null)
-        {
-            await page.GetByLabel("Kvietimo kodas").FillAsync(invitation);
-        }
 
         // An address may hold an earlier code (another test's sign-in) and other mail: only the new code. An MP's official
         // address gets the take-over link instead (RegisterWithOfficialAddressHereAsync).
         var codes = await Mailpit.IdsAsync(Mailpit.CodeQuery(email));
-        await page.GetByRole(AriaRole.Button, new() { Name = "Registruotis", Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Tęsti", Exact = true }).ClickAsync();
         // From here the account exists (pending until it is completed): the test deletes it when it is over (E2ETest), also
         // when the code never comes.
         await TestAccounts.RegisteredAsync(email, page.Context);
         await page.GetByLabel("Šešių skaitmenų kodas").FillAsync(await Mailpit.NewCodeAsync(email, codes));
         await page.GetByRole(AriaRole.Button, new() { Name = "Prisijungti", Exact = true }).ClickAsync();
-        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Dar keli dalykai" })).ToBeVisibleAsync(new() { Timeout = Slow });
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Vardas ir sutikimai" })).ToBeVisibleAsync(new() { Timeout = Slow });
         await SignUpTests.WaitForInteractivityAsync(page);
         await page.GetByLabel("Vardas, kurį matys kiti").FillAsync(displayName);
         await page.GetByLabel("Man yra 18 metų arba daugiau").CheckAsync();
         await page.GetByLabel("Sutinku su naudojimo taisyklėmis").CheckAsync();
-        await page.GetByRole(AriaRole.Button, new() { Name = "Baigti registraciją" }).ClickAsync();
+        if (invitation is not null)
+        {
+            await page.GetByLabel("Kvietimo kodas").FillAsync(invitation);
+        }
+
+        await page.GetByRole(AriaRole.Button, new() { Name = "Baigti ir tęsti" }).ClickAsync();
         await page.WaitForURLAsync(url => !new Uri(url).AbsolutePath.StartsWith("/prisijungti", StringComparison.Ordinal), new() { Timeout = Slow });
         await TestAccounts.SessionOfAsync(page.Context);
     }
@@ -272,7 +273,7 @@ internal static partial class E2ESteps
         var query = Mailpit.MpRegistrationQuery(official);
         var links = await Mailpit.IdsAsync(query);
         var codes = await Mailpit.IdsAsync(Mailpit.CodeQuery(official));
-        await page.GetByRole(AriaRole.Button, new() { Name = "Registruotis", Exact = true }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new() { Name = "Tęsti", Exact = true }).ClickAsync();
         // From here the account exists (pending until it is completed): the test deletes it when it is over (E2ETest).
         await TestAccounts.RegisteredAsync(official, page.Context);
         await Assertions.Expect(page.Locator("#code-official-address")).ToBeVisibleAsync(new() { Timeout = Slow });
@@ -284,13 +285,13 @@ internal static partial class E2ESteps
         // The link signs the pending account in; the same page completes the registration and comes back to the take-over.
         await page.GotoAsync(link);
         var registration = page.Locator("#takeover-registration");
-        await Assertions.Expect(registration.GetByRole(AriaRole.Heading, new() { Name = "Dar keli dalykai" })).ToBeVisibleAsync(new() { Timeout = Slow });
+        await Assertions.Expect(registration.GetByRole(AriaRole.Heading, new() { Name = "Vardas ir sutikimai" })).ToBeVisibleAsync(new() { Timeout = Slow });
         await TestAccounts.SessionOfAsync(page.Context);
         await SignUpTests.WaitForInteractivityAsync(page);
         await registration.GetByLabel("Vardas, kurį matys kiti").FillAsync(displayName);
         await registration.GetByLabel("Man yra 18 metų arba daugiau").CheckAsync();
         await registration.GetByLabel("Sutinku su naudojimo taisyklėmis").CheckAsync();
-        await registration.GetByRole(AriaRole.Button, new() { Name = "Baigti registraciją" }).ClickAsync();
+        await registration.GetByRole(AriaRole.Button, new() { Name = "Baigti ir tęsti" }).ClickAsync();
         await Assertions.Expect(page.Locator("#takeover")).ToBeVisibleAsync(new() { Timeout = Slow });
         page.Url.ShouldStartWith(Base + "/seimo-narys/perimti", Case.Sensitive, "the take-over follows on the same page");
         (await Mailpit.IdsAsync(Mailpit.CodeQuery(official))).Except(codes).ShouldBeEmpty("design 8.5.2: no six-digit code is sent with the link");

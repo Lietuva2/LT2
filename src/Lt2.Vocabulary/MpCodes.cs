@@ -1,6 +1,15 @@
 // The codes of MPs' accounts and responses (design 8.5): stored as text, carried by the API as they are.
 namespace Lt2.Vocabulary;
 
+/// <summary>The Seimas's own mail domain (design 8.5.1): an MP's official address is on it; a sub-domain is not it.</summary>
+public static class SeimasMail
+{
+    public const string Domain = "lrs.lt";
+
+    /// <summary>Whether the address is on the domain, whoever's it is.</summary>
+    public static bool Is(string? address) => address?.Trim().EndsWith("@" + Domain, StringComparison.OrdinalIgnoreCase) == true;
+}
+
 /// <summary>In which part an account speaks for an MP (design 8.5.4).</summary>
 public static class PoliticianParts
 {

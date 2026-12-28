@@ -25,10 +25,10 @@ public sealed class FocusRingTests : E2ETest
         (await heading.EvaluateAsync<bool>("h => h.matches(':focus-visible')")).ShouldBeTrue("the browser counts the load focus as keyboard focus");
         (await heading.EvaluateAsync<string>("h => getComputedStyle(h).outlineStyle")).ShouldBe("none");
 
-        // Tab on from the heading: the first stop is the link to register (design 8.7: no sign-in form on the page).
+        // Tab on from the heading: the first stop is the link to the sign-in form (design 8.7: no sign-in form on the page).
         await page.Keyboard.PressAsync("Tab");
         (await page.EvaluateAsync<string>("() => document.activeElement.tagName")).ShouldBe("A");
-        (await page.EvaluateAsync<string>("() => document.activeElement.id")).ShouldBe("home-register");
+        (await page.EvaluateAsync<string>("() => document.activeElement.id")).ShouldBe("home-sign-in-link");
         (await page.EvaluateAsync<string>("() => getComputedStyle(document.activeElement).outlineStyle")).ShouldBe("solid");
     }
 }

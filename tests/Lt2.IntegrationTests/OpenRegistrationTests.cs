@@ -22,10 +22,8 @@ public sealed class OpenRegistrationTests(DatabaseFixture database) : ApiTest(da
         using var visitor = NewBrowser();
         (await visitor.GetJsonAsync<RegistrationInfoResponse>(ApiRoutes.Auth.Registration)).InvitationRequired.ShouldBeTrue();
         (await PageAsync(visitor, "/")).ShouldContain(Trial);
-        (await PageAsync(visitor, "/")).ShouldContain("Turite kvietimo kodą?");
         (await PageAsync(visitor, "/taisykles")).ShouldContain(Trial);
-        (await PageAsync(visitor, "/prisijungti")).ShouldContain("Registruokitės su kvietimo kodu.");
-        (await PageAsync(visitor, "/prisijungti?registruotis=true")).ShouldContain("id=\"reg-invite\"");
+        (await PageAsync(visitor, "/prisijungti")).ShouldContain("naujai paskyrai reikia kvietimo kodo");
 
         var admin = (await AdministratorAsync()).Browser;
         await using var open = await admin.WithSettingAsync(Setting, false);
@@ -33,13 +31,11 @@ public sealed class OpenRegistrationTests(DatabaseFixture database) : ApiTest(da
         (await visitor.GetJsonAsync<RegistrationInfoResponse>(ApiRoutes.Auth.Registration)).InvitationRequired.ShouldBeFalse();
         var start = await PageAsync(visitor, "/");
         start.ShouldNotContain("kvietimo kod");
-        start.ShouldContain("Neturite paskyros?");
-        start.ShouldContain("id=\"home-register\"");
+        start.ShouldContain("id=\"home-sign-in-link\"");
         var terms = await PageAsync(visitor, "/taisykles");
         terms.ShouldNotContain("kvietimo kod");
         terms.ShouldContain("Nekurkite paskyrų kitų žmonių vardu", Case.Sensitive, "the paragraph after the one left out stays");
         (await PageAsync(visitor, "/prisijungti")).ShouldNotContain("kvietimo kod");
-        (await PageAsync(visitor, "/prisijungti?registruotis=true")).ShouldNotContain("reg-invite");
     }
 
     [Fact]
@@ -92,7 +88,7 @@ public sealed class OpenRegistrationTests(DatabaseFixture database) : ApiTest(da
 
     private static async Task SendAsync(TestBrowser browser, string email, string? code)
     {
-        using var sent = await browser.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = email, InvitationCode = code });
+        using var sent = await browser.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = email, InvitationCode = code });
         sent.StatusCode.ShouldBe(HttpStatusCode.Accepted, await sent.Content.ReadAsStringAsync());
     }
 

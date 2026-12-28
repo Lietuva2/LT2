@@ -55,7 +55,8 @@
                 {
                     <p class="note" id="home-trial">@T["Home.Trial"]</p>
                 }
-                <p class="small">@T[_byInvitation ? "Home.HaveCode" : "Home.NoAccount"] <a href="/prisijungti?registruotis=true" id="home-register">@T["Home.Register"]</a> · @T["Home.HaveAccount"] <a href="/prisijungti" id="home-sign-in-link">@T["Home.SignIn"]</a></p>
+                @* Design 6.2: one form for both, so one link. *@
+                <p class="small"><a href="/prisijungti" id="home-sign-in-link">@T["Home.SignIn"]</a></p>
             </div>
         </div>
         <PledgeStrip Full="true" />

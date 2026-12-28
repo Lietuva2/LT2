@@ -11,10 +11,7 @@ internal static class OfficialAddresses
     /// <summary>The contact kind open data gives an email address.</summary>
     public const string EmailKind = "El. p.";
 
-    /// <summary>The Seimas's own domain; a sub-domain is not it.</summary>
-    public const string Domain = "lrs.lt";
-
-    /// <summary>The address as compared: trimmed and in lower case; null when it is not an address on <see cref="Domain"/>.</summary>
+    /// <summary>The address as compared: trimmed and in lower case; null when it is not an address on <see cref="SeimasMail.Domain"/>.</summary>
     public static string? Normalise(string? address)
     {
         var value = address?.Trim().ToLowerInvariant();
@@ -24,7 +21,7 @@ internal static class OfficialAddresses
         }
 
         var at = value.LastIndexOf('@');
-        return at > 0 && value.IndexOf('@', StringComparison.Ordinal) == at && value[(at + 1)..] == Domain && !value.Any(char.IsWhiteSpace)
+        return at > 0 && value.IndexOf('@', StringComparison.Ordinal) == at && value[(at + 1)..] == SeimasMail.Domain && !value.Any(char.IsWhiteSpace)
             ? value
             : null;
     }

@@ -151,7 +151,7 @@ public sealed class CommentTests(AppealFlowTests.ModeratorFixture moderator) : E
             await PasskeyTests.RegisterAsync(member.Page, "Atsakymą Skaitanti");
 
             // The take-over at registration (design 8.5.2): the official address, its registration email's link, the passkey.
-            await page.GotoAsync(Base + "/prisijungti?registruotis=true");
+            await page.GotoAsync(Base + "/prisijungti");
             await E2ESteps.RegisterWithOfficialAddressHereAsync(page, Official, MpName);
             var submit = page.Locator("#takeover-submit");
             await Assertions.Expect(submit).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
