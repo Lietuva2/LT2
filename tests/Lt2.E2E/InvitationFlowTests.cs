@@ -27,13 +27,13 @@ public sealed class InvitationFlowTests(AdministratorFixture administrator) : E2
         url.ShouldEndWith("/prisijungti#kodas=" + code, Case.Sensitive, "design 6.8: the code after the #, never sent by the browser");
         await a.ScreenshotAsync(new() { Path = Shot("invitation-account-1280.png"), FullPage = true });
 
-        // The invited person follows the link: registration, with the code filled in and the plain notice.
+        // The invited person follows the link: the form says that a link brought an invitation, and no code is typed.
         await using var invited = await PasskeyBrowser.StartAsync("native", 390, 844);
         var b = invited.Page;
         var email = E2ESteps.NewEmail("pakviesta");
         await b.GotoAsync(url);
         await SignUpTests.WaitForInteractivityAsync(b);
-        await Assertions.Expect(b.GetByLabel("Kvietimo kodas")).ToHaveValueAsync(code);
+        await Assertions.Expect(b.Locator("#invitation-needed")).ToBeHiddenAsync();
         await Assertions.Expect(b.GetByText("Kvietėjas matys tik bendrą registracijų su jo kodu skaičių.", new() { Exact = false })).ToBeVisibleAsync();
         await E2ESteps.RegisterHereAsync(b, email, "Pakviesta Asmenybė");
         await b.WaitForURLAsync(new Regex("/paskyra#po-registracijos$"), new() { Timeout = E2ESteps.Slow });
@@ -78,11 +78,11 @@ public sealed class InvitationFlowTests(AdministratorFixture administrator) : E2
             // Without a link: no field, no word about a code, and the registration completes.
             await using var visitor = await PasskeyBrowser.StartAsync("native", 390, 844);
             var v = visitor.Page;
-            await v.GotoAsync($"{Base}/prisijungti?registruotis=true");
+            await v.GotoAsync($"{Base}/prisijungti");
             await SignUpTests.WaitForInteractivityAsync(v);
             await Assertions.Expect(v.GetByLabel("El. paštas")).ToBeVisibleAsync();
-            await Assertions.Expect(v.Locator("#reg-invite")).ToHaveCountAsync(0);
-            await Assertions.Expect(v.Locator("#reg-invited")).ToHaveCountAsync(0);
+            await Assertions.Expect(v.Locator("#invitation-needed")).ToHaveCountAsync(0);
+            await Assertions.Expect(v.Locator("#invitation-brought")).ToBeHiddenAsync();
             (await v.Locator("main").InnerTextAsync()).ShouldNotContain("kvietim", Case.Insensitive);
             await E2ESteps.RegisterHereAsync(v, E2ESteps.NewEmail("atejusi"), "Atėjusi Asmenybė");
 
@@ -91,8 +91,7 @@ public sealed class InvitationFlowTests(AdministratorFixture administrator) : E2
             var b = invited.Page;
             await b.GotoAsync(url);
             await SignUpTests.WaitForInteractivityAsync(b);
-            await Assertions.Expect(b.Locator("#reg-invited")).ToBeVisibleAsync();
-            await Assertions.Expect(b.Locator("#reg-invite")).ToHaveCountAsync(0);
+            await Assertions.Expect(b.Locator("#invitation-brought")).ToBeVisibleAsync();
             await E2ESteps.RegisterHereAsync(b, E2ESteps.NewEmail("pakviesta"), "Pakviesta Asmenybė");
             await a.ReloadAsync();
             await Assertions.Expect(a.Locator("#invite-count")).ToHaveTextAsync("Su jūsų kodu užsiregistravo: 1.", new() { Timeout = E2ESteps.Slow });
@@ -102,8 +101,6 @@ public sealed class InvitationFlowTests(AdministratorFixture administrator) : E2
             var c = broken.Page;
             await c.GotoAsync($"{Base}/prisijungti#kodas={new string('A', 200)}");
             await SignUpTests.WaitForInteractivityAsync(c);
-            await Assertions.Expect(c.GetByRole(AriaRole.Button, new() { Name = "Registruotis", Exact = true })).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
-            await Assertions.Expect(c.Locator("#reg-invited")).ToHaveCountAsync(0);
             await E2ESteps.RegisterHereAsync(c, E2ESteps.NewEmail("netikra.nuoroda"), "Su Netikra Nuoroda");
 
             visitor.ConsoleErrors.ShouldBeEmpty();

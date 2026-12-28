@@ -35,7 +35,7 @@ public sealed partial class StartPageTests : E2ETest
 
         await Assertions.Expect(page.Locator("#home-head")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
         await Assertions.Expect(page.Locator(".intro-steps > li")).ToHaveCountAsync(4);
-        await Assertions.Expect(page.Locator("#home-register")).ToHaveAttributeAsync("href", "/prisijungti?registruotis=true");
+        await Assertions.Expect(page.Locator("#home-sign-in-link")).ToHaveAttributeAsync("href", "/prisijungti");
         await Assertions.Expect(page.Locator("main form")).ToHaveCountAsync(0);
         await Assertions.Expect(page.Locator("#my-agenda")).ToHaveCountAsync(0);
         await Assertions.Expect(page.Locator("#h-home-coming")).ToBeVisibleAsync();

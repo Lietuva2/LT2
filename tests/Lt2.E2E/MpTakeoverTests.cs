@@ -33,7 +33,7 @@ public sealed class MpTakeoverTests : E2ETest
         {
             // 1. Registration without an invitation: the official address is the proof. Its email is the take-over link
             // (design 8.5.2), which signs the pending account in and completes the registration on the take-over page.
-            await page.GotoAsync(Base + "/prisijungti?registruotis=true");
+            await page.GotoAsync(Base + "/prisijungti");
             var link = await E2ESteps.RegisterWithOfficialAddressHereAsync(page, Official, Name);
 
             // 2. Until the profile is taken over, the account's pages say so, with one button (design 8.5.1, 8.21: the MP part

@@ -610,11 +610,15 @@ body > .page { width: 100%; }
 .welcome lt2-logo-spin { width: min(22rem, 70%); }
 @media (max-width: 54rem) {
   .welcome { grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
-  .welcome lt2-logo-spin { width: 9rem; }
-  /* On a phone the form comes first, so signing in needs no scrolling (owner, 2026-11-20); the welcome text follows. Only the
-     visual order changes: the text before it has nothing to focus, so the reading and tab order stay as they are. */
-  .welcome__form { order: -1; }
+  /* On a phone only the form (owner, 2026-12-28): whoever signs in or registers came for that. */
+  .welcome__brand { display: none; }
 }
+
+/* A registration's steps (design 6.2): a bar of equal parts, filled up to the step the person is on, each named under it. */
+.steps { display: flex; flex-direction: column; gap: var(--sp-2); }
+.steps__bar { display: flex; gap: var(--sp-2); list-style: none; margin: 0; padding: 0; }
+.steps__bar > li { flex: 1 1 0; min-width: 0; padding-top: var(--sp-1); border-top: 6px solid var(--progress); font-size: var(--fs-1); color: var(--ink-2); }
+.steps__bar > li[aria-current] { color: var(--ink); font-weight: 700; }
 
 
 /* The two sides on a bill's page and in a list's row (.sides, design 8.12.1): an outline and a word in the side's colour on

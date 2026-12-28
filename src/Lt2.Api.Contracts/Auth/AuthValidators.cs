@@ -19,22 +19,13 @@ public static class AuthRules
             .EmailAddress().WithMessage(l["Email.Invalid"]);
 }
 
-public sealed class RegisterRequestValidator : AbstractValidator<RegisterRequest>
-{
-    public RegisterRequestValidator(IStringLocalizer<ValidationMessages> l)
-    {
-        RuleFor(x => x.Email).ValidEmail(l);
-        RuleFor(x => x.InvitationCode).MaximumLength(AuthRules.InvitationCodeMaxLength).WithMessage(l["Invitation.TooLong"]);
-        RuleFor(x => x.OfficeInvitation).MaximumLength(AuthRules.InvitationCodeMaxLength).WithMessage(l["Invitation.TooLong"]);
-        RuleFor(x => x.BotCheck).MaximumLength(AuthRules.BotCheckMaxLength).WithMessage(l["BotCheck.TooLong"]);
-    }
-}
-
 public sealed class RequestCodeRequestValidator : AbstractValidator<RequestCodeRequest>
 {
     public RequestCodeRequestValidator(IStringLocalizer<ValidationMessages> l)
     {
         RuleFor(x => x.Email).ValidEmail(l);
+        RuleFor(x => x.InvitationCode).MaximumLength(AuthRules.InvitationCodeMaxLength).WithMessage(l["Invitation.TooLong"]);
+        RuleFor(x => x.OfficeInvitation).MaximumLength(AuthRules.InvitationCodeMaxLength).WithMessage(l["Invitation.TooLong"]);
         RuleFor(x => x.BotCheck).MaximumLength(AuthRules.BotCheckMaxLength).WithMessage(l["BotCheck.TooLong"]);
     }
 }

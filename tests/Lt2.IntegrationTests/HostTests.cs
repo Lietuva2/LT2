@@ -132,7 +132,8 @@ public sealed class HostTests(DatabaseFixture database) : ApiTest(database)
         var html = System.Net.WebUtility.HtmlDecode(await browser.Client.GetStringAsync("/prisijungti"));
 
         html.ShouldContain("<noscript><p class=\"note\">Prisijungti ir registruotis galima tik įjungus „JavaScript“.");
-        System.Text.RegularExpressions.Regex.IsMatch(html, "<input[^>]*id=\"email\"[^>]*disabled").ShouldBeTrue("the form is disabled until WebAssembly runs");
+        System.Text.RegularExpressions.Regex.IsMatch(html, "<input[^>]*id=\"email\"[^>]*disabled").ShouldBeFalse("the form is the server's own: it waits for nothing");
+        System.Text.RegularExpressions.Regex.IsMatch(html, "<button[^>]*id=\"passkey-button\"[^>]*disabled").ShouldBeTrue("the passkey waits for WebAssembly");
     }
 
     [Fact]
@@ -238,7 +239,7 @@ public sealed class HostTests(DatabaseFixture database) : ApiTest(database)
         var document = await browser.Client.GetStringAsync("/openapi/v1.json");
         foreach (var path in new[]
                  {
-                     "/api/v1/auth/register", "/api/v1/auth/code", "/api/v1/auth/sign-in", "/api/v1/auth/sign-out", "/api/v1/me", "/api/v1/auth/passkeys",
+                     "/api/v1/auth/code", "/api/v1/auth/sign-in", "/api/v1/auth/sign-out", "/api/v1/me", "/api/v1/auth/passkeys",
                      "/api/v1/mps/{slug}/claim", "/api/v1/me/mp", "/api/v1/me/mp/takeover", "/api/v1/me/mp/office", "/api/v1/me/mp/office/invitations",
                      "/api/v1/me/mp/office/{id}", "/api/v1/me/mp/office/acceptance", "/api/v1/admin/mps/{slug}/link/end",
                  })

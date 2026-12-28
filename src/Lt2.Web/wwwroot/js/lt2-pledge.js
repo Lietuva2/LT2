@@ -1,4 +1,4 @@
-// The pledge page's visitor forms (design 8.30.2): a form marked data-botcheck carries the solved proof of work (design 6.4,
+// The visitors' server forms that ask for a code, the sign-in page's (design 6.2) and the pledge page's (design 8.30.2): a form marked data-botcheck carries the solved proof of work (design 6.4,
 // js/lt2-botcheck.js) in its field marked data-botcheck-field. The work starts when the person first touches the form and is
 // done, nearly always, before they press the button; the form goes once the field is filled. Without this script the field
 // stays empty and the server refuses the form, which then says so. Nothing is stored. The listeners sit on the document, so
@@ -29,6 +29,15 @@ document.addEventListener(
   },
   true,
 );
+
+// Back to a page the browser kept as it was: its form has sent its proof, so it makes another.
+addEventListener("pageshow", (event) => {
+  if (!event.persisted) return;
+  for (const form of document.querySelectorAll("form[data-botcheck-done]")) {
+    delete form.dataset.botcheckDone;
+    form.removeAttribute("aria-busy");
+  }
+});
 
 // Design 8.30.5: an email's link to pay a pledge carries its code after the # (never in the address sent to the server); the
 // code goes into the hidden field of the "Sumokėti pažadą" card, which is then shown and brought into view. The code itself

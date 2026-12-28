@@ -58,7 +58,7 @@ public static class MpSteps
         await factory.Database.ForgetAccountAsync(address ?? mp.Address);
         var browser = factory.NewBrowser();
         var start = await factory.Database.ScalarAsync<DateTime>("SELECT now()");
-        using (var registered = await browser.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = address ?? mp.Address, InvitationCode = invitation }))
+        using (var registered = await browser.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = address ?? mp.Address, InvitationCode = invitation }))
         {
             registered.StatusCode.ShouldBe(HttpStatusCode.Accepted, await registered.Content.ReadAsStringAsync());
         }
@@ -89,7 +89,7 @@ public static class MpSteps
     /// </summary>
     public static async Task<string> RegisterWithRegistrationLinkAsync(this TestBrowser browser, DatabaseFixture database, string address, string? invitation = TestData.Invitation)
     {
-        using (var registered = await browser.PostAsync(ApiRoutes.Auth.Register, new RegisterRequest { Email = address, InvitationCode = invitation }))
+        using (var registered = await browser.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = address, InvitationCode = invitation }))
         {
             registered.StatusCode.ShouldBe(HttpStatusCode.Accepted, await registered.Content.ReadAsStringAsync());
         }

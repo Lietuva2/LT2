@@ -113,7 +113,6 @@ public static class IdentityModule
         services.AddScoped<SignInCodeIssuer>();
         services.AddScoped<Application.Politicians.RegistrationTakeoverLinks>();
         services.AddSingleton(RegistrationWithoutEmail.From(configuration));
-        services.AddScoped<RegisterHandler>();
         services.AddScoped<CompleteRegistrationHandler>();
         services.AddScoped<RequestCodeHandler>();
         services.AddScoped<CodeSignInHandler>();
@@ -318,7 +317,6 @@ public static class IdentityModule
 }
 
 internal sealed class IdentityModuleFacade(
-    RegisterHandler register,
     CompleteRegistrationHandler completeRegistration,
     RequestCodeHandler requestCode,
     CodeSignInHandler codeSignIn,
@@ -347,17 +345,14 @@ internal sealed class IdentityModuleFacade(
     public Task<Result<Unit>> RestoreEmailAsync(string token, string? ipHash, CancellationToken cancellationToken) =>
         emailChange.RestoreAsync(token, ipHash, cancellationToken);
 
-    public Task<Result<RegistrationOutcome>> RegisterAsync(Registration registration, CancellationToken cancellationToken) =>
-        register.HandleAsync(registration, cancellationToken);
+    public Task<Result<CodeRequestOutcome>> RequestSignInCodeAsync(CodeRequest request, CancellationToken cancellationToken) =>
+        requestCode.HandleAsync(request, cancellationToken);
 
     public Task<bool> RegistrationNeedsInvitationAsync(CancellationToken cancellationToken) =>
         settings.GetAsync(SettingKeys.RegistrationRequiresInvitation, cancellationToken);
 
     public Task<Result<Unit>> CompleteRegistrationAsync(ClaimsPrincipal user, RegistrationCompletion completion, CancellationToken cancellationToken) =>
         completeRegistration.HandleAsync(user, completion, cancellationToken);
-
-    public Task<Result<Unit>> RequestSignInCodeAsync(string email, string? botCheck, CancellationToken cancellationToken) =>
-        requestCode.HandleAsync(email, botCheck, cancellationToken);
 
     public Task<BotChallenge?> NewBotChallengeAsync(CancellationToken cancellationToken) => proofOfWork.NewChallengeAsync(cancellationToken);
 

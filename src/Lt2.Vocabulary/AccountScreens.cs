@@ -64,13 +64,14 @@ public static class AccountScreens
     public const string MpLink = Taking + "#mp-link";
 
     /// <summary>
-    /// "Profilis" on the visit that follows a registration just completed (design 8.28.5): the mark after <c>#</c> makes its
-    /// button "Išsaugoti ir tęsti", which saves and opens <see cref="ProfileSavedHome"/>. Nothing is stored.
+    /// "Profilis" on the visit that follows a registration just completed (design 8.28.5): the mark after <c>#</c> makes the
+    /// page say that all of it is optional and offer "Praleisti", and "Išsaugoti" lead on to <see cref="ProfileSavedHome"/>.
+    /// Nothing is stored.
     /// </summary>
     public const string AfterRegistration = Profile + "#po-registracijos";
 
     /// <summary>
-    /// The front page after "Išsaugoti ir tęsti" (design 8.28.5): it shows "Profilis išsaugotas." once and takes the mark out
+    /// The front page after that visit's "Išsaugoti" (design 8.28.5): it shows "Profilis išsaugotas." once and takes the mark out
     /// of the address. Nothing is stored.
     /// </summary>
     public const string ProfileSavedHome = "/#profilis-issaugotas";

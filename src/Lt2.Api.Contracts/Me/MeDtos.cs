@@ -47,6 +47,11 @@ public sealed record MeResponse
     public bool RegistrationComplete { get; init; }
 
     /// <summary>
+    /// Design 6.2: a pending account holds no invitation while registering needs one, so completing the registration asks for a code.
+    /// </summary>
+    public bool InvitationNeeded { get; init; }
+
+    /// <summary>
     /// The staff roles that work in this session: only when it was signed in with the account's staff passkey, after
     /// the role was activated (design 6.2). <see cref="Roles"/> lists every role granted.
     /// </summary>

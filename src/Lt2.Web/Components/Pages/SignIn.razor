@@ -1,0 +1,135 @@
+@page "/prisijungti"
+@attribute [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting(Lt2.Web.Security.RateLimitPolicies.CodeRequest)]
+@using Lt2.Api.Contracts
+@using Lt2.Api.Contracts.Auth
+@using Lt2.Api.Contracts.Me
+@using Lt2.Vocabulary
+@inject IAuthApi Auth
+@inject NavigationManager Navigation
+@inject IStringLocalizer<UiText> T
+
+@* Design 6.2: one form for signing in and registering. It is the server's own form, so it works before WebAssembly has come: the
+   address posts back to this page, a code is emailed, and the answer shows the code's step (SignInFlow), whose runtime comes while
+   the person reads the email. js/lt2-pledge.js solves the bot check before the form goes; js/lt2-invitation.js keeps what a link
+   brought after "#" (an invitation code, the page to come back to) and puts the code into the form's hidden field. *@
+<PageTitle>@T["SignIn.PageTitle"]</PageTitle>
+
+<div class="welcome">
+    <div class="stack welcome__brand">
+        <TurningLogo />
+        <h1>@T["Welcome.Title"]</h1>
+        <p class="lead">@T["Welcome.Lead"]</p>
+    </div>
+
+    <div class="welcome__form" id="sign-in" data-posted="@_posted">
+        @if (_signedIn || _sentTo is not null)
+        {
+            <SignInFlow Email="@_sentTo" @rendermode="InteractiveWebAssembly" />
+        }
+        else
+        {
+            <div class="stack">
+                <noscript><p class="note">@T["NoScript"]</p></noscript>
+                <section class="sheet sheet--cut stack" aria-labelledby="form-title">
+                    <h2 id="form-title">@T["SignIn.Title"]</h2>
+                    <p>@T["SignIn.Intro"]</p>
+                    <EditForm Model="Form" FormName="sign-in" OnSubmit="RequestAsync" action="@InvitationLink.Page" class="stack" id="sign-in-form" novalidate data-botcheck="@ApiRoutes.BotCheck.Challenge">
+                        <div class="field @(EmailRefused ? "field--error" : "")">
+                            <label for="email">@T["Email.Label"]</label>
+                            <InputText id="email" class="input" type="email" autocomplete="email webauthn" inputmode="email" placeholder="@T["Email.Placeholder"]"
+                                       @bind-Value="Form!.Email" aria-invalid="@(EmailRefused ? "true" : null)" aria-describedby="@(EmailRefused ? FieldError.IdFor("email") : null)" />
+                            <FieldError Errors="_errors" Field="email" For="email" />
+                        </div>
+                        <InputText type="hidden" data-botcheck-field @bind-Value="Form!.BotCheck" />
+                        <InputText type="hidden" data-invitation-field @bind-Value="Form!.InvitationCode" />
+                        @if (_byInvitation)
+                        {
+                            <p class="small" id="invitation-needed" data-invitation-missing>@T["Invitation.Later"]</p>
+                        }
+                        <p class="small" id="invitation-brought" data-invitation-brought hidden>@T["Invitation.FromLink"]</p>
+                        <button class="btn btn--wide" type="submit" id="sign-in-submit">@T["SignIn.Submit"]</button>
+                        @if (_message is { } message)
+                        {
+                            <p class="note" role="alert" id="sign-in-error">@message</p>
+                        }
+                    </EditForm>
+                    <SignInFlow PasskeyOnly="true" @rendermode="InteractiveWebAssembly" />
+                </section>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private static readonly IReadOnlyDictionary<string, string[]> NoErrors = new Dictionary<string, string[]>();
+
+    private bool _signedIn;
+    private bool _byInvitation;
+
+    /// <summary>Tells js/lt2-invitation.js that a post made this page, so that reading it again asks for the page and does not post again.</summary>
+    private string? _posted;
+
+    /// <summary>The address a code went to: the page then shows the code's step.</summary>
+    private string? _sentTo;
+    private string? _message;
+    private IReadOnlyDictionary<string, string[]> _errors = NoErrors;
+
+    private bool EmailRefused => _errors.ContainsKey("email");
+
+    [CascadingParameter] private HttpContext? HttpContext { get; set; }
+
+    [SupplyParameterFromForm(FormName = "sign-in")] public SignInForm? Form { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Form ??= new SignInForm();
+        _signedIn = HttpContext?.User.Identity?.IsAuthenticated == true;
+        _posted = HttpMethods.IsPost(HttpContext?.Request.Method ?? "GET") ? "true" : null;
+        if (!_signedIn)
+        {
+            _byInvitation = (await Auth.GetRegistrationAsync()).Value?.InvitationRequired != false;
+        }
+    }
+
+    private async Task RequestAsync()
+    {
+        var email = Form!.Email?.Trim() ?? "";
+        var invitation = Form.InvitationCode?.Trim();
+        var result = await Auth.RequestCodeAsync(new RequestCodeRequest
+        {
+            Email = email,
+
+            // Nobody typed it here: one too long to be any code is dropped, so it never stops the sign-in.
+            InvitationCode = string.IsNullOrEmpty(invitation) || invitation.Length > AuthRules.InvitationCodeMaxLength ? null : invitation,
+            BotCheck = Form.BotCheck,
+        });
+
+        // The proof was used by this post; the next one needs its own.
+        Form.BotCheck = null;
+        if (result.Value is { SignedIn: true })
+        {
+            // A trial site without email (design 6.2): signed in already, so the page goes on to the name and the consents.
+            Navigation.NavigateTo(InvitationLink.Page);
+            return;
+        }
+
+        if (result.IsSuccess)
+        {
+            _sentTo = email;
+            return;
+        }
+
+        _errors = result.Problem?.Errors ?? NoErrors;
+        _message = EmailRefused ? null : result.Problem?.Detail ?? result.Problem?.Title;
+    }
+
+    /// <summary>What the form posts.</summary>
+    public sealed class SignInForm
+    {
+        public string? Email { get; set; }
+
+        public string? InvitationCode { get; set; }
+
+        public string? BotCheck { get; set; }
+    }
+}

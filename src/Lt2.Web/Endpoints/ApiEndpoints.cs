@@ -25,7 +25,6 @@ internal static class ApiEndpoints
 
         AntiforgeryTokenEndpoint.Map(api);
         RegistrationInfoEndpoint.Map(api);
-        RegisterEndpoint.Map(api);
         BotChallengeEndpoint.Map(api);
         RequestCodeEndpoint.Map(api);
         SignInEndpoint.Map(api);

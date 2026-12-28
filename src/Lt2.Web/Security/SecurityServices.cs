@@ -26,8 +26,11 @@ internal static class Policies
 /// <summary>Rate-limit policy names and limits (design 6.4). Limits are per client IP; see <see cref="RateLimitOptions"/>.</summary>
 internal static class RateLimitPolicies
 {
+    /// <summary>
+    /// Asking for a code, to sign in or to register, per client address: only the requests that ask count, so the sign-in page
+    /// carries the same policy and its form and the API share one count (design 6.4).
+    /// </summary>
     public const string CodeRequest = "auth-code";
-    public const string Registration = "auth-register";
     public const string SignIn = "auth-sign-in";
 
     /// <summary>Fetching a proof-of-work challenge (design 6.4), per client address: a person needs one or two a visit.</summary>
@@ -110,11 +113,9 @@ internal sealed class RateLimitOptions
 {
     public const string Section = "RateLimits";
 
-    // Many people can share one address: a mobile operator's customers, an office, a school (design 6.4). The first four limits
-    // leave room for a hundred of them registering within an hour; a sign-up takes a challenge, a registration and a sign-in.
-    public FixedWindow CodeRequest { get; set; } = new() { PermitLimit = 30, WindowSeconds = 15 * 60 };
-
-    public FixedWindow Registration { get; set; } = new() { PermitLimit = 100, WindowSeconds = 60 * 60 };
+    // Many people can share one address: a mobile operator's customers, an office, a school (design 6.4). The first three limits
+    // leave room for a hundred of them registering within an hour; a sign-up takes a challenge, a code request and a sign-in.
+    public FixedWindow CodeRequest { get; set; } = new() { PermitLimit = 50, WindowSeconds = 15 * 60 };
 
     public FixedWindow SignIn { get; set; } = new() { PermitLimit = 100, WindowSeconds = 15 * 60 };
 
@@ -202,6 +203,14 @@ internal static class SecurityServices
                 }
 
                 var l = http.RequestServices.GetRequiredService<IStringLocalizer<Services.ProblemText>>();
+                if (Services.PageLoad.IsPage(http))
+                {
+                    // A page's own form (signing in, the pledge page): a person reads the answer.
+                    http.Response.StatusCode = StatusCodes.Status429TooManyRequests;
+                    await Services.PageLoad.WriteShortPageAsync(http, l["Title.429"], l["rate-limited"]);
+                    return;
+                }
+
                 await TypedResults.Problem(
                         statusCode: StatusCodes.Status429TooManyRequests,
                         title: l["Title.429"],
@@ -209,8 +218,7 @@ internal static class SecurityServices
                         extensions: new Dictionary<string, object?> { ["code"] = "rate-limited" })
                     .ExecuteAsync(http);
             };
-            options.AddPolicy(RateLimitPolicies.CodeRequest, context => PerIp(context, Limits(context).CodeRequest));
-            options.AddPolicy(RateLimitPolicies.Registration, context => PerIp(context, Limits(context).Registration));
+            options.AddPolicy(RateLimitPolicies.CodeRequest, context => Posts(context, Limits(context).CodeRequest));
             options.AddPolicy(RateLimitPolicies.SignIn, context => PerIp(context, Limits(context).SignIn));
             options.AddPolicy(RateLimitPolicies.BotChallenge, context => PerIp(context, Limits(context).BotChallenge));
             options.AddPolicy(RateLimitPolicies.RegisterOrganisation, context => PerAccount(context, Limits(context).RegisterOrganisation));
@@ -222,9 +230,7 @@ internal static class SecurityServices
             options.AddPolicy(RateLimitPolicies.MpMail, context => PerIp(context, Limits(context).MpMail));
             options.AddPolicy(RateLimitPolicies.OneClickStop, context => PerToken(context, Limits(context).MpMailToken));
         options.AddPolicy(RateLimitPolicies.OneTimeCode, context => PerIp(context, Limits(context).OneTimeCode));
-            options.AddPolicy(RateLimitPolicies.PledgeForm, context => HttpMethods.IsPost(context.Request.Method)
-                ? PerIp(context, Limits(context).PledgeForm)
-                : RateLimitPartition.GetNoLimiter("read"));
+            options.AddPolicy(RateLimitPolicies.PledgeForm, context => Posts(context, Limits(context).PledgeForm));
 
             // Design 8.19.7: each MP link's token has its own limit too, wherever it is used.
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
@@ -259,6 +265,10 @@ internal static class SecurityServices
                 Window = TimeSpan.FromSeconds(limit.WindowSeconds),
                 QueueLimit = 0,
             });
+
+    /// <summary>Per client address, for a page's own policy: only its form's posts count, reading it does not.</summary>
+    private static RateLimitPartition<string> Posts(HttpContext context, RateLimitOptions.FixedWindow limit) =>
+        HttpMethods.IsPost(context.Request.Method) ? PerIp(context, limit) : RateLimitPartition.GetNoLimiter("read");
 
     /// <summary>Per signed-in account (these endpoints need one); the address only if somehow there is none.</summary>
     private static RateLimitPartition<string> PerAccount(HttpContext context, RateLimitOptions.FixedWindow limit) =>

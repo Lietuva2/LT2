@@ -81,26 +81,15 @@ public sealed class SignInComponentTests : BunitContext
     [Fact]
     public void A_visitor_who_is_not_signed_in_does_not_cause_a_failed_request()
     {
-        Render<SignIn>();
+        Render<SignInFlow>();
         _me.GetCalls.ShouldBe(0, "asking /api/v1/me would answer 401, which the browser logs as an error");
-    }
-
-    [Fact]
-    public void The_form_says_accounts_are_confirmed_by_email_and_the_wallet_is_a_later_option_with_no_date()
-    {
-        var hint = Render<SignIn>().Find("#verification-hint").TextContent;
-
-        hint.ShouldContain("Paskyros patvirtinamos el. paštu.");
-        hint.ShouldContain("ES skaitmeninės tapatybės piniginė");
-        hint.ShouldNotContain("telefon");
-        hint.Any(char.IsDigit).ShouldBeFalse("no date is promised");
     }
 
     [Fact]
     public void While_only_prerendered_the_form_cannot_be_used()
     {
         SetRendererInfo(new RendererInfo("Static", isInteractive: false));
-        var page = Render<SignIn>();
+        var page = Render<SignInFlow>();
 
         page.Find("#email").HasAttribute("disabled").ShouldBeTrue();
         page.FindAll("form button[type=submit]").ShouldAllBe(b => b.HasAttribute("disabled"));
@@ -110,7 +99,7 @@ public sealed class SignInComponentTests : BunitContext
     public void Visitors_without_javascript_are_told_why_the_form_does_not_work()
     {
         SetRendererInfo(new RendererInfo("Static", isInteractive: false));
-        var page = Render<SignIn>();
+        var page = Render<SignInFlow>();
 
         var note = page.Find("noscript .note");
         note.TextContent.ShouldBe(Text("NoScript"));
@@ -121,7 +110,7 @@ public sealed class SignInComponentTests : BunitContext
     [Fact]
     public void Once_interactive_the_form_can_be_used()
     {
-        var page = Render<SignIn>();
+        var page = Render<SignInFlow>();
 
         page.Find("#email").HasAttribute("disabled").ShouldBeFalse();
         page.FindAll("form button[type=submit]").ShouldAllBe(b => !b.HasAttribute("disabled"));
@@ -137,7 +126,7 @@ public sealed class SignInComponentTests : BunitContext
     [Fact]
     public void No_note_is_shown_before_anything_happened()
     {
-        var page = Render<SignIn>();
+        var page = Render<SignInFlow>();
 
         page.FindAll(".note[role]").ShouldBeEmpty();
         page.Markup.ShouldNotContain("_message");
@@ -145,14 +134,9 @@ public sealed class SignInComponentTests : BunitContext
     }
 
     [Fact]
-    public void No_note_is_shown_on_the_registration_or_code_steps_either()
+    public void No_note_is_shown_on_the_code_step_either()
     {
-        var page = Render<SignIn>();
-        page.FindAll("button.linkish")[0].Click();
-        page.Find("#reg-email").ShouldNotBeNull();
-        page.FindAll(".note[role]").ShouldBeEmpty();
-
-        page.FindAll("button.linkish")[0].Click();
+        var page = Render<SignInFlow>();
         page.Find("#email").Input(Email);
         page.Find("form").Submit();
         page.Find("#code").ShouldNotBeNull();
@@ -169,8 +153,8 @@ public sealed class SignInComponentTests : BunitContext
         module.SetupVoid("prepare", _ => true).SetVoidResult();
         module.Setup<string?>("take", _ => true).SetResult("SOLVED");
         var asked = new List<RequestCodeRequest>();
-        _auth.RequestCode = request => { asked.Add(request); return Task.FromResult(ApiResult.Ok()); };
-        var page = Render<SignIn>();
+        _auth.RequestCode = request => { asked.Add(request); return Task.FromResult(CodeSent); };
+        var page = Render<SignInFlow>();
         module.VerifyInvoke("prepare");
 
         page.Find("#email").Input(Email);
@@ -183,36 +167,15 @@ public sealed class SignInComponentTests : BunitContext
     }
 
     [Fact]
-    public void A_registration_carries_the_solution_too()
+    public void On_a_trial_site_without_email_a_new_address_signed_in_loads_the_page_again_with_no_code_asked()
     {
         var module = JSInterop.SetupModule("./js/lt2-botcheck.js");
         module.SetupVoid("prepare", _ => true).SetVoidResult();
         module.Setup<string?>("take", _ => true).SetResult("SOLVED");
-        var registered = new List<RegisterRequest>();
-        _auth.Register = request => { registered.Add(request); return Task.FromResult(CodeSent); };
-        var page = Render<SignIn>();
-        page.FindAll("button.linkish")[0].Click();
+        _auth.RequestCode = _ => Task.FromResult(ApiResult<RequestCodeResponse>.Ok(new RequestCodeResponse(SignedIn: true, AccountChanged: false)));
+        var page = Render<SignInFlow>();
 
-        page.Find("#reg-email").Input(Email);
-        page.Find("#reg-invite").Input("BANDYMAS-2026");
-        page.Find("form").Submit();
-
-        page.WaitForElement("#code");
-        registered.ShouldHaveSingleItem().BotCheck.ShouldBe("SOLVED");
-    }
-
-    [Fact]
-    public void On_a_trial_site_without_email_a_registration_signed_in_loads_the_page_again_with_no_code_asked()
-    {
-        var module = JSInterop.SetupModule("./js/lt2-botcheck.js");
-        module.SetupVoid("prepare", _ => true).SetVoidResult();
-        module.Setup<string?>("take", _ => true).SetResult("SOLVED");
-        _auth.Register = _ => Task.FromResult(ApiResult<RegisterResponse>.Ok(new RegisterResponse(SignedIn: true, AccountChanged: false)));
-        var page = Render<SignIn>();
-        page.FindAll("button.linkish")[0].Click();
-
-        page.Find("#reg-email").Input(Email);
-        page.Find("#reg-invite").Input("BANDYMAS-2026");
+        page.Find("#email").Input(Email);
         page.Find("form").Submit();
 
         var navigation = Services.GetRequiredService<BunitNavigationManager>();
@@ -224,10 +187,11 @@ public sealed class SignInComponentTests : BunitContext
     public void A_pending_account_whose_address_is_not_proven_is_not_told_that_it_is()
     {
         SignedIn(FakeMeApi.Pending with { VerificationLevel = "none", EmailProven = false });
-        var page = Render<SignIn>();
+        var page = Render<SignInFlow>();
 
         page.Find("#complete-unproven").TextContent.ShouldContain(Text("Complete.Unproven.Before"), Case.Sensitive);
         page.Markup.ShouldNotContain(Text("Complete.Confirmed.After"));
+        page.Find("#registration-steps .label").TextContent.ShouldBe("2 žingsnis iš 2", "no email to open");
     }
 
     [Fact]
@@ -254,8 +218,8 @@ public sealed class SignInComponentTests : BunitContext
         module.SetupVoid("prepare", _ => true).SetVoidResult();
         module.Setup<string?>("take", _ => true).SetResult("SOLVED");
         var asked = new List<RequestCodeRequest>();
-        _auth.RequestCode = request => { asked.Add(request); return Task.FromResult(ApiResult.Ok()); };
-        var page = Render<SignIn>();
+        _auth.RequestCode = request => { asked.Add(request); return Task.FromResult(CodeSent); };
+        var page = Render<SignInFlow>();
         page.Find("#email").Input(Email);
         page.Find("form").Submit();
         page.WaitForElement("#code");
@@ -273,8 +237,8 @@ public sealed class SignInComponentTests : BunitContext
         module.SetupVoid("prepare", _ => true).SetVoidResult();
         module.Setup<string?>("take", _ => true).SetResult("SOLVED");
         var calls = 0;
-        _auth.RequestCode = _ => Task.FromResult(++calls == 1 ? ApiResult.Fail(BotCheckRefused) : ApiResult.Ok());
-        var page = Render<SignIn>();
+        _auth.RequestCode = _ => Task.FromResult(++calls == 1 ? ApiResult<RequestCodeResponse>.Fail(BotCheckRefused) : CodeSent);
+        var page = Render<SignInFlow>();
 
         page.Find("#email").Input(Email);
         page.Find("form").Submit();
@@ -292,8 +256,8 @@ public sealed class SignInComponentTests : BunitContext
         module.SetupVoid("prepare", _ => true).SetVoidResult();
         module.Setup<string?>("take", _ => true).SetResult("SOLVED");
         var calls = 0;
-        _auth.RequestCode = _ => { calls++; return Task.FromResult(ApiResult.Fail(BotCheckRefused)); };
-        var page = Render<SignIn>();
+        _auth.RequestCode = _ => { calls++; return Task.FromResult(ApiResult<RequestCodeResponse>.Fail(BotCheckRefused)); };
+        var page = Render<SignInFlow>();
 
         page.Find("#email").Input(Email);
         page.Find("form").Submit();
@@ -309,8 +273,8 @@ public sealed class SignInComponentTests : BunitContext
         module.SetupVoid("prepare", _ => true).SetVoidResult();
         module.Setup<string?>("take", _ => true).SetResult("SOLVED");
         var calls = 0;
-        _auth.RequestCode = _ => { calls++; return Task.FromResult(ApiResult.Fail(new ApiProblem { Status = 429, Code = "rate-limited", Detail = "Per daug." })); };
-        var page = Render<SignIn>();
+        _auth.RequestCode = _ => { calls++; return Task.FromResult(ApiResult<RequestCodeResponse>.Fail(new ApiProblem { Status = 429, Code = "rate-limited", Detail = "Per daug." })); };
+        var page = Render<SignInFlow>();
 
         page.Find("#email").Input(Email);
         page.Find("form").Submit();
@@ -326,8 +290,8 @@ public sealed class SignInComponentTests : BunitContext
         module.SetupVoid("prepare", _ => true).SetVoidResult();
         var take = module.Setup<string?>("take", _ => true);
         var asked = new List<RequestCodeRequest>();
-        _auth.RequestCode = request => { asked.Add(request); return Task.FromResult(ApiResult.Ok()); };
-        var page = Render<SignIn>();
+        _auth.RequestCode = request => { asked.Add(request); return Task.FromResult(CodeSent); };
+        var page = Render<SignInFlow>();
         page.FindAll(".note--quiet").ShouldBeEmpty("nothing is said before the button is pressed");
 
         page.Find("#email").Input(Email);
@@ -350,8 +314,8 @@ public sealed class SignInComponentTests : BunitContext
         module.SetupVoid("prepare", _ => true).SetException(new Microsoft.JSInterop.JSException("no crypto.subtle"));
         module.Setup<string?>("take", _ => true).SetException(new Microsoft.JSInterop.JSException("no crypto.subtle"));
         var asked = new List<RequestCodeRequest>();
-        _auth.RequestCode = request => { asked.Add(request); return Task.FromResult(ApiResult.Fail(BotCheckRefused)); };
-        var page = Render<SignIn>();
+        _auth.RequestCode = request => { asked.Add(request); return Task.FromResult(ApiResult<RequestCodeResponse>.Fail(BotCheckRefused)); };
+        var page = Render<SignInFlow>();
 
         page.Find("#email").Input(Email);
         page.Find("form").Submit();
@@ -364,7 +328,7 @@ public sealed class SignInComponentTests : BunitContext
     public void A_request_that_cannot_reach_the_server_shows_the_network_error()
     {
         _auth.RequestCode = _ => throw new HttpRequestException("offline");
-        var page = Render<SignIn>();
+        var page = Render<SignInFlow>();
 
         page.Find("#email").Input(Email);
         page.Find("form").Submit();
@@ -378,8 +342,8 @@ public sealed class SignInComponentTests : BunitContext
     public void A_refused_request_shows_the_servers_explanation()
     {
         const string detail = "Per daug bandymų. Palaukite ir bandykite vėliau.";
-        _auth.RequestCode = _ => Task.FromResult(ApiResult.Fail(new ApiProblem { Status = 429, Code = "rate-limited", Detail = detail }));
-        var page = Render<SignIn>();
+        _auth.RequestCode = _ => Task.FromResult(ApiResult<RequestCodeResponse>.Fail(new ApiProblem { Status = 429, Code = "rate-limited", Detail = detail }));
+        var page = Render<SignInFlow>();
 
         page.Find("#email").Input(Email);
         page.Find("form").Submit();
@@ -390,7 +354,7 @@ public sealed class SignInComponentTests : BunitContext
     [Fact]
     public void Resending_the_code_confirms_it_quietly()
     {
-        var page = Render<SignIn>();
+        var page = Render<SignInFlow>();
         page.Find("#email").Input(Email);
         page.Find("form").Submit();
 
@@ -420,99 +384,92 @@ public sealed class SignInComponentTests : BunitContext
         page.WaitForElement(".note[role=alert]").TextContent.ShouldBe(Text("Error.Network"));
     }
 
+    /// <summary>Design 6.2: one form for both, so it asks for the address alone and never says which of the two it is.</summary>
     [Fact]
-    public void The_registration_form_asks_only_for_the_address_and_the_invitation_code()
+    public void The_one_form_asks_only_for_the_address_and_says_a_new_account_needs_a_code_at_the_last_step()
     {
-        var page = Render<SignIn>();
-        page.FindAll("button.linkish")[0].Click();
+        var page = Render<SignInFlow>();
 
-        page.Find("#reg-email").ShouldNotBeNull();
-        page.Find("#reg-invite").ShouldNotBeNull();
-        page.FindAll("#reg-name").ShouldBeEmpty();
-        page.FindAll("#reg-age").ShouldBeEmpty();
+        page.Find("#form-title").TextContent.ShouldBe("Prisijunkite arba registruokitės");
+        page.FindAll("form input").ShouldHaveSingleItem().Id.ShouldBe("email");
+        page.Find("button[type=submit]").TextContent.ShouldBe("Tęsti");
+        page.Find("#invitation-needed").TextContent.ShouldBe(Text("Invitation.Later"));
+        page.FindAll("#registration-steps").ShouldBeEmpty("a member who signs in takes no such steps");
     }
 
     [Fact]
-    public void While_registering_needs_no_invitation_the_form_asks_for_no_code_and_says_nothing_of_one()
+    public void While_registering_needs_no_invitation_the_form_says_nothing_of_one()
     {
         _auth.InvitationRequired = false;
-        var registered = new List<RegisterRequest>();
-        _auth.Register = request => { registered.Add(request); return Task.FromResult(CodeSent); };
-        var page = Render<SignIn>();
-        page.Markup.ShouldNotContain("kvietim", Case.Insensitive);
-        page.FindAll("button.linkish")[0].Click();
-
-        page.FindAll("#reg-invite").ShouldBeEmpty();
-        page.Markup.ShouldNotContain("kviet", Case.Insensitive);
-        page.Find("#reg-email").Input(Email);
-        page.Find("form").Submit();
-
-        page.WaitForElement("#code");
-        registered.ShouldHaveSingleItem().InvitationCode.ShouldBeNull();
+        Render<SignInFlow>().Markup.ShouldNotContain("kviet", Case.Insensitive);
     }
 
     [Fact]
-    public void A_links_code_is_still_sent_while_none_is_needed_and_the_form_says_what_its_owner_sees()
+    public void The_code_step_is_the_same_for_everyone_and_says_what_is_left_without_an_account()
     {
-        _auth.InvitationRequired = false;
-        var registered = new List<RegisterRequest>();
-        _auth.Register = request => { registered.Add(request); return Task.FromResult(CodeSent); };
+        var page = Render<SignInFlow>(p => p.Add(f => f.Email, Email));
+
+        page.Find("#form-title").TextContent.ShouldBe("Kodas iš laiško");
+        page.Markup.ShouldContain("r•••@pavyzdys.test");
+        page.Find("#code-next").TextContent.ShouldBe(Text("Code.Next"));
+        page.FindAll("#registration-steps").ShouldBeEmpty("a numbered step would tell whose address it is");
+        page.FindAll("#code-official-address").ShouldBeEmpty();
+        page.Find("#code-change-email").GetAttribute("href").ShouldBe("/prisijungti");
+        page.Find("#code-change-email").GetAttribute("data-enhance-nav").ShouldBe("false");
+        _auth.Asked.ShouldBeEmpty("the page's own form has asked for the code already");
+    }
+
+    [Fact]
+    public void An_address_at_the_Seimas_is_told_that_a_link_may_come_in_place_of_the_code()
+    {
+        var page = Render<SignInFlow>(p => p.Add(f => f.Email, "jonas.petraitis@lrs.lt"));
+        page.Find("#code-official-address").TextContent.ShouldBe(Text("Code.OfficialAddress"));
+    }
+
+    [Fact]
+    public void The_sign_in_pages_passkey_part_is_only_the_passkey()
+    {
+        var page = Render<SignInFlow>(p => p.Add(f => f.PasskeyOnly, true));
+
+        page.FindAll("form").ShouldBeEmpty();
+        page.FindAll("#email").ShouldBeEmpty();
+        page.FindAll("button").ShouldHaveSingleItem().TextContent.ShouldBe(Text("SignIn.Passkey"));
+    }
+
+    [Fact]
+    public void A_links_code_goes_with_the_request_and_when_the_code_is_asked_for_again()
+    {
         JSInterop.Setup<string?>("sessionStorage.getItem", "lt2.invitation-code").SetResult("ABCD-EFGH");
-        var page = Render<SignIn>();
-
-        page.WaitForElement("#reg-invited").TextContent.ShouldBe(Text("Invitation.FromLink"));
-        page.FindAll("#reg-invite").ShouldBeEmpty();
-        page.Find("#reg-email").Input(Email);
+        var page = Render<SignInFlow>();
+        page.Find("#email").Input(Email);
         page.Find("form").Submit();
-
         page.WaitForElement("#code");
-        registered.ShouldHaveSingleItem().InvitationCode.ShouldBe("ABCD-EFGH");
+        page.FindAll("button.linkish").Single(b => b.TextContent == Text("Code.Resend")).Click();
+
+        page.WaitForAssertion(() => _auth.Asked.Count.ShouldBe(2));
+        _auth.Asked.ShouldAllBe(r => r.InvitationCode == "ABCD-EFGH");
     }
 
-    /// <summary>
-    /// A link's or this tab's code longer than any code can be: with no field to correct it in, it is dropped and forgotten, and the
-    /// registration goes on without it.
-    /// </summary>
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void An_overlong_code_never_stops_a_registration_that_needs_none(bool fromLink)
+    /// <summary>A link's code longer than any code can be: nobody typed it here, so it is forgotten and stops nobody.</summary>
+    [Fact]
+    public void An_overlong_code_never_stops_the_request()
     {
-        _auth.InvitationRequired = false;
-        var registered = new List<RegisterRequest>();
-        _auth.Register = request => { registered.Add(request); return Task.FromResult(CodeSent); };
-        Overlong(fromLink);
-        var page = Render<SignIn>();
-
-        page.WaitForElement("#reg-email");
-        page.FindAll("#reg-invited").ShouldBeEmpty("nobody sees anything by it");
-        page.Find("#reg-email").Input(Email);
+        Overlong();
+        var page = Render<SignInFlow>();
+        page.Find("#email").Input(Email);
         page.Find("form").Submit();
 
         page.WaitForElement("#code");
-        registered.ShouldHaveSingleItem().InvitationCode.ShouldBeNull();
+        _auth.Asked.ShouldHaveSingleItem().InvitationCode.ShouldBeNull();
         JSInterop.Invocations.ShouldContain(i => i.Identifier == "sessionStorage.removeItem" && i.Arguments.Contains("lt2.invitation-code"));
     }
 
     [Fact]
-    public void An_overlong_code_stays_in_the_field_where_a_code_is_needed()
-    {
-        Overlong(fromLink: true);
-        var page = Render<SignIn>();
-
-        page.WaitForAssertion(() => page.Find("#reg-invite").GetAttribute("value").ShouldBe(new string('A', 65)));
-        page.Find("#reg-email").Input(Email);
-        page.Find("form").Submit();
-
-        page.WaitForElement("#reg-invite-error");
-    }
-
-    [Fact]
-    public void An_overlong_code_kept_in_the_tab_never_stops_the_completion()
+    public void An_overlong_code_never_stops_the_completion()
     {
         SignedIn(FakeMeApi.Pending);
-        Overlong(fromLink: false);
-        var page = Render<SignIn>();
+        Overlong();
+        var page = Render<SignInFlow>();
 
         page.Find("#reg-age").Change(true);
         page.Find("#reg-terms").Change(true);
@@ -522,37 +479,34 @@ public sealed class SignInComponentTests : BunitContext
         JSInterop.Invocations.ShouldContain(i => i.Identifier == "sessionStorage.removeItem" && i.Arguments.Contains("lt2.invitation-code"));
     }
 
-    /// <summary>A code of 65 characters, one more than fits, in the link's fragment or in this tab's storage.</summary>
-    private void Overlong(bool fromLink)
+    /// <summary>A code of 65 characters, one more than fits, in this tab's storage.</summary>
+    private void Overlong() => JSInterop.Setup<string?>("sessionStorage.getItem", "lt2.invitation-code").SetResult(new string('A', 65));
+
+    /// <summary>Design 6.2: a registration that holds no invitation is asked for its code with the name, not refused first.</summary>
+    [Fact]
+    public void A_pending_account_that_needs_an_invitation_is_asked_for_its_code_with_the_name()
     {
-        var code = new string('A', 65);
-        if (fromLink)
-        {
-            Services.GetRequiredService<NavigationManager>().NavigateTo("/prisijungti#kodas=" + code);
-        }
-        else
-        {
-            JSInterop.Setup<string?>("sessionStorage.getItem", "lt2.invitation-code").SetResult(code);
-        }
+        SignedIn(FakeMeApi.Pending with { InvitationNeeded = true });
+        var page = Render<SignInFlow>();
+
+        page.Find("#complete-invite-hint").TextContent.ShouldBe(Text("Invitation.Hint"));
+        page.Find("#complete-invite").Input("BANDYMAS-2026");
+        page.Find("#reg-age").Change(true);
+        page.Find("#reg-terms").Change(true);
+        page.Find("form").Submit();
+
+        page.WaitForAssertion(() => _me.Completions.ShouldHaveSingleItem().InvitationCode.ShouldBe("BANDYMAS-2026"));
     }
 
     [Fact]
-    public void When_registering_comes_to_need_a_code_after_the_form_opened_the_field_shows_with_the_error()
+    public void A_code_this_tab_keeps_fills_the_field_and_an_office_invitation_needs_none()
     {
-        _auth.InvitationRequired = false;
-        const string needed = "Kol vyksta uždaras bandymas, registruotis galima tik su kvietimo kodu.";
-        _auth.Register = _ => Task.FromResult(ApiResult<RegisterResponse>.Fail(new ApiProblem
-        {
-            Code = "invitation.required",
-            Errors = new Dictionary<string, string[]> { ["invitationCode"] = [needed] },
-        }));
-        var page = Render<SignIn>();
-        page.FindAll("button.linkish")[0].Click();
-        page.Find("#reg-email").Input(Email);
-        page.Find("form").Submit();
+        SignedIn(FakeMeApi.Pending with { InvitationNeeded = true });
+        JSInterop.Setup<string?>("sessionStorage.getItem", "lt2.invitation-code").SetResult("ABCD-EFGH");
 
-        page.WaitForElement("#reg-invite-error").TextContent.ShouldBe(needed);
-        page.Find("#reg-invite").ShouldNotBeNull();
+        Render<SignInFlow>().Find("#complete-invite").GetAttribute("value").ShouldBe("ABCD-EFGH");
+        Render<SignInFlow>(p => p.Add(f => f.ReturnTo, "/seimo-narys/biuras#K7QM-2XRA").Add(f => f.OfficeInvitation, "K7QM2XRA"))
+            .FindAll("#complete-invite").ShouldBeEmpty();
     }
 
     [Fact]
@@ -568,22 +522,20 @@ public sealed class SignInComponentTests : BunitContext
     }
 
     [Fact]
-    public void An_office_invitations_page_opens_on_the_registration_which_sends_the_invitation_and_asks_for_no_code()
+    public void An_office_invitations_page_sends_the_invitation_and_asks_for_no_code()
     {
         // Design 8.5.3: whoever got an office invitation most likely has no account yet; an address that has one gets a
-        // sign-in code from the same form (design 6.2), and the sign-in is one click away for a passkey.
-        var registered = new List<RegisterRequest>();
-        _auth.Register = request => { registered.Add(request); return Task.FromResult(CodeSent); };
+        // sign-in code from the same form (design 6.2).
         var page = Render<SignInFlow>(p => p
             .Add(f => f.ReturnTo, "/seimo-narys/biuras#K7QM-2XRA")
             .Add(f => f.OfficeInvitation, "K7QM2XRA"));
 
-        page.FindAll("#reg-invite").ShouldBeEmpty("the office invitation counts as the invitation");
-        page.Find("#reg-email").Input(Email);
+        page.FindAll("#invitation-needed").ShouldBeEmpty("the office invitation counts as the invitation");
+        page.Find("#email").Input(Email);
         page.Find("form").Submit();
 
         page.WaitForElement("#code");
-        var request = registered.ShouldHaveSingleItem();
+        var request = _auth.Asked.ShouldHaveSingleItem();
         request.OfficeInvitation.ShouldBe("K7QM2XRA");
         request.InvitationCode.ShouldBeNull();
     }
@@ -595,17 +547,16 @@ public sealed class SignInComponentTests : BunitContext
             .Add(f => f.ReturnTo, "/seimo-narys/biuras#K7QM-2XRA")
             .Add(f => f.OfficeInvitation, "K7QM2XRA"));
 
-        page.Find("#form-title").TextContent.ShouldBe(Text("Register.OfficeTitle"));
+        page.Find("#form-title").TextContent.ShouldBe(Text("SignIn.OfficeTitle"));
         page.Find("button[type=submit]").TextContent.ShouldBe(Text("SignIn.SendCode"));
-        page.FindAll("button.linkish").ShouldBeEmpty("no way to the sign-in: the same form does both");
-        page.Markup.ShouldNotContain(Text("Register.Title"));
-        page.Markup.ShouldNotContain(Text("Register.HaveAccount"));
+        page.FindAll("button").ShouldHaveSingleItem("only the form's own");
+        page.Find("form").TextContent.ShouldNotContain("egistr");
     }
 
     [Fact]
     public void The_code_step_says_only_the_newest_code_works()
     {
-        var page = Render<SignIn>();
+        var page = Render<SignInFlow>();
         page.Find("#email").Input(Email);
         page.Find("form").Submit();
 
@@ -617,9 +568,13 @@ public sealed class SignInComponentTests : BunitContext
     public void A_signed_in_pending_account_is_asked_for_the_name_and_the_declaration_with_nothing_filled_in()
     {
         SignedIn(FakeMeApi.Pending);
-        var page = Render<SignIn>();
+        var page = Render<SignInFlow>();
 
-        page.Find("#form-title").TextContent.ShouldBe(Text("Complete.Title"));
+        page.Find("#form-title").TextContent.ShouldBe("Vardas ir sutikimai");
+        page.Find("#registration-steps .label").TextContent.ShouldBe("3 žingsnis iš 3");
+        page.FindAll("#registration-steps li").Select(s => s.TextContent).ShouldBe(["El. paštas", "Laiškas", "Vardas"]);
+        page.Find("#registration-steps li[aria-current=step]").TextContent.ShouldBe("Vardas");
+        page.Find("button[type=submit]").TextContent.ShouldBe("Baigti ir tęsti");
         page.Find("#reg-name").GetAttribute("value").ShouldBeNullOrEmpty();
         page.Find("#reg-age").HasAttribute("checked").ShouldBeFalse();
         page.Find("#reg-terms").HasAttribute("checked").ShouldBeFalse();
@@ -629,7 +584,7 @@ public sealed class SignInComponentTests : BunitContext
         page.Find("#reg-privacy-link").GetAttribute("href").ShouldBe("/privatumas");
         page.Find("#reg-privacy").TextContent.ShouldBe("Kaip tvarkome jūsų duomenis, rašoma privatumo pranešime.");
         page.FindAll("input[type=checkbox]").Count.ShouldBe(2, "the age and the terms; the privacy notice has no box");
-        page.FindAll("#complete-invite").ShouldBeEmpty("the invitation is asked again only if it ran out");
+        page.FindAll("#complete-invite").ShouldBeEmpty("the account holds its invitation: asked again only if it ran out");
         page.Find("#reg-name-hint").TextContent
             .ShouldBe("Prie jūsų paskelbtų argumentų kiti matys šį vardą ir tai, kurią pusę palaiko argumentas. Jūsų pasirinkimas, kaip prašote balsuoti, lieka privatus.");
         page.Markup.ShouldContain("r•••@pavyzdys.test");
@@ -639,7 +594,7 @@ public sealed class SignInComponentTests : BunitContext
     public void Completion_sends_the_name_the_declaration_and_the_accepted_terms()
     {
         SignedIn(FakeMeApi.Pending);
-        var page = Render<SignIn>();
+        var page = Render<SignInFlow>();
 
         page.Find("#reg-name").Input("Rūta M.");
         page.Find("#reg-age").Change(true);
@@ -657,7 +612,7 @@ public sealed class SignInComponentTests : BunitContext
     public void Completion_without_the_declaration_is_stopped_in_the_browser()
     {
         SignedIn(FakeMeApi.Pending);
-        var page = Render<SignIn>();
+        var page = Render<SignInFlow>();
 
         page.Find("form").Submit();
 
@@ -669,7 +624,7 @@ public sealed class SignInComponentTests : BunitContext
     public void Completion_without_the_terms_is_stopped_in_the_browser()
     {
         SignedIn(FakeMeApi.Pending);
-        var page = Render<SignIn>();
+        var page = Render<SignInFlow>();
 
         page.Find("#reg-age").Change(true);
         page.Find("form").Submit();
@@ -692,7 +647,7 @@ public sealed class SignInComponentTests : BunitContext
                 Errors = new Dictionary<string, string[]> { ["invitationCode"] = [usedUp] },
             })
             : ApiResult.Ok());
-        var page = Render<SignIn>();
+        var page = Render<SignInFlow>();
         page.Find("#reg-age").Change(true);
         page.Find("#reg-terms").Change(true);
         page.Find("form").Submit();
@@ -1173,12 +1128,12 @@ public sealed class SignInComponentTests : BunitContext
     }
 
     /// <summary>
-    /// Design 8.28.5: on the visit after a registration (the mark after "#") the one button reads "Išsaugoti ir tęsti" and a save,
-    /// also of an empty form, opens the front page with its mark; a refusal leads nowhere; without the mark it reads "Išsaugoti"
-    /// and the person stays.
+    /// Design 8.28.5: on the visit after a registration (the mark after "#") the page says that all of it is optional and
+    /// "Praleisti" leads to the front page, beside that and beside the button; a save, also of an empty form, opens the front page
+    /// with its mark; a refusal leads nowhere; without the mark there is none of it and the person stays.
     /// </summary>
     [Fact]
-    public void After_the_registration_the_button_saves_and_leads_on_to_the_front_page_and_otherwise_stays()
+    public void After_the_registration_the_profile_can_be_skipped_or_saved_on_to_the_front_page_and_otherwise_stays()
     {
         SignedIn(FakeMeApi.Member with { DisplayName = null });
         Profile(Form with { DisplayName = null });
@@ -1186,8 +1141,9 @@ public sealed class SignInComponentTests : BunitContext
         var navigation = Services.GetRequiredService<NavigationManager>();
         navigation.NavigateTo(AccountScreens.AfterRegistration);
         var page = Render<Hello>();
-        var button = page.Find("#profile-save");
-        button.TextContent.ShouldBe(Text("Profile.SaveAndGo"));
+        page.Find("#profile-save").TextContent.ShouldBe("Išsaugoti");
+        page.Find("#profile-optional p").TextContent.ShouldBe(Text("Profile.Optional"));
+        page.FindAll("#profile-optional a, #profile-save ~ a").Select(a => (a.TextContent, a.GetAttribute("href"))).ShouldBe([("Praleisti", "/"), ("Praleisti", "/")]);
         page.Find("#profile-form").Submit();
         page.WaitForAssertion(() => navigation.Uri.ShouldBe(navigation.BaseUri + AccountScreens.ProfileSavedHome.TrimStart('/')));
         Sent().ShouldBe(new ProfileRequest(), "nothing filled is a valid form");
@@ -1207,7 +1163,7 @@ public sealed class SignInComponentTests : BunitContext
         navigation.NavigateTo(AccountScreens.Profile);
         _profiles.On("SaveAsync", ApiResult<MyProfileResponse>.Ok(Form with { DisplayName = null }));
         var later = Render<Hello>();
-        later.Find("#profile-save").TextContent.ShouldBe(Text("Profile.Save"));
+        later.FindAll("#profile-optional, #profile-skip").ShouldBeEmpty();
         later.Find("#profile-form").Submit();
         later.WaitForAssertion(() => later.Find("#profile-form").TextContent.ShouldContain(Text("Profile.Saved")));
         navigation.Uri.ShouldEndWith(AccountScreens.Profile);
@@ -1246,7 +1202,7 @@ public sealed class SignInComponentTests : BunitContext
             Detail = invalid,
             Errors = new Dictionary<string, string[]> { ["credential"] = [invalid] },
         }));
-        var page = Render<SignIn>();
+        var page = Render<SignInFlow>();
 
         page.FindAll("button").Single(b => b.TextContent == Text("SignIn.Passkey")).Click();
 
@@ -1269,7 +1225,7 @@ public sealed class SignInComponentTests : BunitContext
             return Task.FromResult(ApiResult<SignInResponse>.Ok(new SignInResponse(true)));
         };
         var navigation = Services.GetRequiredService<BunitNavigationManager>();
-        var page = Render<SignIn>();
+        var page = Render<SignInFlow>();
 
         page.FindAll("button").Single(b => b.TextContent == Text("SignIn.Passkey")).Click();
 
@@ -1288,7 +1244,7 @@ public sealed class SignInComponentTests : BunitContext
             _me.Account = FakeMeApi.Member with { DisplayName = null };
             return Task.FromResult(ApiResult<SignInResponse>.Ok(new SignInResponse(true)));
         };
-        var page = Render<SignIn>();
+        var page = Render<SignInFlow>();
         page.Find("#email").Input(Email);
         page.Find("form").Submit();
         page.WaitForElement("#code").Input("123456");
@@ -1301,7 +1257,7 @@ public sealed class SignInComponentTests : BunitContext
     public void An_answer_the_client_cannot_read_still_ends_in_a_message()
     {
         _auth.RequestCode = _ => throw new System.Text.Json.JsonException("not JSON");
-        var page = Render<SignIn>();
+        var page = Render<SignInFlow>();
 
         page.Find("#email").Input(Email);
         page.Find("form").Submit();
@@ -1330,8 +1286,8 @@ public sealed class SignInComponentTests : BunitContext
         Render<Messages>(p => p.Add(m => m.Message, "Klaida")).Find(".note").TextContent.ShouldBe("Klaida");
     }
 
-    /// <summary>A registration's usual answer: a code was emailed.</summary>
-    private static readonly ApiResult<RegisterResponse> CodeSent = ApiResult<RegisterResponse>.Ok(new RegisterResponse(false, false));
+    /// <summary>The usual answer: a code was emailed.</summary>
+    private static readonly ApiResult<RequestCodeResponse> CodeSent = ApiResult<RequestCodeResponse>.Ok(new RequestCodeResponse(false, false));
 
     private sealed class FakeAuthApi : IAuthApi
     {
@@ -1340,15 +1296,16 @@ public sealed class SignInComponentTests : BunitContext
         public Task<ApiResult<RegistrationInfoResponse>> GetRegistrationAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(ApiResult<RegistrationInfoResponse>.Ok(new RegistrationInfoResponse(InvitationRequired)));
 
-        public Func<RequestCodeRequest, Task<ApiResult>> RequestCode { get; set; } = _ => Task.FromResult(ApiResult.Ok());
+        public Func<RequestCodeRequest, Task<ApiResult<RequestCodeResponse>>> RequestCode { get; set; } = _ => Task.FromResult(CodeSent);
 
-        public Func<RegisterRequest, Task<ApiResult<RegisterResponse>>> Register { get; set; } = _ => Task.FromResult(CodeSent);
+        /// <summary>Every request for a code.</summary>
+        public List<RequestCodeRequest> Asked { get; } = [];
 
-        public Task<ApiResult<RegisterResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default) =>
-            Register(request);
-
-        public Task<ApiResult> RequestCodeAsync(RequestCodeRequest request, CancellationToken cancellationToken = default) =>
-            RequestCode(request);
+        public Task<ApiResult<RequestCodeResponse>> RequestCodeAsync(RequestCodeRequest request, CancellationToken cancellationToken = default)
+        {
+            Asked.Add(request);
+            return RequestCode(request);
+        }
 
         /// <summary>The code sign-in's answer: by default the browser held no other account.</summary>
         public Func<Task<ApiResult<SignInResponse>>> CodeSignIn { get; set; } = () => Task.FromResult(ApiResult<SignInResponse>.Ok(new SignInResponse(false)));

@@ -142,7 +142,7 @@ public sealed partial class ReasonsToComeTests : E2ETest
     /// <summary>
     /// Design 6.8, 8.11.5: a share line's link is the bill's own page with the code after the "#" (the browser never sends that
     /// part); the page takes the code into the tab and out of the address bar, and a sign-in link on the page opens the
-    /// registration with it filled in and comes back to the bill. A sign-in link's page to come back to off the site is ignored.
+    /// one form, which says a link brought an invitation, and comes back to the bill. A sign-in link's page to come back to off the site is ignored.
     /// </summary>
     [E2EFact]
     public async Task The_share_link_lands_a_new_member_on_the_bill_and_a_link_off_the_site_is_ignored()
@@ -176,7 +176,6 @@ public sealed partial class ReasonsToComeTests : E2ETest
             // the address may or may not still carry it.
             await page.WaitForURLAsync(new Regex("/prisijungti(#.*)?$"), new() { Timeout = E2ESteps.Slow });
             await SignUpTests.WaitForInteractivityAsync(page);
-            await page.GetByRole(AriaRole.Button, new() { Name = "Registruokitės su kvietimo kodu." }).ClickAsync();
             await E2ESteps.RegisterHereAsync(page, email, "Iš Projekto Puslapio", SignUpTests.Invitation);
             await page.WaitForURLAsync(new Regex(Bill + "$"), new() { Timeout = E2ESteps.Slow });
             visitor.ConsoleErrors.ShouldBeEmpty();
@@ -192,7 +191,7 @@ public sealed partial class ReasonsToComeTests : E2ETest
         await SignUpTests.WaitForInteractivityAsync(again);
         var codes = await Mailpit.IdsAsync(Mailpit.CodeQuery(email));
         await again.GetByLabel("El. paštas").FillAsync(email);
-        await again.GetByRole(AriaRole.Button, new() { Name = "Atsiųsti kodą" }).ClickAsync();
+        await again.GetByRole(AriaRole.Button, new() { Name = "Tęsti", Exact = true }).ClickAsync();
         await again.GetByLabel("Šešių skaitmenų kodas").FillAsync(await Mailpit.NewCodeAsync(email, codes));
         await again.GetByRole(AriaRole.Button, new() { Name = "Prisijungti", Exact = true }).ClickAsync();
         await again.WaitForURLAsync(new Regex(Bill + "$"), new() { Timeout = E2ESteps.Slow });
@@ -214,7 +213,7 @@ public sealed partial class ReasonsToComeTests : E2ETest
             await page.WaitForURLAsync(new Regex("/prisijungti"), new() { Timeout = E2ESteps.Slow });
         }
 
-        await Assertions.Expect(page.GetByLabel("Kvietimo kodas")).ToHaveValueAsync(SignUpTests.Invitation, new() { Timeout = E2ESteps.Slow });
+        await Assertions.Expect(page.Locator("#invitation-brought")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
         await E2ESteps.RegisterHereAsync(page, E2ESteps.NewEmail("naujas.narys"), "Pakviesta Narė");
         await page.WaitForURLAsync(Landed(), new() { Timeout = E2ESteps.Slow });
         return new Uri(page.Url).AbsolutePath;

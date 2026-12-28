@@ -9,46 +9,6 @@ using Microsoft.EntityFrameworkCore;
 namespace Lt2.Identity.Application.SignIn;
 
 /// <summary>
-/// Requests a sign-in code. Succeeds whether or not the address is registered, so the answer never tells; the one refusal is the
-/// proof of work's (design 6.4), checked first, before the address is looked at. An unknown address goes through the same reads,
-/// locks and update as a registered one (<see cref="SignInCodeIssuer.IssueToNobodyAsync"/>), so the time it takes does not tell
-/// either.
-/// </summary>
-internal sealed class RequestCodeHandler(IdentityDb db, SignInCodeIssuer codes, BotCheck botCheck)
-{
-    public async Task<Result<Unit>> HandleAsync(string email, string? solution, CancellationToken cancellationToken)
-    {
-        if (await botCheck.CheckAsync(solution, cancellationToken) is { } notChecked)
-        {
-            return notChecked;
-        }
-
-        var normalized = EmailAddress.Normalize(email);
-        if (normalized is null)
-        {
-            return Result.Ok();
-        }
-
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var user = await db.Profiles.AsNoTracking()
-            .Where(p => p.NormalizedEmail == normalized)
-            .Join(db.Users.AsNoTracking(), p => p.UserId, u => u.Id, (_, u) => u)
-            .FirstOrDefaultAsync(cancellationToken);
-        if (user is not null)
-        {
-            await codes.IssueAsync(user, transaction, cancellationToken);
-        }
-        else
-        {
-            await codes.IssueToNobodyAsync(transaction, cancellationToken);
-        }
-
-        await transaction.CommitAsync(cancellationToken);
-        return Result.Ok();
-    }
-}
-
-/// <summary>
 /// Using one of an account's emailed codes (design 6.2, 8.20.2): signing in, and proving the address in use before the address
 /// changes. A browser tries the newest code any browser may use and, when it is known to the account, the newest code it asked
 /// for itself; a known browser's code is never tried from elsewhere, so guesses there cannot use it up. A wrong code counts as an

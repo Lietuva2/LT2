@@ -70,6 +70,12 @@ Smart-ID or Mobile-ID cannot represent an organisation while it holds. Whether t
 name alone); the change is audited without the names and no earlier names are kept; registrations invited by an MP's
 office are left out of the invitation codes' counts.
 
+**6.2 The one form.** Built as proposed; "no" names what changes:
+1. The invitation code is asked for at the last step of registering. If no: a field on the first form, with "tik naujoms
+   paskyroms" beside it, so nobody is sent a code before they have an invitation.
+2. Only the last step is numbered, since the first two are also a member's sign-in. If no: "1 žingsnis iš 3" from the start,
+   which a member signing in sees too.
+
 **6.7 Supply chain.** The address for security reports (`LT2_SECURITY_CONTACT`, a `mailto:` or https address): until it is
 set the site serves no `/.well-known/security.txt`. Secret scanning (with push protection) is a repository setting for
 the owner to switch on; Dependabot and CodeQL start once the workflow files are pushed to GitHub.
@@ -131,10 +137,10 @@ without the hint.
 
 **8.11.5, 8.22.5 The share link and link previews.** Built as proposed; "no" names what changes:
 1. A link's code is taken on any page by the site's own script (`js/lt2-invitation.js`, before Blazor starts) into the
-   session key `lt2.invitation-code` and removed from the address bar; the sign-in page then opens the registration with it. If
+   session key `lt2.invitation-code` and removed from the address bar; the sign-in form then sends it with the address. If
    no: only the bill's page takes it (an island, so only once WebAssembly runs).
-2. The kept code opens the sign-in page on the registration form and is forgotten once the person signs in to a
-   finished account. If no: the sign-in form first, the code filled in only when "Registruotis" is pressed.
+2. The kept code goes with the one form (6.2), which says that a link brought an invitation, and is forgotten once the person
+   signs in to a finished account. If no: nothing said of it until the last step.
 3. A member whose code is off or used up shares the bill's plain address, with "Jūsų kvietimo kodas šiuo metu neveikia,
    todėl nuoroda atveria projektą be jo." If no: no link. "Jūsų projektai" shows the share link only with a usable code.
 4. A member's preview is the name and a generic line, never "Apie mane"; an organisation's is its own description while
@@ -380,15 +386,23 @@ the site and the first notification work (owner, 2026-12-27).
   tekstas. …" (`ProblemText` `consent.outdated`, `party.consent-outdated`, `profile.consent-outdated`).
 - 6.2: the texts while registering needs no invitation: "Registruokitės." (`UiText` `SignIn.ToRegister`), "Atėjote su kvietimo
   nuoroda. …" (`Invitation.FromLink`), "Pakvieskite kitus: nuoroda atveria registraciją su jūsų kodu."
-  (`MyInvitation.LeadLink`), "Neturite paskyros?" (`PageText` `Home.NoAccount`), and the end of the setting's help
+  (`MyInvitation.LeadLink`), and the end of the setting's help
   (`AppealUi` `Admin.Help.Registration:RequireInvitation`).
 - 6.2: the texts of changing the email address ("El. pašto adresas", "Keisti adresą", "Kodą išsiuntėme adresu …",
   "Ne jūs? Grąžinti ankstesnį adresą", the rest of the part and of the page that puts the old address back: `UiText`
   `EmailPart.*`, `EmailRestore.*`), its emails (`EmailTemplates` `EmailChange.*`: the code to the new address, to an
   address that has an account, to the old address, when the old address was put back) and the code to the address in
   use (`EmailProofCode.*`), and the refusals `email.same`, `email.proof-required`, `email.restore-invalid`.
-- 6.2: the line under the sign-in and registration form, "Paskyros patvirtinamos el. paštu. Kai Lietuvoje bus ES skaitmeninės
-  tapatybės piniginė, ją taip pat bus galima naudoti." (`UiText` `SignIn.Verification`; no date, on purpose).
+- 6.2: the one form for signing in and registering: "Prisijunkite arba registruokitės" (`UiText` `SignIn.Title`, `PageText`
+  `Home.SignIn`), its sentence "Įrašykite el. pašto adresą – atsiųsime vienkartinį kodą. …" (`SignIn.Intro`), "Kol vyksta
+  bandymas, naujai paskyrai reikia kvietimo kodo. …" (`Invitation.Later`), the code's step "Kodas iš laiško", "Jei paskyros dar
+  neturite, po kodo liks vienas žingsnis: vardas ir sutikimai.", "Jei registruojatės oficialiu Seimo nario adresu, …"
+  (`Code.Title`, `Code.Next`, `Code.OfficialAddress`), the last step "Vardas ir sutikimai", "3 žingsnis iš 3", "El. paštas",
+  "Laiškas", "Vardas", "Baigti ir tęsti" (`Complete.*`, `Steps.*`), and the short page a form refused by a limit answers with.
+- 6.2: the methodology page's part "Paskyros": "Paskyros patvirtinamos el. paštu. Kai Lietuvoje bus ES skaitmeninės
+  tapatybės piniginė, ją taip pat bus galima naudoti." (`AppealText` `Method.Accounts.1`; no date, on purpose).
+- 8.28.5: "Profilis" after registering: "Paskyra sukurta. Čia galite parašyti apie save …" and "Praleisti" (`UiText`
+  `Profile.Optional`, `Profile.Skip`).
 - 6.2, 6.4: the bot check: its status line "Tikrinama, ar jūs ne robotas…" (`UiText` `BotCheck.Working`), its refusal
   "Nepavyko patikrinti, ar jūs ne robotas. Bandykite dar kartą." (`ProblemText` `bot-check.failed`), "Patikros atsakymas
   per ilgas." (`ValidationMessages` `BotCheck.TooLong`) and the three settings' names, help and units (`Admin.Setting`,
@@ -483,7 +497,7 @@ the site and the first notification work (owner, 2026-12-27).
   "Artimiausi", "Svarstomi", "Pataisos", "Baigti", "Siūlomos pataisos", "Ieškoti pataisų", "Pavadinimas ar numeris", "Visi
   svarstomi projektai: …", "Visi baigti svarstyti projektai: …", "Rasta tarp svarstomų projektų: …", "Rasta tarp baigtų
   svarstyti projektų: …" (`AppealText` `List.*`, `ProposalList.*`, `Interest.ToAll*`); a row's "4 argumentai" (`AppealUi` `Row.Arguments.*`).
-- 8.28: the lines' and the steps' texts, "Išsaugoti ir tęsti", "Profilis išsaugotas." (8.28.2, 8.28.3, 8.28.5); "Kur ką
+- 8.28: the lines' and the steps' texts, "Profilis išsaugotas." (8.28.2, 8.28.3, 8.28.5); "Kur ką
   rasti"'s group names "Meniu" and "Puslapio apačioje"; the form's "Nieko neišsaugota: pataisykite pažymėtus laukus." and `party.none`,
   "Pirmiausia pasirinkite, kurią partiją palaikote." (`UiText`, `ProblemText`).
 - 8.29.4: `/seimo-duomenys` says of a stenogram e-seimas gave empty or cut off "gautas ne visas dokumentas" (`ParliamentText`

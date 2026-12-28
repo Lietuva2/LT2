@@ -61,18 +61,19 @@ floor; 8.4).
   exceptions are the one-click stops (8.19.4, 8.24.1) and Paysera's webhook (8.30.5): Paysera's server cannot send
   either, so the webhook counts nothing until its HMAC-SHA256 signature matches and the order, read back from Paysera,
   carries our reference and its paid sum.
-- Rate limits: ASP.NET Core policies per IP for code requests, registration, sign-in, one-time codes and the token
+- Rate limits: ASP.NET Core policies per IP for code requests, sign-in, one-time codes and the token
   links of MP mail and members' stop links (those also per token, 8.19.7; the one-click stops a mail program posts per
   token only, since a mail provider posts them for many people from few addresses), and per account for writing reasons, writing
   comments (their own policy, 8.23.4), reports, registering an organisation and taking part (sides, follows, marks, the
   display name, the similar reasons asked before writing one). Per IP means per address as a subscriber holds it: an IPv6
   client counts by its /64 prefix, an IPv4-mapped IPv6 address as the IPv4 address it carries (`ClientAddressKey`).
   Many people can share one IPv4 address (a mobile operator's customers, an office, a school), so the limits of signing up
-  leave room for a hundred of them within an hour: 100 registrations an hour, 100 sign-ins, 30 requests for another code
-  and 150 bot-check challenges in 15 minutes. What stops guessing a code or flooding a mailbox is counted per email
-  address (6.2), and every registration and code request costs the sender a proof of work.
+  leave room for a hundred of them within an hour: 50 requests for a code (signing in, registering and asking again are one
+  request, 6.2, and the page's form and the API share the count), 100 sign-ins and 150 bot-check challenges in 15 minutes.
+  Reading a page counts towards none; a form refused by a limit is answered with a short page saying so. What stops guessing a code or flooding a mailbox is counted per email
+  address (6.2), and every code request costs the sender a proof of work.
   **Not built.** A second layer per IP in Caddy.
-- **Bot check on registration and code requests** (6.2): a self-hosted proof of work in the ALTCHA protocol, written here and
+- **Bot check on code requests** (6.2), to sign in or to register: a self-hosted proof of work in the ALTCHA protocol, written here and
   on the browser's own `crypto.subtle`, no package and no third-party script, nothing kept in the browser (no cookie, no
   storage key, so nothing for 8.22.1's list) and nothing for the person to do. `GET /api/v1/bot-check/challenge` (no
   session, `no-store`, `RateLimits:BotChallenge`: 150 per 15 minutes per address, 429 beyond; 204 while the check is off)
@@ -82,8 +83,8 @@ floor; 8.4).
   of the challenge under the server's key, the secret `bot_check_key` (`Security:BotCheckKey`, web only; without it a web
   instance signs with a random key of its own, which holds on that instance until it restarts, and logs a warning at start).
   The server keeps nothing for a challenge it hands out. The browser finds the number and sends the five fields and the number
-  as base64 of JSON in the request body's `botCheck`, never in an address; `RegisterHandler` and `RequestCodeHandler`
-  (module services, so for every caller) check it before anything else (`BotCheckRules.Check`, pure): well formed and at most
+  as base64 of JSON in the request body's `botCheck`, never in an address; `RequestCodeHandler`
+  (a module service, so for every caller) checks it before anything else (`BotCheckRules.Check`, pure): well formed and at most
   1 024 characters, the signature the server's, not expired, the number solves it. **Used once:** the signature, with the
   challenge's expiry, is inserted into `identity.bot_check_use` (a primary key: the first insert wins, in any web instance) and
   housekeeping deletes it after the expiry. Every failure is the same 400 `bot-check.failed` (the reason only in a log line

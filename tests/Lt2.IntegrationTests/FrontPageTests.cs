@@ -245,8 +245,7 @@ public sealed partial class FrontPageTests(DatabaseFixture database) : ApiTest(d
         var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/"));
         html.ShouldContain("id=\"home-head\"");
         html.ShouldContain("Kaip tai veikia");
-        html.ShouldContain("href=\"/prisijungti\"");
-        html.ShouldContain("href=\"/prisijungti?registruotis=true\"");
+        html.ShouldContain("<a href=\"/prisijungti\" id=\"home-sign-in-link\">Prisijunkite arba registruokitės</a>");
         html.ShouldContain("href=\"/metodika#privacy\"");
         html.ShouldNotContain("<form class=\"sheet sheet--cut", customMessage: "no sign-in form on the page");
         html.ShouldNotContain("id=\"email\"");

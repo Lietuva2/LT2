@@ -16,7 +16,7 @@ namespace Lt2.Identity.Application.Account;
 /// </summary>
 internal sealed class AccountHandlers(
     IDbContextFactory<IdentityDb> contexts, SessionFactsReader sessionFacts, Politicians.PoliticianHandlers politicians,
-    Representatives.RepresentativeAccess representatives, TimeProvider clock)
+    Representatives.RepresentativeAccess representatives, ISettings settings, IMpDirectory mps, TimeProvider clock)
 {
     /// <summary>
     /// The account for <c>GET /me</c>: one statement for the account and one for this session's staff and MP state (shared with
@@ -81,7 +81,10 @@ internal sealed class AccountHandlers(
                 PasskeyChange.Locked => PasskeyChanges.Locked,
                 PasskeyChange.Replaces => PasskeyChanges.Replaces,
                 _ => null,
-            });
+            },
+            profile is { IsPending: true, InvitationCode: null }
+                && await settings.GetAsync(SettingKeys.RegistrationRequiresInvitation, cancellationToken)
+                && !await Register.OfficialAddressGate.LetsThroughAsync(settings, mps, account.Email, cancellationToken));
     }
 
     private sealed record AccountRow(

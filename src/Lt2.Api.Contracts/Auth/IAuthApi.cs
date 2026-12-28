@@ -6,10 +6,11 @@ public interface IAuthApi
     /// <summary>What registering needs now: the pages and the form say, and ask for, an invitation code only while one is needed (design 6.2).</summary>
     Task<ApiResult<RegistrationInfoResponse>> GetRegistrationAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>Registers an address; the answer says whether the browser is signed in already (a trial site without email, design 6.2).</summary>
-    Task<ApiResult<RegisterResponse>> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken = default);
-
-    Task<ApiResult> RequestCodeAsync(RequestCodeRequest request, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Emails a code to the address, whether it is a member's or a new one; the answer says whether the browser is signed in
+    /// already (a trial site without email, design 6.2).
+    /// </summary>
+    Task<ApiResult<RequestCodeResponse>> RequestCodeAsync(RequestCodeRequest request, CancellationToken cancellationToken = default);
 
     /// <summary>Signs in with the emailed code; the answer says whether the browser was signed in to another account (design 6.2).</summary>
     Task<ApiResult<SignInResponse>> SignInAsync(SignInRequest request, CancellationToken cancellationToken = default);

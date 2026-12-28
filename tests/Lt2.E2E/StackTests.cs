@@ -62,10 +62,10 @@ public sealed partial class StackTests : E2ETest
         var httpUrl = Environment.GetEnvironmentVariable("LT2_E2E_HTTP_URL");
         Assert.SkipWhen(string.IsNullOrEmpty(BaseUrl) || string.IsNullOrEmpty(httpUrl), "LT2_E2E_BASE_URL or LT2_E2E_HTTP_URL is not set.");
         using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { BaseAddress = new Uri(httpUrl!) };
-        using var response = await http.GetAsync("/prisijungti?registruotis=true");
+        using var response = await http.GetAsync("/projektai?busena=visi");
 
         response.StatusCode.ShouldBe(HttpStatusCode.PermanentRedirect);
-        response.Headers.Location!.ToString().ShouldBe(BaseUrl!.TrimEnd('/') + "/prisijungti?registruotis=true");
+        response.Headers.Location!.ToString().ShouldBe(BaseUrl!.TrimEnd('/') + "/projektai?busena=visi");
     }
 
     [E2EFact]

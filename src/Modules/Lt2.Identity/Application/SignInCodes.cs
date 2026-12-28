@@ -20,26 +20,14 @@ internal sealed class SignInCodeIssuer(IdentityDb db, IOutbox outbox, ISettings 
     /// Must be called inside <paramref name="transaction"/>, so the code and its email commit together. <paramref name="purpose"/>
     /// (<see cref="SignInCodePurposes"/>) only chooses the email's words: the code is the account's code like any other.
     /// </summary>
-    public Task IssueAsync(User user, IDbContextTransaction transaction, CancellationToken cancellationToken, string? purpose = null)
+    public async Task IssueAsync(User user, IDbContextTransaction transaction, CancellationToken cancellationToken, string? purpose = null)
     {
         ArgumentNullException.ThrowIfNull(user);
-        return RunAsync(user.Id, user.Email, transaction, purpose, cancellationToken);
-    }
 
-    /// <summary>
-    /// The same work for an address no account has, so the answer takes as long whether or not the address is registered (design
-    /// 6.2: the answer never tells): every read, lock and update of <see cref="IssueAsync"/>, run for an id no account has, and the
-    /// code made and hashed; only the code row and its email are not written.
-    /// </summary>
-    public Task IssueToNobodyAsync(IDbContextTransaction transaction, CancellationToken cancellationToken) =>
-        RunAsync(null, null, transaction, null, cancellationToken);
-
-    private async Task RunAsync(Guid? userId, string? address, IDbContextTransaction transaction, string? purpose, CancellationToken cancellationToken)
-    {
-        // An id no account has stands in for an unknown address, and for an account that gets nothing, so that every statement
-        // runs either way and none of them changes a row that is not to change.
+        // An id no account has stands in for an account that gets nothing (locked, or over its limit), so that every statement runs
+        // either way and none of them changes a row that is not to change.
         var nobody = Ids.New(clock);
-        var account = userId ?? nobody;
+        var account = user.Id;
 
         // Design 8.3: a locked account is sent nothing, whoever asks and whatever the answer says.
         var locked = await Staff.AccountLocks.IsLockedAsync(db, account, cancellationToken);
@@ -61,12 +49,12 @@ internal sealed class SignInCodeIssuer(IdentityDb db, IOutbox outbox, ISettings 
         var allowed = browser is null
             ? SignInCodeRules.MayIssue(inLastHour, inLastDay, limits)
             : KnownBrowserRules.MayIssue(inLastHour, inLastDay, limits);
-        if (userId is not null && !locked && !allowed)
+        if (!locked && !allowed)
         {
-            logger.LogWarning("Sign-in code limit reached for account {UserId}; no email sent", userId);
+            logger.LogWarning("Sign-in code limit reached for account {UserId}; no email sent", account);
         }
 
-        var sends = userId is not null && !locked && allowed;
+        var sends = !locked && allowed;
         var replaced = sends ? account : nobody;
 
         // A new code replaces the earlier one of the same allowance: a request from elsewhere never cancels a known browser's code.
@@ -98,7 +86,7 @@ internal sealed class SignInCodeIssuer(IdentityDb db, IOutbox outbox, ISettings 
         });
         await db.SaveChangesAsync(cancellationToken);
 
-        var email = new SignInCodeEmail(address!, code, (int)SignInCodeRules.Lifetime.TotalMinutes, purpose, SameBrowser: browser is not null);
+        var email = new SignInCodeEmail(user.Email!, code, (int)SignInCodeRules.Lifetime.TotalMinutes, purpose, SameBrowser: browser is not null);
         await outbox.EnqueueAsync(
             OutboxMessage.Create(MessageKinds.SignInCodeEmail, email) with { ReplaceKey = replaceKey, UsefulUntil = now + SignInCodeRules.Lifetime },
             transaction.GetDbTransaction(),

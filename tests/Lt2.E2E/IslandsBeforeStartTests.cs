@@ -120,6 +120,27 @@ public sealed partial class IslandsBeforeStartTests(AppealFlowTests.ModeratorFix
         await page.CloseAsync();
     }
 
+    /// <summary>Design 6.2: the sign-in form is the server's own, so an address can be sent before WebAssembly has come.</summary>
+    [E2EFact]
+    public async Task The_sign_in_form_sends_the_code_before_WebAssembly_has_started_and_a_reload_shows_the_form_again()
+    {
+        var browser = await E2ERun.BrowserAsync();
+        await using var context = await browser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT" });
+        var page = await context.NewPageAsync();
+        await page.RouteAsync(WebAssemblyFiles(), route => route.AbortAsync());
+        await page.GotoAsync(Base + "/prisijungti");
+        var email = E2ESteps.NewEmail("be.wasm");
+        await page.GetByLabel("El. paštas").FillAsync(email);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Tęsti", Exact = true }).ClickAsync();
+        await TestAccounts.RegisteredAsync(email, context);
+        await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Kodas iš laiško" })).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
+        (await Mailpit.CodeAsync(email)).ShouldNotBeNullOrEmpty();
+
+        await page.ReloadAsync();
+        await Assertions.Expect(page.Locator("#sign-in-form")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
+        (await Mailpit.IdsAsync(Mailpit.CodeQuery(email))).Count.ShouldBe(1, "reading the page again sends no second code");
+    }
+
     [E2EFact]
     public async Task For_a_member_nothing_in_an_island_can_be_used_before_it_has_started()
     {
