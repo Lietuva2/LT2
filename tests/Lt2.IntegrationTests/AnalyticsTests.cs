@@ -75,7 +75,6 @@ public sealed class AnalyticsTests(DatabaseFixture database) : ApiTest(database)
             // "maža imtis"; no place in the plot under twenty positions.
             var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/statistika"));
             html.ShouldContain("id=\"nav-statistics\" aria-current=\"page\"");
-            html.ShouldNotContain("id=\"project-tabs\"", customMessage: "owner, 2026-11-17: a menu item of its own, no tab row");
             // Design 8.16.5 (owner, 2026-11-21): the comparison's short heading stays at the top of the screen, on the ground
             // above its filters and sheet, which follow it in the same part of the page.
             html.ShouldContain("<h2 class=\"ground-head\" id=\"h-compare\">„Už“ dalis: Seimas ir Lietuva 2.0 naudotojai</h2>");

@@ -237,7 +237,6 @@
   <data name="Mp.Mail.Frequency.stopped" xml:space="preserve"><value>Nesiųsti</value></data>
   <data name="Mp.Mail.Save" xml:space="preserve"><value>Išsaugoti</value></data>
   <data name="Mp.Mail.Saved" xml:space="preserve"><value>Išsaugota. Patvirtinimas išsiųstas oficialiu adresu.</value></data>
-  <data name="Menu.Agenda" xml:space="preserve"><value>Darbotvarkė</value></data>
   <data name="Menu.Bills" xml:space="preserve"><value>Projektai</value></data>
   <data name="Menu.Bills.Line" xml:space="preserve"><value>Seimo darbotvarkė ir visi projektai, kuriuos Seimas svarsto ar jau baigė svarstyti.</value></data>
   <data name="Menu.Votes" xml:space="preserve"><value>Balsavimai</value></data>
@@ -270,12 +269,9 @@
   <data name="Pledge.Bar.Count" xml:space="preserve"><value>Pažadėjo: {0}</value></data>
   <data name="Pledge.Bar.Aria" xml:space="preserve"><value>Gauta {0} €, iš viso pažadėta {1} €, tikslas – {2} €</value></data>
   <data name="Menu.Support.Line" xml:space="preserve"><value>Galite pažadėti paramą VšĮ LT2.0 arba paremti iš karto.</value></data>
-  <data name="Menu.Projects.Line" xml:space="preserve"><value>Keturi puslapiai apie Seimą:</value></data>
   <data name="Where.Title" xml:space="preserve"><value>Kur ką rasti</value></data>
   <data name="Where.Menu" xml:space="preserve"><value>Meniu</value></data>
   <data name="Where.Footer" xml:space="preserve"><value>Puslapio apačioje</value></data>
-  <data name="Tabs.Label" xml:space="preserve"><value>Seimas</value></data>
-  <data name="Seimas.Title" xml:space="preserve"><value>Seimas</value></data>
   <data name="Terms.Check.Before" xml:space="preserve"><value>Sutinku su</value></data>
   <data name="Terms.Check.Link" xml:space="preserve"><value>naudojimo taisyklėmis</value></data>
   <data name="Privacy.Sentence.Before" xml:space="preserve"><value>Kaip tvarkome jūsų duomenis, rašoma</value></data>

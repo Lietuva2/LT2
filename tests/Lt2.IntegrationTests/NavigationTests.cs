@@ -28,7 +28,7 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
 
     private static readonly string[] FooterLinks =
     [
-        "/darbotvarke", "/seimas/balsavimai", "/suvestines", "/seimo-nariai", "/statistika",
+        "/darbotvarke", "/seimas/balsavimai", "/seimo-nariai", "/suvestines", "/statistika",
         "/metodika", "/seimo-duomenys", "/moderavimo-taisykles", "/taisykles", "/privatumas", "/organizacijos", "/atsiliepimai", "/parama",
     ];
 
@@ -82,81 +82,83 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
         headers[2].ShouldBe(headers[0], "a moderator's header names no staff screen of its own: the links are filled in the browser");
     }
 
+    /// <summary>Owner, 2026-12-28 (design 8.21): one level, five sections and signing in; a page under a section marks it "true", its own page "page".</summary>
     [Fact]
-    public async Task The_menu_holds_seimas_statistika_and_prisijungti_and_marks_the_section()
+    public async Task The_menu_is_one_level_of_five_sections_and_prisijungti_and_marks_the_section()
     {
         using var visitor = NewBrowser();
+        async Task<string> Header(string path) => WebUtility.HtmlDecode(HeaderOf(await visitor.Client.GetStringAsync(path)));
 
-        // Owner, 2026-11-17: the item is a dropdown of its tabs, a disclosure that opens without script; the owner's
-        // restructure: "Seimas" with four tabs ("Projektai", "Balsavimai", "Suvestinės", "Seimo nariai"). Design 8.28.2: each entry shows its
-        // line under its name, for everyone.
-        var agenda = HeaderOf(await visitor.Client.GetStringAsync("/darbotvarke"));
-        // Owner, 2026-11-19: where the device can hover, "Seimas" is a link to the agenda with the panel on hover; on a touch
-        // screen a disclosure beside the same panel (CSS chooses).
-        agenda.ShouldContain("<div class=\"drop drop--desc\" id=\"projects-menu\" data-nav-hover>");
-        agenda.ShouldContain("<details class=\"drop__touch\" id=\"projects-touch\" data-nav-menu>");
-        agenda.ShouldContain("<summary class=\"drop__toggle\" id=\"nav-projects-touch\" aria-current=\"true\">Seimas</summary>");
-        agenda.ShouldContain("<div class=\"drop__panel drop__panel--start drop__panel--desc\" id=\"projects-panel\">");
-        agenda.ShouldContain("<a class=\"drop__toggle drop__link\" href=\"/darbotvarke\" id=\"nav-projects\" aria-current=\"true\">Seimas</a>");
-        var entries = WebUtility.HtmlDecode(agenda);
-        entries.ShouldContain("<a href=\"/darbotvarke\" id=\"nav-tab-bills\" aria-current=\"page\"><span class=\"drop__label\">Projektai</span><span class=\"drop__desc\">Seimo darbotvarkė ir visi projektai, kuriuos Seimas svarsto ar jau baigė svarstyti.</span></a>");
-        entries.ShouldContain("<a href=\"/seimas/balsavimai\" id=\"nav-tab-seimas-votes\"><span class=\"drop__label\">Balsavimai</span><span class=\"drop__desc\">Kaip Seimas balsavo, nuo naujausio balsavimo.</span></a>");
-        entries.ShouldContain("<a href=\"/suvestines\" id=\"nav-tab-digests\"><span class=\"drop__label\">Suvestinės</span><span class=\"drop__desc\">Ką apie dalyvių prašymus sužino Seimo nariai.</span></a>");
-        entries.ShouldContain("<a href=\"/seimo-nariai\" id=\"nav-tab-mps\"><span class=\"drop__label\">Seimo nariai</span><span class=\"drop__desc\">Kiekvieno Seimo nario pareigos, balsavimai ir atsakymai.</span></a>");
-        Regex.Matches(agenda, "id=\"nav-tab-([a-z-]+)\"").Select(m => m.Groups[1].Value)
-            .ShouldBe(["bills", "seimas-votes", "digests", "mps"], "four entries in the dropdown");
-        agenda.ShouldContain("<a href=\"/statistika\" id=\"nav-statistics\">Statistika</a>");
+        var agenda = await Header("/darbotvarke");
+        Regex.Matches(agenda, "<a class=\"top__link\" href=\"([^\"]+)\" id=\"nav-([a-z-]+)\"[^>]*>([^<]+)</a>").Select(m => (m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value))
+            .ShouldBe(
+            [
+                ("/darbotvarke", "projects", "Projektai"),
+                ("/seimas/balsavimai", "votes", "Balsavimai"),
+                ("/seimo-nariai", "mps", "Seimo nariai"),
+                ("/suvestines", "digests", "Suvestinės"),
+                ("/statistika", "statistics", "Statistika"),
+            ]);
         agenda.ShouldContain("<a href=\"/prisijungti\" id=\"nav-sign-in\">Prisijungti</a>");
-        // Owner, 2026-11-26: "Pradžia" first, shown on a wide screen only (CSS), current on the start page alone.
-        entries.ShouldContain("<a class=\"top__home\" href=\"/\" id=\"nav-home\">Pradžia</a>");
-        WebUtility.HtmlDecode(HeaderOf(await visitor.Client.GetStringAsync("/"))).ShouldContain("<a class=\"top__home\" href=\"/\" id=\"nav-home\" aria-current=\"page\">Pradžia</a>");
-        Regex.Count(agenda, "<a ").ShouldBe(9, "the logo, Pradžia, Seimas, the four tabs in the dropdown and two items");
-        agenda.ShouldNotContain("Kaip skaičiuojama");
+        Regex.Count(agenda, "<a ").ShouldBe(7, "the logo, the five sections and signing in");
+        agenda.ShouldNotContain("<details", customMessage: "nothing to open");
         agenda.ShouldNotContain("data-theme-switch", customMessage: "the theme switch is in the footer");
 
-        // A page under a tab: the item is current, no tab is.
-        var bill = HeaderOf(await visitor.Client.GetStringAsync("/seimas/XVP-0412"));
-        bill.ShouldContain("<a class=\"drop__toggle drop__link\" href=\"/darbotvarke\" id=\"nav-projects\" aria-current=\"true\">Seimas</a>");
-        bill.ShouldNotContain("aria-current=\"page\"");
-        // The vote history is the tab "Balsavimai": it is the marked entry there, "Projektai" is not.
-        var votes = HeaderOf(await visitor.Client.GetStringAsync("/seimas/balsavimai"));
-        votes.ShouldContain("<a class=\"drop__toggle drop__link\" href=\"/darbotvarke\" id=\"nav-projects\" aria-current=\"true\">Seimas</a>");
-        votes.ShouldContain("<a href=\"/seimas/balsavimai\" id=\"nav-tab-seimas-votes\" aria-current=\"page\">");
-        votes.ShouldNotContain("id=\"nav-tab-bills\" aria-current");
-        Regex.Count(votes, "aria-current=\"page\"").ShouldBe(1);
-        HeaderOf(await visitor.Client.GetStringAsync("/seimo-nariai"))
-            .ShouldContain("<a href=\"/seimo-nariai\" id=\"nav-tab-mps\" aria-current=\"page\">");
-        HeaderOf(await visitor.Client.GetStringAsync("/p/jonas-petraitis"))
-            .ShouldContain("<a class=\"drop__toggle drop__link\" href=\"/darbotvarke\" id=\"nav-projects\" aria-current=\"true\">Seimas</a>");
-        var statistics = HeaderOf(await visitor.Client.GetStringAsync("/statistika"));
-        statistics.ShouldContain("<a href=\"/statistika\" id=\"nav-statistics\" aria-current=\"page\">Statistika</a>");
-        statistics.ShouldContain("<a class=\"drop__toggle drop__link\" href=\"/darbotvarke\" id=\"nav-projects\">Seimas</a>");
-        var methodology = HeaderOf(await visitor.Client.GetStringAsync("/metodika"));
-        methodology.ShouldNotContain("aria-current");
+        foreach (var (path, slug, mark) in new[]
+                 {
+                     ("/darbotvarke", "projects", "page"), ("/projektai", "projects", "true"), ("/projektai/uzdaryti", "projects", "true"), ("/seimas/XVP-0412", "projects", "true"),
+                     ("/seimas/balsavimai", "votes", "page"), ("/seimo-nariai", "mps", "page"), ("/p/jonas-petraitis", "mps", "true"), ("/statistika", "statistics", "page"),
+                 })
+        {
+            var header = await Header(path);
+            Regex.Count(header, "aria-current").ShouldBe(1, path);
+            header.ShouldContain($"id=\"nav-{slug}\" aria-current=\"{mark}\">", customMessage: path);
+        }
+
+        (await Header("/metodika")).ShouldNotContain("aria-current");
+        (await Header("/")).ShouldNotContain("class=\"top__link\" aria-current", customMessage: "the logo is the way to the start page");
+    }
+
+    /// <summary>Owner, 2026-12-28 (design 8.21): on a phone the first three sections stand at the bottom, the rest behind "Daugiau", without script.</summary>
+    [Fact]
+    public async Task The_phones_bar_holds_three_sections_and_the_rest_of_the_menu_and_the_footer_behind_daugiau()
+    {
+        using var visitor = NewBrowser();
+        async Task<string> Bar(string path)
+        {
+            var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync(path));
+            var start = html.IndexOf("id=\"phone-bar\"", StringComparison.Ordinal);
+            return html[start..html.IndexOf("</nav>", start, StringComparison.Ordinal)];
+        }
+
+        var bar = await Bar("/projektai");
+        var more = bar.IndexOf("<details class=\"bar__more\" id=\"bar-more\"", StringComparison.Ordinal);
+        Regex.Matches(bar[..more], "id=\"bar-([a-z-]+)\"").Select(m => m.Groups[1].Value).ShouldBe(["projects", "votes", "mps"]);
+        bar.ShouldContain("id=\"bar-projects\" aria-current=\"true\"");
+        bar[more..].ShouldContain("<li><a href=\"/suvestines\" id=\"bar-digests\">Suvestinės</a></li>");
+        bar[more..].ShouldContain("<li><a href=\"/statistika\" id=\"bar-statistics\">Statistika</a></li>");
+        bar[more..].ShouldContain("href=\"/metodika\"", customMessage: "the footer's pages");
+        bar[more..].ShouldNotContain("aria-current");
+
+        var statistics = await Bar("/statistika");
+        statistics.ShouldContain("id=\"bar-more-toggle\" aria-current=\"true\"", customMessage: "the closed \"Daugiau\" says the page is in it");
+        statistics.ShouldContain("id=\"bar-statistics\" aria-current=\"page\"");
     }
 
     [Theory]
-    [InlineData("/darbotvarke", "tab-bills")]
-    [InlineData("/projektai", "tab-bills")]
-    [InlineData("/projektai/uzdaryti", "tab-bills")]
-    [InlineData("/seimas/balsavimai", "tab-seimas-votes")]
-    [InlineData("/suvestines", "tab-digests")]
-    [InlineData("/seimo-nariai", "tab-mps")]
-    public async Task Each_of_the_tab_pages_has_the_heading_and_the_tab_row_with_its_own_tab_marked(string path, string tab)
+    [InlineData("/darbotvarke", "Projektai")]
+    [InlineData("/projektai", "Projektai")]
+    [InlineData("/projektai/uzdaryti", "Projektai")]
+    [InlineData("/seimas/balsavimai", "Balsavimai")]
+    [InlineData("/seimo-nariai", "Seimo nariai")]
+    public async Task Each_list_is_headed_by_its_own_name_with_an_i_that_says_what_it_is(string path, string name)
     {
         using var visitor = NewBrowser();
-        var html = await visitor.Client.GetStringAsync(path);
+        var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync(path));
 
-        var row = Regex.Match(html, "<nav class=\"row tabs project-tabs\".*?</nav>", RegexOptions.Singleline);
-        row.Success.ShouldBeTrue();
-        Regex.Matches(row.Value, "href=\"([^\"]+)\"").Select(m => m.Groups[1].Value)
-            .ShouldBe(["/darbotvarke", "/seimas/balsavimai", "/suvestines", "/seimo-nariai"], "the four tabs of Seimas");
-        row.Value.ShouldNotContain("/statistika", customMessage: "the statistics page is a menu item of its own (owner, 2026-11-17)");
-        Regex.Count(row.Value, "aria-current=\"page\"").ShouldBe(1);
-        row.Value.ShouldContain($"id=\"{tab}\" aria-current=\"page\"");
-        html.ShouldMatch("<h1 class=\"seimas-title\">Seimas</h1>\\s*<div class=\"page-head\" id=\"page-head\"><nav class=\"row tabs project-tabs\"", customMessage: "the heading, then the tab row alone in the sticky head");
-        Regex.Count(html, "<h1[ >]").ShouldBe(1, "the one heading of the page is \"Seimas\"");
+        ListHeadSteps.Heading(html, name).ShouldContain("id=\"page-what\"");
     }
+
     /// <summary>
     /// Design 8.28.4: "Kur ką rasti" under the four steps of <c>/metodika</c> lists exactly the items of the menu and the footer
     /// (the menu's, then the footer's own), each with its line and each name a link, and each link leads to its page.
@@ -175,14 +177,13 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
             .Select(m => (Path: m.Groups[1].Value, Name: m.Groups[2].Value, Line: m.Groups[3].Value)).ToList();
         links.Select(l => l.Path).ShouldBe(
         [
-            "/darbotvarke", "/seimas/balsavimai", "/suvestines", "/seimo-nariai", "/statistika", "/paskyra",
+            "/darbotvarke", "/seimas/balsavimai", "/seimo-nariai", "/suvestines", "/statistika", "/paskyra",
             "/metodika", "/seimo-duomenys", "/moderavimo-taisykles", "/taisykles", "/privatumas", "/organizacijos", "/atsiliepimai", "/parama",
         ]);
         links.Select(l => l.Path).Where(p => p != "/paskyra").ShouldBe(FooterLinks, "the footer's links, the account item besides");
         links.ShouldContain(("/seimo-nariai", "Seimo nariai", "Kiekvieno Seimo nario pareigos, balsavimai ir atsakymai."));
         links.ShouldContain(("/statistika", "Statistika", "Kiek projektų sulaukė dalyvių ir dėl kurių projektų dalyvių daugumos pozicija sutapo su Seimo daugumos balsais."));
         links.ShouldContain(("/paskyra", "Paskyra", "Jūsų profilis, sekami projektai, laiškai ir duomenys."));
-        Regex.Count(part.Value, "<dt class=\"where__sub\">").ShouldBe(4, "the four tabs of Seimas, indented");
 
         foreach (var (path, _, _) in links)
         {
@@ -246,7 +247,7 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
 
     /// <summary>
     /// Owner, 2026-11-19: the footer repeats the menu's sections, so the end of a long page needs no scrolling back to the
-    /// top: its first group lists the four tabs of "Seimas" and "Statistika" in the menu's order, with the
+    /// top: its first group lists the menu's five sections in its order, with the
     /// menu's words, as plain links that mark nothing current (the menu does). The front page lost its row of links for it.
     /// </summary>
     [Fact]
@@ -273,20 +274,15 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
                 .Select(m => (m.Groups[1].Value, m.Groups[2].Value, m.Groups[3].Value))
                 .ShouldBe(
                 [
-                    ("/darbotvarke", "foot-tab-bills", "Projektai"),
-                    ("/seimas/balsavimai", "foot-tab-seimas-votes", "Balsavimai"),
-                    ("/suvestines", "foot-tab-digests", "Suvestinės"),
-                    ("/seimo-nariai", "foot-tab-mps", "Seimo nariai"),
+                    ("/darbotvarke", "foot-projects", "Projektai"),
+                    ("/seimas/balsavimai", "foot-votes", "Balsavimai"),
+                    ("/seimo-nariai", "foot-mps", "Seimo nariai"),
+                    ("/suvestines", "foot-digests", "Suvestinės"),
                     ("/statistika", "foot-statistics", "Statistika"),
                 ],
                 $"{where}: the menu's items in its order");
             footer.ShouldNotContain("aria-current", customMessage: $"{where}: the menu marks the current page, the footer does not");
         }
-
-        // The menu holds the same sections in the same order (the dropdown's tabs, then the item).
-        var header = WebUtility.HtmlDecode(HeaderOf(await visitor.Client.GetStringAsync("/metodika")));
-        Regex.Matches(header, "<a href=\"(/[^\"]+)\" id=\"nav-(?:tab-[a-z-]+|statistics)\"").Select(m => m.Groups[1].Value)
-            .ShouldBe(["/darbotvarke", "/seimas/balsavimai", "/suvestines", "/seimo-nariai", "/statistika"]);
     }
 
     [Theory]

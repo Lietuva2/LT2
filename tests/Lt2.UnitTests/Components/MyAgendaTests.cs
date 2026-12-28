@@ -54,7 +54,6 @@ public sealed class MyAgendaTests : BunitContext
     private readonly ApiFake _follows;
     private readonly ApiFake _me;
     private readonly ApiFake _appeals;
-    private readonly ApiFake _digests;
     private readonly BunitAuthorizationContext _auth;
 
     public MyAgendaTests()
@@ -76,7 +75,6 @@ public sealed class MyAgendaTests : BunitContext
         Services.AddSingleton(me);
         Services.AddSingleton(appeals);
         var digests = DispatchProxy.Create<IDigestsApi, ApiFake>();
-        _digests = (ApiFake)(object)digests;
         Services.AddSingleton(digests);
         Services.AddSingleton(DispatchProxy.Create<IModerationApi, ApiFake>());
         _auth = AddAuthorization();
@@ -99,10 +97,10 @@ public sealed class MyAgendaTests : BunitContext
     private string Text(string key) => Services.GetRequiredService<IStringLocalizer<AppealUi>>()[key];
 
     /// <summary>A row's side column alone, rendered in a turn of its own and settled (its request answered and shown).</summary>
-    private IRenderedComponent<MyAgendaSide> Side(string number, string place, bool voted = false, AgendaRecordResponse? record = null)
+    private IRenderedComponent<MyAgendaSide> Side(string number, string place, AgendaRecordResponse? record = null)
     {
         var side = Render<MyAgendaSide>(p => p
-            .Add(c => c.Number, number).Add(c => c.Place, place).Add(c => c.Record, record ?? NobodyYet).Add(c => c.Voted, voted));
+            .Add(c => c.Number, number).Add(c => c.Place, place).Add(c => c.Record, record ?? NobodyYet));
         Settle();
         return side;
     }
@@ -257,11 +255,11 @@ public sealed class MyAgendaTests : BunitContext
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
         _bills.On("GetAsync", ApiResult<MyBillsResponse>.Ok(new MyBillsResponse([], false, MpAccount: true)));
 
-        var side = Side(Other, "2026-11-19-XVP-0618");
+        var side = Side(Other, "2026-11-19-XVP-0618", new AgendaRecordResponse(null, "open", new SideCountsResponse(5, 5, 2, 2), new ThresholdResponse(100, "default", null, 7, false, false)));
 
         side.FindAll(".tl-ask").ShouldBeEmpty();
         side.FindAll("button").ShouldBeEmpty();
-        side.Find("#home-nobody-2026-11-19-XVP-0618").TextContent.ShouldBe(Text("Agenda.Nobody"), "the numbers stay");
+        Flat(side.Find("#home-counts-2026-11-19-XVP-0618").TextContent).ShouldBe("5 už · 2 prieš", "the numbers stay");
     }
 
     [Fact]
@@ -503,28 +501,17 @@ public sealed class MyAgendaTests : BunitContext
         _bills.Arguments.SelectMany(a => ((MyBillsQuery)a[0]!).Numbers).ShouldBe(numbers);
     }
 
-    /// <summary>
-    /// Owner, 2026-11-19 ("minimise non-essential texts"): beside the side buttons no line says nobody took part yet; a row
-    /// without them (a vote's) keeps it, unless the member's own answer has a side (the page's agenda is a minute old).
-    /// </summary>
+    /// <summary>Owner, 2026-12-28 (design 8.7): a row says nothing about numbers while nobody took part; it offers the sides.</summary>
     [Fact]
-    public void Nobody_yet_is_left_out_beside_the_sides_and_for_a_member_whose_own_answer_has_a_side()
+    public void While_nobody_took_part_the_row_holds_only_the_sides()
     {
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
 
-        // The page's agenda (a minute old) still says nobody, but this member has just taken a side.
-        var sided = Side(Sided, "2026-11-19-XVP-0412");
-        var followedOnly = Side(Followed, "2026-11-17-XVP-0533");
-        var votedSided = Side(Sided, "voted-77", voted: true);
-        var votedFollowedOnly = Side(Followed, "voted-78", voted: true);
+        var side = Side(Followed, "2026-11-17-XVP-0533");
 
-        sided.FindAll("#home-nobody-2026-11-19-XVP-0412").ShouldBeEmpty("the member's own side contradicts it");
-        followedOnly.FindAll("#home-nobody-2026-11-17-XVP-0533").ShouldBeEmpty("the sides stand there instead");
-        followedOnly.FindAll(".tl-ask button").Count.ShouldBe(2);
-        votedSided.FindAll("#home-nobody-voted-77").ShouldBeEmpty();
-        votedFollowedOnly.Find("#home-nobody-voted-78").TextContent.ShouldBe(Text("Agenda.Nobody"), "a vote's row has no buttons: it says so");
-        votedSided.FindAll(".tl-ask").ShouldBeEmpty("a vote's row offers no sides");
-        votedSided.FindAll("a").ShouldBeEmpty("a vote's row has no button: its title leads to the vote");
+        side.FindAll(".tl-block").ShouldBeEmpty();
+        side.FindAll(".tl-ask button").Count.ShouldBe(2);
+        side.FindAll("a").ShouldBeEmpty("the title leads to the bill");
     }
 
     [Fact]
@@ -671,55 +658,34 @@ public sealed class MyAgendaTests : BunitContext
         side.Find("#home-for-2026-11-19-XVP-0618").GetAttribute("aria-pressed").ShouldBe("false");
     }
 
+    /// <summary>
+    /// Owner, 2026-12-28 (design 8.7): both sides on one line, a number and its word kept together and the "·" at a part's end; the
+    /// participants, the threshold and the summary are on the bill's page.
+    /// </summary>
     [Fact]
-    public void A_line_of_numbers_breaks_only_between_its_parts()
+    public void A_rows_numbers_are_the_two_sides_and_the_line_breaks_only_between_its_parts()
     {
-        // Design 8.7, "The row lines up": a side's word and count stay together, so do the participants, and "riba pasiekta";
-        // the "·" ends a part, so no line starts with it. Reached, the line no longer names the threshold's number (design
-        // 8.12.2, owner 2026-11-18); under it, the participants keep the threshold beside them. Owner, 2026-11-21: one number
-        // a side, without the count for accounts older than 30 days in brackets.
         var record = new AgendaRecordResponse(null, "open", new SideCountsResponse(6800, 6195, 4280, 3917), new ThresholdResponse(10000, "default", null, 11080, true, false));
+
         var figures = Render<RecordFigures>(p => p.Add(c => c.Record, record).Add(c => c.Id, "2026-11-19-XVP-0412"));
-        var forPart = $"{Text("Agenda.For")} {Display.Number(6800)}";
-        var againstPart = $"{Text("Agenda.Against")} {Display.Number(4280)}";
-        figures.Find("#home-counts-2026-11-19-XVP-0412").TextContent.ShouldNotContain("(");
-        figures.Markup.ShouldNotContain(Display.Number(6195));
 
-        figures.FindAll("#home-counts-2026-11-19-XVP-0412 > .nowrap").Select(e => Flat(e.TextContent)).ShouldBe([Flat(forPart + " ·"), Flat(againstPart)]);
-        var threshold = figures.FindAll(".nowrap").Skip(2).Select(e => Flat(e.TextContent)).ToList();
-        threshold.Count.ShouldBe(2, "the participants, and \"riba pasiekta\"");
-        threshold[0].ShouldBe(Flat(Display.Number(11080) + " " + Text("Agenda.Participants.Many") + " ·"));
-        threshold[1].ShouldBe(Text("Agenda.Reached"));
-        Flat(figures.Find("#home-counts-2026-11-19-XVP-0412").TextContent).ShouldBe(Flat(forPart + " · " + againstPart), "the same words as before, only kept together");
-
-        var under = Render<RecordFigures>(p => p.Add(c => c.Record, record with { Threshold = record.Threshold with { Participants = 9000, Reached = false } }));
-        var progress = under.FindAll(".nowrap").Skip(2).Select(e => Flat(e.TextContent)).ToList();
-        progress.ShouldHaveSingleItem().ShouldStartWith(Flat(Display.Number(9000) + " "));
-        progress[0].ShouldEndWith(Flat(Display.Number(10000)));
+        figures.FindAll("#home-counts-2026-11-19-XVP-0412 > .nowrap").Select(e => Flat(e.TextContent)).ShouldBe([Flat(Display.Number(6800) + " už ·"), Flat(Display.Number(4280) + " prieš")]);
+        Flat(figures.Find(".tl-block").TextContent).ShouldBe(Flat($"{Display.Number(6800)} už · {Display.Number(4280)} prieš"), "no participants, threshold or count for older accounts");
+        figures.FindAll(".splitbar").ShouldHaveSingleItem();
     }
 
-    [Fact]
-    public void The_bills_list_adds_the_number_of_arguments_as_one_more_part_after_the_participants_line_and_only_when_there_are_any()
+    [Theory]
+    [InlineData(1, "1 argumentas")]
+    [InlineData(3, "3 argumentai")]
+    [InlineData(20, "20 argumentų")]
+    public void The_bills_list_adds_the_number_of_arguments_after_the_sides(int arguments, string words)
     {
-        // Owner, 2026-11-23: "20 dalyvių · argumentų 3 · riba 100", and "… · argumentų 3 · riba pasiekta" once the threshold is reached (the two counts together, the longer text last);
-        // a part kept together like the others, nothing for none, and never where nobody took part.
-        var under = new AgendaRecordResponse(null, "open", new SideCountsResponse(5, 5, 2, 2), new ThresholdResponse(100, "default", null, 20, false, false)) { Arguments = 3 };
-        var line = Render<RecordFigures>(p => p.Add(c => c.Record, under)).FindAll(".nowrap").Skip(2).Select(e => Flat(e.TextContent)).ToList();
-        line.Count.ShouldBe(3, "the participants, the arguments, and the threshold");
-        line[0].ShouldBe(Flat(Display.Number(20) + " " + Text("Agenda.Participants.Many") + " ·"));
-        line[1].ShouldBe("argumentų " + Display.Number(3) + " ·");
-        line[2].ShouldBe(Text("Threshold.Limit").Replace("{0}", Display.Number(100)));
-        var all = Render<RecordFigures>(p => p.Add(c => c.Record, under)).FindAll(".small.num");
-        Flat(all[^1].TextContent).ShouldEndWith("argumentų 3 · riba 100");
+        var record = new AgendaRecordResponse(null, "open", new SideCountsResponse(5, 5, 2, 2), new ThresholdResponse(100, "default", null, 7, false, false)) { Arguments = arguments };
 
-        var reached = under with { Threshold = under.Threshold with { Participants = 120, Reached = true } };
-        var reachedLine = Render<RecordFigures>(p => p.Add(c => c.Record, reached)).FindAll(".nowrap").Skip(2).Select(e => Flat(e.TextContent)).ToList();
-        reachedLine.ShouldBe([Flat(Display.Number(120) + " " + Text("Agenda.Participants.Many") + " ·"), "argumentų 3 ·", Text("Agenda.Reached")]);
+        Flat(Render<RecordFigures>(p => p.Add(c => c.Record, record)).Find(".small.num").TextContent).ShouldBe("5 už · 2 prieš · " + words);
 
-        Render<RecordFigures>(p => p.Add(c => c.Record, under with { Arguments = null })).Markup.ShouldNotContain("argumentų");
-        Render<RecordFigures>(p => p.Add(c => c.Record, under with { Arguments = 0 })).Markup.ShouldNotContain("argumentų");
-        Render<RecordFigures>(p => p.Add(c => c.Record, under with { Counts = new SideCountsResponse(0, 0, 0, 0) })).Markup.ShouldNotContain("argumentų");
-        Render<RecordFigures>(p => p.Add(c => c.Record, under with { Status = "closed", Counts = new SideCountsResponse(0, 0, 0, 0) })).Markup.ShouldNotContain("argumentų");
+        Render<RecordFigures>(p => p.Add(c => c.Record, record with { Arguments = null })).Markup.ShouldNotContain("argument");
+        Render<RecordFigures>(p => p.Add(c => c.Record, record with { Arguments = 0 })).Markup.ShouldNotContain("argument");
     }
 
     [Fact]
@@ -729,84 +695,25 @@ public sealed class MyAgendaTests : BunitContext
         _appeals.On("GetRecordAsync", ApiResult<BillRecordResponse>.Ok(Live(Other, 7, 3)));
         var side = Side(Other, "2026-11-19-XVP-0618",
             record: new AgendaRecordResponse(Guid.CreateVersion7(), "open", new SideCountsResponse(1, 0, 1, 0), new ThresholdResponse(1000, "default", null, 2, false, false)) { Arguments = 4 });
-        Flat(side.Find("#home-side-2026-11-19-XVP-0618").TextContent).ShouldContain("argumentų 4 ·", customMessage: "the page's copy");
+        Flat(side.Find("#home-counts-2026-11-19-XVP-0618").TextContent).ShouldBe("1 už · 1 prieš · 4 argumentai", "the page's copy");
 
         side.Find("#home-for-2026-11-19-XVP-0618").Click();
 
-        side.WaitForAssertion(() => side.Find("#home-counts-2026-11-19-XVP-0618").TextContent.ShouldContain("7"));
-        Flat(side.Find("#home-side-2026-11-19-XVP-0618").TextContent).ShouldContain("argumentų 4 ·", customMessage: "the live numbers keep the list's count of arguments");
+        side.WaitForAssertion(() => Flat(side.Find("#home-counts-2026-11-19-XVP-0618").TextContent).ShouldBe("7 už · 3 prieš · 4 argumentai", "the live numbers keep the list's count of arguments"));
     }
 
+    /// <summary>Owner, 2026-11-23: where the Seimas's result stands above, the block says whose numbers it has; owner, 2026-12-28: none, no block.</summary>
     [Fact]
-    public void The_participants_figures_stand_under_the_word_Dalyviai_and_nothing_stands_where_they_hold_nothing()
+    public void The_participants_figures_carry_the_word_Dalyviai_only_beside_the_seimas_and_nobody_leaves_nothing()
     {
-        // Owner, 2026-11-23: every block of numbers in a row says whose it is; "Dalyviai" for the participants'.
-        var counted = Render<RecordFigures>(p => p.Add(c => c.Record, new AgendaRecordResponse(null, "open", new SideCountsResponse(5, 5, 2, 2), new ThresholdResponse(10000, "default", null, 7, false, false))));
-        counted.Find(".tl-block > .label").TextContent.ShouldBe("Dalyviai");
-        var nobodyClosed = Render<RecordFigures>(p => p.Add(c => c.Record, new AgendaRecordResponse(null, "closed", new SideCountsResponse(0, 0, 0, 0), new ThresholdResponse(10000, "default", null, 0, false, false))));
-        nobodyClosed.Find(".tl-block > .label").TextContent.ShouldBe("Dalyviai");
-        nobodyClosed.Markup.ShouldContain(Text("Agenda.NobodyClosed"));
-        var hidden = Render<RecordFigures>(p => p
-            .Add(c => c.Record, new AgendaRecordResponse(null, "open", new SideCountsResponse(0, 0, 0, 0), new ThresholdResponse(10000, "default", null, 0, false, false)))
-            .Add(c => c.HideNobody, true));
-        hidden.Markup.Trim().ShouldBeEmpty("no label over the side buttons");
-    }
+        var record = new AgendaRecordResponse(null, "open", new SideCountsResponse(5, 5, 2, 2), new ThresholdResponse(10000, "default", null, 7, false, false));
 
-    [Fact]
-    public void A_reached_row_names_its_summarys_day_in_place_of_riba_pasiekta_kept_in_one_part()
-    {
-        // Design 8.12.2 (owner, 2026-11-21): the summary planned that would hold the bill, else the last one really sent; a
-        // row under its threshold says nothing of summaries.
-        var record = new AgendaRecordResponse(null, "open", new SideCountsResponse(6800, 6195, 4280, 3917), new ThresholdResponse(10000, "default", null, 11080, true, false));
-        string ThresholdPart(AgendaRecordResponse r) =>
-            Render<RecordFigures>(p => p.Add(c => c.Record, r)).FindAll(".nowrap").Skip(2).Select(e => Flat(e.TextContent)).Last();
-
-        ThresholdPart(record with { Summary = new("planned", new DateOnly(2026, 11, 30)) }).ShouldBe("suvestinė planuojama 2026-11-30");
-        ThresholdPart(record with { Summary = new("sent", new DateOnly(2026, 11, 16)) }).ShouldBe("suvestinė išsiųsta 2026-11-16");
-        ThresholdPart(record).ShouldBe("riba pasiekta");
-        ThresholdPart(record with { Threshold = record.Threshold with { Participants = 9000, Reached = false }, Summary = new("sent", new DateOnly(2026, 11, 16)) })
-            .ShouldNotContain("suvestinė");
-    }
-
-    [Fact]
-    public void A_summary_already_sent_is_a_link_to_its_page_open_on_this_bill_and_a_planned_one_is_not()
-    {
-        // Owner, 2026-11-23: "suvestinė išsiųsta {day}" leads to the summary's public page with the bill's item first
-        // (/suvestines/{day}?projektas={number}); a planned summary has no page yet, so it stays text; no number, no link.
-        var record = new AgendaRecordResponse(null, "open", new SideCountsResponse(6800, 6195, 4280, 3917), new ThresholdResponse(10000, "default", null, 11080, true, false));
-        var sent = record with { Summary = new("sent", new DateOnly(2026, 11, 16)) };
-
-        var link = Render<RecordFigures>(p => p.Add(c => c.Record, sent).Add(c => c.BillNumber, "XVP-0412")).Find(".nowrap a");
-        link.GetAttribute("href").ShouldBe("/suvestines/2026-11-16?projektas=XVP-0412");
-        Flat(link.TextContent).ShouldBe("suvestinė išsiųsta 2026-11-16");
-
-        Render<RecordFigures>(p => p.Add(c => c.Record, record with { Summary = new("planned", new DateOnly(2026, 11, 30)) }).Add(c => c.BillNumber, "XVP-0412"))
-            .FindAll(".nowrap a").ShouldBeEmpty("a planned summary has no page yet");
-        Render<RecordFigures>(p => p.Add(c => c.Record, sent)).FindAll(".nowrap a").ShouldBeEmpty("no bill number, no link");
-        Render<RecordFigures>(p => p.Add(c => c.Record, record).Add(c => c.BillNumber, "XVP-0412")).FindAll(".nowrap a").ShouldBeEmpty("riba pasiekta is text");
-    }
-
-    [Fact]
-    public void A_threshold_first_reached_by_the_members_own_side_asks_the_next_summarys_day_once()
-    {
-        // Design 8.12.2: the page's copy was under the threshold, so it named no summary; the member's side reaches it, and the
-        // row asks the day the bill's page would show (GET …/record/digests/next), as the bill's page does.
-        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
-        _digests.On("GetRecordNextDigestAsync", ApiResult<RecordNextDigestResponse>.Ok(new RecordNextDigestResponse(new DateOnly(2026, 11, 30))));
-        _appeals.On("GetRecordAsync", ApiResult<BillRecordResponse>.Ok(Live(Other, 600, 400) with { Threshold = new ThresholdResponse(1000, "default", null, 1000, true, false) }));
-        var side = Side(Other, "2026-11-19-XVP-0618",
-            record: new AgendaRecordResponse(Guid.CreateVersion7(), "open", new SideCountsResponse(600, 0, 399, 0), new ThresholdResponse(1000, "default", null, 999, false, false)));
-        side.Markup.ShouldNotContain("suvestinė");
-
-        side.Find("#home-for-2026-11-19-XVP-0618").Click();
-
-        side.WaitForAssertion(() => Flat(side.Markup).ShouldContain("suvestinė planuojama 2026-11-30"));
-        _digests.Calls.CountOf("GetRecordNextDigestAsync").ShouldBe(1);
-
-        // Another press reads the live numbers again; the row keeps its summary and asks nothing more.
-        side.Find("#home-against-2026-11-19-XVP-0618").Click();
-        side.WaitForAssertion(() => Flat(side.Markup).ShouldContain("suvestinė planuojama 2026-11-30"));
-        _digests.Calls.CountOf("GetRecordNextDigestAsync").ShouldBe(1);
+        Render<RecordFigures>(p => p.Add(c => c.Record, record).Add(c => c.Labelled, true)).Find(".tl-block > .label").TextContent.ShouldBe("Dalyviai");
+        Render<RecordFigures>(p => p.Add(c => c.Record, record)).FindAll(".label").ShouldBeEmpty();
+        foreach (var status in new[] { "open", "closed" })
+        {
+            Render<RecordFigures>(p => p.Add(c => c.Record, record with { Status = status, Counts = new SideCountsResponse(0, 0, 0, 0) }).Add(c => c.Labelled, true)).Markup.Trim().ShouldBeEmpty(status);
+        }
     }
 
     /// <summary>

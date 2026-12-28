@@ -415,32 +415,17 @@
 <SourceLine UpdatedAt="@_updatedAt" />
 
 @code {
-    /// <summary>"Rikiuoti" as plain links beside "Filtrai", as every list's orders (owner, 2026-12-05).</summary>
+    /// <summary>"Rikiuoti" beside "Filtrai", as every list's orders (owner, 2026-12-05).</summary>
     private RenderFragment Orders => __builder =>
     {
-        <span id="compare-sort">
-            @T["Filter.Sort"]:@(" ")
-            @{
-                var orders = new[] { ("", "naujausi", T["Filter.SortLink.Latest"].Value), (AnalyticsList.Sorts[0].Slug, AnalyticsList.Sorts[0].Slug, T["Filter.SortLink.difference"].Value), (AnalyticsList.Sorts[1].Slug, AnalyticsList.Sorts[1].Slug, T["Filter.SortLink.positions"].Value) };
-            }
-            @for (var i = 0; i < orders.Length; i++)
-            {
-                var (slug, idPart, label) = orders[i];
-                @if (i > 0)
-                {
-                    @(" · ")
-                }
-                @if (slug == _state.Sort)
-                {
-                    <b aria-current="true" id="@("compare-sort-" + idPart)">@label</b>
-                }
-                else
-                {
-                    <a href="@AnalyticsList.Address(_state with { Sort = slug, Shown = AnalyticsList.First })" id="@("compare-sort-" + idPart)">@label</a>
-                }
-            }
-        </span>
+        <SortBox Id="compare-sort" Label="@(T["Filter.Sort"] + ":")" Current="@(_state.Sort is { Length: > 0 } sort ? sort : "naujausi")" Options="@([
+            new("naujausi", T["Filter.SortLink.Latest"], SortedBy("")),
+            new(AnalyticsList.Sorts[0].Slug, T["Filter.SortLink.difference"], SortedBy(AnalyticsList.Sorts[0].Slug)),
+            new(AnalyticsList.Sorts[1].Slug, T["Filter.SortLink.positions"], SortedBy(AnalyticsList.Sorts[1].Slug)),
+        ])" />
     };
+
+    private string SortedBy(string slug) => AnalyticsList.Address(_state with { Sort = slug, Shown = AnalyticsList.First });
 
     /// <summary>The page's address.</summary>
     public const string Path = MenuSections.Statistics;

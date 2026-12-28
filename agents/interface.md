@@ -137,8 +137,8 @@ Read before changing a page, a component or an island. The rules behind it are d
   list first, then read the list again. A read outside `RunAsync` (`InvokeAsync` from a state's event) goes through `StartReadAsync` too:
   a timeout is a cancellation, which `catch (HttpRequestException)` lets through. `ShowMore` shows its own while `OnMore` runs.
 - **The menu's items come from one list (design 8.28.2).** A new item of the menu or the footer is one entry in
-  `MenuSections.Items` with its name and its line (`Menu.{Key}`, `Menu.{Key}.Line` in `UiText`); the menu, the dropdown,
-  the tab row, the footer and "Kur ką rasti" follow. Never write a menu or footer link by hand.
+  `MenuSections.Items` with its name and its line (`Menu.{Key}`, `Menu.{Key}.Line` in `UiText`); the menu, the phone's
+  bar, the footer and "Kur ką rasti" follow. Never write a menu or footer link by hand.
 - **A new public, server-rendered page puts `<LinkPreview Title="…" Description="…" />` beside its `<PageTitle>`** (design
   8.22.5: the title without " · Lietuva 2.0", one or two sentences, never counts or a member's own text; `Path` when the page's
   own address differs from the requested path). A page behind sign-in, a staff page or a token page puts none; such a path
@@ -180,20 +180,19 @@ Read before changing a page, a component or an island. The rules behind it are d
   screen's sticky `.tl-date` under it, and `--list-landing` (plus `--list-wrap` under 54rem) is the `scroll-margin-top`
   of every element with an id after the row, so a new anchor in the list needs nothing. Not for prose, a record's
   details, forms or the bill page's side columns. **A list page whose list's sheet has no heading of its own** sticks
-  its page head instead: on the tab pages of "Seimas" the tab row of `<SeimasHead>` in `div.page-head#page-head` (the heading "Seimas"
-  above it scrolls away), a direct child of `main` (so it stays while the page's content scrolls past), on the ground's colour with the
+  its page head instead: `div.page-head#page-head` with the h1, a direct child of `main` (so it stays while the page's content scrolls past), on the ground's colour with the
   rule; a label or crumbs above it stay outside, and the lead and the filters follow in `div.stack.page-head__rest`. Its
-  margins assume `main`'s `.stack--loose` gap. `--page-head` (one line of title, with or without the tabs, through
-  `main:has`) places the dates and the `scroll-margin-top` of every element with an id after it. A sheet under the page
-  head may still have its own `.list-head` (the agenda's two sheets): it sticks just under the page head and the dates under both. The count line in the
-  sheet stays an ordinary line. Under 54rem the head's h1 is `--fs-4`. **A list whose h2 stands on the ground above its
+  margins assume `main`'s `.stack--loose` gap. `--page-head` (one line of title, through
+  `main:has`) places the dates and the `scroll-margin-top` of every element with an id after it. **The menu's five lists** (owner, 2026-12-28) have
+  `<PageHeading Title Hint>` instead, which scrolls away: what the page is goes into `Hint` (the "i"), not a lead, and the views, the
+  search and the filters follow in `div.stack.list-top`. **What is fixed at the bottom of the window** counts in `var(--bar)`, the phone's bar. Under 54rem the head's h1 is `--fs-4`. **A list whose h2 stands on the ground above its
   filters and sheet, in one container with them** (the statistics' comparison), gives that h2 `class="ground-head"`:
   sticky within that container on the ground's colour, `--ground-head` its height for the landings after it.
 - **A list's filter form (owner, 2026-12-04, 2026-12-05; design 8.18 "A list's filter form"):** one GET
   `form.list-filters` with `data-enhance` (applying keeps the reader's place; links to another page keep it only inside
   `data-keep-place`, as `ProjectViews` does, `js/lt2-navigation.js`): `<SearchBar>` (field, "Ieškoti", "Išvalyti"
   when `ClearHref` is set), then `<FilterBox Id Active Tools>` (`Components/Appeals`): one `.list-tools` line with the
-  list's links (`Tools`: "Rikiuoti", "Pagal balsą", floated right from 48rem) and the closed
+  orders or links (`Tools`: `<SortBox Label Current Options>`, the closed "Rikiuoti: …", or "Pagal balsą", on the right) and the closed
   `details.more.filters__more` whose panel holds the other filters and its own "Rodyti" (`#{Id}-apply`), open with
   "Filtrai (n)" once one is set. The committee is `<CommitteeSelect>`, "Aktualūs" no box but the switch over the
   list, `<ListSwitch>` (`ListPart`: `aktualus=taip|visi`, `BroadInterestOnly`; a member's "Mano", `mano=taip`, `MineOnly`, its number only

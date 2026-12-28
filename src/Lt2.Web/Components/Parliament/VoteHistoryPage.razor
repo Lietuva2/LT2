@@ -8,7 +8,7 @@
 @inject Formats F
 @inject IStringLocalizer<Lt2.Web.Components.Appeals.AppealText> A
 
-@* Design 8.18: the history of the Seimas's votes, the long form of the start page's "Balsuota", the tab "Balsavimai" of "Seimas" (also reached
+@* Design 8.18: the history of the Seimas's votes, the long form of the start page's "Balsuota", "Balsavimai" in the menu (also reached
    by the links "Ankstesni balsavimai" of the start page). Public, server-rendered, the same for everyone: no island, no script, nothing about the caller and no
    participants' numbers in the rows, except a member's "Mano" (mano=taip, design 8.18; owner, 2026-12-04): only votes on the bills
    they follow, rendered for them and never kept (today's numbers beside an old vote would read as what people asked then). The state
@@ -17,12 +17,9 @@
 <PageTitle>@F.T["Votes.Title"] · Lietuva 2.0</PageTitle>
 <LinkPreview Title="@F.T["Votes.Title"]" />
 
-@* Design 8.16.5, 8.21: this page is the tab "Balsavimai" of "Seimas"; the list's sheet has no heading of its own, so the tab row
-   (the marked tab says where the reader is, as on the other tab pages) stays at the top of the screen while the list scrolls
-   past; the heading "Seimas" above it, the lead and the form scroll away. *@
-<SeimasHead Current="SeimasTab.Votes" />
-<div class="stack page-head__rest">
-    <p class="lead">@F.T["Votes.Lead"]</p>
+@* Design 8.21, 8.16.5: the page's name with what it holds behind an "i", then the search. *@
+<PageHeading Title="@F.T["Votes.Heading"]" Hint="@F.T["Votes.Lead"]" />
+<div class="stack list-top">
     <form class="list-filters" method="get" action="@VoteHistory.Path" data-enhance role="search" id="votes-search">
         @if (_state.Mine)
         {

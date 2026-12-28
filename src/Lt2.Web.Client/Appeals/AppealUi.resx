@@ -630,7 +630,7 @@
 <data name="Admin.Unit.Ai:DraftModel" xml:space="preserve"><value>modelio pavadinimas</value></data>
 <data name="Mod.Action.write" xml:space="preserve"><value>Rašyti aprašymą</value></data>
 <data name="Mod.PlainTitle" xml:space="preserve"><value>Trumpas pavadinimas</value></data>
-<data name="Mod.PlainTitleHint" xml:space="preserve"><value>Iki 90 ženklų. Paprastai ir neutraliai įvardykite siūlomą pakeitimą. Sąrašuose šis pavadinimas rodomas virš oficialaus.</value></data>
+<data name="Mod.PlainTitleHint" xml:space="preserve"><value>Iki 90 ženklų. Paprastai ir neutraliai įvardykite siūlomą pakeitimą. Sąrašuose projektas vadinamas šiuo pavadinimu.</value></data>
 <data name="Mod.Description" xml:space="preserve"><value>Apie ką projektas</value></data>
 <data name="Mod.DescriptionHint" xml:space="preserve"><value>Remdamiesi oficialiu tekstu, trumpai paaiškinkite, ką projektu siūloma keisti. Rašykite neutraliai, kad aprašymas būtų suprantamas abiejų pusių dalyviams.</value></data>
 <data name="Mod.DescriptionUrl" xml:space="preserve"><value>Oficialaus teksto adresas</value></data>
@@ -939,22 +939,15 @@
   <data name="Mine.OrganisationsHintAnswer" xml:space="preserve"><value>Rodo tik organizacijas, kurias sekate.</value></data>
   <data name="Mine.VotesHintAnswer" xml:space="preserve"><value>Rodo tik balsavimus dėl jūsų sekamų projektų. Projektas tampa sekamas, kai nurodote, ko prašote, arba paspaudžiate „Sekti“.</value></data>
   <data name="Mine.HintAnswer" xml:space="preserve"><value>Rodo tik jūsų sekamus projektus. Projektas tampa sekamas, kai nurodote, ko prašote, arba paspaudžiate „Sekti“.</value></data>
-  <data name="Agenda.Nobody" xml:space="preserve"><value>Niekas nenurodė, ko prašo</value></data>
   <data name="Agenda.For" xml:space="preserve"><value>už</value></data>
   <data name="Agenda.Against" xml:space="preserve"><value>prieš</value></data>
-  <data name="Agenda.NobodyClosed" xml:space="preserve"><value>Niekas nedalyvavo</value></data>
-  <data name="Agenda.Reached" xml:space="preserve"><value>riba pasiekta</value></data>
-  <data name="Agenda.Summary.planned" xml:space="preserve"><value>suvestinė planuojama {0}</value></data>
-  <data name="Agenda.Summary.sent" xml:space="preserve"><value>suvestinė išsiųsta {0}</value></data>
   <data name="Row.Participants" xml:space="preserve"><value>Dalyviai</value></data>
-  <data name="Agenda.Participants.One" xml:space="preserve"><value>dalyvis</value></data>
-  <data name="Agenda.Participants.Few" xml:space="preserve"><value>dalyviai</value></data>
-  <data name="Agenda.Participants.Many" xml:space="preserve"><value>dalyvių</value></data>
-  <data name="Agenda.Arguments" xml:space="preserve"><value>argumentų {0}</value></data>
-  <data name="Threshold.Limit" xml:space="preserve"><value>riba {0}</value></data>
   <data name="Threshold.Progress.One" xml:space="preserve"><value>dalyvis · riba {0}</value></data>
   <data name="Threshold.Progress.Few" xml:space="preserve"><value>dalyviai · riba {0}</value></data>
   <data name="Threshold.Progress.Many" xml:space="preserve"><value>dalyvių · riba {0}</value></data>
+  <data name="Row.Arguments.One" xml:space="preserve"><value>{0} argumentas</value></data>
+  <data name="Row.Arguments.Few" xml:space="preserve"><value>{0} argumentai</value></data>
+  <data name="Row.Arguments.Many" xml:space="preserve"><value>{0} argumentų</value></data>
   <data name="Threshold.Reached.One" xml:space="preserve"><value>Riba pasiekta – balsuoti prašo {0} dalyvis.</value></data>
   <data name="Threshold.Reached.Few" xml:space="preserve"><value>Riba pasiekta – balsuoti prašo {0} dalyviai.</value></data>
   <data name="Threshold.Reached.Many" xml:space="preserve"><value>Riba pasiekta – balsuoti prašo {0} dalyvių.</value></data>

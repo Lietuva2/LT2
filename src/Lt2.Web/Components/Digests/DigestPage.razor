@@ -18,10 +18,8 @@
     <LinkPreview Title="@(Single is { } shared ? RunTitle(shared) : (T["Digests.Title"] + " " + (Date ?? "")).Trim())" Description="@P["Preview.Digest"]" />
     @if (Date is null)
     {
-        @* Design 8.21, 8.16.5: the list is the tab "Suvestinės" of "Seimas": the heading "Seimas", the tab row (the part that
-           stays at the top), then the lead and the note scroll away. *@
-        <SeimasHead Current="SeimasTab.Digests" />
-        <div class="stack page-head__rest">
+        <PageHeading Title="@T["Digests.Title"]" />
+        <div class="stack list-top">
             @RunsIntro
         </div>
     }
@@ -166,8 +164,8 @@ else
     <LinkPreview Title="@T["Digests.Title"]" Description="@P["Preview.Digest"]" />
     @if (Date is null)
     {
-        <SeimasHead Current="SeimasTab.Digests" />
-        <div class="stack page-head__rest">
+        <PageHeading Title="@T["Digests.Title"]" />
+        <div class="stack list-top">
             @NoRunsIntro
         </div>
     }

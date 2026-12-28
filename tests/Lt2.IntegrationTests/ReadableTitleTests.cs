@@ -12,8 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Lt2.IntegrationTests;
 
 /// <summary>
-/// Design 8.13.1, the pages: a bill's readable title is the link of its row in the lists of bills, with the official title in
-/// fine print under it (a bill without one shows the official title as the link); the bill's page has it as the heading with
+/// Design 8.13.1, the pages: a bill's readable title is the link of its row in the lists of bills, alone (owner, 2026-12-28), and in
+/// the other lists with the official title in fine print under it (a bill without one shows the official title as the link); the bill's page has it as the heading with
 /// "Oficialus pavadinimas: …" and the label of its source; the history page shows what changed in the title.
 /// </summary>
 public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTest(database)
@@ -68,7 +68,7 @@ public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTe
     }
 
     [Fact]
-    public async Task The_lists_of_bills_lead_with_the_readable_title_and_keep_the_official_one_under_it()
+    public async Task The_lists_of_bills_show_the_readable_title_alone_or_the_official_one_where_there_is_none()
     {
         await Database.FreeBillAsync(Bill);
         var moderator = (await ModeratorAsync()).Browser;
@@ -90,15 +90,15 @@ public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTe
             ShouldLeadWith(RowOf(await PageAsync(visitor, listPath), rowMarker), official, null, href);
             ShouldLeadWith(RowOf(await PageAsync(visitor, "/darbotvarke"), agendaMarker), official, null, href);
 
-            // With one: the readable title is the link, the official title in fine print under it, on the list, the agenda and the front page.
+            // With one: the readable title alone, on the list, the agenda and the front page.
             await DescribeAsync(moderator, Title, Text + " Nuo 2027 metų.", "Pridėtas trumpas pavadinimas.");
             ForgetFrontPage();
             var list = await PageAsync(visitor, listPath);
-            ShouldLeadWith(RowOf(list, rowMarker), Title, official, href);
+            ShouldLeadWith(RowOf(list, rowMarker), Title, null, href);
             RowOf(list, rowMarker).ShouldContain($"<a class=\"tag tag--ink num\" href=\"{href}\">{Bill}</a>", customMessage: "the number's tag keeps its line above");
-            ShouldLeadWith(RowOf(await PageAsync(visitor, "/darbotvarke"), agendaMarker), Title, official, href);
+            ShouldLeadWith(RowOf(await PageAsync(visitor, "/darbotvarke"), agendaMarker), Title, null, href);
             ForgetFrontPage();
-            ShouldLeadWith(RowOf(await PageAsync(visitor, "/"), agendaMarker), Title, official, href);
+            ShouldLeadWith(RowOf(await PageAsync(visitor, "/"), agendaMarker), Title, null, href);
 
             // The answers carry it too: the agenda's item and the list's bill.
             var agenda = await visitor.GetJsonAsync<Lt2.Api.Contracts.Agenda.AgendaResponse>(Lt2.Api.Contracts.Agenda.AgendaRoutes.Agenda);

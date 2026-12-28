@@ -443,8 +443,7 @@ the site and the first notification work (owner, 2026-12-27).
   and "Suvestinė Seimo nariams planuojama …" (`Threshold.Next`), also for the owner's look; the threshold hint's answer
   "Riba – dalyvių skaičius …".
 - 8.12.2: "Projektas jau buvo suvestinėje Seimo nariams – balsuoti prašo …" (`AppealUi` `Threshold.Summarised.*`,
-  `Threshold.SummarisedClosed.*`) and the rows' "suvestinė planuojama …" and "suvestinė išsiųsta …" (`AppealUi`
-  `Agenda.Summary.*`, `AppealText` `List.Summary.*`, `List.Reached`).
+  `Threshold.SummarisedClosed.*`).
 - 8.15: texts applied in the `.resx` files with no native reading recorded: the registration form's lead and its "Kaip
   tai veikia" items; the shortened lines of the bill's page (`Side.Private`, `Reasons.SimilarText`,
   `Org.Section`, `Org.Form`, `Org.Mine`); the organisation's profile and code texts; the account's texts
@@ -476,9 +475,12 @@ the site and the first notification work (owner, 2026-12-27).
   `profile.not-public`. The consent text's last sentence ("Išsaugodami įjungtą profilį sutinkate su tuo.") reads oddly beside
   "Sutinku"; for the reader to word.
 - 8.25.9: the party box's sentence (`UiText` `Party.PublicText`), the page's line "Palaikoma partija: …", `Party.Text`.
+- 8.21, 8.12.5: the menu and the lists: "Daugiau", "Kas šiame puslapyje?" (`PageText` `Nav.More`, `Page.What`), the views
+  "Artimiausi", "Svarstomi", "Pataisos", "Baigti", "Siūlomos pataisos", "Ieškoti pataisų", "Pavadinimas ar numeris", "Visi
+  svarstomi projektai: …", "Visi baigti svarstyti projektai: …", "Rasta tarp svarstomų projektų: …", "Rasta tarp baigtų
+  svarstyti projektų: …" (`AppealText` `List.*`, `ProposalList.*`, `Interest.ToAll*`); a row's "4 argumentai" (`AppealUi` `Row.Arguments.*`).
 - 8.28: the lines' and the steps' texts, "Išsaugoti ir tęsti", "Profilis išsaugotas." (8.28.2, 8.28.3, 8.28.5); "Kur ką
-  rasti"'s group names "Meniu" and "Puslapio apačioje" and the line under "Projektai" ("Keturi puslapiai apie tai, ką
-  svarsto Seimas:", from the mock-up); the form's "Nieko neišsaugota: pataisykite pažymėtus laukus." and `party.none`,
+  rasti"'s group names "Meniu" and "Puslapio apačioje"; the form's "Nieko neišsaugota: pataisykite pažymėtus laukus." and `party.none`,
   "Pirmiausia pasirinkite, kurią partiją palaikote." (`UiText`, `ProblemText`).
 - 8.29.4: `/seimo-duomenys` says of a stenogram e-seimas gave empty or cut off "gautas ne visas dokumentas" (`ParliamentText`
   `ImportLog.Cause.incomplete`).

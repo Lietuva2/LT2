@@ -237,12 +237,9 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
     {
         var html = await OkAsync("/seimas/balsavimai?iki=" + Until);
         html.ShouldContain("<title>Seimo balsavimai · Lietuva 2.0</title>");
-        html.ShouldContain("<h1 class=\"seimas-title\">Seimas</h1>");
-        html.ShouldNotContain("<h2>Seimo balsavimai</h2>", customMessage: "no heading of its own: the marked tab says where the reader is (design 8.21)");
-        html.ShouldContain("<a href=\"/seimas/balsavimai\" id=\"tab-seimas-votes\" aria-current=\"page\">Balsavimai</a>", customMessage: "the page is the tab \"Balsavimai\", with the search in the address too (design 8.21)");
-        html.ShouldContain("<a href=\"/darbotvarke\" id=\"tab-bills\">Projektai</a>", customMessage: "Projektai is not marked");
+        html.ShouldContain("id=\"nav-votes\" aria-current=\"page\">Balsavimai</a>", customMessage: "the menu marks the page, with the search in the address too (design 8.21)");
         html.ShouldNotContain("id=\"view-agenda\"", customMessage: "no views row: the page is reached by a link");
-        html.ShouldNotContain("id=\"to-agenda\"", customMessage: "the tab row leads back to the agenda; no breadcrumb");
+        html.ShouldNotContain("id=\"to-agenda\"", customMessage: "the menu leads back to the agenda; no breadcrumb");
         html.ShouldContain("<form class=\"list-filters\" method=\"get\" action=\"/seimas/balsavimai\" data-enhance role=\"search\" id=\"votes-search\">");
         // "Iki" is a text field with the calendar button right after it, in one row; the field is never type=date.
         Regex.IsMatch(html, "<div class=\"date-row\">[\r\n ]*<input [^>]*id=\"votes-to\"[^>]*type=\"text\"[^>]*/?>[\r\n ]*<button type=\"button\" class=\"date-pick\" data-date-pick=\"votes-to\" aria-label=\"Pasirinkti datą iš kalendoriaus\" hidden>")
@@ -251,12 +248,7 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
         html.ShouldNotContain("votes-to-hint", customMessage: "no hint line under the date field: the placeholder shows the form");
         html.IndexOf("id=\"votes-search\"", StringComparison.Ordinal).ShouldBeLessThan(html.IndexOf("id=\"votes\"", StringComparison.Ordinal), "the controls lie above the list's sheet");
         var list = List(html);
-        // Design 8.16.5 (owner, 2026-11-21): the list's sheet has no heading of its own, so the tab row stays at the top of
-        // the screen; the heading "Seimas", the lead and the form scroll away.
-        var head = ListHeadSteps.SeimasHead(html);
-        head.ShouldContain("id=\"project-tabs\"");
-        head.ShouldNotContain("id=\"votes-search\"");
-        html.ShouldMatch("<div class=\"stack page-head__rest\">\\s*<p class=\"lead\">");
+        ListHeadSteps.Heading(html, "Balsavimai").ShouldNotContain("id=\"votes-search\"");
 
         Row().Count(list).ShouldBe(30);
         list.ShouldContain("Rodoma 30 iš 331");
@@ -589,13 +581,10 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
             var html = await OkAsync(path);
             html.ShouldContain("<li><a href=\"/seimas/balsavimai\" id=\"to-vote-history\">Seimo balsavimai</a></li>", customMessage: path);
 
-            // Design 8.21: a vote is under the tab "Balsavimai", as a summary's date page is under "Suvestinės": the menu item
-            // "Seimas" is current, the dropdown marks no tab (not "Balsavimai" either), and there is no tab row.
+            // Design 8.21: a vote is under "Balsavimai", as a summary's date page is under "Suvestinės".
             var header = html[..html.IndexOf("</header>", StringComparison.Ordinal)];
-            header.ShouldContain("<a class=\"drop__toggle drop__link\" href=\"/darbotvarke\" id=\"nav-projects\" aria-current=\"true\">Seimas</a>", customMessage: path);
+            header.ShouldContain("id=\"nav-votes\" aria-current=\"true\">Balsavimai</a>", customMessage: path);
             header.ShouldNotContain("aria-current=\"page\"", customMessage: path);
-            html.ShouldNotContain("aria-current=\"page\"", customMessage: path + ": no tab is marked");
-            html.ShouldNotContain("id=\"project-tabs\"", customMessage: path);
         }
 
         using var browser = NewBrowser();

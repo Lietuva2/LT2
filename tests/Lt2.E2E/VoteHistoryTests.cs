@@ -19,7 +19,7 @@ public sealed partial class VoteHistoryTests : E2ETest
         var browser = await E2ERun.BrowserAsync();
         await using var context = await browser.NewContextAsync(new() { IgnoreHTTPSErrors = true, Locale = "lt-LT" });
         var page = await context.NewPageAsync();
-        var history = page.Locator("#tab-seimas-votes[aria-current=page]");
+        var history = page.Locator("#nav-votes[aria-current=page]");
 
         await page.GotoAsync(Base + "/");
         await page.Locator("#home-votes-older").ClickAsync();
@@ -27,7 +27,7 @@ public sealed partial class VoteHistoryTests : E2ETest
         await Assertions.Expect(history).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
 
         await page.GotoAsync(Base + "/darbotvarke");
-        await page.Locator("#tab-seimas-votes").ClickAsync();
+        await page.Locator("#nav-votes").ClickAsync();
         await page.WaitForURLAsync(Base + "/seimas/balsavimai", new() { Timeout = E2ESteps.Slow });
         await Assertions.Expect(history).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
 
@@ -91,14 +91,14 @@ public sealed partial class VoteHistoryTests : E2ETest
 
         // The search without diacritics, back on the stage results.
         await form.GetByLabel("Kurie balsavimai").SelectOptionAsync(new SelectOptionValue { Label = "Projektų etapų balsavimai" });
-        await form.GetByLabel("Projekto Nr. arba pavadinimas").FillAsync("gyventoju pajamu mokescio istatymo pataisa");
+        await form.GetByLabel("Pavadinimas ar numeris").FillAsync("gyventoju pajamu mokescio istatymo pataisa");
         await page.Locator("#votes-filters-apply").ClickAsync();
         await page.WaitForURLAsync("**/seimas/balsavimai?q=gyventoju+pajamu+mokescio+istatymo+pataisa*");
         (await rows.CountAsync()).ShouldBeGreaterThan(0);
         (await rows.Locator("a.tag--ink").AllInnerTextsAsync()).ShouldAllBe(n => n == "XVP-0412");
 
         // "Iki": only that day's and earlier votes.
-        await form.GetByLabel("Projekto Nr. arba pavadinimas").FillAsync(string.Empty);
+        await form.GetByLabel("Pavadinimas ar numeris").FillAsync(string.Empty);
         await E2ESteps.OpenFiltersAsync(page, "votes-filters");
         await form.GetByLabel("Iki").FillAsync("2026-04-30");
         await page.Locator("#votes-filters-apply").ClickAsync();

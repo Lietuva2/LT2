@@ -3,17 +3,21 @@
 @inject IStringLocalizer<PledgeText> T
 
 @* Design 8.30.3: while a pledge campaign takes pledges, one line at the top of every page (the layout's, not on /parama
-   nor the sign-in page): its title, the bar and "Prisidėti" to /parama. Nothing once the signed-in member has pledged or their
+   nor the sign-in page): its title and "Prisidėti" to /parama, the bar as a thin line under them. On the visitor's front page it
+   stands with its sums (Full) under the lead and the way in, not above them (owner, 2026-12-28). Nothing once the signed-in member has pledged or their
    support without a pledge was paid, on this campaign (owner, 2026-12-05; a new campaign shows it again; a visitor's pledge is not known to the page: no cookie keeps it), nor without an open campaign. *@
 @if (_campaign is { State: CampaignStates.Open, Mine: null, Gave: false } campaign)
 {
-    <section class="pledge-strip" aria-labelledby="pledge-strip-title" id="pledge-strip">
+    <section class="pledge-strip @(Full ? null : "pledge-strip--line")" aria-labelledby="pledge-strip-title" id="pledge-strip">
         <p class="row"><b id="pledge-strip-title">@T.Format("Strip.Title", campaign.Title)</b> <a href="@PledgeRoutes.Join" id="pledge-strip-link">@T["Strip.Link"]</a></p>
-        <PledgeBar Campaign="campaign" Compact="true" IdPrefix="strip-" />
+        <PledgeBar Campaign="campaign" Compact="true" Line="@(!Full)" IdPrefix="strip-" />
     </section>
 }
 
 @code {
+    /// <summary>With the bar's usual height and its sums: the visitor's front page.</summary>
+    [Parameter] public bool Full { get; set; }
+
     private PledgeCampaignResponse? _campaign;
 
     protected override async Task OnInitializedAsync() => _campaign = (await Pledges.CampaignAsync()).Value;

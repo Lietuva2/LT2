@@ -34,7 +34,7 @@ src/Lt2.Web.Client         Blazor WebAssembly components and HTTP implementation
                            and above only, owner 2026-11-17: no console line per request); the interface's
                            shared pieces: Components/InteractiveBase<TText>, Display (numbers and dates, Vilnius),
                            StringLocalizerExtensions (Format), CopyLink, FieldError, Messages, Preloader, SplitBar, Hint (the short answer in place, js/lt2-hints.js), DatePick (the calendar button of a typed date, js/lt2-dates.js),
-                           SeimasHead and MenuSections (design 8.21: the one list of the menu's and the footer's items
+                           MenuSections (design 8.21: the one list of the menu's and the footer's items
                            with their lines, 8.28.2), MoreMenu and Icon (the action row, design 8.16.1,
                            js/lt2-menus.js), Appeals/ModerationMenu with ModerationChoice, and ActionHeading (a moderator's
                            main action and "Kiti veiksmai", design 8.3), BrowserKeys (the storage keys, design 8.22.1),
@@ -54,7 +54,7 @@ src/Lt2.Vocabulary         the words every layer shares, namespace Lt2.Vocabular
                            ParliamentCodes.cs: the API codes the Parliament module's enums map to in Codes, and the
                            entered agenda's AgendaEntryRefusals and AgendaEntryChanges; ImportCodes.cs: ImportStatuses
                            (the import runs, sent by /meta/imports) and AgendaWatchStatuses; DigestCodes.cs:
-                           DigestRunStatuses, RowSummaryKinds; FeedbackCodes.cs; FollowCodes.cs: FollowKinds;
+                           DigestRunStatuses; FeedbackCodes.cs; FollowCodes.cs: FollowKinds;
                            LockTargets.cs; AccountCodes.cs: VerificationLevels), and the pure helpers: TextExcerpt,
                            TextLayout and TextDiff, ReasonWords, OneTimeCode, AccountScreens, AddressSlugs and
                            MemberAddress, BillTextLinks (every link to a comment or an argument), VoteLinks, ListPaging
@@ -118,9 +118,7 @@ src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parli
                            "Tikrintini aprašymai", design 8.13.3; Parliament's BillCheckpointReads),
                            IClosingVotes (whether a vote closed a bill's record, for correcting its classification),
                            IWritingRestrictions, IStaffAddresses). The host
-                           composes the agenda (GET /api/v1/agenda) and /me/follows from the modules' interfaces, and
-                           a reached bill's summary day on the list rows (Services/RowSummaryServices.cs: RowSummaries over
-                           IDigests.SummaryDaysAsync, the rule Lt2.Web.Client/Agenda/RowSummaryRules; design 8.12.2).
+                           composes the agenda (GET /api/v1/agenda) and /me/follows from the modules' interfaces.
                            What pages read that is the same for everyone is kept 5 s (Services/SharedReads.cs), and a
                            visitor's whole page 10 s (Services/VisitorCache.cs), design 9.5.
                            Identity also owns MPs' links (Application/Politicians: politician_link, politician_token,

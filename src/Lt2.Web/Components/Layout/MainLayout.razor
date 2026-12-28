@@ -6,38 +6,16 @@
 @inject IConfiguration Configuration
 @inject NavigationManager Navigation
 
-@* Design 8.21: the menu is the logo, "Pradžia" (wide screens only), "Seimas" (a dropdown with its four tabs "Projektai", "Balsavimai", "Suvestinės" and "Seimo nariai";
-   current on them and everything under them), "Statistika" (design 8.26, owner 2026-11-17), and "Prisijungti" or the account
-   item; one line from 340 px up. What has no place there is in the footer. *@
+@* Design 8.21: the menu has one level: the logo, "Projektai", "Balsavimai", "Seimo nariai", "Suvestinės", "Statistika", and
+   "Prisijungti" or the account item. Under 48rem the five are hidden here and stand in the bar at the bottom of the screen
+   (PhoneBar, at the page's end), so the header keeps the logo with its name and the last item. What has no place in the menu is
+   in the footer. *@
 <header class="page top">
-    <a class="top__brand" href="/"><Logo /><span class="top__name">Lietuva 2.0</span></a>
+    <a class="top__brand" href="/" aria-current="@(Path.Length == 0 ? "page" : null)"><Logo /><span class="top__name">Lietuva 2.0</span></a>
     <nav class="top__nav" aria-label="@T["Nav.Label"]">
-        @* Owner, 2026-11-26: "Pradžia" first, on a wide screen only; on a phone the logo alone leads home, so the line stays one. *@
-        <a class="top__home" href="/" id="nav-home" aria-current="@(Path.Length == 0 ? "page" : null)">@T["Nav.Home"]</a>
-        @* Design 8.21 (owner, 2026-11-19): "Seimas" is two things in one place, and CSS chooses by the device, with no script.
-           Where the device can hover (a mouse), it is a link to the agenda (SeimasHome) and its panel shows on hover and while
-           focus is inside it, so the keyboard reaches the entries; js/lt2-account.js lets Escape close it. Where it cannot (a
-           touch screen), it is a disclosure like the account item, opened by a press; the script closes it on Escape, a press
-           outside and focus leaving. The one panel follows either. Design 8.28.2: every entry shows its line under its name,
-           for everyone; under 32rem the panel is as wide as the page. *@
-        <div class="drop drop--desc" id="projects-menu" data-nav-hover>
-            <a class="drop__toggle drop__link" href="@MenuSections.SeimasHome" id="nav-projects" aria-current="@(MenuSections.InSeimas(Path) ? "true" : null)">@T["Nav.Seimas"]</a>
-            <details class="drop__touch" id="projects-touch" data-nav-menu>
-                <summary class="drop__toggle" id="nav-projects-touch" aria-current="@(MenuSections.InSeimas(Path) ? "true" : null)">@T["Nav.Seimas"]</summary>
-            </details>
-            <div class="drop__panel drop__panel--start drop__panel--desc" id="projects-panel">
-                <ul class="drop__links">
-                    @foreach (var item in MenuSections.Tabs)
-                    {
-                        <li><a href="@item.Path" id="@("nav-" + item.Slug)" aria-current="@(MenuSections.TabOf(Path) == item.Tab ? "page" : null)"><span class="drop__label">@U[item.NameKey]</span><span class="drop__desc">@U[item.LineKey]</span></a></li>
-                    }
-                </ul>
-            </div>
-        </div>
-        @* The menu's one line ("Statistika") shows no line (it stays one line from 340 px); it is read in "Kur ką rasti". *@
-        @foreach (var item in MenuSections.In(MenuPlace.Menu))
+        @foreach (var item in MenuSections.Browse)
         {
-            <a href="@item.Path" id="@("nav-" + item.Slug)" aria-current="@MenuSections.CurrentMark(item, Path)">@U[item.NameKey]</a>
+            <a class="top__link" href="@item.Path" id="@("nav-" + item.Slug)" aria-current="@MenuSections.CurrentMark(item, Path)">@U[item.NameKey]</a>
         }
         <AuthorizeView>
             <Authorized>
@@ -50,7 +28,7 @@
     </nav>
 </header>
 
-@if (_invented != InventedData.None && !NoticeInPage)
+@if (_invented != InventedData.None && !VisitorsFrontPage)
 {
     <div class="page"><p class="note" role="note" id="invented-data">@(_invented == InventedData.Parliament ? T["Notice.InventedParliament"] : T["Notice.InventedMembers"])</p></div>
 }
@@ -73,9 +51,10 @@
     </Authorized>
 </AuthorizeView>
 
-@if (!OnPledgePage && !OnSignInPage)
+@if (!OnPledgePage && !OnSignInPage && !VisitorsFrontPage)
 {
-    @* Design 8.30.3: while a pledge campaign is open, its line at the top of every page, until the member has pledged. *@
+    @* Design 8.30.3: while a pledge campaign is open, its line at the top of every page, until the member has pledged. The
+       visitor's front page has it under its lead (Home.razor). *@
     <div class="page" id="pledge-strip-wrap">
         <PledgeStrip />
     </div>
@@ -129,6 +108,8 @@
     <p>@T["Footer.Line"]</p>
 </footer>
 
+<PhoneBar Path="@Path" />
+
 <FeedbackBalloon />
 
 @code {
@@ -142,10 +123,10 @@
     private bool OnPledgePage => Path == "parama";
 
     /// <summary>
-    /// The visitor's front page shows the invented-data notice inside its head, so the turning logo beside the head is centred
+    /// The visitor's front page has the pledge band under its lead and shows the invented-data notice inside its head, so the turning logo beside the head is centred
     /// across the notice too (design 8.7, owner 2026-11-17); every other page has it here.
     /// </summary>
-    private bool NoticeInPage => Path.Length == 0 && HttpContext?.User.Identity?.IsAuthenticated != true;
+    private bool VisitorsFrontPage => Path.Length == 0 && HttpContext?.User.Identity?.IsAuthenticated != true;
 
     /// <summary><c>page</c> on the item's own page, <c>true</c> on a page under it, nothing elsewhere.</summary>
     private string? Current(bool inSection, string own) => !inSection ? null : Path == own ? "page" : "true";
