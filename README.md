@@ -53,7 +53,7 @@ docker compose -f deploy/compose.yaml up --build
 - Every email lands in Mailpit: <http://localhost:8025>.
 - Trial invitation code: `BANDYMAS-2026` (created by the migrator from `deploy/.env`).
 - Parliament data comes from `https://apps.lrs.lt/sip/`. The first import walks the term's sittings and votes at
-  about one request per second. The separate upcoming-agenda watcher needs its own configured source.
+  about one request per second.
 - Use a clean database for the live stack. If the existing local database holds the stand-in's data, stop the
   worker and reset the invented parliament data before starting it against the live feed. The reset refuses a
   database that has imported real data or has an import running:
@@ -73,7 +73,8 @@ docker compose --env-file deploy/.env --env-file deploy/standin.env -p lt2-stand
 
 The demonstration record on XVP-0412 (6 800 invented accounts asking to vote for, 4 280 against, the prototype's
 arguments) is written by the migrator on the local stack and the trial only: it refuses unless `LT2_DEMO_DATA=true` (set
-in `deploy/standin.env`) and the parliament data is the stand-in's. Running it again changes nothing.
+in `deploy/standin.env`) and the parliament data is the stand-in's. It also enters the invented agendas of the next four sitting days; running it again dates them from
+that day and changes nothing else.
 
 ```bash
 docker compose --env-file deploy/.env --env-file deploy/standin.env -p lt2-standin -f deploy/compose.yaml run --rm --no-deps migrator --demo-appeal
@@ -85,7 +86,7 @@ to compare; a bill whose vote the worker has not imported yet is reported "not i
 The bills' votes come from `tools/Lt2.SeimasStandIn/Recent`, the stand-in's local overlay, written by
 `python tools/standin_overlay.py` (fixed seed; `--check` says whether the files are current). The overlay also gives the
 local stack and the trial a parliament of the real Seimas's shape: 141 invented MPs in seven invented groups of the real
-sizes, the last four and the next four sitting days with about as many bills as real ones, and their votes.
+sizes, and the last four sitting days with about as many bills as real ones and their votes.
 
 To see "Kas Seime balsuoja taip, kaip prašote jūs" for your own account, give that one account random sides on those
 closed bills. It refuses unless `LT2_DEMO_DATA=true` and the parliament data is the stand-in's, refuses an address with no
@@ -110,10 +111,8 @@ without a stack. How to look at them: `agents/testing.md`.
 docker compose -f deploy/compose.yaml run --rm --no-deps migrator --demo-emails
 ```
 
-Planned dates come from the lrs.lt upcoming-agenda pages, not the open data. Locally the worker reads the stand-in's
-INVENTED page (`LT2_AGENDA_BASE_ADDRESS` in `deploy/.env`); production sets the real address and adds its host to the
-outbound allowlist; empty means off. The parser's assumptions are in `tests/Lt2.Parliament.ImportTests/Agenda/ASSUMPTIONS.md`;
-`LT2_LRS_LIVE=1` with `LT2_LRS_AGENDA_URL` runs the live check. Summaries to MPs are published at `/suvestines` and are
+Planned dates come from the e-seimas agenda documents (`LT2_ESEIMAS_BASE_ADDRESS`, empty means off) or are entered by
+staff, a day at a time (design 8.4). Summaries to MPs are published at `/suvestines` and are
 dry runs unless the runtime setting `Digest:Sending` says otherwise and an introduction letter has been sent (design
 8.19). Locally every email lands in Mailpit, so `deploy/.env` sets `LT2_MAIL_CAUGHT=true`: MP mail is locked wherever the
 data is invented (`LT2_DEMO_DATA`, or any synthetic parliament data) unless the mail is declared caught.
@@ -269,14 +268,13 @@ and `tests/Lt2.ArchitectureTests/ReadonlyRoleTests.cs` fails until it is on one 
 
 For a production-shaped run, override `deploy/.env`: `LT2_SITE_ADDRESS` (the domain), `LT2_TLS` (the ACME contact
 address), `LT2_HTTP_PORT=80`, `LT2_HTTPS_PORT=443`, `COMPOSE_PROFILES=` (no Mailpit), the `LT2_SMTP_*` values and
-`LT2_MIGRATOR_ARGS=` (no seeded invitation), `LT2_DEMO_DATA=` (no demonstration data), `LT2_MODERATION_CONTACT` (the real address), `LT2_SECURITY_CONTACT` (the address for security reports: a `mailto:` or https address; the site serves `/.well-known/security.txt` only when it is set), `LT2_AGENDA_BASE_ADDRESS`
-(the lrs.lt address, or empty), `LT2_PROPOSALS_BASE_ADDRESS` (`https://get.data.gov.lt/` for the proposals to bills,
+`LT2_MIGRATOR_ARGS=` (no seeded invitation), `LT2_DEMO_DATA=` (no demonstration data), `LT2_MODERATION_CONTACT` (the real address), `LT2_SECURITY_CONTACT` (the address for security reports: a `mailto:` or https address; the site serves `/.well-known/security.txt` only when it is set),
+`LT2_PROPOSALS_BASE_ADDRESS` (`https://get.data.gov.lt/` for the proposals to bills,
 design 7.2, or empty: not read; its host joins the allowlist by itself), `LT2_LEGAL_ACTS_BASE_ADDRESS`
 (`https://api.dataportal.gov.lt/` for the acts the Seimas adopted, from the Register of Legal Acts, design 7.2, or empty:
 not read; its host joins the allowlist by itself), `LT2_SEIMAS_BASE_ADDRESS=` (the worker then imports from `https://apps.lrs.lt/sip/`), `LT2_SEIMAS_INTERVAL_MS=` (one
 request a second),
-`LT2_OUTBOUND_EXTRA_HOST` (the agenda page's host when `LT2_AGENDA_BASE_ADDRESS` is set, otherwise empty: then
-`apps.lrs.lt` is the only host the worker may call; a redirect to another host is refused too), and mount real secrets.
+`LT2_OUTBOUND_EXTRA_HOST` (empty: then `apps.lrs.lt` and the hosts of the sources set above are the only ones the worker may call; a redirect to another host is refused too), and mount real secrets.
 
 The email provider is plain SMTP (design 9, 8.19.3): for now a Hostinger mailbox per stream (`smtp.hostinger.com`, port 587 with
 `StartTls`, or 465 with `SslOnConnect`), configurable like any other host. Email goes on four streams, each with its own sender
@@ -370,7 +368,6 @@ LT2_MAIL_FROM=prisijungimas@lt2.example.org
 LT2_MIGRATOR_ARGS=
 LT2_SEIMAS_BASE_ADDRESS=
 LT2_OUTBOUND_EXTRA_HOST=
-LT2_AGENDA_BASE_ADDRESS=
 LT2_PROPOSALS_BASE_ADDRESS=https://get.data.gov.lt/
 LT2_LEGAL_ACTS_BASE_ADDRESS=https://api.dataportal.gov.lt/
 LT2_ESEIMAS_BASE_ADDRESS=https://e-seimas.lrs.lt/

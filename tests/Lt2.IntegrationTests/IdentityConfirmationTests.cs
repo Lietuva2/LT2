@@ -465,7 +465,7 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         await AddBillAsync();
         var monday = ReasonsToComeSteps.MondayInWeeks(86); // no other test makes summaries there
         await Database.ExecuteAsync(
-            "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, 'adoption', 'agenda', now(), now())",
+            "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, 'adoption', 'entry', now(), now())",
             ("b", Bill), ("d", monday.AddDays(3)));
         var (member, _) = await Host.MemberAsync();
         using var _m = member;
@@ -521,7 +521,7 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         await AddBillAsync();
         var monday = ReasonsToComeSteps.MondayInWeeks(76); // no other test makes summaries there
         await Database.ExecuteAsync(
-            "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, 'adoption', 'agenda', now(), now())",
+            "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, 'adoption', 'entry', now(), now())",
             ("b", Bill), ("d", monday.AddDays(3)));
         var (member, _) = await Host.MemberAsync();
         using var _m = member;
@@ -598,7 +598,7 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         Task PlanAsync(DateOnly monday) => Database.ExecuteAsync(
             """
             DELETE FROM parliament.planned_item WHERE bill_number = @b;
-            INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, 'adoption', 'agenda', now(), now());
+            INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, 'adoption', 'entry', now(), now());
             """,
             ("b", Bill), ("d", monday.AddDays(3)));
         var (member, _) = await Host.MemberAsync();

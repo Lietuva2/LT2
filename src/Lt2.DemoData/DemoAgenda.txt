@@ -1,0 +1,184 @@
+Invented agendas of the next sitting days, saved by the migrator's --demo-appeal (DemoAgenda.cs). Written by tools/standin_overlay.py (fixed seed); do not edit by hand (tools/standin_agenda.py).
+# 1
+XVP-0412 | Priėmimas | Gyventojų pajamų mokesčio įstatymo pataisa
+XVP-0533 | Priėmimas | Vietinių rinkliavų įstatymo pataisa
+XVP-0618 | Priėmimas | Atliekų tvarkymo įstatymo pataisa
+XVP-0777 | Pateikimas | Vietinių rinkliavų įstatymo 11 straipsnio pakeitimo įstatymo projektas
+XVP-1862 | Pateikimas | Civilinio kodekso 69 straipsnio pakeitimo įstatymo projektas
+XVP-1451 | Priėmimas | Kultūros paveldo apsaugos įstatymo 63 ir 77 straipsnių pakeitimo įstatymo projektas
+XVP-1488 | Priėmimas | Šalpos pensijų įstatymo 48 straipsnio pakeitimo įstatymo projektas
+XVP-0967 | Priėmimas | Valstybės informacinių išteklių valdymo įstatymo 77 ir 78 straipsnių pakeitimo įstatymo projektas
+XVP-0968 | Priėmimas | Elektroninių ryšių įstatymo 70 straipsnio pakeitimo įstatymo projektas
+XVP-1624 | Priėmimas | Baudžiamojo kodekso 16 ir 38 straipsnių pakeitimo įstatymo projektas
+XVP-1577 | Priėmimas | Geodezijos ir kartografijos įstatymo 5 ir 71 straipsnių pakeitimo įstatymo projektas
+XVP-1773 | Pateikimas | Energetikos įstatymo 66 straipsnio pakeitimo įstatymo projektas
+XVP-1774 | Pateikimas | Šilumos ūkio įstatymo 54 straipsnio pakeitimo įstatymo projektas
+XVP-1775 | Pateikimas | Energijos išteklių rinkos įstatymo pakeitimo įstatymo projektas
+XVP-1237 | Svarstymas | Pirkimų, atliekamų perkančiųjų subjektų, įstatymo 39 straipsnio pakeitimo įstatymo projektas
+XVP-1034 | Priėmimas | Pirkimų, atliekamų perkančiųjų subjektų, įstatymo 2 ir 7 straipsnių pakeitimo įstatymo projektas
+XVP-1240 | Svarstymas | Visuomenės sveikatos priežiūros įstatymo 38 straipsnio pakeitimo įstatymo projektas
+XVP-1241 | Svarstymas | Pacientų teisių ir žalos sveikatai atlyginimo įstatymo 75 straipsnio pakeitimo įstatymo projektas
+XVP-1242 | Svarstymas | Farmacijos įstatymo 32 straipsnio pakeitimo įstatymo projektas
+XVP-1243 | Svarstymas | Psichikos sveikatos priežiūros įstatymo 36 straipsnio pakeitimo įstatymo projektas
+XVP-1244 | Svarstymas | Sveikatos sistemos įstatymo 15 straipsnio pakeitimo įstatymo projektas
+XVP-1704 | Pateikimas | Sveikatos priežiūros įstaigų įstatymo 20, 45 ir 55 straipsnių pakeitimo įstatymo projektas
+XVP-1896 | Pateikimas | Administracinių nusižengimų kodekso 10 straipsnio pakeitimo įstatymo projektas
+XVP-2022 | Pateikimas | Žemės ūkio paskirties žemės įsigijimo įstatymo pakeitimo įstatymo projektas
+XVP-1580 | Svarstymas | Aplinkos oro apsaugos įstatymo 6 ir 27 straipsnių pakeitimo įstatymo projektas
+XVP-1581 | Svarstymas | Atliekų tvarkymo įstatymo pakeitimo įstatymo projektas
+XVP-1582 | Svarstymas | Klimato kaitos valdymo įstatymo 45 straipsnio pakeitimo įstatymo projektas
+XVP-1583 | Svarstymas | Vandens įstatymo 67 straipsnio pakeitimo įstatymo projektas
+XVP-2037 | Pateikimas | Jaunimo politikos pagrindų įstatymo 4 ir 57 straipsnių pakeitimo įstatymo projektas
+XVP-1900 | Pateikimas | Žemės ūkio paskirties žemės įsigijimo įstatymo 45 ir 50 straipsnių pakeitimo įstatymo projektas
+XVP-1633 | Priėmimas | Mobilizacijos ir priimančiosios šalies paramos įstatymo 10, 22 ir 38 straipsnių pakeitimo įstatymo projektas
+XVP-0925 | Priėmimas | Gyvūnų gerovės ir apsaugos įstatymo pakeitimo įstatymo projektas (nauja redakcija)
+XVP-1102 | Svarstymas | Švietimo įstatymo pakeitimo įstatymo projektas (nauja redakcija)
+XVP-1990 | Pateikimas | Elektros energetikos įstatymo 31 straipsnio pakeitimo įstatymo projektas
+XVP-1202 | Priėmimas | Vandens įstatymo 31 ir 48 straipsnių pakeitimo įstatymo projektas
+XVP-1731 | Pateikimas | Seimo statuto 99 straipsnio pakeitimo statuto projektas
+XVP-1938 | Pateikimas | Seimo statuto 111 straipsnio pakeitimo statuto projektas
+XVP-1490 | Svarstymas | Civilinės saugos įstatymo 11, 31 ir 77 straipsnių pakeitimo įstatymo projektas
+XVP-1776 | Pateikimas | Valstybės informacinių išteklių valdymo įstatymo 57 ir 59 straipsnių pakeitimo įstatymo projektas
+XVP-2039 | Pateikimas, svarstymas, priėmimas | Seimo nutarimo „Dėl Valstybinės visuomenės sveikatos stiprinimo programos“ projektas
+# 2
+XVP-1482 | Svarstymas | Atliekų tvarkymo įstatymo 4, 39 ir 42 straipsnių pakeitimo įstatymo projektas
+XVP-1717 | Pateikimas | Civilinės saugos įstatymo 57 straipsnio pakeitimo įstatymo projektas
+XVP-1718 | Pateikimas | Krašto apsaugos sistemos organizavimo ir karo tarnybos įstatymo pakeitimo įstatymo projektas
+XVP-1313 | Priėmimas | Miškų įstatymo pakeitimo įstatymo projektas (nauja redakcija)
+XVP-1981 | Pateikimas | Gyvūnų gerovės ir apsaugos įstatymo 51 straipsnio pakeitimo įstatymo projektas
+XVP-1982 | Pateikimas | Žuvininkystės įstatymo 19 straipsnio pakeitimo įstatymo projektas
+XVP-1983 | Pateikimas | Veterinarijos įstatymo 44 straipsnio pakeitimo įstatymo projektas
+XVP-1984 | Pateikimas | Žemės ūkio, maisto ūkio ir kaimo plėtros įstatymo pakeitimo įstatymo projektas
+XVP-1795 | Pateikimas | Akcinių bendrovių įstatymo pakeitimo įstatymo projektas
+XVP-1516 | Priėmimas | Neformaliojo suaugusiųjų švietimo ir tęstinio mokymosi įstatymo 16 straipsnio pakeitimo įstatymo projektas
+XVP-1517 | Priėmimas | Mokslo ir studijų įstatymo 74 straipsnio pakeitimo įstatymo projektas
+XVP-1518 | Priėmimas | Profesinio mokymo įstatymo 29 straipsnio pakeitimo įstatymo projektas
+XVP-1519 | Priėmimas | Jaunimo politikos pagrindų įstatymo 4, 27 ir 46 straipsnių pakeitimo įstatymo projektas
+XVP-1520 | Priėmimas | Švietimo įstatymo 14 straipsnio pakeitimo įstatymo projektas
+XVP-1972 | Pateikimas, svarstymas, priėmimas | Seimo nutarimo „Dėl 2027 metų paskelbimo Tautodailės metais“ projektas
+XVP-1847 | Pateikimas | Aplinkos teršimo mokesčio įstatymo 70 straipsnio pakeitimo įstatymo projektas
+XVP-1848 | Pateikimas | Nekilnojamojo turto mokesčio įstatymo 17, 64 ir 67 straipsnių pakeitimo įstatymo projektas
+XVP-1849 | Pateikimas | Rinkliavų įstatymo 75 straipsnio pakeitimo įstatymo projektas
+XVP-1999 | Pateikimas | Baudžiamojo kodekso 48 ir 65 straipsnių pakeitimo įstatymo projektas
+XVP-1095 | Priėmimas | Alkoholio kontrolės įstatymo 29 ir 42 straipsnių pakeitimo įstatymo projektas
+XVP-1096 | Priėmimas | Visuomenės sveikatos priežiūros įstatymo 10 straipsnio pakeitimo įstatymo projektas
+XVP-1097 | Priėmimas | Psichikos sveikatos priežiūros įstatymo 71 straipsnio pakeitimo įstatymo projektas
+XVP-1098 | Priėmimas | Sveikatos draudimo įstatymo 34 straipsnio pakeitimo įstatymo projektas
+XVP-1764 | Pateikimas | Jaunimo politikos pagrindų įstatymo 18 ir 56 straipsnių pakeitimo įstatymo projektas
+XVP-1765 | Pateikimas | Neformaliojo suaugusiųjų švietimo ir tęstinio mokymosi įstatymo 24 straipsnio pakeitimo įstatymo projektas
+XVP-1766 | Pateikimas | Mokslo ir studijų įstatymo 61 straipsnio pakeitimo įstatymo projektas
+XVP-1767 | Pateikimas | Profesinio mokymo įstatymo 66 straipsnio pakeitimo įstatymo projektas
+XVP-1979 | Pateikimas, svarstymas, priėmimas | Seimo nutarimo „Dėl Nacionalinio saugumo ir gynybos komiteto sudėties pakeitimo“ projektas
+XVP-1970 | Pateikimas | Seimo statuto 16 straipsnio pakeitimo statuto projektas
+XVP-1922 | Pateikimas | Seimo statuto 17 straipsnio pakeitimo statuto projektas
+XVP-1712 | Pateikimas | Lobistinės veiklos įstatymo 16 ir 35 straipsnių pakeitimo įstatymo projektas
+XVP-1554 | Svarstymas | Geležinkelių transporto kodekso 32 straipsnio pakeitimo įstatymo projektas
+XVP-1939 | Pateikimas | Šalpos pensijų įstatymo pakeitimo įstatymo projektas
+XVP-2080 | Pateikimas | Seimo nutarimo „Dėl Socialinių reikalų ir darbo komiteto sudėties pakeitimo“ projektas
+XVP-1405 | Svarstymas, priėmimas | Vartojimo kredito įstatymo 5 straipsnio pakeitimo įstatymo projektas
+XVP-1966 | Pateikimas | Socialinių paslaugų įstatymo 42 straipsnio pakeitimo įstatymo projektas
+XVP-1361 | Svarstymas | 2027 metų valstybės biudžeto ir savivaldybių biudžetų finansinių rodiklių patvirtinimo įstatymo projektas
+XVP-1362 | Svarstymas | Valstybinio socialinio draudimo fondo biudžeto 2027 metų rodiklių patvirtinimo įstatymo projektas
+XVP-1363 | Svarstymas | Privalomojo sveikatos draudimo fondo biudžeto 2027 metų rodiklių patvirtinimo įstatymo projektas
+XVP-1107 | Svarstymas | Bankų įstatymo 31 straipsnio pakeitimo įstatymo projektas
+XVP-1131 | Priėmimas | Atliekų tvarkymo įstatymo 26, 39 ir 53 straipsnių pakeitimo įstatymo projektas
+XVP-1132 | Priėmimas | Aplinkos oro apsaugos įstatymo 15 ir 78 straipsnių pakeitimo įstatymo projektas
+XVP-1133 | Priėmimas | Vandens įstatymo 75 straipsnio pakeitimo įstatymo projektas
+XVP-1127 | Svarstymas | Seimo nutarimo „Dėl Seimo laikinosios tyrimo komisijos sudarymo“ projektas
+XVP-0926 | Priėmimas | Laukinės gyvūnijos įstatymo 3, 33 ir 59 straipsnių pakeitimo įstatymo projektas
+XVP-2042 | Pateikimas | Atliekų tvarkymo įstatymo 60 straipsnio pakeitimo įstatymo projektas
+XVP-1903 | Pateikimas | Žemės įstatymo 42 straipsnio pakeitimo įstatymo projektas
+XVP-1865 | Pateikimas | Kredito unijų įstatymo 12 ir 22 straipsnių pakeitimo įstatymo projektas
+XVP-1824 | Pateikimas | Daugiabučių namų savininkų bendrijų įstatymo 18, 33 ir 70 straipsnių pakeitimo įstatymo projektas
+XVP-1879 | Pateikimas, svarstymas, priėmimas | Seimo nutarimo „Dėl Seimo kontrolierių įstaigos 2025 metų veiklos ataskaitos“ projektas
+# 3
+XVP-1650 | Svarstymas | Jaunimo politikos pagrindų įstatymo 10 straipsnio pakeitimo įstatymo projektas
+XVP-1651 | Svarstymas | Mokslo ir studijų įstatymo 46 ir 78 straipsnių pakeitimo įstatymo projektas
+XVP-1652 | Svarstymas | Sporto įstatymo 50 straipsnio pakeitimo įstatymo projektas
+XVP-1653 | Svarstymas | Švietimo įstatymo 12 ir 54 straipsnių pakeitimo įstatymo projektas
+XVP-1654 | Svarstymas | Profesinio mokymo įstatymo 35 straipsnio pakeitimo įstatymo projektas
+XVP-1655 | Svarstymas | Neformaliojo suaugusiųjų švietimo ir tęstinio mokymosi įstatymo 40 straipsnio pakeitimo įstatymo projektas
+XVP-1656 | Svarstymas | Gyventojų pajamų mokesčio įstatymo pakeitimo įstatymo projektas
+XVP-1223 | Svarstymas | Geležinkelių transporto kodekso 19 ir 77 straipsnių pakeitimo įstatymo projektas
+XVP-1224 | Svarstymas | Saugaus eismo automobilių keliais įstatymo pakeitimo įstatymo projektas
+XVP-1225 | Svarstymas | Transporto lengvatų įstatymo 30, 43 ir 55 straipsnių pakeitimo įstatymo projektas
+XVP-1226 | Svarstymas | Prekybinės laivybos įstatymo 14, 21 ir 34 straipsnių pakeitimo įstatymo projektas
+XVP-1227 | Svarstymas | Aviacijos įstatymo 2, 57 ir 74 straipsnių pakeitimo įstatymo projektas
+XVP-1228 | Svarstymas | Kelių įstatymo 75 straipsnio pakeitimo įstatymo projektas
+XVP-1229 | Svarstymas | Kelių transporto kodekso 26, 32 ir 39 straipsnių pakeitimo įstatymo projektas
+XVP-1230 | Svarstymas | Gyventojų pajamų mokesčio įstatymo 12 ir 16 straipsnių pakeitimo įstatymo projektas
+XVP-1231 | Svarstymas | Pelno mokesčio įstatymo 66 straipsnio pakeitimo įstatymo projektas
+XVP-1232 | Svarstymas | Pridėtinės vertės mokesčio įstatymo 53 straipsnio pakeitimo įstatymo projektas
+XVP-1233 | Svarstymas | Akcizų įstatymo 9 straipsnio pakeitimo įstatymo projektas
+XVP-1234 | Svarstymas | Mokesčių administravimo įstatymo 31 ir 47 straipsnių pakeitimo įstatymo projektas
+XVP-1235 | Svarstymas | Nekilnojamojo turto mokesčio įstatymo 42 straipsnio pakeitimo įstatymo projektas
+XVP-1925 | Pateikimas | Bankų įstatymo 20 ir 73 straipsnių pakeitimo įstatymo projektas
+XVP-1794 | Pateikimas | Seimo nutarimo „Dėl Vyriausiosios rinkimų komisijos 2025 metų veiklos ataskaitos“ projektas
+XVP-1724 | Pateikimas | Užsieniečių teisinės padėties įstatymo 77 straipsnio pakeitimo įstatymo projektas
+XVP-1725 | Pateikimas | Pilietybės įstatymo pakeitimo įstatymo projektas
+XVP-1391 | Svarstymas | Geležinkelių transporto kodekso 33 ir 71 straipsnių pakeitimo įstatymo projektas
+XVP-1032 | Svarstymas | Energijos išteklių rinkos įstatymo 2 ir 64 straipsnių pakeitimo įstatymo projektas
+XVP-1564 | Priėmimas | Seimo nutarimo „Dėl 2027 metų paskelbimo Jaunimo savanorystės metais“ projektas
+XVP-1210 | Svarstymas | Viešųjų pirkimų įstatymo 45 straipsnio pakeitimo įstatymo projektas
+XVP-1211 | Svarstymas | Finansinių priemonių rinkų įstatymo 7 ir 40 straipsnių pakeitimo įstatymo projektas
+XVP-1212 | Svarstymas | Konkurencijos įstatymo 13 straipsnio pakeitimo įstatymo projektas
+XVP-1213 | Svarstymas | Pirkimų, atliekamų perkančiųjų subjektų, įstatymo pakeitimo įstatymo projektas
+XVP-1214 | Svarstymas | Vartojimo kredito įstatymo 5 ir 41 straipsnių pakeitimo įstatymo projektas
+XVP-1595 | Svarstymas | Notariato įstatymo pakeitimo įstatymo projektas
+XVP-1596 | Svarstymas | Advokatūros įstatymo pakeitimo įstatymo projektas
+XVP-1597 | Svarstymas | Civilinio proceso kodekso 25 ir 70 straipsnių pakeitimo įstatymo projektas
+XVP-1598 | Svarstymas | Teismų įstatymo 20 ir 33 straipsnių pakeitimo įstatymo projektas
+XVP-1599 | Svarstymas | Bausmių vykdymo kodekso 40, 74 ir 78 straipsnių pakeitimo įstatymo projektas
+XVP-1467 | Svarstymas | Seimo nutarimo „Dėl Sveikatos reikalų komiteto sudėties pakeitimo“ projektas
+XVP-1702 | Pateikimas | Lobistinės veiklos įstatymo 55 straipsnio pakeitimo įstatymo projektas
+XVP-1048 | Svarstymas, priėmimas | Seimo statuto 79 straipsnio pakeitimo statuto projektas
+XVP-1566 | Svarstymas | Korupcijos prevencijos įstatymo 10 straipsnio pakeitimo įstatymo projektas
+XVP-2033 | Pateikimas | Lietuvos Respublikos ir Islandijos susitarimo dėl socialinės apsaugos ratifikavimo įstatymo projektas
+XVP-1812 | Pateikimas | Gyventojų pajamų mokesčio įstatymo 42 straipsnio pakeitimo įstatymo projektas
+XVP-1996 | Pateikimas | Kultūros paveldo apsaugos įstatymo 68 straipsnio pakeitimo įstatymo projektas
+XVP-1005 | Svarstymas | Seimo nutarimo „Dėl 2027 metų paskelbimo Kaimo amatų metais“ projektas
+XVP-1875 | Pateikimas | Laukinės gyvūnijos įstatymo 47 ir 57 straipsnių pakeitimo įstatymo projektas
+XVP-1876 | Pateikimas | Aplinkos oro apsaugos įstatymo 47, 53 ir 57 straipsnių pakeitimo įstatymo projektas
+XVP-1877 | Pateikimas | Miškų įstatymo 47, 53 ir 77 straipsnių pakeitimo įstatymo projektas
+# 4
+XVP-1689 | Svarstymas | Ginklų ir šaudmenų kontrolės įstatymo pakeitimo įstatymo projektas
+XVP-1803 | Pateikimas | Finansinių priemonių rinkų įstatymo 44 straipsnio pakeitimo įstatymo projektas
+XVP-1804 | Pateikimas | Viešųjų pirkimų įstatymo pakeitimo įstatymo projektas
+XVP-1805 | Pateikimas | Bankų įstatymo pakeitimo įstatymo projektas
+XVP-1666 | Svarstymas | Seimo nutarimo „Dėl Aplinkos apsaugos komiteto sudėties pakeitimo“ projektas
+XVP-2048 | Pateikimas | Visuomenės informavimo įstatymo 27 ir 75 straipsnių pakeitimo įstatymo projektas
+XVP-2055 | Pateikimas | Pelno mokesčio įstatymo 37 ir 74 straipsnių pakeitimo įstatymo projektas
+XVP-2056 | Pateikimas | Akcizų įstatymo pakeitimo įstatymo projektas
+XVP-1608 | Svarstymas | Jaunimo politikos pagrindų įstatymo pakeitimo įstatymo projektas
+XVP-2063 | Pateikimas | Civilinio kodekso 50, 57 ir 77 straipsnių pakeitimo įstatymo projektas
+XVP-0902 | Priėmimas | Elektroninių ryšių įstatymo 9 straipsnio pakeitimo įstatymo projektas
+XVP-0903 | Priėmimas | Kibernetinio saugumo įstatymo 30, 46 ir 75 straipsnių pakeitimo įstatymo projektas
+XVP-0937 | Priėmimas | Darbo kodekso 42 straipsnio pakeitimo įstatymo projektas
+XVP-1967 | Pateikimas | Seimo statuto 38 straipsnio pakeitimo statuto projektas
+XVP-1345 | Svarstymas | Jaunimo politikos pagrindų įstatymo 14 straipsnio pakeitimo įstatymo projektas
+XVP-2009 | Pateikimas | Išmokų vaikams įstatymo 32 straipsnio pakeitimo įstatymo projektas
+XVP-2010 | Pateikimas | Piniginės socialinės paramos nepasiturintiems gyventojams įstatymo 35 straipsnio pakeitimo įstatymo projektas
+XVP-2011 | Pateikimas | Socialinio draudimo pensijų įstatymo pakeitimo įstatymo projektas
+XVP-2012 | Pateikimas | Šalpos pensijų įstatymo 8 ir 43 straipsnių pakeitimo įstatymo projektas
+XVP-2013 | Pateikimas | Nedarbo socialinio draudimo įstatymo 41 straipsnio pakeitimo įstatymo projektas
+XVP-2014 | Pateikimas | Valstybinio socialinio draudimo įstatymo 36 straipsnio pakeitimo įstatymo projektas
+XVP-2071 | Pateikimas | Vyriausybės įstatymo 7 straipsnio pakeitimo įstatymo projektas
+XVP-1004 | Svarstymas | Geodezijos ir kartografijos įstatymo pakeitimo įstatymo projektas (nauja redakcija)
+XVP-1753 | Pateikimas | Paramos būstui įsigyti ar išsinuomoti įstatymo 28 ir 40 straipsnių pakeitimo įstatymo projektas
+XVP-0949 | Svarstymas | Rinkliavų įstatymo 33 straipsnio pakeitimo įstatymo projektas
+XVP-1985 | Pateikimas | Kelių įstatymo 61 ir 67 straipsnių pakeitimo įstatymo projektas
+XVP-1788 | Pateikimas | Ūkininko ūkio įstatymo 7 straipsnio pakeitimo įstatymo projektas
+XVP-1481 | Priėmimas | Mokslo ir studijų įstatymo 77 straipsnio pakeitimo įstatymo projektas
+XIVP-3847 | Priėmimas | Visuomenės informavimo įstatymo 56 straipsnio pakeitimo įstatymo projektas
+XIVP-3203 | Priėmimas | Muziejų įstatymo pakeitimo įstatymo projektas
+XVP-1140 | Svarstymas | Kelių transporto kodekso 77 straipsnio pakeitimo įstatymo projektas
+XIVP-3206 | Svarstymas | Kultūros paveldo apsaugos įstatymo 6 ir 56 straipsnių pakeitimo įstatymo projektas
+XVP-1934 | Pateikimas | Pilietybės įstatymo 25 ir 61 straipsnių pakeitimo įstatymo projektas
+XVP-1935 | Pateikimas | Užsieniečių teisinės padėties įstatymo 8, 63 ir 71 straipsnių pakeitimo įstatymo projektas
+XVP-1936 | Pateikimas | Gyvenamosios vietos deklaravimo įstatymo pakeitimo įstatymo projektas
+XVP-1941 | Pateikimas | Civilinės saugos įstatymo pakeitimo įstatymo projektas
+XVP-1296 | Priėmimas | Administracinių nusižengimų kodekso 34 straipsnio pakeitimo įstatymo projektas
+XVP-1692 | Svarstymas | Darbo kodekso 52 straipsnio pakeitimo įstatymo projektas
+XVP-1698 | Svarstymas | Sveikatos priežiūros įstaigų įstatymo 3 straipsnio pakeitimo įstatymo projektas
+XVP-2059 | Pateikimas, svarstymas, priėmimas | Seimo nutarimo „Dėl 2027 metų paskelbimo Upių metais“ projektas
+XVP-1933 | Pateikimas, svarstymas, priėmimas | Seimo nutarimo „Dėl Valstybinės energetikos reguliavimo tarybos 2025 metų veiklos ataskaitos“ projektas

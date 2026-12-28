@@ -6,6 +6,9 @@
     <Using Include="Lt2.Vocabulary" />
   </ItemGroup>
   <ItemGroup>
+    <EmbeddedResource Include="DemoAgenda.txt" LogicalName="DemoAgenda.txt" />
+  </ItemGroup>
+  <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>

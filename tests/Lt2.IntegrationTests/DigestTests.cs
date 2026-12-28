@@ -26,7 +26,7 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
 
     private Task PlanAsync(string bill, DateOnly date, string stage = "adoption") =>
         Database.ExecuteAsync(
-            "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, @s, 'agenda', now(), now())",
+            "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, @s, 'entry', now(), now())",
             ("b", bill), ("d", date), ("s", stage));
 
     /// <summary>The bills of the summaries made.</summary>

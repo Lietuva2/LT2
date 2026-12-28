@@ -156,7 +156,7 @@
     private AgendaResponse? _agenda;
 
 
-    /// <summary>The planned days shown grown, with the known rows each shows (<c>?diena=2026-11-24:60</c>), for the links.</summary>
+    /// <summary>The planned days shown grown, with the rows each shows (<c>?diena=2026-11-24:60</c>), for the links.</summary>
     private IReadOnlyDictionary<DateOnly, int> _planned = new Dictionary<DateOnly, int>();
 
     /// <summary>Each planned day with its rows as the page cuts them.</summary>
@@ -259,7 +259,7 @@
         // (AgendaPaging, ?diena=2026-11-24:60), and the served page holds only the rows it shows.
         // A day stays though none of its bills is marked, and says so; "Mano" shows only the days that have the member's bills.
         _coming = (_agenda?.Days ?? [])
-            .Select(d => (d.Date, Cut(Ordered(d.Items.Where(Shows).ToList()), i => i.Title is not null, planned.GetValueOrDefault(d.Date)), d.Items.Count, d.Approved, d.SourceUrl))
+            .Select(d => (d.Date, Cut(Ordered(d.Items.Where(Shows).ToList()), planned.GetValueOrDefault(d.Date)), d.Items.Count, d.Approved, d.SourceUrl))
             .Where(d => _part != ListPart.Mine || d.Item2.Count > 0)
             .ToList();
         _hidden = (_agenda?.Days ?? []).Sum(d => d.Items.Count) > _coming.Sum(d => d.View.Count);
@@ -275,11 +275,11 @@
     /// bill's place in it (AgendaRules.InAgendaOrder; owner, 2026-12-04).
     /// </summary>
     private IReadOnlyList<AgendaItemResponse> Ordered(IReadOnlyList<AgendaItemResponse> items) =>
-        BySeimas ? AgendaRules.InAgendaOrder(items, i => i.Title is not null, i => i.Place, i => i.Stage, i => i.Number) : items;
+        BySeimas ? AgendaRules.InAgendaOrder(items, i => i.Place, i => i.Stage, i => i.Number) : items;
 
-    /// <summary>A day cut for this page: its first ten known rows, or as many as the address asks.</summary>
-    private static AgendaDayView<TRow> Cut<TRow>(IReadOnlyList<TRow> rows, Func<TRow, bool> known, int asked) =>
-        AgendaRules.Day(rows, known, AgendaRules.ShownKnown(AgendaRules.PagePerDay, asked, rows.Count(known)));
+    /// <summary>A day cut for this page: its first ten rows, or as many as the address asks.</summary>
+    private static AgendaDayView<TRow> Cut<TRow>(IReadOnlyList<TRow> rows, int asked) =>
+        AgendaRules.Day(rows, AgendaRules.ShownOf(AgendaRules.PagePerDay, asked, rows.Count));
 
     private RenderFragment Coming(bool member) => __builder =>
     {

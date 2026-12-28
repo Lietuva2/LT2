@@ -70,7 +70,7 @@ internal sealed record SeimasResponse(SeimasRequest Request, Uri Url, byte[] Bod
 /// <summary>
 /// How a stand-in response announces itself. The stand-in sends the header on every response, and every canned file
 /// carries the comment; either one marks the stored document, and through it the site, as invented data. The open-data
-/// client and the agenda watcher both read it here.
+/// client and the agenda documents' reader both read it here.
 /// </summary>
 internal static class SyntheticMarker
 {

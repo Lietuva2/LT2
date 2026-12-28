@@ -74,8 +74,7 @@ office are left out of the invitation codes' counts.
 set the site serves no `/.well-known/security.txt`. Secret scanning (with push protection) is a repository setting for
 the owner to switch on; Dependabot and CodeQL start once the workflow files are pushed to GitHub.
 
-**6.8 Rules held throughout.** The agenda watcher keeps its items when a parse comes back empty, until the owner
-decides otherwise. One-time codes are limited per address, not per code.
+**6.8 Rules held throughout.** One-time codes are limited per address, not per code.
 
 **7.1, 7.5 The Seimas import against the live service.** Run the complete live contract suite (`LT2_SEIMAS_LIVE=1`)
 to check the remaining assumptions and record its XML. The checks of 7.5 that need the live stack are 20 profiles
@@ -121,10 +120,6 @@ ahead"): the entry could refuse a day without a planned sitting, though the agen
 Not built. When a sitting's proposed agenda first appears in the open data is not known (seen at 09:17 on its day,
 2026-12-01; two days ahead it was empty), nor whether a sitting the Seimas cancels stays listed. How often
 `p2b.tais_docs` is made anew during the day is not known (seen at 15:00 on 2026-11-25); the hourly read assumes it may be.
-
-**8.11.1 The agenda.** The watcher's rows (when it runs) can name a bill the site does not know yet; they come last in
-their day, folded into "Dar N projektų, kurių atviruosiuose Seimo duomenyse dar nėra". The lrs.lt agenda page names
-each such bill's title: the watcher could create the bill, as an entered agenda does (8.4). Not built. If no: as now.
 
 **8.11.2 Follower numbers.** Built as proposed: the number only on the thing's own page (a bill's, an MP's, an
 organisation's, a member's profile), never in list rows; no MP, member or organisation sorted, ranked or added up by
@@ -582,7 +577,7 @@ them all once, before going live.
 |---|---|
 | MPs' mail system filters the summaries, or MPs see them as spam | Introduction letter, low and capped frequency, both sides in every email, one-click stop, no tracking, discussions with offices before the first send. |
 | A campaign registers many accounts to inflate one side. With email-only registration this costs nothing, so it is the main weakness of the numbers | Registration by invitation (`Registration:RequireInvitation`), one account per normalised address, disposable domains refused, the 30-day count beside a bill's numbers on its page, in the summaries and the statistics, surge note, moderator hold; the counts of confirmed persons beside the totals once confirming is switched on (6.2, 6.6). The numbers stay a signal, and say so. |
-| The upcoming-agenda page changes layout or is late | Watcher alerts, moderator-entered dates, "Planuojama …" wording, no extra emails when dates move. |
+| The agenda documents change layout or are late | An alert when reading fails, days entered by staff, "Planuojama …" wording, no extra emails when dates move. |
 | A campaign's volume can exceed a shared mailbox's daily cap (plain SMTP, 9.6: about 1 000 or 3 000 emails a day per mailbox, bulk mail unwelcome) | Three streams with their own mailboxes, so notices cannot stop sign-in codes (8.19.3); a daily ceiling per stream set under the cap, with the excess waiting in the outbox; codes sent first; a provider's refusal for its limit pauses the stream and suppresses nobody (8.19.6). Before a public campaign, sign-in codes move to a transactional provider. |
 | Open-data service outages | Raw responses stored, retries, pages show the last import time, imports resume. |
 | Someone who knows a person's address uses up its daily codes | A known browser (8.20.2) keeps its own five codes an hour and ten a day, counted separately, and a code only it can use; a passkey is not affected. What stays possible: keeping a person from signing in by code from a browser they have never signed in with, and keeping a new address from finishing its registration (a pending account has no known browser). Nothing leaks either way. |

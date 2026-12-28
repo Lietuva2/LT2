@@ -203,16 +203,9 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
 
         var planned = (await agenda.ForBillsAsync([b.Number], ct)).GetValueOrDefault(b.Number);
 
-        // Design 8.4 (owner, 2026-11-16, 2026-11-25): an entered date's source is the day's agenda document, its row's address;
-        // a date the watcher read is published on the agenda page it reads (one address, assumption A7), kept with every
-        // snapshot, since that row's own link is the bill's document (A5) and shows no date. A moderator's date has none, nor
-        // has the approved agenda's: it comes from the open data, which has no page to show.
-        var agendaPage = planned switch
-        {
-            null or { SetByModerator: true } or { Approved: true } => null,
-            { Entered: true } => planned.SourceUrl,
-            _ => (await queries.AgendaReadAsync(ct)).WatcherUrl,
-        };
+        // Design 8.4 (owner, 2026-11-16, 2026-11-25): an entered date's source is the day's agenda document, its row's address. A
+        // moderator's date has none, nor has the approved agenda's: it comes from the open data, which has no page to show.
+        var agendaPage = planned is { SetByModerator: false, Approved: false } ? planned.SourceUrl : null;
         var votes = b.Votes.Select(v => v.ToResponse()).ToList();
         var titles = await PlainTitlesAsync(votes.Select(v => v.Vote.Bill?.Number).Concat(b.Together.Select(t => t.Number)).OfType<string>(), ct);
         return new BillResponse(b.Number, b.Title, b.ESeimasUrl, votes.Select(v => Titled(v, titles)).ToList(), AppealMapping.Map(planned), agendaPage)

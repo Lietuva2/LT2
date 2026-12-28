@@ -161,12 +161,11 @@ internal sealed class ImportHarness : IAsyncDisposable
 {
     private readonly ServiceProvider _services;
 
-    /// <param name="settings">Configuration that replaces the defaults below (for example another agenda address).</param>
-    /// <param name="agendaHandler">The agenda page's server, when it is not the stand-in (a page that never answers).</param>
+    /// <param name="settings">Configuration that replaces the defaults below (for example a source switched on).</param>
     /// <param name="proposalsHandler">data.gov.lt, when it is not the stand-in. The source is read only with <c>Proposals:BaseAddress</c> set.</param>
     /// <param name="legalActsHandler">The data portal, when it is not the stand-in. Read only with <c>LegalActs:BaseAddress</c> set.</param>
     public ImportHarness(ImportDatabase database, StandInResponses? responses = null, IReadOnlyDictionary<string, string?>? settings = null,
-        HttpMessageHandler? agendaHandler = null, HttpMessageHandler? proposalsHandler = null, HttpMessageHandler? legalActsHandler = null)
+        HttpMessageHandler? proposalsHandler = null, HttpMessageHandler? legalActsHandler = null)
     {
         StandIn = new StandInHandler(responses ?? StandInFixture.Responses());
         var values = new Dictionary<string, string?>
@@ -179,8 +178,6 @@ internal sealed class ImportHarness : IAsyncDisposable
             ["Seimas:RetryDelaySeconds"] = "0.01",
             ["Seimas:MinimumIntervalMilliseconds"] = "0",
             ["Outbound:AllowedHosts:0"] = "seimas-standin.test",
-            ["Agenda:BaseAddress"] = "http://seimas-standin.test/",
-            ["Agenda:TimeoutSeconds"] = "2",
             ["Proposals:TimeoutSeconds"] = "2",
             ["LegalActs:TimeoutSeconds"] = "2",
         };
@@ -200,9 +197,6 @@ internal sealed class ImportHarness : IAsyncDisposable
         services.AddHttpClient(Lt2.Parliament.Import.Client.SeimasClient.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => StandIn)
             .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
-        services.AddHttpClient(Lt2.Parliament.Import.Agenda.AgendaWatcher.HttpClientName)
-            .ConfigurePrimaryHttpMessageHandler(() => agendaHandler ?? StandIn)
-            .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
         services.AddHttpClient(Lt2.Parliament.Import.Client.ProposalsClient.HttpClientName)
             .ConfigurePrimaryHttpMessageHandler(() => proposalsHandler ?? StandIn)
             .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
@@ -219,15 +213,8 @@ internal sealed class ImportHarness : IAsyncDisposable
 
     public StandInHandler StandIn { get; }
 
-    /// <summary>Error lines the services logged (the agenda watcher's alert).</summary>
+    /// <summary>Error lines the services logged (an alert).</summary>
     public CollectingLogs Logs { get; } = new();
-
-    public async Task<AgendaOutcome> RunAgendaAsync()
-    {
-        StandInHandler.Today = () => DateOnly.FromDateTime(Clock.Now.UtcDateTime);
-        await using var scope = _services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<IAgendaWatch>().RunAsync(CancellationToken.None);
-    }
 
     public async Task<IReadOnlyList<Lt2.SharedKernel.PlannedDate>> PlannedAsync(DateOnly from, DateOnly to)
     {

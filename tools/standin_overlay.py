@@ -1,11 +1,12 @@
-"""Writes the Seimas stand-in's local overlay, tools/Lt2.SeimasStandIn/Recent: every file in it.
+"""Writes the Seimas stand-in's local overlay, tools/Lt2.SeimasStandIn/Recent (every file in it), and the demonstration's
+entered agendas, src/Lt2.DemoData/DemoAgenda.txt.
 
 Local stack and trial only: the container loads Recent/ over the base fixture; tests never load it, so their data stays
 the base fixture's 14 MPs. The overlay holds
 - the invented parliament of 141 seats (tools/invented_seimas.py), and the base fixture's votes again with the per-MP
   rows of all 141 (the base fixture's 14 rows unchanged, the totals unchanged);
 - the invented closed bills of the analytics page and XVP-0707 nine days ago (tools/demo_closed_bills.py, design 8.26.5);
-- the last four and the next four sitting days, shaped after the real Seimas's (tools/standin_agenda.py);
+- the last four sitting days, shaped after the real Seimas's (tools/standin_agenda.py), which also gives the next four;
 - the open autumn session's list of sittings, which names them all;
 - the committees' sittings around today (design 8.32.1).
 Fixed seeds: running it again writes the same files.
@@ -23,6 +24,8 @@ sys.dont_write_bytecode = True  # no __pycache__ beside the scripts
 import demo_closed_bills  # noqa: E402
 import invented_seimas as seimas  # noqa: E402
 import standin_agenda  # noqa: E402
+
+AGENDA = seimas.ROOT / "src" / "Lt2.DemoData" / "DemoAgenda.txt"
 
 SESSION_NOTE = (
     "{{day:N}} is today plus N days and {{past:N}} the N-th Tuesday or Thursday before today (yyyy-MM-dd).\n"
@@ -74,7 +77,7 @@ def committee_sittings_file() -> str:
             + body + "\n</SeimoKadencija>\n</SeimoInformacija>\n")
 
 
-def build() -> tuple[dict[str, str], list[str]]:
+def build() -> tuple[dict[str, str], list[str], str]:
     files: dict[str, str] = {seimas.MEMBERS_FILE: seimas.members_file()}
 
     def add(more: dict[str, str]) -> None:
@@ -86,24 +89,26 @@ def build() -> tuple[dict[str, str], list[str]]:
     add({"p2b.ad_seimo_kk_posedziai.xml": committee_sittings_file()})
     closed, closed_sittings = demo_closed_bills.files()
     add(closed)
-    recent, recent_sittings, report = standin_agenda.files()
+    recent, recent_sittings, report, agenda = standin_agenda.files()
     add(recent)
     add({"p2b.ad_seimo_posedziai@sesijos_id=99000102.xml": (
         seimas.HEADER.format(note=SESSION_NOTE) + "<SeimoInformacija>\n"
         '  <SeimoSesija sesijos_id="99000102" pavadinimas="Rudens sesija" data_nuo="2026-09-10" data_iki="">\n'
         '    <SeimoPosėdis posėdžio_id="99001101" numeris="241" tipas="Rytinis" pradžia="2026-09-15 10:00" pabaiga="2026-09-15 13:15"/>\n'
         + "\n".join(recent_sittings + closed_sittings) + "\n  </SeimoSesija>\n</SeimoInformacija>\n")})
-    return files, report
+    return files, report, agenda
 
 
 def main() -> int:
-    files, report = build()
+    files, report, agenda = build()
     check = "--check" in sys.argv[1:]
     present = {p.relative_to(seimas.RECENT).as_posix() for p in seimas.RECENT.rglob("*") if p.is_file()}
     stale = sorted(present - files.keys())
     if check:
         differs = [name for name, text in sorted(files.items())
                    if not (seimas.RECENT / name).exists() or (seimas.RECENT / name).read_text(encoding="utf-8") != text]
+        if not AGENDA.exists() or AGENDA.read_text(encoding="utf-8") != agenda:
+            differs.append(AGENDA.relative_to(seimas.ROOT).as_posix())
         for name in differs:
             print(name)
         for name in stale:
@@ -117,6 +122,7 @@ def main() -> int:
         path = seimas.RECENT / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text, encoding="utf-8", newline="\n")
+    AGENDA.write_text(agenda, encoding="utf-8", newline="\n")
     print(f"wrote {len(files)} files to {seimas.RECENT.relative_to(seimas.ROOT).as_posix()}" + (f", removed {len(stale)}" if stale else ""))
     print("\n".join(report))
     return 0

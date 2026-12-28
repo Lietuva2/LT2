@@ -135,7 +135,7 @@ public sealed class OrganisationCountTests(DatabaseFixture database) : ApiTest(d
             // Confirmed, but back in the moderators' queue (as after a new website or a domain confirmation nobody looked at).
             await Database.ExecuteAsync("UPDATE appeals.organisation SET seen_at = NULL WHERE id = @o", ("o", ids["unseen"]));
             await Database.ExecuteAsync(
-                "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, 'adoption', 'agenda', now(), now())",
+                "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), @b, @d, 'adoption', 'entry', now(), now())",
                 ("b", AppealSteps.ThirdBill), ("d", monday.AddDays(2)));
 
             async Task<IReadOnlyList<DigestRunInfo>> RunAtAsync(DateOnly day)
@@ -200,7 +200,7 @@ public sealed class OrganisationCountTests(DatabaseFixture database) : ApiTest(d
         finally
         {
             await admin.Browser.ResetSettingAsync("Digest:ThresholdMinimum");
-            await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number = @b AND source = 'agenda' AND planned_date = @d", ("b", AppealSteps.ThirdBill), ("d", monday.AddDays(2)));
+            await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number = @b AND source = 'entry' AND planned_date = @d", ("b", AppealSteps.ThirdBill), ("d", monday.AddDays(2)));
             await Database.ExecuteAsync("UPDATE appeals.organisation_statement SET status = 'withdrawn' WHERE bill_number = @b", ("b", AppealSteps.ThirdBill));
             await Database.FreeBillAsync(AppealSteps.ThirdBill);
         }

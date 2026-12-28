@@ -264,14 +264,13 @@ public sealed record BillRejection(long? VoteId, DateTimeOffset HeldAt, string S
 }
 
 /// <summary>
-/// A bill's planned date on the Seimas agenda (design 5.1 planned_item, 8.4): from the lrs.lt agenda pages, entered by staff
-/// a day at a time from the day's agenda document, or corrected by a moderator, whose row takes precedence. Shown as
+/// A bill's planned date on the Seimas agenda (design 5.1 planned_item, 8.4): entered a day at a time from the day's
+/// agenda document (by the server or staff), listed by the agenda the Seimas approved, or corrected by a moderator, whose row takes precedence. Shown as
 /// "Planuojama …", never as a countdown.
 /// </summary>
 /// <param name="Stage"><c>presentation</c>, <c>consideration</c>, <c>adoption</c>, or <c>null</c>.</param>
 /// <param name="SourceUrl">For an entered date, the day's agenda document.</param>
 /// <param name="SetByModerator">A moderator entered or corrected it.</param>
-/// <param name="Entered">Staff entered it with the day's agenda (design 8.4, "Entering a day's agenda").</param>
 /// <param name="Approved">The Seimas approved the sitting's agenda with the bill on it, as the open data lists it (design 8.4).</param>
 /// <param name="Since">
 /// When the site first had this date for this bill (the earliest row with it, from any source), so a follower is not told of a
@@ -282,7 +281,7 @@ public sealed record BillRejection(long? VoteId, DateTimeOffset HeldAt, string S
 /// gives one. Set by <see cref="IPlannedAgenda.BetweenAsync"/>.
 /// </param>
 public sealed record PlannedDate(
-    string BillNumber, DateOnly Date, string? Stage, string? SourceUrl, bool SetByModerator, bool Entered = false, bool Approved = false,
+    string BillNumber, DateOnly Date, string? Stage, string? SourceUrl, bool SetByModerator, bool Approved = false,
     DateTimeOffset? Since = null, int? Position = null);
 
 /// <summary>
@@ -330,19 +329,19 @@ public interface IPlannedAgenda
 
     /// <summary>
     /// Each entered day in [<paramref name="from"/>, <paramref name="to"/>] with the agenda document its last entry named (design
-    /// 8.11.1, a link beside each day; a day only the watcher read links the page it read).
+    /// 8.11.1, a link beside each day).
     /// </summary>
     Task<IReadOnlyDictionary<DateOnly, string>> DayDocumentsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
     /// <summary>
     /// The days in [<paramref name="from"/>, <paramref name="to"/>] whose approved agenda the open data lists and that had a
-    /// draft (entered or watched) when it came, with what the approval added and left out (design 8.4, "The approved agenda").
+    /// entered draft when it came, with what the approval added and left out (design 8.4, "The approved agenda").
     /// </summary>
     Task<IReadOnlyList<ApprovedDayChanges>> ApprovedChangesAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken);
 
     /// <summary>
     /// A moderator's correction (design 8.4), written in the caller's transaction: it replaces the bill's moderator row
-    /// and takes precedence over the agenda pages.
+    /// and takes precedence over the agendas.
     /// </summary>
     Task CorrectAsync(string number, DateOnly date, string? stage, Guid moderatorUserId, string note, DbTransaction transaction, CancellationToken cancellationToken);
 }

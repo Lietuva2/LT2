@@ -4,8 +4,7 @@
 @inject Formats F
 
 @* One sitting day of the timeline, on the front page and the agenda page alike (design 8.7, 8.11.1): its head (date, weekday,
-   how many bills the day holds), the known rows the page shows, then, once every known row shows, the bills the open data
-   does not know yet folded into one line; under a day longer than its first page the shared "show more" (owner,
+   how many bills the day holds), the rows the page shows; under a day longer than its first page the shared "show more" (owner,
    2026-11-19: one way for every list): "Rodoma N iš M" and "Rodyti daugiau", a link to the same page with the day grown by
    50 (AgendaPaging.MorePerDay, ?diena=2026-11-24:60), keeping the viewport in place. The served page holds only the rows it shows;
    enhanced navigation swaps the grown page in without a reload, the rows' islands keyed by their place. *@
@@ -35,13 +34,9 @@
                 }
             </ul>
         }
-        @if (View.UnknownShown)
+        @if (AgendaRules.Paged(First, View.Count))
         {
-            <UnknownBills Items="View.Unknown" Day="Day" Id="@($"{Id}-unknown")" />
-        }
-        @if (AgendaRules.Paged(First, View.Known))
-        {
-            <Lt2.Web.Client.Components.ShowMore Id="@($"{Id}-more")" StatusId="@($"{Id}-shown")" Shown="View.ShownCount" Total="View.Count" Href="@More" />
+            <Lt2.Web.Client.Components.ShowMore Id="@($"{Id}-more")" StatusId="@($"{Id}-shown")" Shown="View.Shown.Count" Total="View.Count" Href="@More" />
         }
     </div>
 </section>
@@ -79,7 +74,7 @@
 
     private string Id => Page.PlannedDayId(Day);
 
-    private string? More => AgendaRules.NextAsked(View.Shown.Count, View.Known) is { } asked
+    private string? More => AgendaRules.NextAsked(View.Shown.Count, View.Count) is { } asked
         ? AgendaPaging.MorePlanned(Page, Planned, Voted, Day, asked)
         : null;
 }

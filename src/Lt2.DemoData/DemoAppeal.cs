@@ -56,17 +56,7 @@ public static class DemoAppeal
 
     public static async Task<Outcome> RunAsync(IConfiguration configuration, string connectionString, TimeProvider clock, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(configuration);
-        if (!configuration.GetValue<bool>("Demo:Allowed"))
-        {
-            throw new InvalidOperationException("Refused: --demo-appeal runs only where Demo:Allowed is true (the local stack's deploy/.env).");
-        }
-
-        if (!await ParliamentMaintenance.IsDataInventedAsync(connectionString, cancellationToken))
-        {
-            throw new InvalidOperationException("Refused: --demo-appeal needs the Seimas stand-in's invented parliament data, and this database holds none or real data.");
-        }
-
+        await RefuseElsewhereAsync(configuration, connectionString, cancellationToken);
         await using var modules = DemoModules.Open(connectionString, clock);
         if (await ParliamentFacts.TitleAsync(modules, Bill, cancellationToken) is null)
         {
@@ -141,6 +131,21 @@ public static class DemoAppeal
             consentsGiven,
             supports,
             confirmed);
+    }
+
+    /// <summary>Throws unless the configuration allows the demonstration and the parliament data is the stand-in's.</summary>
+    internal static async Task RefuseElsewhereAsync(IConfiguration configuration, string connectionString, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+        if (!configuration.GetValue<bool>("Demo:Allowed"))
+        {
+            throw new InvalidOperationException("Refused: --demo-appeal runs only where Demo:Allowed is true (the local stack's deploy/.env).");
+        }
+
+        if (!await ParliamentMaintenance.IsDataInventedAsync(connectionString, cancellationToken))
+        {
+            throw new InvalidOperationException("Refused: --demo-appeal needs the Seimas stand-in's invented parliament data, and this database holds none or real data.");
+        }
     }
 
     /// <summary>Two comments under the bill's first published argument and one under its first statement, with "Sutinku"; repeatable.</summary>

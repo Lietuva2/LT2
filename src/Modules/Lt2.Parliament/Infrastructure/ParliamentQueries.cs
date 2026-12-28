@@ -953,8 +953,8 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
 
         // Design 8.4: the later of the two, with its address.
         return entered is not null && (last is null || entered.EnteredAt > last.FetchedAt)
-            ? new AgendaReadInfo(entered.EnteredAt, entered.SourceUrl, last?.Url)
-            : new AgendaReadInfo(last?.FetchedAt, last?.Url, last?.Url);
+            ? new AgendaReadInfo(entered.EnteredAt, entered.SourceUrl)
+            : new AgendaReadInfo(last?.FetchedAt, last?.Url);
     }
 
     // ---- Shared pieces ------------------------------------------------------------------------------------------------

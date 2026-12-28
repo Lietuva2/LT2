@@ -164,7 +164,6 @@ public sealed class AlertsTests(DatabaseFixture database) : ApiTest(database), I
         clock.Now += TimeSpan.FromHours(27);
         (await StateAsync("backup-missed")).ShouldBe("raised");
 
-        await pulses.GoodAsync(PulseNames.AgendaWatch, TestContext.Current.CancellationToken);
         await pulses.FailedAsync(PulseNames.AgendaDocuments, TestContext.Current.CancellationToken);
         await pulses.FailedAsync(PulseNames.AgendaDocuments, TestContext.Current.CancellationToken);
         (await StateAsync("agenda-failing")).ShouldBe("clear");
@@ -172,9 +171,8 @@ public sealed class AlertsTests(DatabaseFixture database) : ApiTest(database), I
         (await StateAsync("agenda-failing")).ShouldBe("raised");
         await pulses.GoodAsync(PulseNames.AgendaDocuments, TestContext.Current.CancellationToken);
         (await StateAsync("agenda-failing")).ShouldBe("clear");
-        await pulses.ForgetAsync(PulseNames.AgendaWatch, TestContext.Current.CancellationToken);
         await pulses.ForgetAsync(PulseNames.AgendaDocuments, TestContext.Current.CancellationToken);
-        (await StateAsync("agenda-failing")).ShouldBe("off", "both switched off");
+        (await StateAsync("agenda-failing")).ShouldBe("off", "the reader switched off");
     }
 
     /// <summary>Design 9.5: they show on no public page, so they end no visitor's copy of one.</summary>

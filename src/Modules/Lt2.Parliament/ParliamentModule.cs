@@ -95,7 +95,6 @@ public static class ParliamentModule
         services.AddScoped<IParliamentStatistics, ParliamentStatistics>();
         services.AddScoped<IParliamentImport, ParliamentImporter>();
         services.AddScoped<IAlertSource, ImportLateSource>();
-        services.AddParliamentAgenda(configuration);
         services.AddParliamentAgendaDocuments(configuration);
         services.AddParliamentBillTexts(configuration);
         services.AddParliamentProposals(configuration);
@@ -275,36 +274,5 @@ public static class ParliamentModule
                 o.Retry.MaxRetryAttempts = 2;
                 o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(documents.TimeoutSeconds * 2 + 1);
             });
-    }
-
-    /// <summary>
-    /// The agenda watcher (design 8.4): lrs.lt pages behind <c>Agenda:BaseAddress</c> (empty: off) and the outbound
-    /// allowlist, with retries and time-outs. Worker only.
-    /// </summary>
-    public static IServiceCollection AddParliamentAgenda(this IServiceCollection services, IConfiguration configuration)
-    {
-        ArgumentNullException.ThrowIfNull(configuration);
-        var section = configuration.GetSection(Import.Agenda.AgendaOptions.Section);
-        var agenda = section.Get<Import.Agenda.AgendaOptions>() ?? new Import.Agenda.AgendaOptions();
-        services.AddOutboundAllowlist(configuration);
-        services.TryAddSingleton(TimeProvider.System);
-        services.AddOptions<Import.Agenda.AgendaOptions>()
-            .Bind(section)
-            .Validate(o => o.BaseAddress is null || (o.BaseAddress.IsAbsoluteUri && o.BaseAddress.AbsolutePath.EndsWith('/')),
-                "Agenda:BaseAddress must be empty or an absolute address ending in a slash.")
-            .ValidateOnStart();
-        services.AddHttpClient(Import.Agenda.AgendaWatcher.HttpClientName, http =>
-            {
-                http.Timeout = Timeout.InfiniteTimeSpan;
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("Lietuva2.0-agenda/1.0");
-            })
-            .AddStandardResilienceHandler(o =>
-            {
-                o.AttemptTimeout.Timeout = TimeSpan.FromSeconds(agenda.TimeoutSeconds);
-                o.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(agenda.TimeoutSeconds * 4);
-                o.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(agenda.TimeoutSeconds * 2 + 1);
-            });
-        services.AddScoped<IAgendaWatch, Import.Agenda.AgendaWatcher>();
-        return services;
     }
 }

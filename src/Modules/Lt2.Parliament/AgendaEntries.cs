@@ -45,7 +45,7 @@ public static class AgendaEntryProblems
     /// <summary>A line is refused, so nothing is applied (field <c>lines</c>).</summary>
     public const string Lines = "agenda-entry.lines";
 
-    /// <summary>No bill listed for a day that has entered rows, as the watcher refuses an empty page (design 6.8; field <c>lines</c>).</summary>
+    /// <summary>No bill listed for a day that has entered rows: an empty list changes nothing (design 6.8; field <c>lines</c>).</summary>
     public const string Empty = "agenda-entry.empty";
 
     /// <summary>The text is longer than a day can be (field <c>lines</c>).</summary>
@@ -61,7 +61,7 @@ public static class AgendaEntryProblems
 /// <summary>
 /// Design 8.4, "Entering a day's agenda" (owner, 2026-11-25): until the Seimas gives programmatic access, staff enter each
 /// sitting day's draft agenda from its e-seimas document, one line a bill (<c>number | stage | title</c>). The list is the whole
-/// day: the day's entered rows (<c>planned_item.source = entry</c>) follow it, the watcher's and the moderators' rows and other
+/// day: the day's entered rows (<c>planned_item.source = entry</c>) follow it, the moderators' rows and other
 /// days are never touched, and a bill the site does not know is created. The rules are checked here for every caller; a save is
 /// kept as sent (<c>agenda_entry</c>) and audited (<c>agenda.entered</c>). For moderators and administrators in a staff-passkey
 /// session; the host checks that.

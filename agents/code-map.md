@@ -18,7 +18,7 @@ src/Lt2.Web                host: API endpoints in Endpoints/<Module>/ (one per f
                            "Foniniai darbai" at /administravimas/darbai (design 3, 6.3; agents/security.md), over the worker's
                            storage through the web host's own pool, no Hangfire server; Endpoints/SecurityTxt.cs: /.well-known/security.txt,
                            only when Site:SecurityContact is set (design 6.7)
-src/Lt2.Jobs               the Hangfire job classes (import, agenda watcher, aggregates, summaries, follows, AI summaries,
+src/Lt2.Jobs               the Hangfire job classes (import, agenda documents, aggregates, summaries, follows, AI summaries,
                            clean-ups; FailedJobExpires.cs: a failed import leaves the dashboard after 7 days): the worker runs them, the web host only loads their types so the dashboard can
                            enqueue a recurring job; each takes a CancellationToken (the import's jobs also Hangfire's
                            PerformContext, for their job parameters); ParliamentImportPartsJob: the import's four manual
@@ -53,7 +53,7 @@ src/Lt2.Vocabulary         the words every layer shares, namespace Lt2.Vocabular
                            ReportTargets, ReportGrounds; CommentCodes.cs; OrganisationCodes.cs; MpCodes.cs;
                            ParliamentCodes.cs: the API codes the Parliament module's enums map to in Codes, and the
                            entered agenda's AgendaEntryRefusals and AgendaEntryChanges; ImportCodes.cs: ImportStatuses
-                           (the import runs, sent by /meta/imports) and AgendaWatchStatuses; DigestCodes.cs:
+                           (the import runs, sent by /meta/imports); DigestCodes.cs:
                            DigestRunStatuses; FeedbackCodes.cs; FollowCodes.cs: FollowKinds;
                            LockTargets.cs; AccountCodes.cs: VerificationLevels), and the pure helpers: TextExcerpt,
                            TextLayout and TextDiff, ReasonWords, OneTimeCode, AccountScreens, AddressSlugs and
@@ -141,8 +141,8 @@ src/Modules/Lt2.Usage      the site's own usage statistics (design 8.27): UsageR
 src/Lt2.Worker             Hangfire servers (RecurringJobs registers the jobs of Lt2.Jobs; a sliding invisibility timeout, so a
                            long job is not fetched twice; design 9.1: two workers on the default queue, two on the import's,
                            JobQueues; SingleRunFilter skips a [SingleRun] job's run while an earlier one holds its advisory lock): outbox dispatch loop, the parliament import (and its manual
-                           jobs, run only by "Trigger now"), the agenda watcher (lrs.lt
-                           pages; off unless Agenda:BaseAddress is set; each run first deletes kept pages unread for 90 days), the daily aggregates and closing of the bills' records, summaries
+                           jobs, run only by "Trigger now"), the draft agenda documents (e-seimas;
+                           off unless ESeimas:BaseAddress is set; each run first deletes kept texts unread for 90 days), the daily aggregates and closing of the bills' records, summaries
                            (every 15 minutes: prepared Digest:ReviewHours before their time, moderators emailed, then
                            gone at their time: a dry run or sent by Digest:Sending), the follow emails (every 15 minutes, in each member's rhythm: at once, the morning from Follows:ResponsesAt, or Monday), the AI summaries
                            of bills (hourly; makes nothing until a text reader and a provider exist), the night's count of confirmed persons
@@ -198,13 +198,13 @@ deploy/                    Dockerfile (restore layer first, from the csproj and 
                            LT2_SECRETS_DIR and LT2_IMAGE_TAG move secrets and tag images
 tools/run_tests.py          runs a test project in a chosen order (or each class alone), keeps the TRX report and the order,
                             and for end-to-end runs prints what tests could leave on the stack before and after
-tools/Lt2.SeimasStandIn     local and test only: stand-in for the Seimas open data, the lrs.lt agenda page (/darbotvarke) and
+tools/Lt2.SeimasStandIn     local and test only: stand-in for the Seimas open data and
                            data.gov.lt's proposals to bills (/datasets/gov/lrsk/pasiulyti_ta/Pasiulymas) and the data
                            portal's Register of Legal Acts (POST /v1/data/organizations/188605295/tables/teisesaktai_dokumentas/query),
                            invented answers; never shipped. Recent/ (container only, never in tests) is its overlay: 141
                            invented MPs in seven groups of the real sizes (the base fixture's 14 kept), the base votes
                            with all 141 ballots, the last four sitting days ({{past:N}}) with ~45 bills a day and their
-                           votes, the next four on the agenda page ({{sitting:N}}), an adoption vote nine days before
+                           votes, an adoption vote nine days before
                            today on XVP-0707, and the adoption votes of thirty invented bills (2026-03-24 to 2026-11-03)
                            for the analytics page; all sittings listed under the open autumn session
 .claude/skills/<name>/SKILL.md browser-agent skills that drive staff pages in the moderator's Chrome: seimas-agenda (enters
@@ -215,7 +215,8 @@ tools/Lt2.SeimasStandIn     local and test only: stand-in for the Seimas open da
                            seimas-seating reads the Seimas's seating plan PDF and rewrites SeatingPlan.cs on a branch (7.3);
                            they name element ids and labels, so a change to those pages corrects them in the same change
 tools/standin_overlay.py    writes every file of Recent/ (fixed seeds; --check compares and names stray files), from
-                           invented_seimas.py (the MPs, group-line ballots), demo_closed_bills.py, standin_agenda.py
+                           invented_seimas.py (the MPs, group-line ballots), demo_closed_bills.py, standin_agenda.py; and the next
+                           four sitting days' agendas, src/Lt2.DemoData/DemoAgenda.txt, which --demo-appeal enters (DemoAgenda)
 ```
 
 ## Shared conventions

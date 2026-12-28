@@ -81,7 +81,6 @@ public sealed class MyStartTests : BunitContext
                 b.OpenComponent<MyAgendaItem>(2);
                 b.AddComponentParameter(3, nameof(MyAgendaItem.Number), number);
                 b.AddComponentParameter(4, nameof(MyAgendaItem.Place), number);
-                b.AddComponentParameter(5, nameof(MyAgendaItem.Mark), true);
                 b.CloseComponent();
             }
         });

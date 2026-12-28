@@ -30,8 +30,7 @@ internal sealed class ESeimasOptions
 /// <summary>
 /// Design 8.4, "Reading the draft agenda", run by the worker: finds the upcoming sitting days' draft agenda documents through
 /// e-seimas's document search (and, for a day the search does not list, the e-seimas address its last entry named), reads
-/// each document's text, keeps it raw as the watcher keeps its pages
-/// (<see cref="AgendaSnapshot"/>, once per distinct text, 90 days after its last read), and unless the day already holds the
+/// each document's text, keeps it raw (<see cref="AgendaSnapshot"/>, once per distinct text, 90 days after its last read), and unless the day already holds the
 /// document as it reads now, saves the day through <see cref="IAgendaEntries"/> by the system, after the checks of
 /// <see cref="AgendaDocumentRules"/>. A document it cannot read, or a day that fails a check, changes nothing.
 /// </summary>
@@ -58,6 +57,7 @@ internal sealed partial class AgendaDocumentReader(
 
     public async Task<IReadOnlyList<AgendaDocumentOutcome>> RunAsync(CancellationToken cancellationToken)
     {
+        await PurgeAsync(cancellationToken);
         if (options.Value.BaseAddress is not { } baseAddress)
         {
             return [];
@@ -92,6 +92,18 @@ internal sealed partial class AgendaDocumentReader(
             "Agenda documents read: {Documents}, saved {Saved}, unchanged {Unchanged}",
             outcomes.Count, outcomes.Count(o => o.Status == AgendaDocumentStatuses.Saved), outcomes.Count(o => o.Status == AgendaDocumentStatuses.Unchanged));
         return outcomes;
+    }
+
+    /// <summary>Deletes the kept texts not fetched again within <see cref="AgendaSnapshot.Retention"/>, also while the reading is off.</summary>
+    private async Task PurgeAsync(CancellationToken cancellationToken)
+    {
+        var before = clock.GetUtcNow() - AgendaSnapshot.Retention;
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var removed = await db.AgendaSnapshots.Where(s => s.LastFetchedAt < before).ExecuteDeleteAsync(cancellationToken);
+        if (removed > 0)
+        {
+            logger.LogInformation("Agenda housekeeping removed {Rows} kept texts", removed);
+        }
     }
 
     /// <summary>

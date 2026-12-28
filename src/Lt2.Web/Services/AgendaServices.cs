@@ -57,10 +57,10 @@ internal sealed class AgendaReads(
 
         // Design 8.11.1 (owner, 2026-11-18): within a day, by activity (the Appeals module's sum, followers included, design
         // 8.12.5); equal activity (owner, 2026-12-01): voted by the Seimas that day first, then the place in the day's agenda,
-        // then stage, then number; bills the open data does not know yet last (AgendaRules). The days earliest first; the
-        // votes' days newest first.
+        // then stage, then number (AgendaRules). The days earliest first; the votes' days newest first.
         int ActivityOf(string number) => states.GetValueOrDefault(number)?.Activity ?? 0;
         var days = planned
+            .Where(p => facts.ContainsKey(p.BillNumber))
             .GroupBy(p => p.Date)
             .OrderBy(g => g.Key)
             .Select(g => new AgendaDayResponse(
@@ -72,7 +72,7 @@ internal sealed class AgendaReads(
                             // Owner, 2026-12-01: once the Seimas voted on the bill that day, the row's stage is the one it voted on.
                             var result = seimas.GetValueOrDefault((p.BillNumber, p.Date));
                             return new AgendaItemResponse(
-                                p.BillNumber, facts.GetValueOrDefault(p.BillNumber)?.Title, result?.Stage ?? p.Stage, p.SetByModerator, p.SourceUrl, RecordOf(state),
+                                p.BillNumber, facts[p.BillNumber].Title, result?.Stage ?? p.Stage, p.SetByModerator, p.SourceUrl, RecordOf(state),
                                 Organisations(state, shown.GetValueOrDefault(p.BillNumber)), PlainOf(p.BillNumber))
                             {
                                 Place = p.Position,
@@ -83,14 +83,12 @@ internal sealed class AgendaReads(
                                 BroadInterest = state?.BroadInterest == true,
                             };
                         }),
-                        i => i.Title is not null, i => ActivityOf(i.Number), i => i.Seimas is not null,
+                        i => ActivityOf(i.Number), i => i.Seimas is not null,
                         i => i.Place, i => i.Stage, i => i.Number)
                     .ToList(),
                 approved.TryGetValue(g.Key, out var change) ? Changes(change) : null)
             {
-                // A day nobody entered links the agenda page the watcher read it from (its rows link each bill's own text).
-                SourceUrl = documents.GetValueOrDefault(g.Key)
-                    ?? (g.Any(p => !p.Entered && !p.Approved && !p.SetByModerator) ? read.WatcherUrl : null),
+                SourceUrl = documents.GetValueOrDefault(g.Key),
             })
             .ToList();
         var votes = recent
@@ -102,7 +100,7 @@ internal sealed class AgendaReads(
             })
             .GroupBy(v => VilniusTime.DateOf(v.HeldAt))
             .OrderByDescending(g => g.Key)
-            .SelectMany(g => AgendaRules.WithinDay(g, _ => true, v => ActivityOf(v.Number), _ => true, _ => null, v => v.Stage, v => v.Number))
+            .SelectMany(g => AgendaRules.WithinDay(g, v => ActivityOf(v.Number), _ => true, _ => null, v => v.Stage, v => v.Number))
             .ToList();
         return new AgendaResponse(days, votes, read.ReadAt, read.SourceUrl) { CommitteeDays = committeeDays };
 

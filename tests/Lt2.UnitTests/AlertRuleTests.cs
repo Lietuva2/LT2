@@ -174,6 +174,6 @@ public sealed class AlertRuleTests
 
     [Fact]
     public void The_names_of_what_reports_its_runs_are_fixed() =>
-        new[] { Pulse.Outbox, PulseNames.AgendaWatch, PulseNames.AgendaDocuments, PulseNames.Backup }
-            .ShouldBe(["outbox", "agenda-watch", "agenda-documents", "backup"]);
+        new[] { Pulse.Outbox, PulseNames.AgendaDocuments, PulseNames.Backup }
+            .ShouldBe(["outbox", "agenda-documents", "backup"]);
 }

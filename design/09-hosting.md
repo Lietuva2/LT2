@@ -9,7 +9,7 @@ One EU VPS running Docker Compose (`deploy/compose.yaml`, project `lt2`). At lea
 |---|---|
 | `caddy` | The published HTTP and HTTPS ports (HTTP/3 too), certificates (ACME, or Caddy's own CA locally), compression, the 1 MB request limit, no `Server` header; forwards to `web`. Its logs drop client addresses and headers and replace invitation codes and the tokens of MPs' and members' mail links. |
 | `web` | API and Blazor host, with the Hangfire dashboard. One instance. |
-| `worker` | Hangfire servers: imports, agenda watcher, summaries, follow emails, outbox, phone notifications (8.34, a loop of its own that looks every three seconds). One instance. The Seimas import (scheduled and by hand, 7.2) has its own queue and two workers of its own, so however long it runs the other jobs keep their two; a job that finds its earlier run still running (aggregates, agenda watcher, summaries, follow emails, AI summaries) skips that run at once, saying so on its job page ("Skipped"), and its next run does the work. |
+| `worker` | Hangfire servers: imports, agenda documents, summaries, follow emails, outbox, phone notifications (8.34, a loop of its own that looks every three seconds). One instance. The Seimas import (scheduled and by hand, 7.2) has its own queue and two workers of its own, so however long it runs the other jobs keep their two; a job that finds its earlier run still running (aggregates, agenda documents, summaries, follow emails, AI summaries) skips that run at once, saying so on its job page ("Skipped"), and its next run does the work. |
 | `migrator` | Creates roles, applies migrations and grants, then exits; `web` and `worker` start after it succeeds. |
 | `postgres` | PostgreSQL 19, reachable only on the internal network. |
 | `mailpit` | Profiles `local` and `mailpit`: catches every email. |
@@ -124,7 +124,7 @@ expand-then-contract so the old and new versions can run side by side.
   | `emails-stopped` | `/health/email` would name anything but `worker`: a silent worker sends no alert either, so only the outside monitor can tell of it |
   | `bounces` | In 24 hours at least 3 MPs' addresses were refused by their mail server, and that is at least 5 % of the emails to MPs. Plain SMTP tells only of a refusal at once, not of a later bounce (8.19.6) |
   | `import-late` | The last import that succeeded ended more than 6 hours ago, or none has in 6 hours of trying |
-  | `agenda-failing` | The agenda watcher or the reader of the draft agenda documents (8.4) failed 3 runs in a row; while both are switched off nothing is looked at, and the page says "Netikrinama: ši dalis išjungta" |
+  | `agenda-failing` | The reader of the draft agenda documents (8.4) failed 3 runs in a row; while it is switched off nothing is looked at, and the page says "Netikrinama: ši dalis išjungta" |
   | `backup-missed` | The backup script last said `jobs backup-done` more than 26 hours ago; before the first time nothing is expected |
   | `certificate` | The certificate the site serves at its own address ends in less than 10 days; Caddy renews it a month before. Read at most once an hour, over a connection to the site's own address and nowhere else, refused once the date is seen; not on a local address |
   | `registrations` | At least 50 registrations in 24 hours, and at least 3 times the usual day of the 14 days before |

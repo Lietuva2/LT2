@@ -7,8 +7,7 @@ description: Enter the Seimas's upcoming sitting agendas into Lietuva 2.0. Reads
 
 Design: `design/08.04-summaries.md`, "Where the date comes from" and "Entering a day's agenda". lrs.lt and e-seimas sit
 behind a bot check that the Lietuva 2.0 server cannot pass, so this skill reads them in the user's own Chrome, where
-the check passes by itself, and enters what it read through the site's own staff page. When the Seimas gives
-programmatic access (TAIS), the server's agenda watcher replaces this skill.
+the check passes by itself, and enters what it read through the site's own staff page.
 
 Invoking this skill is the user's go-ahead to save each day whose preview passes the checks in step 5. Nothing else
 is changed on either site.

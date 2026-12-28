@@ -107,11 +107,10 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
 
     /// <summary>
     /// Owner, 2026-11-18: a day's bills go by activity (participants plus published arguments), then (for bills with no place
-    /// in the day's agenda and no vote that day) stage, then number, and the bills the open data does not know yet come last, folded into one line on
-    /// the page that opens without script; each day's head says how many it holds.
+    /// in the day's agenda and no vote that day) stage, then number; each day's head says how many it holds.
     /// </summary>
     [Fact]
-    public async Task Within_a_day_bills_go_by_activity_then_stage_and_bills_the_open_data_does_not_know_come_last_folded()
+    public async Task Within_a_day_bills_go_by_activity_then_stage()
     {
         using var moderator = await StaffMembers.SharedAsync(Factory, Database, "moderator");
         var (initiator, _) = await Factory.MemberAsync();
@@ -124,9 +123,7 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
 
         await Database.PrepareBillAsync(initiator, moderator.Browser, AppealSteps.ThirdBill, "for");
         await Database.FreeBillAsync(AppealSteps.SecondBill);
-        const string Unknown = "XVP-9871";
         var day = ReasonsToComeSteps.VilniusToday().AddDays(8);
-        await Database.PlanAsync(Unknown, day, "adoption");
         await Database.PlanAsync(AppealSteps.SecondBill, day, "adoption");
         await Database.PlanAsync(AppealSteps.ThirdBill, day, "presentation");
         try
@@ -135,7 +132,6 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
             var agenda = await visitor.GetJsonAsync<AgendaResponse>(AgendaRoutes.Agenda);
             var numbers = agenda.Days.Single(d => d.Date == day).Items.Select(i => i.Number).ToList();
             numbers.IndexOf(AppealSteps.ThirdBill).ShouldBeLessThan(numbers.IndexOf(AppealSteps.SecondBill), "one participant before none, whatever the stage");
-            numbers.IndexOf(AppealSteps.SecondBill).ShouldBeLessThan(numbers.IndexOf(Unknown), "a bill the open data does not know comes last");
 
             ForgetAgenda();
             var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke"));
@@ -145,16 +141,11 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
             block.ShouldContain("projektai</span>", customMessage: "the day's head counts its bills");
             block.IndexOf($"id=\"agenda-{day:yyyy-MM-dd}-{AppealSteps.ThirdBill}\"", StringComparison.Ordinal)
                 .ShouldBeLessThan(block.IndexOf($"id=\"agenda-{day:yyyy-MM-dd}-{AppealSteps.SecondBill}\"", StringComparison.Ordinal));
-            var folded = block[block.IndexOf($"id=\"{id}-unknown\"", StringComparison.Ordinal)..];
-            folded.ShouldContain("<summary class=\"linkish small\">Dar 1 projektas, kurio atviruosiuose Seimo duomenyse dar nėra</summary>");
-            folded.ShouldContain($"id=\"agenda-{day:yyyy-MM-dd}-{Unknown}\"");
-            block.IndexOf($"id=\"{id}-unknown\"", StringComparison.Ordinal).ShouldBeGreaterThan(block.IndexOf($"id=\"agenda-{day:yyyy-MM-dd}-{AppealSteps.SecondBill}\"", StringComparison.Ordinal));
             block.ShouldContain($"id=\"home-against-{day:yyyy-MM-dd}-{AppealSteps.ThirdBill}\"", customMessage: "the front page's row, with its sides (owner, 2026-11-19)");
             block.ShouldNotContain("class=\"tl-item__side\" id=\"home-side-", customMessage: "a visitor's row has no island: its sides are links");
         }
         finally
         {
-            await Database.UnplanAsync(Unknown);
             await Database.UnplanAsync(AppealSteps.SecondBill);
             await Database.UnplanAsync(AppealSteps.ThirdBill);
             ForgetAgenda();
@@ -231,29 +222,26 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
 
     /// <summary>
     /// Owner, 2026-11-19 (one way for every list): the page holds only the rows it shows. A long day shows ten, then the
-    /// shared "show more": "Rodoma 10 iš 66" (the day's head count, the bills the open data does not know yet included) and
+    /// shared "show more": "Rodoma 10 iš 66" (the day's head count) and
     /// "Rodyti daugiau", a link to the page with that day grown by 50 (owner, 2026-11-19: the first page small, each further one
     /// larger; <c>?diena=2026-11-24:60</c>), and from there by 50 more. Without JavaScript the
-    /// server renders the grown day; its last page lists the unknown bills after the last known row, counts them as shown
-    /// ("Rodoma 66 iš 66") and has no link. A value the page would not make is the default, never an error. The grown page is
+    /// server renders the grown day; its last page has no link. A value the page would not make is the default, never an error. The grown page is
     /// the same for two members.
     /// </summary>
     [Fact]
     public async Task A_long_day_shows_ten_rows_and_rodyti_daugiau_grows_it_by_fifty_by_the_address()
     {
         var numbers = Enumerable.Range(1, 65).Select(i => $"XVP-L{i:000}").ToList();
-        const string Unknown = "XVP-L099";
         var day = ReasonsToComeSteps.VilniusToday().AddDays(9);
-        await RemoveLongDayAsync(numbers, Unknown);
-        await PlanLongDayAsync(numbers, Unknown, day);
+        await RemoveLongDayAsync(numbers);
+        await PlanLongDayAsync(numbers, day);
         try
         {
             ForgetAgenda();
             using var visitor = NewBrowser();
             var items = (await visitor.GetJsonAsync<AgendaResponse>(AgendaRoutes.Agenda)).Days.Single(d => d.Date == day).Items;
-            var known = items.Where(i => i.Title is not null).ToList();
-            known.Count.ShouldBeGreaterThan(60, "a day longer than its first two pages");
-            known.Count.ShouldBeLessThanOrEqualTo(110, "three pages hold the day");
+            items.Count.ShouldBeGreaterThan(60, "a day longer than its first two pages");
+            items.Count.ShouldBeLessThanOrEqualTo(110, "three pages hold the day");
             var id = $"day-{day:yyyy-MM-dd}";
 
             var cut = DayBlock(WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke")), id);
@@ -261,27 +249,23 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
             cut.ShouldContain($"<p class=\"small num\" role=\"status\" id=\"{id}-shown\">Rodoma 10 iš {items.Count}</p>");
             var next = $"/darbotvarke?diena={day:yyyy-MM-dd}:60";
             cut.ShouldContain($"<a class=\"show-more__link\" href=\"{next}\" id=\"{id}-more\">Rodyti daugiau</a>");
-            cut.ShouldNotContain(Unknown, customMessage: "the unknown bills come after the last known row");
             cut.ShouldNotContain("Rodyti likusius");
 
             var grown = DayBlock(WebUtility.HtmlDecode(await visitor.Client.GetStringAsync($"/darbotvarke?diena={day:yyyy-MM-dd}:60")), id);
             Regex.Count(grown, "<li class=\"tl-item\"").ShouldBe(60, "the first ten and 50 more");
-            grown.ShouldContain($"id=\"agenda-{day:yyyy-MM-dd}-{known[AgendaRules.PagePerDay].Number}\"", customMessage: "where the link lands");
-            grown.ShouldNotContain($"id=\"agenda-{day:yyyy-MM-dd}-{known[60].Number}\"", customMessage: "the 61st waits for the next press");
+            grown.ShouldContain($"id=\"agenda-{day:yyyy-MM-dd}-{items[AgendaRules.PagePerDay].Number}\"", customMessage: "where the link lands");
+            grown.ShouldNotContain($"id=\"agenda-{day:yyyy-MM-dd}-{items[60].Number}\"", customMessage: "the 61st waits for the next press");
             grown.ShouldContain($"<p class=\"small num\" role=\"status\" id=\"{id}-shown\">Rodoma 60 iš {items.Count}</p>");
             grown.ShouldContain($"href=\"/darbotvarke?diena={day:yyyy-MM-dd}:110\"", customMessage: "50 more again");
-            grown.ShouldNotContain(Unknown);
 
             var last = DayBlock(WebUtility.HtmlDecode(await visitor.Client.GetStringAsync($"/darbotvarke?diena={day:yyyy-MM-dd}:110")), id);
-            Regex.Count(last, "<li class=\"tl-item\"").ShouldBe(known.Count);
+            Regex.Count(last, "<li class=\"tl-item\"").ShouldBe(items.Count);
             foreach (var number in numbers)
             {
                 last.ShouldContain($"id=\"agenda-{day:yyyy-MM-dd}-{number}\"");
             }
 
-            last.IndexOf($"id=\"{id}-unknown\"", StringComparison.Ordinal)
-                .ShouldBeGreaterThan(last.IndexOf($"id=\"agenda-{day:yyyy-MM-dd}-{known[^1].Number}\"", StringComparison.Ordinal), "the unknown bills after the last known row");
-            last.ShouldContain($"<p class=\"small num\" role=\"status\" id=\"{id}-shown\">Rodoma {items.Count} iš {items.Count}</p>", customMessage: "the folded bills count as shown with their line");
+            last.ShouldContain($"<p class=\"small num\" role=\"status\" id=\"{id}-shown\">Rodoma {items.Count} iš {items.Count}</p>");
             last.ShouldNotContain("show-more__link", customMessage: "every row shown: no link");
 
             foreach (var value in new[] { "rytoj", $"{day:yyyy-MM-dd}", $"{day:yyyy-MM-dd}:5", $"{day:yyyy-MM-dd}:-20", $"{day:yyyy-MM-dd}:daug", "2026-13-01:20" })
@@ -293,7 +277,7 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
             }
 
             var all = DayBlock(WebUtility.HtmlDecode(await visitor.Client.GetStringAsync($"/darbotvarke?diena={day:yyyy-MM-dd}:9999")), id);
-            Regex.Count(all, "<li class=\"tl-item\"").ShouldBe(known.Count, "a number beyond the day shows the day");
+            Regex.Count(all, "<li class=\"tl-item\"").ShouldBe(items.Count, "a number beyond the day shows the day");
 
             // A grown page holds nothing of a member's own: the same for two members (design 8.7, "Privacy").
             var (first, _) = await Factory.MemberAsync();
@@ -301,12 +285,12 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
             var (second, _) = await Factory.MemberAsync();
             using var _s = second;
             var firstPage = await first.Client.GetStringAsync($"/darbotvarke?diena={day:yyyy-MM-dd}:60");
-            firstPage.ShouldContain($"id=\"home-side-{day:yyyy-MM-dd}-{known[59].Number}\"", customMessage: "a row added carries the member's island");
+            firstPage.ShouldContain($"id=\"home-side-{day:yyyy-MM-dd}-{items[59].Number}\"", customMessage: "a row added carries the member's island");
             FrontPageTests.Frameless(firstPage).ShouldBe(FrontPageTests.Frameless(await second.Client.GetStringAsync($"/darbotvarke?diena={day:yyyy-MM-dd}:60")));
         }
         finally
         {
-            await RemoveLongDayAsync(numbers, Unknown);
+            await RemoveLongDayAsync(numbers);
             ForgetAgenda();
         }
     }
@@ -374,21 +358,19 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
         return row[..row.IndexOf("</li>", StringComparison.Ordinal)];
     }
 
-    /// <summary>A long sitting day: these bills known to the open data (no participants, presentation), and one it does not know.</summary>
-    private async Task PlanLongDayAsync(List<string> numbers, string unknown, DateOnly day)
+    /// <summary>A long sitting day: these bills (no participants, presentation).</summary>
+    private async Task PlanLongDayAsync(List<string> numbers, DateOnly day)
     {
         foreach (var number in numbers)
         {
             await Database.ExecuteAsync("INSERT INTO parliament.bill (id, number, title) VALUES (gen_random_uuid(), @n, @t)", ("n", number), ("t", "Ilgos dienos projektas " + number));
             await Database.PlanAsync(number, day, "presentation");
         }
-
-        await Database.PlanAsync(unknown, day, "presentation");
     }
 
-    private async Task RemoveLongDayAsync(List<string> numbers, string unknown)
+    private async Task RemoveLongDayAsync(List<string> numbers)
     {
-        foreach (var number in numbers.Append(unknown))
+        foreach (var number in numbers)
         {
             await Database.UnplanAsync(number);
         }
@@ -405,97 +387,74 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
 
     /// <summary>
     /// Owner, 2026-11-18: the front page shows the next two sitting days, five rows of each. Owner, 2026-11-19: under a longer
-    /// day the shared "Rodoma 5 iš N · Rodyti daugiau" grows it by 50 in place by the address (<c>/?diena=…:55</c>). The bills the open data does not know yet are counted in the day and listed once every known row
-    /// shows. A day whose rows all fit has no such line.
+    /// day the shared "Rodoma 5 iš N · Rodyti daugiau" grows it by 50 in place by the address (<c>/?diena=…:55</c>).
+    /// A day whose rows all fit has no such line.
     /// </summary>
     [Fact]
     public async Task The_front_page_shows_five_rows_of_a_day_and_rodyti_daugiau_grows_it_in_place_by_fifty()
     {
         var numbers = Enumerable.Range(1, 60).Select(i => $"XVP-L{i:000}").ToList();
-        const string Unknown = "XVP-L099";
         var today = ReasonsToComeSteps.VilniusToday();
-        await RemoveLongDayAsync(numbers, Unknown);
-        await PlanLongDayAsync(numbers, Unknown, today);
+        await RemoveLongDayAsync(numbers);
+        await PlanLongDayAsync(numbers, today);
         try
         {
             ForgetAgenda();
             using var visitor = NewBrowser();
             var items = (await visitor.GetJsonAsync<AgendaResponse>(AgendaRoutes.Agenda)).Days.Single(d => d.Date == today).Items;
-            var known = items.Where(i => i.Title is not null).ToList();
             var id = $"home-day-{today:yyyy-MM-dd}";
             var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/"));
             var block = DayBlock(html, id);
             Regex.Count(block, "<li class=\"tl-item\"").ShouldBe(AgendaRules.FrontPerDay);
-            block.ShouldNotContain(Unknown, customMessage: "counted in the day, listed after its last known row");
             block.ShouldContain($"<p class=\"small num\" role=\"status\" id=\"{id}-shown\">Rodoma 5 iš {items.Count}</p>");
             block.ShouldContain($"<a class=\"show-more__link\" href=\"/?diena={today:yyyy-MM-dd}:55\" id=\"{id}-more\">Rodyti daugiau</a>");
             block.ShouldNotContain("Rodyti likusius");
             Regex.Count(html, "<section class=\"tl-day\"").ShouldBeLessThanOrEqualTo(2, "the next two sitting days");
             ReasonsToComeSteps.HeadRow(html, "h-home-coming").ShouldContain("<a href=\"/darbotvarke?aktualus=visi\" id=\"home-agenda-all\">", customMessage: "one link to the whole agenda, beside the heading");
 
-            known.Count.ShouldBeGreaterThan(55, "the day's known bills do not fit two pages");
-            known.Count.ShouldBeLessThanOrEqualTo(105, "three pages hold them");
+            items.Count.ShouldBeGreaterThan(55, "the day's bills do not fit two pages");
+            items.Count.ShouldBeLessThanOrEqualTo(105, "three pages hold them");
             var grown = DayBlock(WebUtility.HtmlDecode(await visitor.Client.GetStringAsync($"/?diena={today:yyyy-MM-dd}:55")), id);
             Regex.Count(grown, "<li class=\"tl-item\"").ShouldBe(55, "the first five and 50 more");
             grown.ShouldContain($"<p class=\"small num\" role=\"status\" id=\"{id}-shown\">Rodoma 55 iš {items.Count}</p>");
             grown.ShouldContain($"href=\"/?diena={today:yyyy-MM-dd}:105\"");
-            grown.ShouldNotContain(Unknown);
 
             grown = DayBlock(WebUtility.HtmlDecode(await visitor.Client.GetStringAsync($"/?diena={today:yyyy-MM-dd}:105")), id);
-            Regex.Count(grown, "<li class=\"tl-item\"").ShouldBe(known.Count);
-            grown.ShouldContain($"id=\"{id}-unknown\"", customMessage: "the last page: the bills the open data does not know yet");
-            grown.ShouldContain(Unknown);
+            Regex.Count(grown, "<li class=\"tl-item\"").ShouldBe(items.Count);
             grown.ShouldContain($"Rodoma {items.Count} iš {items.Count}</p>");
             grown.ShouldNotContain("show-more__link");
         }
         finally
         {
-            await RemoveLongDayAsync(numbers, Unknown);
+            await RemoveLongDayAsync(numbers);
             ForgetAgenda();
         }
     }
 
-    /// <summary>Owner, 2026-11-19: a day whose rows all fit its first page has no "Rodoma N iš M" line; its unknown bills show.</summary>
+    /// <summary>Owner, 2026-11-19: a day whose rows all fit its first page has no "Rodoma N iš M" line.</summary>
     [Fact]
-    public async Task A_day_whose_rows_all_fit_has_no_show_more_line_and_lists_its_unknown_bills()
+    public async Task A_day_whose_rows_all_fit_has_no_show_more_line()
     {
         await Database.FreeBillAsync(AppealSteps.SecondBill);
         var day = ReasonsToComeSteps.VilniusToday().AddDays(1);
-        var unknown = Enumerable.Range(1, 5).Select(i => $"XVP-98{i:00}").ToList();
         await Database.PlanAsync(AppealSteps.SecondBill, day);
-        foreach (var number in unknown)
-        {
-            await Database.PlanAsync(number, day);
-        }
-
         try
         {
             ForgetAgenda();
             using var visitor = NewBrowser();
             var agenda = await visitor.GetJsonAsync<AgendaResponse>(AgendaRoutes.Agenda);
-            var items = agenda.Days.Single(d => d.Date == day).Items;
-            var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke"));
-            var block = DayBlock(html, $"day-{day:yyyy-MM-dd}");
-            items.Count(i => i.Title is not null).ShouldBeLessThanOrEqualTo(AgendaRules.PagePerDay, "a day whose rows all fit");
+            agenda.Days.Single(d => d.Date == day).Items.Count.ShouldBeLessThanOrEqualTo(AgendaRules.PagePerDay, "a day whose rows all fit");
+            var block = DayBlock(WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/darbotvarke")), $"day-{day:yyyy-MM-dd}");
             block.ShouldContain($"id=\"agenda-{day:yyyy-MM-dd}-{AppealSteps.SecondBill}\"", customMessage: "the day read is the one planned");
             block.ShouldNotContain("show-more", customMessage: "every row fits: no line");
-            block.ShouldContain($"id=\"day-{day:yyyy-MM-dd}-unknown\"");
-            foreach (var number in unknown)
-            {
-                block.ShouldContain(number);
-            }
         }
         finally
         {
             await Database.UnplanAsync(AppealSteps.SecondBill);
-            foreach (var number in unknown)
-            {
-                await Database.UnplanAsync(number);
-            }
-
             ForgetAgenda();
         }
     }
+
     [Fact]
     public async Task An_approved_day_lists_what_the_approval_added_and_left_out_against_the_draft_on_the_agenda_page_and_the_front_page()
     {
@@ -554,7 +513,7 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
             """
             INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen, note)
             VALUES (gen_random_uuid(), @b, @past, 'consideration', 'moderator', now() - interval '20 days', now() - interval '20 days', 'Pataisyta data.'),
-                   (gen_random_uuid(), @b, @next, 'adoption', 'agenda', now(), now(), NULL)
+                   (gen_random_uuid(), @b, @next, 'adoption', 'entry', now(), now(), NULL)
             """,
             ("b", AppealSteps.SecondBill), ("past", today.AddDays(-3)), ("next", today.AddDays(4)));
         try

@@ -65,10 +65,8 @@ the changes below.
   every day you take grown at once instead of clicking: `https://<site>/darbotvarke?diena=<date>:1000&diena=<date>:1000…`
   (one `diena` per day). Check that no `#day-<date>-more` is left.
 - Collect with JS, keeping the output short (the tool cuts long results; read in parts if needed): for each
-  `li.tl-item[id^="agenda-<date>-"]` of a taken day, the number from its `a.num[href^="/seimas/"]` and the title. A row
-  whose number is plain text (no link, "Projekto atviruosiuose Seimo duomenyse dar nėra.") or that sits in the folded
-  line `#day-<date>-unknown` is a bill the site does not know yet: it has no page to describe it on; count it for the
-  report. A bill planned on several days is taken once, under its first day.
+  `li.tl-item[id^="agenda-<date>-"]` of a taken day, the number from its `a.num[href^="/seimas/"]` and the title. A bill
+  planned on several days is taken once, under its first day.
 - A row whose title link has the official title in fine print under it (`.tl-item__official`) has a readable title, and
   a readable title only comes with a description (design 8.13.1): keep it, but put it after the rows without one. A row
   without one may still have a description; step 2 decides either way.
@@ -175,8 +173,8 @@ in a row and report.
 - From the queue: reload it. Bills saved in this run are gone from it: they wait on "Tikrintini aprašymai" as "DI tekstas
   neperžiūrėtas" until a moderator confirms or corrects them. Note any saved bill still in the queue.
 - From the agenda: reload it with the same grown days. Each bill saved in this run should now show its new short title
-  as the row's link, with the official title in fine print under it. Note any that does not. Also count, per day, the
-  bills the site does not know yet (no page) and those skipped as already described.
+  as the row's link, with the official title in fine print under it. Note any that does not. Also count, per day,
+  those skipped as already described.
 - From the latest votes: reload the start page with the same grown days; each bill saved shows its new short title, the
   official title in fine print under it. A finished bill saved in this run now has a closed record (its page says it is
   closed, with nobody's side); that is expected.

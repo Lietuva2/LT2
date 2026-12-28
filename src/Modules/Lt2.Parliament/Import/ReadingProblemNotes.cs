@@ -47,6 +47,6 @@ internal static class ReadingProblemNotes
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        await db.ReadingProblems.Where(r => r.LastAt < now - AgendaWatcher.Retention).ExecuteDeleteAsync(cancellationToken);
+        await db.ReadingProblems.Where(r => r.LastAt < now - AgendaSnapshot.Retention).ExecuteDeleteAsync(cancellationToken);
     }
 }

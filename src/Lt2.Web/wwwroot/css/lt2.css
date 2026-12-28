@@ -1511,8 +1511,7 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 /* A vote's majority chip and its numbers on one line (design 8.18, "The majority"). */
 .result-line { gap: var(--sp-1) var(--sp-2); }
 
-/* A day's column (owner, 2026-11-18; 2026-11-19): the rows it shows, then, once every known row shows, the bills the open
-   data does not know yet folded into one line, then the shared "Rodoma N iš M · Rodyti daugiau" (ShowMore), each under the
+/* A day's column (owner, 2026-11-18; 2026-11-19): the rows it shows, then the shared "Rodoma N iš M · Rodyti daugiau" (ShowMore), each under the
    rows, at the rows' left edge. */
 .tl-rows { display: flex; flex-direction: column; gap: var(--sp-3); min-width: 0; }
 .tl-items > .tl-item { scroll-margin-top: var(--list-landing); }
@@ -1525,9 +1524,9 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 }
 .tl--stacked .tl-date b { font-size: var(--fs-4); }
 .tl--stacked .tl-day + .tl-day { margin-block-start: var(--sp-4); }
-.tl-unknown > summary, .tl-changes > summary { padding-block: var(--sp-1); }
-.tl-unknown__list, .tl-changes__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
-.tl-unknown__list > li, .tl-changes__list > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); }
+.tl-changes > summary { padding-block: var(--sp-1); }
+.tl-changes__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
+.tl-changes__list > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); }
 
 /* The organisations on a bill: names with their stance, never counted (design 8.7, "The row lines up"). The label on a
    line of its own, then one organisation per line: the stances one column, the names another, so every name starts at

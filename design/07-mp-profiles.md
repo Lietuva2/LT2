@@ -179,7 +179,7 @@ stands only on the profile, orders no list and is never added up per faction or 
   hash leaves out the second the open data made the answer (`suformavimo_laikas`), so an answer that differs from the last
   only in it is the same answer: it is not stored again or parsed again, and the first copy stays.
   Upserts are keyed by Seimas identifiers, so re-running any step changes nothing. A ballot is matched to an MP by
-  `asmens_id`, or by name among the term's MPs when the row has none. (The agenda watcher's lrs.lt pages are not open
+  `asmens_id`, or by name among the term's MPs when the row has none. (The e-seimas agenda documents are not open
   data and are kept only 90 days, 5.1.)
 - **Vote classification.** One agenda item can have many votes (amendments, procedure, the stage result). A rule set over
   the motion's wording (`VoteRules.Classify`) marks each vote a stage result, an amendment, a procedural vote or "other".

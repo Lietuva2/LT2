@@ -86,7 +86,7 @@ Voting with delegation is not designed; do not build towards it.
   (`SiteCertificate` reads the certificate of `Site:Address`). `AlertsJob` (every 5 minutes) runs `IAlertCheck`
   (`AlertCheck`): the pure `AlertRules.Take` says which email a reading calls for (`AlertSteps`), one `email.alert` per moderator or administrator
   who chose the kind (`notify.alert_receiver`; the address from `IStaffAddresses`), with `ReplaceKey` `alert:{kind}:{user}`. A job or a command says how its run went through `IPulses`
-  (`PulseNames`; `AgendaWatchJob`, `AgendaDocumentsJob`, `jobs backup-done`). An alert's sentence is `Alert.Detail.{kind}`
+  (`PulseNames`; `AgendaDocumentsJob`, `jobs backup-done`). An alert's sentence is `Alert.Detail.{kind}`
   in `EmailTemplates.resx`, written into `notify.alert.detail` so the page shows the same. A new alert: a constant in `AlertKinds`, its source, and its texts (`Alert.Name.`,
   `Alert.Detail.`, `Alert.What.`; `AppealUi` `Alerts.Kind.`, `Alerts.When.`), which `AlertTemplateTests` asks for. The page is
   `AlertsStaff.razor` over `IAlertsApi` (`/api/v1/moderation/alerts`, `AlertReads`, `IAlertChoices`). Tests: `AlertRuleTests`,
@@ -598,8 +598,7 @@ itself; the proposals' "Rodyti daugiau" uses it too). Tests: unit `BillDebatesTe
 
 **Staff enter the agenda a day at a time (design 8.3, 8.4 "Entering a day's agenda", owner 2026-11-25).** The rules are
 pure, `AgendaEntryRules` (Parliament `Domain/AgendaEntryRules.cs`): `Parse` (`number | stage | title`, exactly three
-fields, blank lines ignored; `BillNumbers` for the number; the stage by the watcher's own `AgendaParser.StageOf`, called,
-not copied; title non-empty, at most 2 000; a number's first line kept; refusals with their 1-based line and a code of
+fields, blank lines ignored; `BillNumbers` for the number; the stage by `AgendaParser.StageOf`; title non-empty, at most 2 000; a number's first line kept; refusals with their 1-based line and a code of
 `AgendaEntryRefusals`), `DayAccepted` (today to today+31, Vilnius), `Source` (https on `e-seimas.lrs.lt` or `www.lrs.lt`)
 and `Diff` (each line `AgendaEntryChanges` added / stage-changed / unchanged, the numbers taken off). The service
 `IAgendaEntries` (`AgendaEntries.cs`, `Application/AgendaEntries`): `DaysAsync`, `PreviewAsync` (no writes; refused lines in
@@ -609,11 +608,11 @@ bills inserted `ON CONFLICT DO NOTHING` with the line's title and no e-seimas li
 as sent and the counts; audit `agenda.entered`, target `agenda:{day}`, the address and counts). Refusals
 `AgendaEntryProblems` (`agenda-entry.day`, `.source`, `.lines`, `.empty`, `.too-long`, each on its field; `.approved` on
 `day` when the day has `approved` rows). The source values
-of `planned_item` are `PlannedSources` (`Domain/AgendaEntry.cs`; module-internal, the watcher's own literals untouched);
+of `planned_item` are `PlannedSources` (`Domain/AgendaEntry.cs`; module-internal);
 `PlannedAgenda.Current` keeps the moderator's row first, then an `approved` row, then the row seen last, and
-`PlannedDate.Entered` says an entered date, `PlannedDate.Approved` (and `PlannedDateResponse.Approved`) one from the
-approved agenda. Reads: `AgendaReadAsync` is the later of the watcher's last good read and the last save (`AgendaReadInfo.WatcherUrl`
-keeps the watcher's own address), and `ParliamentReads.BillAsync` links an entered date's own document as `PlannedAgendaUrl`.
+`PlannedDate.Approved` (and `PlannedDateResponse.Approved`) says one from the
+approved agenda. Reads: `AgendaReadAsync` is the later of the last good read of a document and the last save, and
+`ParliamentReads.BillAsync` links an entered date's own document as `PlannedAgendaUrl`.
 Routes `ParliamentRoutes.AgendaEntries`, `AgendaEntryPreview`, `AgendaEntryDay` (`Endpoints/Parliament/AgendaEntryEndpoints`,
 policy `Moderator`), contracts and validators in `Lt2.Api.Contracts/Parliament/AgendaEntryDtos.cs`, `IAgendaEntryApi`
 (`ServerAgendaEntryApi` and `AgendaEntryWrites` in `Services/AgendaEntryServices.cs`, which refreshes `IBillCards` after a save
@@ -1211,9 +1210,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   module counts by `BillListRules.Activity`: participants + published arguments + followers; 0 for a hidden record), then
   voted that day (`AgendaItemResponse.Seimas` set), then the place in the day's agenda (`PlannedDate.Position` from
   `planned_item.position`, written by `AgendaEntries.SaveAsync` as the line's number, by `ParliamentImporter.ApplyApprovedDayAsync`
-  from `agenda_item.position` with the sittings by time, by the watcher in page order; a moderator's row takes its other
+  from `agenda_item.position` with the sittings by time; a moderator's row takes its other
   row's, `PlannedAgenda.PositionOf`; none last), then stage (adoption, consideration, presentation; the parser reads a
-  combined stage as its furthest, `AgendaParser.StageOf`), then number, bills without a title last (owner, 2026-12-01;
+  combined stage as its furthest, `AgendaParser.StageOf`), then number (owner, 2026-12-01;
   `AgendaTests.Bills_of_equal_activity_go_voted_that_day_first_then_by_their_place_in_the_days_agenda`); the votes by Vilnius day, newest first, each
   day the same way. `AgendaRules.Day` cuts a day: the front page (`Home.razor`) shows `FrontDays` (2) planned and voted
   days of `FrontPerDay` (5), on two sheets (owner, 2026-11-21): `section#home-coming` (h2 `#h-home-coming`, "Visa
@@ -1222,21 +1221,18 @@ The line of what the approval changed, on the agenda page and the front page (de
   sticky `div.row.list-head` (design 8.16.5); and `/darbotvarke` `PagePerDay` (10), and only those (owner, 2026-11-18: the hidden rows are
   not in the HTML). A day grows by the shared `<ShowMore>` (owner, 2026-11-19, design 8.16.4; "Rodyti likusius" and
   `Agenda.ShowRest` gone): one day is `PlannedDay` / `VotedDay` (`Lt2.Web/Components/Agenda`, used by both pages), whose
-  line `#{day}-more` (status `#{day}-shown`, "Rodoma N iš M") stands under a day with more known rows than its first page
+  line `#{day}-more` (status `#{day}-shown`, "Rodoma N iš M") stands under a day with more rows than its first page
   (`AgendaRules.Paged`) and links to `AgendaPaging.MorePlanned` / `MoreVoted`: the same page with the day grown by
   `AgendaRules.MorePerDay` (50, `ListPaging.RowStep`; `NextAsked`), `?diena=2026-11-24:60` / `?balsuota=2026-11-17:60` (pages `AgendaPaging.Agenda`,
   blocks `#day-…`/`#voted-day-…`, and `AgendaPaging.Front`, `#home-day-…`/`#home-voted-…`; the parameter repeats for every
   day grown, `AgendaPaging.Grown` carrying on only days shown beyond their first rows). `AgendaPaging.Read` takes
-  `day:N` only (a bare day, a word, a number ≤ 0 dropped); `AgendaRules.ShownKnown` ignores a number not above the first
-  rows and caps at the day (and `MaxAsked`). N is `AgendaDayView.ShownCount`: the known rows shown, plus the unknown bills
-  once their line shows; M is the head's count; the last page has the status and no link. Enhanced navigation swaps it in
+  `day:N` only (a bare day, a word, a number ≤ 0 dropped); `AgendaRules.ShownOf` ignores a number not above the first
+  rows and caps at the day (and `MaxAsked`). N is `AgendaDayView.Shown`; M is the head's count (`Count`); the last page has the status and no link. Enhanced navigation swaps it in
   with script. `/darbotvarke` has two sheets, `#agenda-coming` (heading row `#h-coming` "Seimo posėdžiai") and `#agenda-committees`
   (`#h-committee-days` "Komitetų posėdžiai"), each `div.row.list-head` sticking at the top (owner, 2026-12-04: the
   reader sees whose sittings a day holds). Neither page has a note, a hint or `#not-a-poll` under its lists, and the rows show one
-  number a side (`RecordFigures`; owner, 2026-11-21). The unknown bills are
-  `UnknownBills` (`details.tl-unknown`) after the last known row once every known row shows (`AgendaDayView.UnknownShown`),
-  on both pages;
-  rows `TimelineItem` and `VotedItem` with `Member` as on the front page (owner, 2026-11-19: the same rows;
+  number a side (`RecordFigures`; owner, 2026-11-21). The
+  rows are `TimelineItem` and `VotedItem` with `Member` as on the front page (owner, 2026-11-19: the same rows;
   `AgendaPage` renders them through `AuthorizeView`, carries `<NeedsScript />` for a member, and has no "Jūsų projektai"),
   heads `TimelineDate` (date in words, weekday, count via `AgendaWords`).
   The agenda answer is still built and cached whole (the order needs every row's activity); only the rendering is cut.

@@ -50,7 +50,7 @@ public sealed class ReasonWithdrawalTests(DatabaseFixture database) : ApiTest(da
             // A summary made before the withdrawal (a dry run in a week of its own) holds the seen argument.
             await Database.ExecuteAsync("UPDATE appeals.reason SET seen_at = now() WHERE record_id = @a", ("a", record.Id));
             await Database.ExecuteAsync(
-                "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), 'XVP-0618', @d, 'adoption', 'agenda', now(), now())",
+                "INSERT INTO parliament.planned_item (id, bill_number, planned_date, stage, source, first_seen, last_seen) VALUES (gen_random_uuid(), 'XVP-0618', @d, 'adoption', 'entry', now(), now())",
                 ("d", monday.AddDays(3)));
             await using (var scope = Factory.Services.CreateAsyncScope())
             {

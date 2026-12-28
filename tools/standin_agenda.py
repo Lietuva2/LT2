@@ -1,14 +1,13 @@
-"""The stand-in's sitting days around today, written by tools/standin_overlay.py into tools/Lt2.SeimasStandIn/Recent.
+"""The invented sitting days around today, written by tools/standin_overlay.py into tools/Lt2.SeimasStandIn/Recent and
+src/Lt2.DemoData/DemoAgenda.txt.
 
 Local stack and trial only (tests never load the overlay). Shaped after 67 real sitting days (lrs.lt, 2025-09..2026-11):
-- the upcoming agenda page (Recent/agenda/darbotvarke.html): the next four sitting days ({{sitting:1}}..{{sitting:4}},
-  Tuesdays and Thursdays at least two days ahead, as lrs.lt publishes about 10-12 days ahead), each with a morning and an
-  evening sitting and reserve items, about 43 bill rows a day, packages of related bills, the real mix of stages
-  (pateikimas 42 %, svarstymas 26 %, priėmimas 23 %, all three at once 8 %) and of title kinds. Its structure is the
-  agenda parser's assumption (tests/Lt2.Parliament.ImportTests/Agenda/ASSUMPTIONS.md), unchanged;
+- the next four sitting days (Tuesdays and Thursdays at least two days ahead), entered by the migrator's --demo-appeal as
+  staff enter a day's agenda: about 43 bill rows a day, packages of related bills, the real mix of stages (pateikimas 42 %,
+  svarstymas 26 %, priėmimas 23 %, all three at once 8 %) and of title kinds;
 - the last four sitting days in the open data ({{past:1}}..{{past:4}}), the same shape, with the votes: a bill considered
   or adopted on the upcoming agenda was presented or considered on one of them, so the open data knows its title, as it
-  would know a real one's; a bill to be presented is not in the open data yet, as a real one would not be.
+  would know a real one's; a bill to be presented is not in the open data yet, so the entered agenda gives its title.
 Law names are real Lithuanian laws' (public); the numbers, titles' articles, resolutions, reporters and votes are invented.
 Bill numbers XVP-0900..XVP-2089 (and a few XIVP-), apart from the demonstration bills XVP-0412, XVP-0533, XVP-0618 and
 XVP-0777 that the end-to-end tests and the demonstration data use.
@@ -375,84 +374,15 @@ def wording(stage: str) -> str:
     return {PRESENT: "Pritarti po pateikimo", CONSIDER: "Pritarti po svarstymo"}.get(stage, "Priimti")
 
 
-
-def page(upcoming: list[list[Row]], w: World) -> str:
+def entered(upcoming: list[list[Row]]) -> str:
+    """The next sitting days as staff enter them (design 8.4): a "# N" line for the N-th day, then "number | stage | title"."""
     rng = random.Random(1717)
-    out = [
-        "<!doctype html>",
-        "<!-- LT2-SYNTHETIC (local overlay): an INVENTED upcoming-agenda page for the local stand-in, written by\n"
-        "     tools/standin_overlay.py (fixed seed; do not edit by hand). Its structure is the parser's assumption\n"
-        "     (tests/Lt2.Parliament.ImportTests/Agenda/ASSUMPTIONS.md), not a copy of a real lrs.lt page; its counts are shaped\n"
-        "     after the real Seimas's. {{sitting:N}} is the N-th Tuesday or Thursday at least two days after today, written as\n"
-        "     lrs.lt writes dates (assumption A1). Law names are real laws'; numbers, articles, resolutions and reporters invented. -->",
-        '<html lang="lt">',
-        '<head><meta charset="utf-8"><title>Seimo plenarinių posėdžių darbotvarkių projektai (išgalvota)</title></head>',
-        "<body>",
-        "<h1>Seimo plenarinių posėdžių darbotvarkių projektai</h1>",
-        "<p>Išgalvotas puslapis vietiniam bandymui: posėdžių darbotvarkių projektai artimiausioms dviem savaitėms.</p>",
-    ]
+    out = ["Invented agendas of the next sitting days, saved by the migrator's --demo-appeal (DemoAgenda.cs). " + GENERATED]
     for d, rows in enumerate(upcoming, start=1):
+        out.append(f"# {d}")
         morning, evening, reserve = split(rows, rng)
-        for kind, sitting_rows, start in (("rytinis", morning, (10, 0)), ("vakarinis", evening, (14, 0))):
-            out.append(f"<h2>{{{{sitting:{d}}}}} {kind} posėdis</h2>")
-            out.append("<table>")
-            out.append("<tr><th>Nr.</th><th>Laikas</th><th>Klausimas</th><th>Stadija</th><th>Pranešėjai</th></tr>")
-            at = dt.datetime(2000, 1, 1, *start)
-            n = 1
-            out.append(f"<tr><td>{n}.</td><td>{at:%H.%M}</td><td>Posėdžio darbotvarkės tvirtinimas</td><td></td><td></td></tr>")
-            at += dt.timedelta(minutes=2)
-            n += 1
-            since_vote = 0
-            items = sitting_rows + (reserve if kind == "vakarinis" else [])
-            for i, row in enumerate(items):
-                if row.reserve and (i == 0 or not items[i - 1].reserve):
-                    out.append(f"<tr><td>{n}.</td><td>{at:%H.%M}</td><td>BALSAVIMAS DĖL PROJEKTŲ</td><td></td><td></td></tr>")
-                    n += 1
-                    out.append('<tr><td colspan="5">Rezerviniai klausimai</td></tr>')
-                out.extend(_page_rows(row, n, at, w, rng, reserve_number=sum(1 for r in items[:i] if r.reserve) + 1 if row.reserve else None))
-                if not row.reserve:
-                    n += len(row.unit.bills) if len(row.unit.bills) > 1 else 1
-                    at += dt.timedelta(minutes=slot(row))
-                    since_vote += 1
-                    if since_vote >= rng.randint(8, 12) and i + 1 < len(sitting_rows):
-                        out.append(f"<tr><td>{n}.</td><td>{at:%H.%M}</td><td>BALSAVIMAS DĖL PROJEKTŲ</td><td></td><td></td></tr>")
-                        n += 1
-                        at += dt.timedelta(minutes=5)
-                        since_vote = 0
-            if not any(r.reserve for r in items):
-                out.append(f"<tr><td>{n}.</td><td>{at:%H.%M}</td><td>BALSAVIMAS DĖL PROJEKTŲ</td><td></td><td></td></tr>")
-                n += 1
-                at += dt.timedelta(minutes=5)
-            if kind == "rytinis":
-                out.append(f"<tr><td>{n}.</td><td>{at:%H.%M}</td><td>Seimo narių pareiškimai</td><td></td><td></td></tr>")
-            out.append("</table>")
-    out += ["</body>", "</html>", ""]
-    return "\n".join(out)
-
-
-def _page_rows(row: Row, n: int, at: dt.datetime, w: World, rng: random.Random, reserve_number: int | None) -> list[str]:
-    lines = []
-    size = len(row.unit.bills)
-    reporters = row.unit.reporters
-    who = (f"Seimo narių grupė ({len(reporters)})" if len(reporters) > 10 else ", ".join(reporters))
-    if row.stage in (CONSIDER, ADOPT, CONS_ADOPT):
-        who += f"; {row.unit.committee}"
-    for j, (number, title) in enumerate(row.unit.bills, start=1):
-        if reserve_number is not None:
-            label = f"r - {reserve_number}."
-            time = ""
-        elif size > 1:
-            label = f"{n} - {n + size - 1}. {j}."
-            time = f"{at:%H.%M}" if j == 1 else ""
-        else:
-            label = f"{n}."
-            time = f"{at:%H.%M}"
-        shown = number
-        if row.stage in (CONSIDER, ADOPT, CONS_ADOPT) and rng.random() < 0.4:
-            shown += f"({rng.choice([2, 2, 3])})"
-        link = f'<a href="https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/SINTETINIS-{number}">{shown}</a>'
-        lines.append(f"<tr><td>{label}</td><td>{time}</td><td>{link} {seimas.esc(title)}</td><td>{row.stage}</td><td>{seimas.esc(who) if j == 1 else ''}</td></tr>")
-    return lines
+        out += [f"{number} | {row.stage} | {title}" for row in morning + evening + reserve for number, title in row.unit.bills]
+    return "\n".join(out) + "\n"
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -612,11 +542,11 @@ def _kind_of(title: str) -> str:
     return "kita"
 
 
-def files() -> tuple[dict[str, str], list[str], list[str]]:
+def files() -> tuple[dict[str, str], list[str], list[str], str]:
+    """The overlay's files, their sittings, the counts, and the text of src/Lt2.DemoData/DemoAgenda.txt."""
     w, upcoming, past = plan()
     out, sittings, stats = past_files(past)
-    out["agenda/darbotvarke.html"] = page(upcoming, w)
     report = (["upcoming:"] + summary(upcoming) + ["past ({{past:1}} first):"] + summary(past)
               + [f"past stage votes: {stats['votes']} ({stats['recorded']} with per-MP rows, {stats['consensus']} by consensus); "
                  f"procedural and proposal votes: {stats['other']}"])
-    return out, sittings, report
+    return out, sittings, report, entered(upcoming)

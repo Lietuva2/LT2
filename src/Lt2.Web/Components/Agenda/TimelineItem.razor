@@ -18,8 +18,7 @@
    title (MyAgendaMark; the island stands after the main column and the row's grid puts the mark under it) and, on an open
    record, the side column that takes the side in the row (MyAgendaSide), both filled in the browser, so a day grown in
    place ("Rodyti daugiau") keeps each island on its own row and starts those of the rows added; everything here is public
-   and the same for everyone. A closed or hidden record and a bill the open data does not know yet have no
-   sides to take; the last shows what the agenda says and its source.
+   and the same for everyone. A closed or hidden record has no sides to take.
 
    The list of bills (/projektai, owner 2026-11-23) has the same row, under no day: its place is the bill's number and its
    anchor "bill-{number}"; what only the list says (the planned date, the participants and arguments, the latest activity)
@@ -38,14 +37,7 @@
 <li class="tl-item" id="@RowId">
     <div class="tl-item__main">
         <span class="row">
-            @if (Item.Title is not null)
-            {
-                <a class="tag tag--ink num" href="@BillPath">@Item.Number</a>
-            }
-            else
-            {
-                <span class="tag tag--ink num">@Item.Number</span>
-            }
+            <a class="tag tag--ink num" href="@BillPath">@Item.Number</a>
             @if (Item.Stage is { } stage)
             {
                 <span class="tag">@F.Stage(stage)</span>
@@ -65,14 +57,7 @@
                 <BroadInterestTag />
             }
         </span>
-        @if (Item.Title is { } title)
-        {
-            <Lt2.Web.Client.Components.BillTitleLink Href="@BillPath" Title="@(Item.PlainTitle ?? title)" />
-        }
-        else
-        {
-            <span class="small">@T["Agenda.NoTitle"]</span>
-        }
+        <Lt2.Web.Client.Components.BillTitleLink Href="@BillPath" Title="@(Item.PlainTitle ?? Item.Title)" />
         @Details
         @if (Item.Organisations.Count > 0)
         {
@@ -88,9 +73,9 @@
             </p>
         }
     </div>
-    @if (Member && (Item.Title is not null || OpenRecord is not null))
+    @if (Member)
     {
-        <MyAgendaItem @key="Place" Number="@Item.Number" Place="@Place" Mark="@(Item.Title is not null)" Record="OpenRecord"
+        <MyAgendaItem @key="Place" Number="@Item.Number" Place="@Place" Record="OpenRecord"
                       SeimasConsensus="@(Seimas?.IsConsensus ?? false)" SeimasHasResult="@(Seimas?.HasResult ?? true)"
                       SeimasTotals="@(OpenRecord is null ? null : Seimas?.Totals)" SeimasMajority="@(OpenRecord is null ? null : SeimasMajority)"
                       @rendermode="Islands.Mode" />
@@ -102,18 +87,11 @@
             {
                 <VotedItemResult IsConsensus="seimas.IsConsensus" HasResult="seimas.HasResult" Totals="seimas.Totals" />
             }
-            @if (Item.Record is not { } record)
-            {
-                @if (Item.SourceUrl is { } source && source.StartsWith("https://", StringComparison.Ordinal))
-                {
-                    <Lt2.Web.Client.Components.OfficialLink Class="small" Href="@source">@T["Agenda.ToSource"]</Lt2.Web.Client.Components.OfficialLink>
-                }
-            }
-            else if (record.Status == BillRecordStatuses.Rejected)
+            @if (Item.Record is { Status: BillRecordStatuses.Rejected })
             {
                 <span class="small">@T["Agenda.TakingPartClosed"]</span>
             }
-            else
+            else if (Item.Record is { } record)
             {
                 <RecordFigures Record="record" Labelled="@(Seimas is not null)" Id="@Place" />
                 @if (record.Status != BillRecordStatuses.Closed)

@@ -200,6 +200,25 @@ public sealed class AgendaDocumentTests(DatabaseFixture database) : ApiTest(data
         _document.Asked.ShouldBeEmpty();
     }
 
+    /// <summary>Design 8.4: a kept text not read again for 90 days is deleted, also while e-seimas is not read.</summary>
+    [Fact]
+    public async Task Kept_texts_not_read_for_ninety_days_are_deleted_and_nothing_else()
+    {
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.agenda_snapshot (id, url, sha256, body, synthetic, fetched_at, last_fetched_at, failure, rows) VALUES
+              (gen_random_uuid(), @u, 'aged', '\x'::bytea, true, now() - interval '1 year', now() - interval '90 days 1 minute', NULL, 0),
+              (gen_random_uuid(), @u, 'kept', '\x'::bytea, true, now() - interval '1 year', now() - interval '89 days', NULL, 0)
+            """,
+            ("u", $"https://e-seimas.lrs.lt/rs/legalact/TAK/{Id}/"));
+
+        (await RunAsync(baseAddress: null)).ShouldBeEmpty();
+
+        (await Database.ScalarAsync<string>(
+                "SELECT string_agg(sha256, ' ') FROM parliament.agenda_snapshot WHERE url LIKE @u", ("u", $"%{Id}%")))
+            .ShouldBe("kept");
+    }
+
     private static string Html(DateOnly day, params (string Number, string Title, string Stage)[] rows)
     {
         var html = new StringBuilder(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"<html><body><p>Lietuvos Respublikos Seimo {day.Year} m. {Months[day.Month - 1]} {day.Day} d. (antradienio) posėdžių darbotvarkė</p><table>"));

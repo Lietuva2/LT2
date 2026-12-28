@@ -194,8 +194,6 @@ services:
       # Every outbound connection over IPv4 only: for a server the Seimas admits by its IPv4 address alone (lrs.lt is
       # behind Cloudflare, which challenges servers it has not admitted). Off by default.
       Outbound__IPv4Only: ${LT2_OUTBOUND_IPV4_ONLY:-false}
-      # The upcoming plenary agenda (lrs.lt pages). Empty: the watcher is off. The host must be on the allowlist.
-      Agenda__BaseAddress: ${LT2_AGENDA_BASE_ADDRESS:-}
       # e-seimas, for a server the Seimas lets through (https://e-seimas.lrs.lt/): the sitting days' draft agenda documents
       # (design 8.4, "Reading the draft agenda"), the main committees' conclusions (8.32.3) and the bills' official texts
       # for the AI summaries (8.13). Empty: e-seimas is not read. Its host joins the allowlist.
