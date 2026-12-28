@@ -6,7 +6,7 @@ namespace Lt2.ArchitectureTests;
 /// <summary>
 /// Design 8.16.3 and <c>agents/interface.md</c>: text keeps 4.5:1 and a control 3:1 in both themes; the focus ring is a
 /// control's indicator (WCAG 1.4.11), so it keeps 3:1 against every surface it is drawn on. Read from the tokens in
-/// <c>lt2.css</c>, which are copied from <c>design/ui/lt2.css</c>.
+/// <c>lt2.css</c>.
 /// </summary>
 public sealed partial class ColourContrastTests
 {

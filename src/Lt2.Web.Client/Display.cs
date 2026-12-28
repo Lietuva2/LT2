@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Lt2.Web.Client;
 
 /// <summary>
-/// How every page writes numbers and dates (<c>AGENTS.md</c> "Wording", design/ui/README.md): tabular figures with a
+/// How every page writes numbers and dates (<c>AGENTS.md</c> "Wording"): tabular figures with a
 /// no-break space for thousands; dates in numbers as <c>yyyy-MM-dd</c>, with <c>HH:mm</c> in Vilnius time; a typed date
 /// is a text field in <c>yyyy-MM-dd</c> with a calendar button beside it (<c>DatePick</c>); the field itself is never the
 /// browser's date control. The one formatting class of the interface,

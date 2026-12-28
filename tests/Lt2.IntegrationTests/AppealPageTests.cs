@@ -7,7 +7,7 @@ using Lt2.IntegrationTests.Infrastructure;
 namespace Lt2.IntegrationTests;
 
 /// <summary>
-/// The bill's page as the server renders it (design 8.12.1, design/ui/kreipimasis.html): one page for the bill and what
+/// The bill's page as the server renders it (design 8.12.1): one page for the bill and what
 /// people ask of MPs, readable without JavaScript, every number with both sides and the older-account counts, the "not a
 /// representative poll" note, nobody's side; the list /projektai and the old addresses.
 /// </summary>

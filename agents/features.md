@@ -1170,7 +1170,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   agendas is on each (`PlannedAgenda.Days`, `PlannedDaysTests`; its planned date elsewhere is the first, except in a before-vote summary: `IPlannedAgenda.DaysForBillsAsync`, `DigestRules.DayOf`), and each day
   links its own document (`AgendaDayResponse.SourceUrl` from `IPlannedAgenda.DayDocumentsAsync`, `#day-…-source` in
   `TimelineDate`; `AgendaEntryTests.A_bill_on_two_days_agendas_*`). Tests:
-  `AgendaRulesTests.The_seimas_order_*`, `AgendaTests.The_agenda_page_offers_the_seimas_order_*`. The front page (design 8.7, reworked 2026-11-15; mockup `design/ui/pradzia.html`) is that agenda as a
+  `AgendaRulesTests.The_seimas_order_*`, `AgendaTests.The_agenda_page_offers_the_seimas_order_*`. The front page (design 8.7, reworked 2026-11-15) is that agenda as a
   timeline of sitting days: a visitor first gets "Kaip tai veikia" (the same texts as `/metodika#how-it-works`) and
   links to register or sign in, never a form; a member gets "Jūsų projektai" (the bills they follow, and only those: owner,
   2026-11-17, "followed only"; a side alone shows in its row) and their marks in the rows, islands filled

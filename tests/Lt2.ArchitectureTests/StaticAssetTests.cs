@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Lt2.ArchitectureTests;
 
 /// <summary>
-/// The web host serves its own fonts (design/ui/README.md): every font comes from our origin, the licence texts travel
+/// The web host serves its own fonts: every font comes from our origin, the licence texts travel
 /// with the font files, and no stylesheet points at another host.
 /// </summary>
 public sealed partial class StaticAssetTests

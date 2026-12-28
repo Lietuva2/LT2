@@ -8,9 +8,9 @@ using Microsoft.Extensions.Configuration;
 namespace Lt2.DemoData;
 
 /// <summary>
-/// <c>--demo-appeal</c>: fills the record of XVP-0412 with invented accounts, so the local bill page shows the
-/// prototype's numbers (design/ui/kreipimasis.html): 6 800 ask to vote for (6 150 of them accounts older than 30 days),
-/// 4 280 against (3 900), the prototype's four arguments with their "Man svarbu" counts. It also gives <see cref="AiBill"/>
+/// <c>--demo-appeal</c>: fills the record of XVP-0412 with invented accounts, so the local bill page shows
+/// numbers like a real one's: 6 800 ask to vote for (6 150 of them accounts older than 30 days),
+/// 4 280 against (3 900), four arguments with their "Man svarbu" counts. It also gives <see cref="AiBill"/>
 /// an invented description with the source <c>ai</c> (design 8.13), under the same refusals.
 /// <para>
 /// It refuses unless both hold: the configuration says <c>Demo:Allowed=true</c> (only <c>deploy/.env</c>, the local
@@ -278,7 +278,7 @@ public static class DemoAppeal
             positions.Add(new InventedPosition(Id(n), side, since, taken));
         }
 
-        // The prototype's named authors (design 8.12: nobody opened anything; the description is a moderator's).
+        // The named authors (design 8.12: nobody opened anything; the description is a moderator's).
         Add(1, Sides.Against, true, "Rūta Mockutė");
         Add(2, Sides.For, true, "Giedrė L.");
         Add(3, Sides.For, true, "Mindaugas R.");

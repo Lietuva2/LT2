@@ -16,7 +16,7 @@ public sealed class DemoAppealTests(DatabaseFixture database) : ApiTest(database
         new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Demo:Allowed"] = allowed ? "true" : null }).Build();
 
     [Fact]
-    public void The_invented_record_has_the_prototypes_numbers_and_keeps_the_rules()
+    public void The_invented_record_has_its_numbers_and_keeps_the_rules()
     {
         var (members, record) = DemoAppeal.Build(DateTimeOffset.UtcNow);
         var now = DateTimeOffset.UtcNow;

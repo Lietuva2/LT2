@@ -65,5 +65,3 @@ that starts with it. Read the files a change touches, not the whole design.
 | [12-open.md](12-open.md) | Still open: designed, not built; where the code does not do what a rule says; awaiting the owner, a native speaker, the lawyer; decisions needed; risks |
 | [appendix-a-summary-email.md](appendix-a-summary-email.md) | Sample summary email |
 | [appendix-b-terms.md](appendix-b-terms.md) | Terms: English and Lithuanian |
-
-Also here: [ui/](ui/README.md), the interface prototype (tokens, sample pages).

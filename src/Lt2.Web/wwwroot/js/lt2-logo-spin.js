@@ -1,11 +1,9 @@
 /*
- * LT2 copy of design/ui/lt2-logo-spin.js, changed only so it runs under the site's Content Security Policy,
- * which allows no inline styles (design 6.4):
+ * The turning logo. It runs under the site's Content Security Policy, which allows no inline styles (design 6.4), so:
  *   1. the shadow root's styles are a constructed stylesheet (adoptedStyleSheets) instead of a <style> element;
  *   2. the flat SVG paths get a class instead of a style="" attribute; the colours come from that stylesheet.
  *   3. the distance fields are computed a few rows at a time before the element is defined (computeFields), so they never
  *      hold up a tap or a scroll; until then the page shows the still logo inside the element (TurningLogo.razor).
- * Everything else is unchanged. Re-apply these three changes when the original is updated.
  * js/lt2-logo.js loads this file, only where the logo stands and turns.
  */
 /*!

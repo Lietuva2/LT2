@@ -71,7 +71,7 @@ as the live stack, so run one at a time unless you choose different ports:
 docker compose --env-file deploy/.env --env-file deploy/standin.env -p lt2-standin -f deploy/compose.yaml up --build
 ```
 
-The demonstration record on XVP-0412 (6 800 invented accounts asking to vote for, 4 280 against, the prototype's
+The demonstration record on XVP-0412 (6 800 invented accounts asking to vote for, 4 280 against, four
 arguments) is written by the migrator on the local stack and the trial only: it refuses unless `LT2_DEMO_DATA=true` (set
 in `deploy/standin.env`) and the parliament data is the stand-in's. It also enters the invented agendas of the next four sitting days; running it again dates them from
 that day and changes nothing else.
