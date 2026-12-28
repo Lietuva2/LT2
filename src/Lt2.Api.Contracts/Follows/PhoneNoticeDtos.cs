@@ -23,7 +23,8 @@ public sealed record PhoneDeviceRequest
 
     /// <summary>
     /// The <see cref="PhoneDeviceResponse.Id"/> this browser had before its push service gave it another address: that device is
-    /// replaced and no first notification is sent. Null when the person turns notifications on.
+    /// replaced and no first notification is sent. When it is not one of the caller's any more (they removed it), nothing changes:
+    /// a browser cannot turn itself on again. Null when the person turns notifications on.
     /// </summary>
     public string? Replaces { get; init; }
 }

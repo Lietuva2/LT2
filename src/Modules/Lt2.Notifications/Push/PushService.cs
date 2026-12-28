@@ -54,6 +54,19 @@ internal sealed class PushService(
         // The person's lock for the count, then the browser's: two accounts turning one browser on at once take turns.
         await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtextextended({0}, 0))", ["lt2.push:" + userId.ToString("N")], cancellationToken);
         await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtextextended({0}, 0))", ["lt2.push.device:" + id], cancellationToken);
+        PushDevice? was = null;
+        if (replaces is not null)
+        {
+            // A browser telling its new address by itself, not a person turning notifications on: only for a device that is theirs
+            // still. One removed meanwhile (a lost phone) stays removed. The row's lock holds off a run writing to it, and a removal.
+            was = (await db.PushDevices.FromSqlRaw("SELECT * FROM notify.push_device WHERE id = {0} AND user_id = {1} FOR UPDATE", replaces, userId)
+                .AsNoTracking().ToListAsync(cancellationToken)).SingleOrDefault();
+            if (was is null)
+            {
+                return Result.Ok();
+            }
+        }
+
         var existing = await db.PushDevices.FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
         if (existing is { } same && same.UserId == userId)
         {
@@ -62,7 +75,7 @@ internal sealed class PushService(
             same.Auth = secret!;
             same.RefusedSince = null;
             await db.SaveChangesAsync(cancellationToken);
-            await db.PushDevices.Where(d => d.Id == replaces && d.Id != id && d.UserId == userId).ExecuteDeleteAsync(cancellationToken);
+            await ReplaceAsync(db, was, id, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return Result.Ok();
         }
@@ -75,15 +88,13 @@ internal sealed class PushService(
         }
 
         var now = clock.GetUtcNow();
-        var device = new PushDevice { Id = id, UserId = userId, Endpoint = endpoint!, P256dh = publicKey!, Auth = secret!, Service = service, AddedAt = now };
-        if (replaces is not null && await db.PushDevices.AsNoTracking().FirstOrDefaultAsync(d => d.Id == replaces && d.UserId == userId, cancellationToken) is { } was)
+        var device = new PushDevice { Id = id, UserId = userId, Endpoint = endpoint!, P256dh = publicKey!, Auth = secret!, Service = service, AddedAt = was?.AddedAt ?? now };
+        if (was is not null)
         {
             // The same browser under another address: the same device to the person, so nothing is said and nothing waiting is lost.
-            device.AddedAt = was.AddedAt;
             db.PushDevices.Add(device);
             await db.SaveChangesAsync(cancellationToken);
-            await db.PushMessages.Where(m => m.DeviceId == was.Id).ExecuteUpdateAsync(s => s.SetProperty(m => m.DeviceId, id), cancellationToken);
-            await db.PushDevices.Where(d => d.Id == was.Id).ExecuteDeleteAsync(cancellationToken);
+            await ReplaceAsync(db, was, id, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return Result.Ok();
         }
@@ -96,10 +107,22 @@ internal sealed class PushService(
         }
 
         db.PushDevices.Add(device);
-        db.PushMessages.Add(MessageFor(id, notes.Welcome(), keys.Site, now));
+        db.PushMessages.Add(MessageFor(id, notes.Welcome(), keys.Site, now, welcome: true));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result.Ok();
+    }
+
+    /// <summary>The device the browser was goes, and what waited for it waits for the one it is now.</summary>
+    private static async Task ReplaceAsync(NotificationsDb db, PushDevice? was, string id, CancellationToken cancellationToken)
+    {
+        if (was is null || was.Id == id)
+        {
+            return;
+        }
+
+        await db.PushMessages.Where(m => m.DeviceId == was.Id).ExecuteUpdateAsync(s => s.SetProperty(m => m.DeviceId, id), cancellationToken);
+        await db.PushDevices.Where(d => d.Id == was.Id).ExecuteDeleteAsync(cancellationToken);
     }
 
     public async Task RemoveAsync(Guid userId, string id, CancellationToken cancellationToken)
@@ -108,8 +131,8 @@ internal sealed class PushService(
         await db.PushDevices.Where(d => d.UserId == userId && d.Id == id).ExecuteDeleteAsync(cancellationToken);
     }
 
-    /// <summary>A notification for one device, due at once.</summary>
-    public static PushMessage MessageFor(string deviceId, PushNote note, string site, DateTimeOffset now)
+    /// <summary>A notification for one device, due at once; bill news outside the hours waits for the morning, a <paramref name="welcome"/> does not.</summary>
+    public static PushMessage MessageFor(string deviceId, PushNote note, string site, DateTimeOffset now, bool welcome = false)
     {
         ArgumentNullException.ThrowIfNull(note);
         var id = Guid.CreateVersion7(now);
@@ -118,6 +141,7 @@ internal sealed class PushService(
             Id = id,
             DeviceId = deviceId,
             Payload = note.Json(site, id.ToString("N")),
+            Welcome = welcome,
             CreatedAt = now,
             DueAt = now,
             ExpiresAt = now + PushRules.Lifetime,

@@ -31,6 +31,12 @@ internal sealed class OutboxRow
 
     public DateTimeOffset DueAt { get; set; }
 
+    /// <summary>
+    /// Since when it has waited to go, set at its first failed attempt: each retry moves <see cref="DueAt"/> on, and the alert on
+    /// codes counts from here (design 9.4). Null before.
+    /// </summary>
+    public DateTimeOffset? WaitingSince { get; set; }
+
     public int Attempts { get; set; }
 
     public DateTimeOffset? LastAttemptAt { get; set; }
@@ -61,4 +67,7 @@ internal sealed class OutboxOptions
     public int Senders { get; set; } = 4;
 
     public int MaxAttempts { get; set; } = 8;
+
+    /// <summary>Whether every email of this deployment lands in a catcher (<c>Email:Caught</c>, design 8.19.1), whatever the section says.</summary>
+    public bool MailCaught { get; set; }
 }

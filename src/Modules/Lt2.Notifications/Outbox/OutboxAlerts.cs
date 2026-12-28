@@ -102,18 +102,21 @@ internal sealed class OutboxHealth(NpgsqlDataSource dataSource, IServiceScopeFac
 
         await using (var batch = dataSource.CreateBatch())
         {
-            // A row written after its due time waits from when it was written. A code that expired unsent still counts as waiting
-            // until one goes: the codes are no less stopped because nobody has asked for another.
+            // A row written after its due time waits from when it was written. A code between two failed attempts still waits, since it
+            // was first due. One that expired or was replaced unsent counts as waiting until one goes: the codes are no less stopped
+            // because nobody has asked for another, or because somebody has.
             var due = new NpgsqlBatchCommand(
                 """
-                SELECT kind, min(greatest(due_at, created_at)) FROM notify.outbox
-                WHERE (failed_at IS NULL AND due_at <= @now)
+                SELECT kind, min(CASE WHEN kind = ANY(@codeKinds) THEN coalesce(waiting_since, greatest(due_at, created_at)) ELSE greatest(due_at, created_at) END)
+                FROM notify.outbox
+                WHERE (failed_at IS NULL AND (due_at <= @now OR (waiting_since IS NOT NULL AND kind = ANY(@codeKinds))))
                     OR (failed_at > @failedSince AND useful_until <= @now
                         AND failed_at > coalesce((SELECT max(sent_at) FROM notify.stream_send WHERE stream = @codes), '-infinity'))
                 GROUP BY kind
                 """);
             due.Parameters.AddWithValue("now", now);
             due.Parameters.AddWithValue("codes", EmailStreams.Codes);
+            due.Parameters.AddWithValue("codeKinds", OutboxDispatcher.FirstKinds);
             due.Parameters.AddWithValue("failedSince", now - OutboxAlertRules.FailedWindow);
             batch.BatchCommands.Add(due);
 
@@ -123,7 +126,8 @@ internal sealed class OutboxHealth(NpgsqlDataSource dataSource, IServiceScopeFac
             batch.BatchCommands.Add(sends);
 
             var rest = new NpgsqlBatchCommand(
-                "SELECT (SELECT good_at FROM notify.pulse WHERE name = @pulse), (SELECT count(*) FROM notify.outbox WHERE failed_at > @failedSince)");
+                "SELECT (SELECT good_at FROM notify.pulse WHERE name = @pulse), (SELECT count(*) FROM notify.outbox WHERE failed_at > @failedSince AND last_error IS DISTINCT FROM @replaced)");
+            rest.Parameters.AddWithValue("replaced", OutboxWriter.Replaced);
             rest.Parameters.AddWithValue("pulse", Pulse.Outbox);
             rest.Parameters.AddWithValue("failedSince", now - OutboxAlertRules.FailedWindow);
             batch.BatchCommands.Add(rest);

@@ -38,7 +38,11 @@ Voting with delegation is not designed; do not build towards it.
   `OutboxMessage.AboutMembers` (stored in `about_members`, also on each `GatheredNotice`): `IMemberFollowEnd` takes such emails
   out by that column (`OutboxWriter.ForgetAboutMemberAsync`), so a new kind naming a member must set it.
   An emailed code sets `OutboxMessage.ReplaceKey` (`replace_key`), and whoever replaces it calls `IOutbox.WithdrawAsync` with the key
-  before writing the new one (design 6.8); the dispatcher asks `StillThereAsync` before it starts such a row. It also sets
+  before writing the new one (design 6.8); one that was due is emptied instead of deleted (`OutboxWriter.Replaced`), for the alert on codes.
+  The dispatcher reads every row again just before it starts it (`CurrentAsync`) and sends what it holds then; the `StaffKinds`
+  only to an address of `IStaffAddresses` (or a demonstration address where `Email:Caught`). Whoever takes notices out or moves them holds `OutboxWriter.DeliveryLockSql`, as
+  `NoticeDelivery` does while it writes. A changed address takes the kinds of `OutboxWriter.KindsFollowingTheAddress` with it
+  (`IOutbox.MoveNoticesAsync`; a unit test compares the list with the notice parts). A code also sets
   `OutboxMessage.UsefulUntil` (`useful_until`): past it the dispatcher gives the row up (`GiveUpUselessAsync`, error `Expired`),
   `OutboxRetry` leaves it and the daily clean-up deletes it after a day. Tests count codes
   issued with `CodesSentAsync`, not the outbox's rows.
@@ -1380,10 +1384,12 @@ The line of what the approval changed, on the agenda page and the front page (de
   `PushRules` (pure: hosts, hours, freshness, retries), `WebPush` (RFC 8291 encryption, RFC 8292 signature; no package),
   `PushNotes` (the texts, `Push.*` in `EmailTemplates.resx`), `PushService` (devices), `PushDispatcher` (sending, run by
   `PushDispatchLoop` in the worker, not Hangfire). `NoticeDelivery` makes them in the follow job as `Pass.Phone`; an event is marked
-  `bill_event.pushed_at`, and a kind joins by taking that pass (planned, voted, closed, responses do). `GET /me/phone-notices`,
+  `bill_event.pushed_at`, and a kind joins by taking that pass (planned, voted, closed, responses do); one that puts several events into
+  one notice makes it per device (`NoticePass.ReadersOf`, `DueNotice.DeviceId`). `PushDispatcher.TryAsync` looks at the device, the account and
+  the hour before each send. `GET /me/phone-notices`,
   `PUT|DELETE /me/phone-notices/devices` (`IPhoneNoticesApi`), the island `PhoneNotices` on the follows screen, the browser's
   side in `PhoneBrowser` and `js/lt2-push.js`; `wwwroot/push-worker.js`, `manifest.webmanifest`. A browser's new address comes from the worker's
-  `pushsubscriptionchange` (`PhoneDeviceRequest.Replaces`, the old device's id); its three own API paths are pinned by `PushScriptTests`. Every way of signing out in the
+  `pushsubscriptionchange` (`PhoneDeviceRequest.Replaces`, the old device's id; not the person's any more: nothing changes); its three own API paths are pinned by `PushScriptTests`. Every way of signing out in the
   browser calls `PhoneBrowser.DisableAsync` (or `lt2-account.js` for the menu's form). Tests: `PushTests` (with the RFC's own
   example), `PhoneNoticesTests` (unit), `PushScriptTests` (architecture), `PhoneNoticeTests` (integration, with stand-in push services).
 - **The stop link (design 8.24.1, owner 2026-11-17; what one press stops is the designer's proposal awaiting the owner).**

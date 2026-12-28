@@ -6,6 +6,7 @@ using System.Text.Json;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Follows;
 using Lt2.IntegrationTests.Infrastructure;
+using Lt2.Identity;
 using Lt2.Notifications;
 using Lt2.SharedKernel;
 using Lt2.SharedKernel.Http;
@@ -299,6 +300,127 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
         }
     }
 
+    /// <summary>One vote can be on several bills: each is told, by phone and by email, and the run goes on for everybody else.</summary>
+    [Fact]
+    public async Task A_joint_vote_is_told_for_each_of_its_bills()
+    {
+        var vote = await StartAsync();
+        await Database.ExecuteAsync(
+            "INSERT INTO parliament.vote_bill (vote_id, bill_id) SELECT @v, id FROM parliament.bill WHERE number = @b", ("v", ReasonsToComeSteps.TaxConsiderationVote), ("b", PlannedBill));
+        try
+        {
+            var (both, bothEmail, phone) = await FollowerAsync(VotedBill, PlannedBill);
+            using var _b = both;
+            var (one, oneEmail, onePhone) = await FollowerAsync(PlannedBill);
+            using var _o = one;
+            await RunAtAsync(At(10));
+
+            var told = (await WaitingAsync(phone)).ShouldHaveSingleItem();
+            told.GetProperty("title").GetString().ShouldBe("Naujienos apie sekamus projektus: 2");
+            told.GetProperty("body").GetString()!.Split('\n').Select(line => line.Split(": ")[0]).ShouldBe([VotedBill, PlannedBill], ignoreOrder: true);
+            (await WaitingAsync(onePhone)).ShouldHaveSingleItem().GetProperty("body").GetString()!.ShouldStartWith(PlannedBill + " · ");
+            (await Database.EmailsAsync(MessageKinds.FollowVotedEmail, bothEmail)).ShouldBe(2);
+            (await Database.EmailsAsync(MessageKinds.FollowVotedEmail, oneEmail)).ShouldBe(1);
+        }
+        finally
+        {
+            await Database.ExecuteAsync(
+                "DELETE FROM parliament.vote_bill WHERE vote_id = @v AND bill_id = (SELECT id FROM parliament.bill WHERE number = @b)", ("v", ReasonsToComeSteps.TaxConsiderationVote), ("b", PlannedBill));
+            await EndAsync(vote);
+        }
+    }
+
+    /// <summary>Design 8.34.1: each device is told what was first seen after it was turned on, also when several answers make one notification.</summary>
+    [Fact]
+    public async Task A_phone_added_between_two_answers_is_told_the_later_one()
+    {
+        await Database.FreeBillAsync(AppealSteps.ThirdBill);
+        await Database.ForgetEventsAsync(AppealSteps.ThirdBill);
+        var vote = await StartAsync();
+        using var first = await Site.MpAccountAsync(MpSteps.Azuolaitis);
+        using var second = await Site.MpAccountAsync(MpSteps.Pusinskiene);
+        try
+        {
+            var (member, _, old) = await FollowerAsync(AppealSteps.ThirdBill);
+            using var _m = member;
+            var added = new Phone();
+            await TurnOnAsync(member, added);
+            Task DeviceSinceAsync(Phone phone, DateTimeOffset at) =>
+                Database.ExecuteAsync("UPDATE notify.push_device SET added_at = @at WHERE id = @d", ("at", at.UtcDateTime), ("d", phone.Id));
+            Task AnsweredAtAsync(string stance, DateTimeOffset at) =>
+                Database.ExecuteAsync("UPDATE appeals.mp_response SET announced_at = @at WHERE bill_number = @b AND stance = @s", ("at", at.UtcDateTime), ("b", AppealSteps.ThirdBill), ("s", stance));
+            await DeviceSinceAsync(old, At(9));
+            await DeviceSinceAsync(added, At(23));
+            await first.Browser.RespondOkAsync(AppealSteps.ThirdBill, "for", "Pirmas atsakymas, vakare.");
+            await AnsweredAtAsync("for", At(22, 1));
+            await RunAtAsync(At(22, 7));
+            await second.Browser.RespondOkAsync(AppealSteps.ThirdBill, "against", "Antras atsakymas, ryte.");
+            await AnsweredAtAsync("against", At(8, 1, day: 2));
+            await RunAtAsync(At(8, 7, day: 2));
+
+            (await WaitingAsync(old)).ShouldHaveSingleItem().GetProperty("title").GetString()!.ShouldContain("2");
+            (await WaitingAsync(added)).ShouldHaveSingleItem().GetProperty("title").GetString()!.ShouldContain(MpSteps.Pusinskiene.Name);
+        }
+        finally
+        {
+            foreach (var mp in new[] { first, second })
+            {
+                await mp.Browser.DeleteAccountAsync();
+            }
+
+            await Database.FreeBillAsync(AppealSteps.ThirdBill);
+            await Database.ForgetEventsAsync(AppealSteps.ThirdBill);
+            await EndAsync(vote);
+        }
+    }
+
+    /// <summary>A run reads whose devices there are well before it writes: one that is another account's by then gets nothing of the first one's.</summary>
+    [Fact]
+    public async Task A_browser_turned_on_for_another_account_during_a_run_is_not_told_the_first_ones_news()
+    {
+        var vote = await StartAsync();
+        try
+        {
+            var (member, _, phone) = await FollowerAsync(VotedBill);
+            using var _m = member;
+            var (other, _) = await Site.MemberAsync(consent: false);
+            using var _o = other;
+
+            // Being changed at the moment the run looks again: left out, not waited for.
+            await using (var changing = await Database.HoldAsync("DELETE FROM notify.push_device WHERE id = @d", ("d", phone.Id)))
+            {
+                await RunAtAsync(At(10));
+                await changing.ReleaseAsync();
+            }
+
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.push_message WHERE device_id = @d", ("d", phone.Id))).ShouldBe(0);
+
+            // Changed after it: what the run writes goes with the first person's registration.
+            await TurnOnAsync(member, phone);
+            await Database.ForgetEventsAsync(VotedBill);
+            Task run, turnedOn;
+            await using (var held = await Database.HoldAsync("LOCK TABLE notify.push_message IN SHARE MODE"))
+            {
+                run = RunAtAsync(At(10, 15));
+                await Database.WaitingForTableAsync("notify.push_message", run);
+                turnedOn = TurnOnAsync(other, phone);
+                await Task.WhenAny(turnedOn, Task.Delay(500, TestContext.Current.CancellationToken));
+                await held.ReleaseAsync();
+            }
+
+            await run;
+            await turnedOn;
+            (await MineAsync(member)).Devices.ShouldBeEmpty();
+            (await MineAsync(other)).Devices.ShouldHaveSingleItem().Id.ShouldBe(phone.Id);
+            (await WaitingAsync(phone)).ShouldBeEmpty("only the welcome of the account it now tells");
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.push_message WHERE device_id = @d", ("d", phone.Id))).ShouldBe(1);
+        }
+        finally
+        {
+            await EndAsync(vote);
+        }
+    }
+
     [Fact]
     public async Task The_export_says_which_service_and_since_when_without_the_address_and_deleting_the_account_takes_all_of_it()
     {
@@ -376,7 +498,7 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
         var phone = new Phone();
         await TurnOnAsync(member, phone);
         await Database.ExecuteAsync(
-            "UPDATE notify.push_message SET created_at = @c, due_at = @c, expires_at = @c + interval '1 day' WHERE device_id = @d",
+            "UPDATE notify.push_message SET welcome = false, created_at = @c, due_at = @c, expires_at = @c + interval '1 day' WHERE device_id = @d",
             ("c", At(21, 55).UtcDateTime), ("d", phone.Id));
         var service = new PushServiceStandIn(_ => HttpStatusCode.ServiceUnavailable);
         var clock = new Clock { Now = At(21, 58) };
@@ -400,6 +522,120 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
         clock.Now = At(8, day: 2);
         await dispatcher.DispatchDueAsync(TestContext.Current.CancellationToken);
         service.Sent.Count.ShouldBe(3);
+        await Database.ExecuteAsync("DELETE FROM notify.push_device");
+    }
+
+    /// <summary>Eleven news items for the phone, due now: ten go at once, and the eleventh waits for one of them.</summary>
+    private Task ElevenNewsAsync(Phone phone, DateTimeOffset at) => Database.ExecuteAsync(
+        """
+        DELETE FROM notify.push_message WHERE device_id = @d;
+        INSERT INTO notify.push_message (id, device_id, payload, created_at, due_at, expires_at, attempts)
+        SELECT gen_random_uuid(), @d, '{"notification":{"title":"Naujiena"}}', @t, @t, @t + interval '1 day', 0 FROM generate_series(1, 11)
+        """,
+        ("d", phone.Id), ("t", at.UtcDateTime));
+
+    /// <summary>A stand-in whose first ten requests wait until all ten are there and <paramref name="then"/> has run.</summary>
+    private static PushServiceStandIn AtTheTenth(Func<Task> then, HttpStatusCode answer)
+    {
+        var all = new TaskCompletionSource();
+        var arrived = 0;
+        return new PushServiceStandIn(_ => answer)
+        {
+            During = async () =>
+            {
+                if (Interlocked.Increment(ref arrived) == 10)
+                {
+                    await then();
+                    all.SetResult();
+                }
+
+                await all.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            },
+        };
+    }
+
+    /// <summary>Design 8.34.1: the hours are looked at before each one, so a batch that started before ten in the evening stops there.</summary>
+    [Fact]
+    public async Task A_batch_that_runs_past_ten_in_the_evening_leaves_the_rest_for_the_morning_and_only_a_welcome_goes()
+    {
+        await Database.ExecuteAsync("DELETE FROM notify.push_device");
+        var (member, _) = await Site.MemberAsync(consent: false);
+        using var _m = member;
+        var phone = new Phone();
+        await TurnOnAsync(member, phone);
+        var clock = new Clock { Now = At(21, 59) };
+        await ElevenNewsAsync(phone, clock.Now);
+        var service = AtTheTenth(
+            () =>
+            {
+                clock.Now = At(22);
+                return Task.CompletedTask;
+            },
+            HttpStatusCode.Created);
+        await using var worker = Worker(service, PrivateKey, clock);
+        var dispatcher = worker.GetRequiredService<IPushDispatcher>();
+        await dispatcher.DispatchDueAsync(TestContext.Current.CancellationToken);
+        service.Sent.Count.ShouldBe(10);
+        (await Database.ScalarAsync<string>(
+            "SELECT string_agg(concat_ws('|', to_char(due_at AT TIME ZONE 'Europe/Vilnius', 'DD HH24:MI'), attempts), ',') FROM notify.push_message"))
+            .ShouldBe($"{Monday.AddDays(2):dd} 08:00|0");
+
+        // Turned on at night: the first one answers the press; news written at the same moment waits.
+        var other = new Phone();
+        await TurnOnAsync(member, other);
+        await Database.ExecuteAsync("UPDATE notify.push_message SET created_at = @t, due_at = @t, expires_at = @t + interval '1 day' WHERE welcome", ("t", clock.Now.UtcDateTime));
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO notify.push_message (id, device_id, payload, created_at, due_at, expires_at, attempts)
+            VALUES (gen_random_uuid(), @d, '{"notification":{"title":"Naujiena"}}', @t, @t, @t + interval '1 day', 0)
+            """,
+            ("d", other.Id), ("t", clock.Now.UtcDateTime));
+        await dispatcher.DispatchDueAsync(TestContext.Current.CancellationToken);
+        service.Sent.Count.ShouldBe(11);
+        other.Read(service.Sent[^1].Body).ShouldContain("Pranešimai įjungti");
+        await Database.ExecuteAsync("DELETE FROM notify.push_device");
+    }
+
+    /// <summary>Each message is looked at just before it goes: a browser turned on for another account meanwhile gets none of the first one's, and stays on.</summary>
+    [Fact]
+    public async Task A_browser_that_changed_hands_during_a_batch_gets_nothing_more_and_is_not_forgotten_for_the_old_ones_answer()
+    {
+        await Database.ExecuteAsync("DELETE FROM notify.push_device");
+        var (member, _) = await Site.MemberAsync(consent: false);
+        using var _m = member;
+        var (other, _) = await Site.MemberAsync(consent: false);
+        using var _o = other;
+        var phone = new Phone();
+        await TurnOnAsync(member, phone);
+        await ElevenNewsAsync(phone, At(12));
+        var service = AtTheTenth(() => TurnOnAsync(other, phone), HttpStatusCode.Gone);
+        await using var worker = Worker(service, PrivateKey, new Clock { Now = At(12) });
+        await worker.GetRequiredService<IPushDispatcher>().DispatchDueAsync(TestContext.Current.CancellationToken);
+
+        service.Sent.Count.ShouldBe(10);
+        (await MineAsync(other)).Devices.ShouldHaveSingleItem().Id.ShouldBe(phone.Id);
+        (await Database.ScalarAsync<bool>("SELECT bool_and(welcome) FROM notify.push_message")).ShouldBeTrue();
+        await Database.ExecuteAsync("DELETE FROM notify.push_device");
+    }
+
+    /// <summary>Design 8.34.1: a locked account is told nothing, also what was written before the lock and waited for another try.</summary>
+    [Fact]
+    public async Task What_waits_for_another_try_does_not_go_to_an_account_locked_meanwhile()
+    {
+        await Database.ExecuteAsync("DELETE FROM notify.push_device");
+        var (member, email) = await Site.MemberAsync(consent: false);
+        using var _m = member;
+        await TurnOnAsync(member, new Phone());
+        var service = new PushServiceStandIn(_ => HttpStatusCode.TooManyRequests);
+        await using var worker = Worker(service, PrivateKey);
+        var dispatcher = worker.GetRequiredService<IPushDispatcher>();
+        await dispatcher.DispatchDueAsync(TestContext.Current.CancellationToken);
+        await Database.ExecuteAsync("UPDATE identity.profile SET locked_at = now() WHERE user_id = @u", ("u", await Database.UserIdAsync(email)));
+        await Database.ExecuteAsync("UPDATE notify.push_message SET due_at = now()");
+        await dispatcher.DispatchDueAsync(TestContext.Current.CancellationToken);
+
+        service.Sent.Count.ShouldBe(1);
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.push_message")).ShouldBe(0);
         await Database.ExecuteAsync("DELETE FROM notify.push_device");
     }
 
@@ -461,11 +697,18 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
         (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.push_message WHERE device_id = @d", ("d", now.Id)))
             .ShouldBe(1, "what waited goes to the new address, and no second welcome");
 
-        var stranger = new Phone();
-        (await member.SendAsync(HttpMethod.Put, PhoneNoticeRoutes.Devices, stranger.Request with { Replaces = theirs.Id })).StatusCode
-            .ShouldBe(HttpStatusCode.NoContent);
+        // Not a device of theirs: another account's, or a lost phone they removed from this list meanwhile. Nothing is turned on.
+        var lost = new Phone();
+        await TurnOnAsync(member, lost);
+        (await member.SendAsync(HttpMethod.Delete, PhoneNoticeRoutes.DeviceOf(lost.Id))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        foreach (var not in new[] { theirs, lost })
+        {
+            (await member.SendAsync(HttpMethod.Put, PhoneNoticeRoutes.Devices, new Phone().Request with { Replaces = not.Id })).StatusCode
+                .ShouldBe(HttpStatusCode.NoContent);
+        }
+
         (await MineAsync(other)).Devices.ShouldHaveSingleItem().Id.ShouldBe(theirs.Id, "another account's device stays");
-        (await MineAsync(member)).Devices.Count.ShouldBe(2);
+        (await MineAsync(member)).Devices.ShouldHaveSingleItem().Id.ShouldBe(now.Id);
     }
 
     [Fact]
@@ -503,6 +746,7 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
         services.AddSingleton(_ => NpgsqlDataSource.Create(Database.WorkerConnectionString));
         services.AddNotificationsModule(configuration);
         services.AddNotificationsDispatcher(configuration);
+        services.AddIdentityDirectory();
         services.AddOutboundAllowlist(configuration);
         services.AddHttpClient("push").ConfigurePrimaryHttpMessageHandler(() => service);
         return services.BuildServiceProvider();
@@ -572,6 +816,9 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
 
         public List<Pushed> Sent { get; } = [];
 
+        /// <summary>Runs while the service is being asked, before it answers.</summary>
+        public Func<Task>? During { get; init; }
+
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var body = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
@@ -581,6 +828,11 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
                 Sent.Add(new Pushed(
                     address, request.Headers.GetValues("Authorization").Single(), request.Content.Headers.ContentEncoding.Single(),
                     int.Parse(request.Headers.GetValues("TTL").Single(), System.Globalization.CultureInfo.InvariantCulture), body));
+            }
+
+            if (During is { } during)
+            {
+                await during();
             }
 
             return new HttpResponseMessage(answer(address));

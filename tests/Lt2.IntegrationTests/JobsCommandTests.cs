@@ -69,7 +69,7 @@ public sealed partial class JobsCommandTests(DatabaseFixture database) : ApiTest
     public async Task An_outbox_retry_makes_the_emails_that_gave_up_due_again_and_is_audited_with_how_many()
     {
         var id = Guid.NewGuid();
-        var others = await Database.ScalarAsync<Guid[]>("SELECT coalesce(array_agg(id), ARRAY[]::uuid[]) FROM notify.outbox WHERE failed_at IS NOT NULL") ?? [];
+        var others = await Database.ScalarAsync<Guid[]>("SELECT coalesce(array_agg(id), ARRAY[]::uuid[]) FROM notify.outbox WHERE failed_at IS NOT NULL AND (useful_until IS NULL OR useful_until > now())") ?? [];
         await Database.ExecuteAsync(
             """
             INSERT INTO notify.outbox (id, kind, payload, recipient, created_at, due_at, attempts, last_attempt_at, last_error, failed_at)

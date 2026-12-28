@@ -62,8 +62,10 @@ internal sealed class PositionConsentHandlers(IDbContextFactory<IdentityDb> cont
             .ExecuteUpdateAsync(s => s.SetProperty(c => c.WithdrawnAt, now), cancellationToken);
         await erasure.EraseAsync(userId, transaction.GetDbTransaction(), cancellationToken);
 
-        // Design 8.33.8: an email about a supported proposal that has not gone yet tells of that support.
-        if (await db.Users.AsNoTracking().Where(u => u.Id == userId).Select(u => u.Email).FirstOrDefaultAsync(cancellationToken) is { } address)
+        // Design 8.33.8: an email about a supported proposal that has not gone yet tells of that support. The address is read under
+        // the account's row lock: one being changed at this moment is read once it has changed, with the emails moved to it.
+        var addresses = await db.Database.SqlQuery<string?>($"SELECT email AS \"Value\" FROM identity.\"user\" WHERE id = {userId} FOR SHARE").ToListAsync(cancellationToken);
+        if (addresses is [{ } address])
         {
             await outbox.ForgetKindAsync(address, MessageKinds.ProposalNewsEmail, transaction.GetDbTransaction(), cancellationToken);
         }

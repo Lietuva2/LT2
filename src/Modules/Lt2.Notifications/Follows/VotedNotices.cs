@@ -42,14 +42,16 @@ internal sealed class VotedNotices(IDbContextFactory<NotificationsDb> contexts, 
     {
         var numbers = events.Select(e => e.BillNumber).Distinct().ToList();
         var followers = await FollowEvents.FollowersAsync(pass, FollowKinds.Bill, numbers, cancellationToken);
+
+        // One vote can be on several bills (a joint vote): it is found by the bill and the vote together.
         var votes = (await StageVotesAsync(pass, numbers, cancellationToken))
-            .Values.SelectMany(v => v)
-            .ToDictionary(v => FollowRules.VotedKey(v.VoteId), StringComparer.Ordinal);
+            .SelectMany(b => b.Value.Select(v => (Bill: b.Key, Vote: v)))
+            .ToDictionary(v => (v.Bill, FollowRules.VotedKey(v.Vote.VoteId)), v => v.Vote);
         var facts = await BillsAsync(pass, numbers, cancellationToken);
         var told = new List<(BillEvent Event, StageVoteFacts Vote, List<Guid> People)>();
         foreach (var e in events)
         {
-            if (votes.GetValueOrDefault(e.Key) is not { } vote)
+            if (votes.GetValueOrDefault((e.BillNumber, e.Key)) is not { } vote)
             {
                 // Outside the look-back window by now: never sent rather than sent late.
                 FollowEvents.Dropped(e, pass);

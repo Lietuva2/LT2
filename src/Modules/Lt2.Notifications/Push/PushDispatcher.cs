@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text;
 using Lt2.Notifications.Infrastructure;
+using Lt2.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -10,7 +11,7 @@ namespace Lt2.Notifications.Push;
 /// <summary>
 /// Sends the waiting notifications to the browsers' push services (design 8.34). A short statement takes a batch and moves its
 /// next try past <see cref="Lease"/>, so no transaction is open while a push service answers and two workers never send the same
-/// message; then each is sent, several at once, and deleted, or left for a later try. A worker that stops in between sends the
+/// message; then each is looked at once more and sent, several at once, and deleted, or left for a later try. A worker that stops in between sends the
 /// message again after the lease, and the phone shows it once (its tag). Logs carry counts, the push service and its status:
 /// never a device, a person or a text.
 /// </summary>
@@ -51,45 +52,76 @@ internal sealed class PushDispatcher(
             return 0;
         }
 
-        // Written by day and put off into the night: these wait for the morning, untried (design 8.34.1).
-        foreach (var night in batch.Select(m => (m.Id, At: PushRules.MayGoAt(m.CreatedAt, now))).Where(m => m.At > now).GroupBy(m => m.At, m => m.Id))
-        {
-            var waiting = night.ToList();
-            await db.PushMessages.Where(m => waiting.Contains(m.Id))
-                .ExecuteUpdateAsync(s => s.SetProperty(m => m.DueAt, night.Key).SetProperty(m => m.Attempts, m => m.Attempts - 1), cancellationToken);
-            batch.RemoveAll(m => waiting.Contains(m.Id));
-        }
-
-        if (batch.Count == 0)
-        {
-            return 0;
-        }
-
-        var ids = batch.Select(m => m.DeviceId).Distinct().ToList();
-        var devices = await db.PushDevices.AsNoTracking().Where(d => ids.Contains(d.Id)).ToDictionaryAsync(d => d.Id, StringComparer.Ordinal, cancellationToken);
-        var answers = new PushOutcome[batch.Count];
+        var participants = scope.ServiceProvider.GetRequiredService<IParticipants>();
+        var tried = new Tried[batch.Count];
         await Parallel.ForAsync(0, batch.Count, new ParallelOptions { MaxDegreeOfParallelism = Senders, CancellationToken = cancellationToken }, async (i, ct) =>
-            answers[i] = devices.TryGetValue(batch[i].DeviceId, out var device) ? await SendAsync(device, batch[i], ct) : PushOutcome.DeviceGone);
+            tried[i] = await TryAsync(contexts, participants, batch[i], ct));
 
-        var gone = Devices(PushOutcome.DeviceGone);
-        await db.PushDevices.Where(d => gone.Contains(d.Id)).ExecuteDeleteAsync(cancellationToken);
+        // Only the registration it was sent to: the browser may have been turned on for another account since.
+        var gone = new List<string>();
+        foreach (var device in tried.Where(t => t.Outcome == PushOutcome.DeviceGone).Select(t => t.Device!).DistinctBy(d => d.Id))
+        {
+            if (await db.PushDevices.Where(d => d.Id == device.Id && d.UserId == device.UserId && d.AddedAt == device.AddedAt).ExecuteDeleteAsync(cancellationToken) > 0)
+            {
+                gone.Add(device.Id);
+            }
+        }
+
         gone.AddRange(await RefusedAsync(db, Devices(PushOutcome.Sent), Devices(PushOutcome.Refused), now, cancellationToken));
-        var done = batch.Where((_, i) => answers[i] is PushOutcome.Sent or PushOutcome.Refused).Select(m => m.Id).ToList();
+        var done = tried.Where(t => t.Outcome is PushOutcome.Sent or PushOutcome.Refused or PushOutcome.Dropped).Select(t => t.Message.Id).ToList();
         await db.PushMessages.Where(m => done.Contains(m.Id)).ExecuteDeleteAsync(cancellationToken);
         var after = clock.GetUtcNow();
-        foreach (var later in batch.Where((_, i) => answers[i] == PushOutcome.Retry).GroupBy(m => PushRules.MayGoAt(m.CreatedAt, after + PushRules.RetryAfter(m.Attempts))))
+        foreach (var later in tried.Where(t => t.Outcome == PushOutcome.Retry).GroupBy(t => PushRules.MayGoAt(t.Message.Welcome, after + PushRules.RetryAfter(t.Message.Attempts)), t => t.Message.Id))
         {
             var due = later.Key;
-            var waiting = later.Select(m => m.Id).ToList();
+            var waiting = later.ToList();
             await db.PushMessages.Where(m => waiting.Contains(m.Id)).ExecuteUpdateAsync(s => s.SetProperty(m => m.DueAt, due), cancellationToken);
         }
 
+        // Put off into the night (design 8.34.1): these wait for the morning, and were not tried.
+        if (tried.Where(t => t.Outcome == PushOutcome.Night).Select(t => t.Message.Id).ToList() is { Count: > 0 } night)
+        {
+            var morning = PushRules.MayGoAt(welcome: false, after);
+            await db.PushMessages.Where(m => night.Contains(m.Id))
+                .ExecuteUpdateAsync(s => s.SetProperty(m => m.DueAt, morning).SetProperty(m => m.Attempts, m => m.Attempts - 1), cancellationToken);
+        }
+
         logger.LogInformation(
-            "Phone notifications: {Sent} sent, {Later} to be tried again, {Refused} refused, {Gone} devices gone",
-            answers.Count(a => a == PushOutcome.Sent), answers.Count(a => a == PushOutcome.Retry), answers.Count(a => a == PushOutcome.Refused), gone.Count);
+            "Phone notifications: {Sent} sent, {Later} to be tried again, {Night} wait for the morning, {Refused} refused, {Dropped} not sent any more, {Gone} devices gone",
+            Count(PushOutcome.Sent), Count(PushOutcome.Retry), Count(PushOutcome.Night), Count(PushOutcome.Refused), Count(PushOutcome.Dropped), gone.Count);
         return batch.Count;
 
-        List<string> Devices(PushOutcome outcome) => batch.Where((_, i) => answers[i] == outcome).Select(m => m.DeviceId).Distinct().ToList();
+        int Count(PushOutcome outcome) => tried.Count(t => t.Outcome == outcome);
+
+        List<string> Devices(PushOutcome outcome) => tried.Where(t => t.Outcome == outcome).Select(t => t.Device!.Id).Distinct().ToList();
+    }
+
+    /// <summary>What came of one message, and the device as it was when it was sent to; null when it was not tried.</summary>
+    private sealed record Tried(PushMessage Message, PushOutcome Outcome, PushDevice? Device = null);
+
+    /// <summary>
+    /// Sends one message, if it may still go: looked at just before it does, since a batch takes a while and a message may have
+    /// waited hours for its try. A message goes with its device (removed, or turned on for another account), nothing goes to a
+    /// person who is locked or no longer a member (design 8.34.1), and no news goes outside the hours.
+    /// </summary>
+    private async Task<Tried> TryAsync(IDbContextFactory<NotificationsDb> contexts, IParticipants participants, PushMessage message, CancellationToken cancellationToken)
+    {
+        PushDevice? device;
+        await using (var db = await contexts.CreateDbContextAsync(cancellationToken))
+        {
+            device = await db.PushMessages.AsNoTracking().Where(m => m.Id == message.Id)
+                .Join(db.PushDevices, m => m.DeviceId, d => d.Id, (_, d) => d).FirstOrDefaultAsync(cancellationToken);
+        }
+
+        if (device is null || await participants.FindAsync(device.UserId, cancellationToken) is not { IsLocked: false })
+        {
+            return new Tried(message, PushOutcome.Dropped);
+        }
+
+        var now = clock.GetUtcNow();
+        return PushRules.MayGoAt(message.Welcome, now) > now
+            ? new Tried(message, PushOutcome.Night)
+            : new Tried(message, await SendAsync(device, message, now, cancellationToken), device);
     }
 
     /// <summary>
@@ -113,9 +145,8 @@ internal sealed class PushDispatcher(
         return over;
     }
 
-    private async Task<PushOutcome> SendAsync(PushDevice device, PushMessage message, CancellationToken cancellationToken)
+    private async Task<PushOutcome> SendAsync(PushDevice device, PushMessage message, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var now = clock.GetUtcNow();
         var endpoint = new Uri(device.Endpoint);
         using var request = new HttpRequestMessage(HttpMethod.Post, endpoint);
         request.Headers.TryAddWithoutValidation("Authorization", keys.Authorization(endpoint, keys.Site, now));

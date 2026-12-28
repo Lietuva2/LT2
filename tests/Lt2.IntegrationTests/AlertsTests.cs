@@ -141,6 +141,63 @@ public sealed class AlertsTests(DatabaseFixture database) : ApiTest(database), I
         (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.alert_receiver")).ShouldBe(0, "it goes with the account");
     }
 
+    /// <summary>Design 9.4: the emails about the site's own work go only to who is staff when they are sent, not only when they were written.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_staff_email_still_waiting_when_the_role_ends_is_not_sent_and_a_demonstration_goes_only_where_mail_is_caught(bool caught)
+    {
+        const string demo = "alert-test@pavyzdys.test";
+        var stays = await ModeratorAsync();
+        using var leaves = await StaffMembers.ActiveAsync(Factory, Database, "moderator");
+        await ChooseAsync(stays, "import-late");
+        await ChooseAsync(leaves, "import-late");
+        await StatusAsync(leaves.Browser, HttpMethod.Post, AlertRoutes.Test, new { });
+        var parked = await Database.ScalarAsync<Guid[]>(
+            "WITH moved AS (UPDATE notify.outbox SET due_at = due_at + interval '30 days' WHERE failed_at IS NULL AND kind NOT LIKE 'email.alert%' RETURNING id) SELECT coalesce(array_agg(id), ARRAY[]::uuid[]) FROM moved") ?? [];
+        try
+        {
+            var late = new Source("import-late") { Reading = new AlertReading("import-late", "raised", "2026-12-27 03:45") };
+            var sent = new Mail();
+            await using var worker = Worker(new Clock(), services => services.RemoveAll<IAlertSource>().AddSingleton<IAlertSource>(late).AddSingleton<IEmailTransport>(sent), caught);
+            (await CheckAsync(worker)).ShouldBe(2);
+            await Database.ExecuteAsync(
+                """
+                INSERT INTO notify.outbox (id, kind, payload, recipient, created_at, due_at, attempts)
+                VALUES (gen_random_uuid(), 'email.alert-test', jsonb_build_object('to', @to::text, 'kinds', '[]'::jsonb), @to, now(), now() - interval '1 minute', 0)
+                """,
+                ("to", demo));
+            await Database.ExecuteAsync("UPDATE identity.profile SET staff_passkey_id = NULL WHERE user_id = @u", ("u", await Database.UserIdAsync(leaves.Email)));
+
+            await worker.GetRequiredService<INotificationsDispatcher>().DispatchDueAsync(TestContext.Current.CancellationToken);
+            if (caught)
+            {
+                sent.To.ShouldContain(demo, "the tests' own accounts are under that domain too");
+            }
+            else
+            {
+                sent.To.ShouldBe([stays.Email]);
+            }
+
+            (await EmailsAsync()).ShouldBeEmpty("those not sent are not kept");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("UPDATE notify.outbox SET due_at = due_at - interval '30 days' WHERE id = ANY(@ids)", ("ids", parked));
+        }
+    }
+
+    private sealed class Mail : IEmailTransport
+    {
+        public System.Collections.Concurrent.ConcurrentQueue<string> To { get; } = [];
+
+        public Task SendAsync(EmailMessage message, CancellationToken cancellationToken)
+        {
+            To.Enqueue(message.To);
+            return Task.CompletedTask;
+        }
+    }
+
     /// <summary>The real sources, as the worker registers them: one for each alert, each reading its own module's tables.</summary>
     [Fact]
     public async Task Every_alert_has_one_source_that_reads_as_the_worker()
@@ -185,9 +242,9 @@ public sealed class AlertsTests(DatabaseFixture database) : ApiTest(database), I
         endpoints.ShouldAllBe(e => e.Metadata.GetMetadata<Lt2.Web.Services.ChangesNoPage>() != null);
     }
 
-    private ServiceProvider Worker(Clock clock, Action<IServiceCollection>? change = null)
+    private ServiceProvider Worker(Clock clock, Action<IServiceCollection>? change = null, bool caught = false)
     {
-        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Security:MailHashKey"] = "test-mail-hash-key" }).Build();
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["Security:MailHashKey"] = "test-mail-hash-key", ["Email:Caught"] = caught ? "true" : "false" }).Build();
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<TimeProvider>(clock);

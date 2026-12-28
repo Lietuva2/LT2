@@ -265,6 +265,36 @@ public sealed class ProposalNewsTests(DatabaseFixture database) : ApiTest(databa
         (await Database.EmailsAsync(MessageKinds.FollowVotedEmail, dailyEmail)).ShouldBe(1, "the followed bill's vote is still told");
     }
 
+    /// <summary>
+    /// The job reads who supports what before it writes the emails: a consent withdrawn, or an account deleted, between the two
+    /// waits for the job and takes the email it wrote. The test stands for the job: it holds the job's lock and writes the email.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_withdrawal_during_the_jobs_run_takes_the_email_that_run_writes(bool deletesTheAccount)
+    {
+        var (browser, email) = await SupporterAsync(TimeSpan.FromDays(2));
+        using var _b = browser;
+        Task<HttpResponseMessage> withdrawing;
+        await using (var run = await Database.HoldLockAsync("lt2.follows.delivery"))
+        {
+            withdrawing = browser.SendAsync(HttpMethod.Delete, deletesTheAccount ? ApiRoutes.Me.Root : ApiRoutes.Me.PositionConsent);
+            await Database.WaitingForLockAsync("lt2.follows.delivery", withdrawing);
+            await run.ExecuteAsync(
+                """
+                INSERT INTO notify.outbox (id, kind, payload, recipient, created_at, due_at, attempts)
+                VALUES (gen_random_uuid(), @kind, jsonb_build_object('to', @to::text), lower(@to), now(), now() + interval '1 hour', 0)
+                """,
+                ("kind", MessageKinds.ProposalNewsEmail), ("to", email));
+            await run.ReleaseAsync();
+        }
+
+        using var withdrawn = await withdrawing;
+        withdrawn.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.outbox WHERE recipient = lower(@to) AND kind = @kind", ("to", email), ("kind", MessageKinds.ProposalNewsEmail))).ShouldBe(0);
+    }
+
     private DateTimeOffset Morning() => VilniusTime.StartOf(VilniusTime.DateOf(_started.AddMinutes(1)).AddDays(1)).AddHours(8).AddMinutes(30);
 
     private static async Task ChooseAsync(TestBrowser browser, string frequency)

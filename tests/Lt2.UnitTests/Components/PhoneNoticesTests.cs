@@ -143,6 +143,56 @@ public sealed class PhoneNoticesTests : BunitContext
         _browser.Invocations.ShouldNotContain(i => i.Identifier == "disable");
     }
 
+    /// <summary>The site could not be asked: the sheet says so and asks again on a press, instead of not being there.</summary>
+    [Theory]
+    [InlineData("problem")]
+    [InlineData("unreachable")]
+    public void A_first_read_that_failed_can_be_asked_again(string failure)
+    {
+        _api.OnEachTask("GetAsync", Failed(failure), Task.FromResult(ApiResult<PhoneNoticesResponse>.Ok(new PhoneNoticesResponse("key", []))));
+        BrowserIs("ready");
+        var cut = Render<PhoneNotices>();
+        cut.WaitForAssertion(() => cut.Find("#phone-notices").TextContent.ShouldContain("Nepavyko sužinoti, kuriuose įrenginiuose pranešimai įjungti."));
+        cut.FindAll("#phone-enable").ShouldBeEmpty("where they are on is not known");
+
+        cut.Find("#phone-again").Click();
+        cut.WaitForAssertion(() => cut.Find("#phone-enable").HasAttribute("disabled").ShouldBeFalse());
+        cut.FindAll("#phone-again").ShouldBeEmpty();
+    }
+
+    /// <summary>The change is made, so the sheet shows it and says so even when the list cannot be read again.</summary>
+    [Theory]
+    [InlineData("problem")]
+    [InlineData("unreachable")]
+    public void A_change_that_was_made_is_shown_when_the_read_after_it_fails(string failure)
+    {
+        _api.OnEachTask("GetAsync", Read(Lost), Failed(failure));
+        BrowserIs("ready");
+        _browser.Setup<PhoneEnabled>("enable", "key").SetResult(new PhoneEnabled("on", Mine, "https://web.push.apple.com/x", "p", "a"));
+        _browser.SetupVoid("disable").SetVoidResult();
+        _api.On("AddDeviceAsync", ApiResult.Ok());
+        _api.On("RemoveDeviceAsync", ApiResult.Ok());
+        var cut = Render<PhoneNotices>();
+
+        cut.Find("#phone-enable").Click();
+        cut.WaitForAssertion(() => cut.Find("#phone-on"));
+        cut.Markup.ShouldContain("Netrukus ateis pirmas pranešimas.");
+        cut.FindAll("#phone-devices li").Count.ShouldBe(1);
+
+        cut.Find("#phone-devices button").Click();
+        cut.WaitForAssertion(() => cut.FindAll("#phone-devices").ShouldBeEmpty());
+        cut.Find("#phone-disable").Click();
+        cut.WaitForAssertion(() => cut.Find("#phone-enable").HasAttribute("disabled").ShouldBeFalse());
+        _api.Arguments.Where((_, i) => _api.Calls[i] == "RemoveDeviceAsync").Select(a => a[0]).ShouldBe([Lost, Mine]);
+    }
+
+    private static Task<ApiResult<PhoneNoticesResponse>> Read(params string[] devices) => Task.FromResult(ApiResult<PhoneNoticesResponse>.Ok(
+        new PhoneNoticesResponse("key", devices.Select(d => new PhoneDeviceResponse(d, "apple", new DateTimeOffset(2026, 11, 19, 10, 0, 0, TimeSpan.Zero))).ToList())));
+
+    private static Task<ApiResult<PhoneNoticesResponse>> Failed(string how) => how == "problem"
+        ? Task.FromResult(ApiResult<PhoneNoticesResponse>.Fail(new ApiProblem { Status = 503 }))
+        : ApiFake.Unreachable<PhoneNoticesResponse>();
+
     [Fact]
     public void A_browser_subscribed_for_another_account_counts_as_off()
     {

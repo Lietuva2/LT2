@@ -23,7 +23,7 @@ internal sealed class OutboxRetry(NpgsqlDataSource dataSource, TimeProvider cloc
         await using var command = dataSource.CreateCommand(
             $"""
             WITH retried AS (
-                UPDATE notify.outbox SET failed_at = NULL, attempts = 0, due_at = @now, claimed_until = NULL
+                UPDATE notify.outbox SET failed_at = NULL, attempts = 0, due_at = @now, waiting_since = NULL, claimed_until = NULL
                 WHERE {GaveUp}
                 RETURNING kind, payload),
             waiting AS (

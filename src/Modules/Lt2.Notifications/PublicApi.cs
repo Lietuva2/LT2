@@ -47,7 +47,7 @@ public interface IPushNotices
     /// Turns notifications on in the browser that made this subscription, and sends it a first one; the same browser again only
     /// keeps its keys current, and one that told another account tells this one alone. A browser whose push service gave it another
     /// address names the device it was (<paramref name="replaces"/>): one of the person's own is replaced, with what waits for it and
-    /// the day it was added, and nothing is said. <c>push.not-offered</c>,
+    /// the day it was added, and nothing is said; when it is not theirs (any more), nothing changes. <c>push.not-offered</c>,
     /// <c>push.browser-unsupported</c> (a push service not on the list), <c>push.subscription-invalid</c>, <c>member.required</c>.
     /// </summary>
     Task<Lt2.SharedKernel.Result<Lt2.SharedKernel.Unit>> AddAsync(

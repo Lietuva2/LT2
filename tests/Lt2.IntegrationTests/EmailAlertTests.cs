@@ -1,5 +1,6 @@
 using System.Net;
 using Lt2.Audit;
+using Lt2.Identity;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Notifications;
 using Lt2.SharedKernel;
@@ -121,6 +122,56 @@ public sealed class EmailAlertTests(DatabaseFixture database) : ApiTest(database
         await ShouldAnswerAsync(null);
     }
 
+    /// <summary>Design 9.4: each retry puts the code's next try off, and it has waited all the while; one due later has not.</summary>
+    [Fact]
+    public async Task A_code_between_two_tries_counts_from_when_it_was_first_due()
+    {
+        await WaitingAsync("email.sign-in-code", minutes: 4);
+        await Database.ExecuteAsync($"UPDATE notify.outbox SET due_at = now() + interval '4 minutes' WHERE {Mine}");
+        await ShouldAnswerAsync(null);
+        await Database.ExecuteAsync($"UPDATE notify.outbox SET attempts = 2, waiting_since = now() - interval '2 minutes' WHERE {Mine}");
+        await ShouldAnswerAsync(null);
+        await Database.ExecuteAsync($"UPDATE notify.outbox SET waiting_since = now() - interval '4 minutes' WHERE {Mine}");
+        await ShouldAnswerAsync("codes");
+        await Database.ExecuteAsync($"UPDATE notify.outbox SET kind = 'email.follow-planned', waiting_since = now() - interval '45 minutes' WHERE {Mine}");
+        await ShouldAnswerAsync(null);
+    }
+
+    /// <summary>Design 9.4: whoever asks for a code again, because none came, does not end the alert; the row kept for it says nothing of them.</summary>
+    [Fact]
+    public async Task A_code_asked_for_again_keeps_the_alert_until_one_goes()
+    {
+        async Task AskAsync()
+        {
+            await using var scope = Factory.Services.CreateAsyncScope();
+            await using var connection = await scope.ServiceProvider.GetRequiredService<NpgsqlDataSource>().OpenConnectionAsync();
+            await using var transaction = await connection.BeginTransactionAsync();
+            var outbox = scope.ServiceProvider.GetRequiredService<IOutbox>();
+            await outbox.WithdrawAsync("test:alerts", transaction);
+            await outbox.EnqueueAsync(OutboxMessage.Create(MessageKinds.SignInCodeEmail, new SignInCodeEmail("grazina@alerts.pavyzdys.test", "123456", 10)) with { ReplaceKey = "test:alerts" }, transaction);
+            await transaction.CommitAsync();
+        }
+
+        try
+        {
+            await AskAsync();
+            await Database.ExecuteAsync($"UPDATE notify.outbox SET created_at = now() - interval '4 minutes', due_at = now() - interval '4 minutes' WHERE {Mine}");
+            await ShouldAnswerAsync("codes");
+            await AskAsync();
+            await AskAsync();
+            await ShouldAnswerAsync("codes");
+            (await Database.ScalarAsync<long>($"SELECT count(*) FROM notify.outbox WHERE {Mine}")).ShouldBe(1, "one code waits");
+            (await Database.ScalarAsync<bool>("SELECT bool_and(payload = '{}' AND recipient IS NULL AND replace_key IS NULL AND useful_until <= now()) FROM notify.outbox WHERE last_error = 'Replaced'")).ShouldBeTrue();
+
+            await Database.ExecuteAsync("INSERT INTO notify.stream_send (id, stream, sent_at) VALUES (gen_random_uuid(), 'codes', now())");
+            await ShouldAnswerAsync(null);
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM notify.outbox WHERE last_error = 'Replaced'");
+        }
+    }
+
     [Fact]
     public async Task A_silent_worker_is_an_alert_until_a_worker_looks_for_due_emails_again()
     {
@@ -136,6 +187,7 @@ public sealed class EmailAlertTests(DatabaseFixture database) : ApiTest(database
         services.AddNotificationsModule(configuration);
         services.AddNotificationsDispatcher(configuration);
         services.AddAuditModule();
+        services.AddIdentityDirectory();
         await using var worker = services.BuildServiceProvider();
         (await worker.GetRequiredService<INotificationsDispatcher>().DispatchDueAsync(CancellationToken.None)).ShouldBe(0, "nothing is due");
 

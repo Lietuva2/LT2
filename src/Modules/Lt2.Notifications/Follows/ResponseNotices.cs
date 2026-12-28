@@ -85,19 +85,20 @@ internal sealed class ResponseNotices(
             var bill = Bill(facts, onBill.Key);
             foreach (var f in followers[onBill.Key])
             {
-                var mine = shown
-                    .Where(s => FollowRules.IsRecipient(f.CreatedAt, s.Event.FirstSeen, null) && pass.Tells(f.UserId, s.Event.FirstSeen, n => n.Responses))
-                    .ToList();
-                var told = FollowRules.ResponsesFor(f.CreatedAt, speaksFor.TryGetValue(f.UserId, out var mp) ? mp : null, mine.Select(s => s.Response));
-                if (told.Count == 0)
+                foreach (var (device, tells) in pass.ReadersOf(f.UserId, n => n.Responses))
                 {
-                    continue;
-                }
+                    var mine = shown.Where(s => FollowRules.IsRecipient(f.CreatedAt, s.Event.FirstSeen, null) && tells(s.Event.FirstSeen)).ToList();
+                    var told = FollowRules.ResponsesFor(f.CreatedAt, speaksFor.TryGetValue(f.UserId, out var mp) ? mp : null, mine.Select(s => s.Response));
+                    if (told.Count == 0)
+                    {
+                        continue;
+                    }
 
-                var day = VilniusTime.DateOf(told.Max(r => r.AnnouncedAt));
-                var listed = Listed(told, mpsOf, factions);
-                due.Add(new DueNotice(f.UserId, mine.Min(s => s.Event.FirstSeen), to => OutboxMessage.Create(MessageKinds.FollowResponsesEmail, new FollowResponsesEmail(
-                    to.To, bill.Number, bill.Title, day, listed, FollowEvents.BillPath(bill.Number) + "#responses", NoticeDelivery.AccountPath, to.StopToken))));
+                    var day = VilniusTime.DateOf(told.Max(r => r.AnnouncedAt));
+                    var listed = Listed(told, mpsOf, factions);
+                    due.Add(new DueNotice(f.UserId, mine.Min(s => s.Event.FirstSeen), to => OutboxMessage.Create(MessageKinds.FollowResponsesEmail, new FollowResponsesEmail(
+                        to.To, bill.Number, bill.Title, day, listed, FollowEvents.BillPath(bill.Number) + "#responses", NoticeDelivery.AccountPath, to.StopToken)), device));
+                }
             }
         }
 

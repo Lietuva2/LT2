@@ -1,6 +1,7 @@
 using Lt2.Notifications.Follows;
 using Lt2.Notifications.Infrastructure;
 using Lt2.Notifications.MpMail;
+using Lt2.Notifications.Outbox;
 using Lt2.Notifications.Push;
 using Lt2.SharedKernel;
 using Microsoft.EntityFrameworkCore;
@@ -52,8 +53,9 @@ internal sealed class NoticeDelivery(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        // One delivery at a time, so two runs at once never tell one thing twice.
-        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtextextended({0}, 0))", ["lt2.follows.delivery"], cancellationToken);
+        // One delivery at a time, so two runs at once never tell one thing twice; and whoever takes a member's notices out of the
+        // outbox (a withdrawn consent, a changed address, a deleted account) waits for the ones this run writes.
+        await db.Database.ExecuteSqlRawAsync(OutboxWriter.DeliveryLockSql, cancellationToken);
         // The passes share the run's reads (the same bills, dates, votes and people are asked about in each) and each person's
         // switches, read for the people the kinds find.
         var run = new NoticeRun(now);
@@ -100,7 +102,8 @@ internal sealed class NoticeDelivery(
     /// <summary>
     /// The run's phone notifications (design 8.34): at most one a device, whatever the run holds for the person, with what was
     /// first seen after notifications were turned on in it. Written beside the emails, whatever the person chose about those;
-    /// the worker's own loop sends them after the commit. A locked account is told nothing, as by email.
+    /// the worker's own loop sends them after the commit. A locked account is told nothing, as by email. A device removed, or
+    /// turned on for another account, since the run read it is told nothing (<see cref="StillTheirsAsync"/>).
     /// </summary>
     private async Task<int> WritePhonesAsync(NoticePass pass, CancellationToken ct)
     {
@@ -111,6 +114,7 @@ internal sealed class NoticeDelivery(
         }
 
         var members = due.Count == 0 ? new Dictionary<Guid, ParticipantFacts>() : await participants.FindManyAsync(due.Select(d => d.UserId).Distinct().ToList(), ct);
+        var theirs = await StillTheirsAsync(pass, due.Select(d => d.UserId).Distinct().ToList(), ct);
         var written = 0;
         foreach (var person in due.GroupBy(d => d.UserId))
         {
@@ -120,10 +124,10 @@ internal sealed class NoticeDelivery(
             }
 
             // The words come from the email the thing would be, written to nobody: a phone needs neither the address nor the stop link.
-            var things = person.Select(d => (d.Seen, Message: d.Write(new NoticeAddress("", "")))).ToList();
-            foreach (var phone in pass.Run.Phones[person.Key])
+            var things = person.Select(d => (d.Seen, d.DeviceId, Message: d.Write(new NoticeAddress("", "")))).ToList();
+            foreach (var phone in theirs[person.Key])
             {
-                var told = things.Where(t => PushRules.Tells(phone.AddedAt, t.Seen)).Select(t => t.Message).ToList();
+                var told = things.Where(t => (t.DeviceId is null || t.DeviceId == phone.DeviceId) && PushRules.Tells(phone.AddedAt, t.Seen)).Select(t => t.Message).ToList();
                 if (told.Count > 0)
                 {
                     pass.Db.PushMessages.Add(PushService.MessageFor(phone.DeviceId, pushNotes.Of(told), pushKeys.Site, clock.GetUtcNow()));
@@ -134,6 +138,25 @@ internal sealed class NoticeDelivery(
 
         await pass.Db.SaveChangesAsync(ct);
         return written;
+    }
+
+    /// <summary>
+    /// The devices the run read for these people that are theirs still, as they were turned on: a browser may since have been
+    /// removed, or turned on for another account under the same id. Each row stays locked to the commit, so such a change waits and
+    /// then takes the run's notification away with the device; one being changed right now is left out rather than waited for.
+    /// </summary>
+    private static async Task<ILookup<Guid, Phone>> StillTheirsAsync(NoticePass pass, List<Guid> people, CancellationToken ct)
+    {
+        var read = people.SelectMany(p => pass.Run.Phones[p].Select(phone => (UserId: p, Phone: phone))).ToList();
+        if (read.Count == 0)
+        {
+            return read.ToLookup(r => r.UserId, r => r.Phone);
+        }
+
+        var ids = read.Select(r => r.Phone.DeviceId).ToArray();
+        var now = (await pass.Db.PushDevices.FromSqlRaw("SELECT * FROM notify.push_device WHERE id = ANY({0}) FOR KEY SHARE SKIP LOCKED", [ids]).AsNoTracking().ToListAsync(ct))
+            .Select(d => (d.UserId, Phone: new Phone(d.Id, d.AddedAt))).ToHashSet();
+        return read.Where(now.Contains).ToLookup(r => r.UserId, r => r.Phone);
     }
 
     /// <summary>
