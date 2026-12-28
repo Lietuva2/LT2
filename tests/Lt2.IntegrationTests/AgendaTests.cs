@@ -340,7 +340,7 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
             // The proof that the sweep reads the right page: the member's version, with the row's islands.
             var place = $"{day:yyyy-MM-dd}-{AppealSteps.SecondBill}";
             firstPage.ShouldContain($"id=\"home-side-{place}\"");
-            firstPage.ShouldMatch($"<button type=\"button\" class=\"btn btn--for cta\" id=\"home-for-{place}\" aria-pressed=\"false\"[^>]* disabled");
+            firstPage.ShouldMatch($"<button type=\"button\" class=\"btn btn--for cta\" id=\"home-for-{place}\" aria-pressed=\"false\"[^>]* data-early-press");
             firstPage.ShouldContain("id=\"needs-script\"");
             FrontPageTests.Frameless(firstPage).ShouldBe(FrontPageTests.Frameless(secondPage), "the same page for every member, apart from the frame");
             foreach (var page in new[] { firstPage, secondPage })

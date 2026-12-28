@@ -94,6 +94,11 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
 
     public void TellProposalNamed(string number) => ProposalNamed?.Invoke(number);
 
+    /// <summary>The caller pressed "Parašyti argumentą" beside the side buttons: the arguments' island opens its form. The bill's number.</summary>
+    public event Action<string>? WriteAsked;
+
+    public void AskToWrite(string number) => WriteAsked?.Invoke(number);
+
     /// <summary>
     /// Forgets every answer about the bill and tells every other island of the page to read its part again; <paramref name="byModerator"/>:
     /// a moderator's action rather than the person's own side.

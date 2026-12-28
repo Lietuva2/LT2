@@ -14,10 +14,10 @@ Read before changing a page, a component or an island. The rules behind it are d
   buttons (`.sides`, design 8.12.1, owner 2026-11-18): their pair carries `aria-busy` while `Locked` (and, in a front page
   row, until the member's answer is read), which keeps them in full colour with the "wait" cursor and a sheen (lt2.css,
   "Waiting"); dimmed only without script.
-- **A bill's page is one grid** (`.bill-body`, design 8.12.1, owner 2026-11-18): `.bill-body__main` and the side column
-  `aside.bill-body__aside` share the first row on a wide screen, every other part spans both columns; the side column is
-  last in the markup (only `SourceLine` follows), so a phone shows it after the votes without CSS `order`. A new part of
-  the page goes between the main column and the votes, never after the side column.
+- **A bill's page is one grid** (`.bill-grid`, design 8.12.1, owner 2026-12-28): its parts stand in the markup in the order a phone
+  shows them, with no CSS `order`, and named classes place the first ones in two columns on a wide screen (explicit rows; margins,
+  not a row gap). A new part of the page is full-width unless it gets such a class. The vote's page keeps `.bill-body`
+  (`.bill-body__main` and `aside.bill-body__aside` in the first row).
 - **A server page's reads stop with its request.** The server's clients (`Server*Api`) are registered with `AddServerApi`
   (`Services/RequestCancellation`): a call that passes no token reads with the GET's `RequestAborted`, and a read stopped
   that way ends the render with `RequestEndedException` (answered 499 by `PageLoad`, nothing logged as an error; 503 when the page's time ran out), never
@@ -88,10 +88,9 @@ Read before changing a page, a component or an island. The rules behind it are d
   that acted calls `MyBillState.Announce` (`byModerator` for a moderator's action) and the others read their part again
   (`Changed`), through the state's shared reads (`RecordAsync`, `MineAsync`: one request each for all the islands) and only
   for what neither answer carries; what is new to the reader (design 8.11.8) is `MyBillState.News`/`NewSince`, set once per page by `WhatsNew`,
-  with "Rodyti tik naujus" as `OnlyNew`/`Keeps` and `NewsChanged` telling the islands; the counts, the threshold's progress and the share line are islands on `LiveRecordBase` (`SideFigures`,
-  `ThresholdProgress`, `ShareLine`) that take the bill's live answer (`OnLiveAsync` reads more after it: `ThresholdProgress`
-  swaps its ruler for the words of design 8.12.2 once the threshold is reached, with the next summary's day the page reads
-  from `…/record/digests/next` and asks again when the threshold is first reached on the page); where the server's part of a page changes (a moderator's
+  with "Rodyti tik naujus" as `OnlyNew`/`Keeps` and `NewsChanged` telling the islands; the voting sheet and its repeat after the arguments are islands on `LiveRecordBase` (`BillSides`,
+  `BillSidesAgain`) that take the bill's live answer (`OnLiveAsync` reads more after it: `BillSides` asks
+  `…/record/digests/next` when the threshold is first reached on the page); where the server's part of a page changes (a moderator's
   action, an organisation's profile, an MP's response) the island calls `Navigation.Refresh()`, which reads the page again in
   place and gives the islands new parameters (`FollowButton` takes its count from them again). A full load
   (`forceLoad: true`) is only for a changed session (signing in or out, a passkey or staff session started in place by a
@@ -128,7 +127,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   (a queue item's done, a list that failed to load, the sign-in steps). Never write a form's `.note` or `role="status"` by
   hand, except a confirmation that replaces its form.
 - **A part read in the browser shows `<Preloader />` until its answer (design 8.16.7, owner 2026-12-26)**
-  (`Lt2.Web.Client/Components`): `Rows` for a list, `Kind="@Preloader.Cards"` or `Preloader.Seats` for those shapes. Never an
+  (`Lt2.Web.Client/Components`): `Rows` for a list, `Kind="@Preloader.Cards"` for that shape. Never an
   "Įkeliama…" line by hand and never an empty place, except where the part may turn out not to exist for this reader (then
   nothing until it is there). It goes away when the read fails: `Stopped="@(Message is not null)"`, or a `_read` flag where a
   refusal has no message; the read goes through `StartReadAsync` so a lost one has a message, and its answer through `Succeeded` or

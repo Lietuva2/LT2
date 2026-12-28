@@ -27,11 +27,12 @@
     <script src="@Assets["js/lt2-account.js"]" defer></script>
     @* Before Blazor starts: a link's invitation code leaves the address bar before anything reads the address (design 8.11.5). *@
     <script src="@Assets["js/lt2-invitation.js"]"></script>
+    @* Before Blazor starts too: a press on a side button before its island runs is kept (design 8.12.1). *@
+    <script src="@Assets["js/lt2-early.js"]"></script>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
     <script src="@Assets["js/lt2-theme-blazor.js"]"></script>
     @* Before lt2-return.js: on Back it reopens what was open, then that one puts the reader at their place. *@
     <script src="@Assets["js/lt2-disclosures.js"]"></script>
-    <script src="@Assets["js/lt2-switch.js"]"></script>
     <script src="@Assets["js/lt2-return.js"]"></script>
     <script src="@Assets["js/lt2-navigation.js"]"></script>
     <script src="@Assets["js/lt2-hints.js"]" defer></script>

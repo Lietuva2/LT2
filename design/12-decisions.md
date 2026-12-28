@@ -373,12 +373,19 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   statement or MP's response, each row then showing "Paskutinė veikla …"; nothing per person is kept; the same side
   again, a restored argument and a statement or response on a bill without a record are no activity (8.12.5,
   2026-11-14 and 2026-11-17).
-- The bill's page (8.12.1): what the bill is about, the sides and a closed bill's result beside the side column; MPs'
-  responses, then organisations' statements (each only when there is something to show, or a form for who may write),
-  then the arguments, always, at the page's full width below it (8.5.6, 8.14.3, 2026-11-17).
+- The bill's page (8.12.1): MPs' responses, then organisations' statements (each only when there is something to show, or a form
+  for who may write), then the arguments, always, at the page's full width below the two columns (8.5.6, 8.14.3, 2026-11-17).
+- The voting stands beside the description, first in the right column, and once more after the arguments, on a wide screen and
+  on a phone; the stages follow it. The Seimas's latest result stands under the participants' numbers, without a switch; the
+  seat map is on the vote's page, one link away. How far the bill is from the summaries is one sentence, with no ruler. What was
+  said in the sittings stands under the description; the summaries after the votes. The official title is one press away
+  (8.12.1, 8.12.2, 8.13.1, 8.29.5, owner, 2026-12-28).
+- After a side is taken two quiet links offer an argument and an invitation; the line "Jūs prašote …" is not shown (8.12.1, 8.11.5,
+  owner, 2026-12-28).
+- A press on a side button before the page's script part has started is kept and completed, not lost (8.12.1, owner, 2026-12-28).
 - The header reads "Projektai / Įstatymo projektas XVP-0412" with no label line of its own; it stands 16px above the
   page's first part on a bill's page, an MP's profile and an organisation's page (2026-11-17, 2026-11-18).
-- "Stadijos Seime" heads the side column; under the stages and their planned date one small line with "Iš kur ši data?"
+- In "Stadijos Seime", under the stages and their planned date one small line with "Iš kur ši data?"
   and the agenda link, then "Data neteisinga?" (8.4, 2026-11-18).
 - The e-seimas link stands once, in "Apie ką projektas"; a page without that part keeps "Projektas e. Seime" under the
   stages (2026-11-18).

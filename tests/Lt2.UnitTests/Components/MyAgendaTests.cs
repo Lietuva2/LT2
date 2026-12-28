@@ -194,7 +194,7 @@ public sealed class MyAgendaTests : BunitContext
     }
 
     [Fact]
-    public void While_the_server_prerenders_nothing_of_the_member_is_asked_or_shown_and_the_sides_are_disabled()
+    public void While_the_server_prerenders_nothing_of_the_member_is_asked_or_shown_and_an_early_press_is_kept()
     {
         SetRendererInfo(new RendererInfo("Server", isInteractive: false));
 
@@ -210,7 +210,7 @@ public sealed class MyAgendaTests : BunitContext
         _follows.Calls.ShouldBeEmpty();
         mark.Markup.Trim().ShouldBeEmpty();
         side.FindAll("#home-nobody-2026-11-19-XVP-0412").ShouldBeEmpty("the sides stand there instead, as for anyone (owner, 2026-11-19)");
-        side.FindAll(".tl-ask button").Select(b => b.HasAttribute("disabled")).ShouldBe([true, true]);
+        side.FindAll(".tl-ask button").Select(b => b.HasAttribute("data-early-press")).ShouldBe([true, true]);
         side.FindAll(".tl-ask button").Select(b => b.GetAttribute("aria-pressed")).ShouldBe(["false", "false"], "nobody's side");
         side.FindAll(".tl-ask button[title]").ShouldBeEmpty();
         _bills.Calls.ShouldBeEmpty();

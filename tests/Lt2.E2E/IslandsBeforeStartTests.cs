@@ -76,6 +76,8 @@ public sealed partial class IslandsBeforeStartTests(AppealFlowTests.ModeratorFix
                     // the one beside "Sekti" since 2026-11-17; a moderator's "Kiti veiksmai", design 8.3) works without script, as a
                     // <details> summary does; the menu's own items must be disabled like any other control.
                     if (el.matches('button:is(.act__more, .hint__trigger, .menu__trigger)[popovertarget]:not([popovertargetaction])')) continue;
+                    // A side pressed before the start is kept and completed after it (design 8.12.1).
+                    if (el.matches('.sides > [data-early-press]')) continue;
                     enabled.push(el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + ' "' + (el.textContent || el.getAttribute('aria-label') || el.name || '').trim().slice(0, 40) + '"');
                   }
                   const notes = [...document.querySelectorAll('noscript')].filter(n => n.textContent.includes('JavaScript')).length;

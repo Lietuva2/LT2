@@ -467,7 +467,7 @@ support (`proposal_support`): `IProposalSupports` (`ProposalSupportService`: und
 (`BillProposalsResponse.For`/`Against`). On `BillPage`: `Appeals/BillProposals.razor` (`#proposals`, the disclosure
 `#proposals-details.props`, `#proposals-summary`, `#proposals-list`; opened by `?pasiulymai=`, so links are
 `BillTextLinks.ToProposals`), its rows `ProposalRows.razor` (`#proposal-{id}`, `#support-{id}`, `#proposal-count-{id}`),
-the moderators' `ProposalDescriptionForm.razor` (`#describe-ai-{id}`) and `ProposalAiAll.razor` (`#proposals-ai-all`, `-progress`, `-stop`), and `SideProposalLine.razor` in `SideFigures` (`#proposal-for`,
+the moderators' `ProposalDescriptionForm.razor` (`#describe-ai-{id}`) and `ProposalAiAll.razor` (`#proposals-ai-all`, `-progress`, `-stop`), and `SideProposalLine.razor` in `BillSides` (`#proposal-for`,
 `#proposal-against`) and the summaries. The list is `Components/Appeals/ProposalList.razor` (`/projektai/pasiulymai`, one
 `ProposalRows` island a bill, `#proposal-search`, the caller's own through `MyProposalState`). Summaries: `DigestSource.ProposalsAsync`,
 `DigestProposalRules` (at most three, described before preparation; `DigestProposalMinimums` kept on `digest_run` at preparation), `digest_item.proposals`,
@@ -857,7 +857,10 @@ The line of what the approval changed, on the agenda page and the front page (de
   either; a later onboarding is to explain it, design 12-open).
   Disabled while a request runs (`Busy`); `SidePresses.Ignored` drops a double click's second press (`MouseEventArgs.Detail`).
   The pair (`.sides`) carries `aria-busy` while disabled for waiting (`Locked`; `Waiting` in a row, until its first
-  read ends), which keeps the buttons in full colour (lt2.css "Waiting", owner 2026-11-18).
+  read ends), which keeps the buttons in full colour (lt2.css "Waiting", owner 2026-11-18). **An early press** (owner, 2026-12-28):
+  prerendered buttons are not disabled but carry `data-early-press`; `js/lt2-early.js` (in `App.razor`, before Blazor) remembers the
+  pressed id and writes `Side.Early` into `.sides__early`; the island asks `lt2Early.take(ids)` on its first render and calls
+  `ChooseAsync` once the member's answer is read, never to withdraw. Tests: `SidePickerTests`, `MyAgendaTests`.
 - **The arguments a page at a time (design 8.12.1, owner 2026-11-19).** `GET /bills/{n}/record` carries each side's first
   two (`ReasonLimits.First`) and `ReasonTotals`; `GET /bills/{n}/record/reasons?side=&cursor=&limit=` (`GetReasonsEndpoint`,
   `IAppealsModule.ReasonsAsync`, ordered in SQL by the counted marks, then `CreatedAt`, then id; `ReasonLimits.Max` 100)
@@ -881,11 +884,15 @@ The line of what the approval changed, on the agenda page and the front page (de
   `/metodika#arguments`; the same served markup for everyone, gone for the MP's own account once the island runs.
 - **The bill's page (design 8.12.1, owner 2026-11-17).** The header: "Projektai / Įstatymo projektas XVP-0412" (no label
   line), the title, one `.follow-line` (the stage tags, "Planuojama …", then `FollowButton`); header and body in a
-  `.stack--snug` (16px apart, owner 2026-11-18). Beside the side column: what it is about, the sides (with `#not-a-poll`
-  under `SidePicker`, above `#threshold`; owner, 2026-11-18), a closed bill's result; the side column: "Stadijos Seime"
-  with `#planned-source` ("Iš kur ši data?", the agenda link) and `DateFlagForm` under the stages, the
-  moderators' panels, the summaries. The side column is the page's last part (`HasAside`, `.bill-body`; only `SourceLine`
-  follows), placed beside the main column on a wide screen and after the votes on a phone (owner, 2026-11-18). The e-seimas link stands once: in `#description-source` or under `#no-description`
+  `.stack--snug` (16px apart, owner 2026-11-18). Then one `.bill-grid` whose parts stand in a phone's order (owner, 2026-12-28):
+  `.bill-grid__about`, `.bill-grid__sides` (`#sides`), `.bill-grid__result`, `.bill-grid__debates`, `.bill-grid__proposals`, `WhatsNew`,
+  `BillResponses`, `OrganisationPositions`, `RecordReasons`, `BillSidesAgain`, the votes, `aside.bill-grid__aside` (the stages with
+  `#planned-source` and `DateFlagForm`, the moderators' panels), `#digests`, `SourceLine`; lt2.css places the first ones in two columns.
+  `#sides` is one island, `Lt2.Web.Client/Appeals/BillSides`: `SidePicker` (after a side `#side-write`, which raises
+  `MyBillState.WriteAsked` for `RecordReasons`, and `#side-invite`, which opens `ShareLine`), `SideCounts` (`#count-for`,
+  `#count-against`; the Seimas's too, `#seimas-numbers`, from `SeimasVoteView`), `SidesNote`, `SideProposalLine`, `ThresholdLine` in
+  `#threshold`, `#not-a-poll`. `BillSidesAgain` (`#sides-again`, ids prefixed `again-`) shows while `BillPage._askAgain`: an open record with
+  arguments, statements or debates. The e-seimas link stands once: in `#description-source` or under `#no-description`
   while the page has a side column; only the full-width `StagesSheet(inAside: false)` (hidden record, finished bill nobody
   took part in) carries "Projektas e. Seime" (owner, 2026-11-18). Then at the page's full width: `BillResponses`, `OrganisationPositions` (each only
   when there is something to show) and `RecordReasons` (always). An argument reads name, text, action row; "Aptarimas"
@@ -953,11 +960,11 @@ The line of what the approval changed, on the agenda page and the front page (de
   summaries (`DigestPage`), MP responses, the moderation queues' bill lines or emails to MPs. Members' emails take it through
   `IReadableTitles` (SharedKernel, implemented by Appeals' `ReadableTitles`; none while a report about the description is
   open): the follow notices with `IBillCatalogue.FindManyAsync(titles, …)`, Appeals' notices with `AppealReads.MailBillAsync`. The bill's page (`BillPage`): the
-  readable title is the `<h1>` and the `<PageTitle>`, then `#official-title` ("Oficialus pavadinimas: …"), with no
+  readable title is the `<h1>` and the `<PageTitle>`, then `OfficialTitle.razor` (`details#official-title`, last in `.follow-line`; owner, 2026-12-28), with no
   label of its own (the source's label is the description's, `#description-source`, owner 2026-11-29); the link preview carries it
   and the description whatever their source, unless a report about the description is open
   (`BillRecordResponse.DescriptionReported`, owner, 2026-11-26). The vote's page (`VotePage`, `ParliamentReads.VoteAsync` titles `VoteResponse`'s bill too):
-  the readable title is the `<h1>` and the `<PageTitle>`, then `#official-title`, the wording as the lead; no source tag;
+  the readable title is the `<h1>` and the `<PageTitle>`, then the same `#official-title`, the wording as the lead; no source tag;
   the link preview carries it unless `RecordDescriptionResponse.DescriptionReported` (read with `IAppealsApi.GetRecordDescriptionAsync`, `GET /record/description`: the record's description only, no counts or arguments; the vote's and the bill's preview images read the same, the bill's page passes `RecordDescriptionResponse.Of` its whole record; `BillPageReadTests`). The history page (`RecordHistory`) leads with it and shows a title change under "Trumpas
   pavadinimas" (and the description under "Aprašymas" when both changed). Tests: `ReadableTitleTests`, `LinkPreviewTests`,
   `AnalyticsTests` (integration); `BillTitleLinkTests`, `ModerationActionsTests` (unit).
@@ -1208,7 +1215,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   for the reached rows (Notifications: the planned day by the same batch as `NextForRecordAsync`, `IDigestSource.CandidatesAsync(ids)`
   from Appeals, and the last `sent` run; a constant number of queries, not one per row), cached with the agenda. `MyAgendaSide`
   keeps the page's summary on its live numbers; a threshold first reached by the member's own side asks
-  `GET …/record/digests/next` once (`MyAgendaTests`). The bill's page (`ThresholdProgress`) says "Projektas jau buvo
+  `GET …/record/digests/next` once (`MyAgendaTests`). The bill's page (`ThresholdLine`) says "Projektas jau buvo
   suvestinėje Seimo nariams – balsuoti prašo {n} …" (`Threshold.Summarised.*`, `Threshold.SummarisedClosed.*`) when
   `EnteredSummaries` and the participants are under the threshold. Tests over HTTP: `DigestTests` (planned, prepared, dry
   run stays "riba pasiekta"), `MpSendingTests` (sent; the page's line after the threshold is raised). The server keeps the front page's agenda in memory for 60 s (`FrontPageAgenda`; a test removes

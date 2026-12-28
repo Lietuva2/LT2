@@ -307,10 +307,11 @@ public sealed partial class VisitorCacheTests(DatabaseFixture database) : ApiTes
     [GeneratedRegex("\"value\":\"([^\"]+)\"")]
     private static partial Regex TokenRegex();
 
-    private static string Score(string html) => ScoreRegex().Match(html) is { Success: true } m ? m.Groups[1].Value.Replace(' ', ' ') : "(none)";
+    private static string Score(string html) =>
+        SideCountRegex().Matches(html) is { Count: 2 } sides ? string.Join(" : ", sides.Select(m => m.Groups[1].Value)) : "(none)";
 
-    [GeneratedRegex("id=\"score-public\">([^<]*)<")]
-    private static partial Regex ScoreRegex();
+    [GeneratedRegex("id=\"count-(?:for|against)\">([^<]*)<")]
+    private static partial Regex SideCountRegex();
 
     /// <summary>The agenda as the server reads it, counted; when asked, the page's answer sets a cookie.</summary>
     private sealed class CountingAgenda

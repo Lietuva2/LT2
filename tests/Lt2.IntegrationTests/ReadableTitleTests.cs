@@ -203,7 +203,7 @@ public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTe
             (await visitor.GetJsonAsync<VoteResponse>(ParliamentRoutes.VoteById(voteId))).Summary.Vote.Bill!.PlainTitle.ShouldBe(Title);
             var votePage = await PageAsync(visitor, $"/seimas/balsavimai/{voteId}");
             votePage.ShouldContain($"<h1>{Title}</h1>");
-            votePage.ShouldContain($"id=\"official-title\">Oficialus pavadinimas: {official}</p>");
+            OfficialTitleOf(votePage).ShouldBe(official);
             votePage.ShouldContain($"<meta property=\"og:title\" content=\"Balsavimas · {Title}\"", customMessage: "the readable title goes into the link preview");
             var about = votePage[votePage.IndexOf("id=\"vote-bill-about\"", StringComparison.Ordinal)..];
             about.ShouldContain("Apie ką projektas", customMessage: "the bill's description is on the vote's page");
@@ -268,8 +268,7 @@ public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTe
             var page = await PageAsync(visitor, "/seimas/" + Bill);
             page.ShouldContain($"<h1>{Title}</h1>");
             page.ShouldContain($"<title>{Bill} · {Title} · Lietuva 2.0</title>");
-            Regex.Match(page, "<p class=\"small bill-official\" id=\"official-title\">(.*?)</p>", RegexOptions.Singleline).Groups[1].Value
-                .ShouldBe($"Oficialus pavadinimas: {official}");
+            OfficialTitleOf(page).ShouldBe(official, "one press away, in the page without script (owner, 2026-12-28)");
             page.IndexOf("id=\"official-title\"", StringComparison.Ordinal).ShouldBeGreaterThan(page.IndexOf("</h1>", StringComparison.Ordinal));
             page.ShouldNotContain("id=\"title-source\"");
             Regex.Count(page, "Parašė moderatorius").ShouldBe(1);
@@ -363,4 +362,7 @@ public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTe
             await Database.FreeBillAsync(Bill);
         }
     }
+
+    private static string OfficialTitleOf(string html) =>
+        Regex.Match(html, "<details class=\"more official\" id=\"official-title\">.*?<p class=\"small official__text\">(.*?)</p>", RegexOptions.Singleline).Groups[1].Value;
 }

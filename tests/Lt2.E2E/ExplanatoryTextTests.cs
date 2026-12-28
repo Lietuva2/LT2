@@ -133,8 +133,8 @@ public sealed class ExplanatoryTextTests : E2ETest
 
         // A side on XVP-0412, as a member takes it: the consent first, then the side.
         await page.GotoAsync($"{Base}/seimas/XVP-0412");
-        var forSide = page.Locator("#side-for");
-        await Assertions.Expect(forSide).ToBeEnabledAsync(new() { Timeout = 60_000 });
+        var forSide = page.Locator("#side-for:enabled:not([data-early-press])");
+        await Assertions.Expect(forSide).ToBeVisibleAsync(new() { Timeout = 60_000 });
         await forSide.ClickAsync();
         var consent = page.Locator("#consent-check");
         if (await consent.CountAsync() > 0)
@@ -174,8 +174,8 @@ public sealed class ExplanatoryTextTests : E2ETest
         // 2026-11-18: no "Atsiimti").
         await page.SetViewportSizeAsync(1280, 900);
         await page.GotoAsync($"{Base}/seimas/XVP-0412");
-        var withdraw = page.Locator("#side-for[aria-pressed=true]");
-        await Assertions.Expect(withdraw).ToBeEnabledAsync(new() { Timeout = 60_000 });
+        var withdraw = page.Locator("#side-for[aria-pressed=true]:enabled:not([data-early-press])");
+        await Assertions.Expect(withdraw).ToBeVisibleAsync(new() { Timeout = 60_000 });
         await withdraw.ClickAsync();
         await Assertions.Expect(page.Locator("#side-for[aria-pressed=true]")).ToHaveCountAsync(0, new() { Timeout = 30_000 });
 

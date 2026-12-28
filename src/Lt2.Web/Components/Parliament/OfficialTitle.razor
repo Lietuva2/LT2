@@ -1,0 +1,13 @@
+@inject IStringLocalizer<Lt2.Web.Components.Appeals.AppealText> A
+
+@* The bill's official title under a readable heading (design 8.13.1; owner, 2026-12-28): one press away, at the end of the row under
+   the title, since few readers need it and it pushed the page down. The browser's own disclosure, so it works without script and the
+   text is in the page; opened, it takes a line of its own under the row (lt2.css, ".official"). *@
+<details class="more official" id="official-title">
+    <summary class="linkish small">@A["What.OfficialTitle"]</summary>
+    <p class="small official__text">@Title</p>
+</details>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+}

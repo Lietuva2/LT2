@@ -41,7 +41,7 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
     /// <summary>
     /// Design 8.12.2 (owner, 2026-11-18): once the threshold is reached the bill's page says the day of the next summary that
     /// would hold it: the rules' day while none is prepared, the prepared summary's own day once it is, none after it went
-    /// (the bill barely changed and that week's summary covered its sitting). The page says it in place of the ruler.
+    /// (the bill barely changed and that week's summary covered its sitting). The page says it after "Riba pasiekta".
     /// </summary>
     [Fact]
     public async Task The_next_summary_of_a_bill_over_its_threshold_is_the_rules_day_then_the_prepared_summarys_day()
@@ -73,7 +73,7 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
             var html = WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/seimas/" + AppealSteps.ThirdBill));
             html.ShouldContain("Riba pasiekta – balsuoti prašo 2 dalyviai.");
             html.ShouldContain($"Suvestinė planuojama {planned:yyyy-MM-dd}; kol vyksta bandymas, Seimo nariams ji nesiunčiama.");
-            html.ShouldNotContain("class=\"ruler\"", customMessage: "the ruler gives way to the words");
+            html.ShouldNotContain("id=\"threshold-to-go\"");
 
             // Owner, 2026-11-21: the rows name the same planned day in place of "riba pasiekta", with no trial variant.
             var plannedLine = $"suvestinė planuojama {planned:yyyy-MM-dd}";

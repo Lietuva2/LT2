@@ -134,13 +134,13 @@ public sealed class SideRequestsTests : BunitContext
         Since(before).Count(c => c == "GetReasonAsync").ShouldBe(reads);
     }
 
-    private (IRenderedComponent<SidePicker> Picker, IRenderedComponent<FollowButton> Follow, IRenderedComponent<RecordReasons> Reasons, IRenderedComponent<OrganisationPositions> Statements) RenderPage(Guid? linked = null)
+    private (IRenderedComponent<BillSides> Picker, IRenderedComponent<FollowButton> Follow, IRenderedComponent<RecordReasons> Reasons, IRenderedComponent<OrganisationPositions> Statements) RenderPage(Guid? linked = null)
     {
-        Render<SideFigures>(p => p.Add(c => c.Number, Bill).Add(c => c.Status, "open").Add(c => c.Counts, new SideCountsResponse(0, 0, 0, 0)));
-        Render<ThresholdProgress>(p => p.Add(c => c.Number, Bill).Add(c => c.Threshold, new ThresholdResponse(100, "default", null, 0, false, false)));
+        var picker = Render<BillSides>(p => p.Add(c => c.Number, Bill).Add(c => c.Status, "open").Add(c => c.Counts, new SideCountsResponse(0, 0, 0, 0))
+            .Add(c => c.Threshold, new ThresholdResponse(100, "default", null, 0, false, false)));
         var follow = Render<FollowButton>(p => p.Add(c => c.Kind, "bill").Add(c => c.Key, Bill).Add(c => c.Followers, 2));
-        var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
         var reasons = Render<RecordReasons>(p => p.Add(c => c.Number, Bill).Add(c => c.LinkedReason, linked));
+        Render<BillSidesAgain>(p => p.Add(c => c.Number, Bill).Add(c => c.Counts, new SideCountsResponse(0, 0, 0, 0)));
         Render<DateFlagForm>(p => p.Add(c => c.Number, Bill));
         var statements = Render<OrganisationPositions>(p => p.Add(c => c.Number, Bill));
         follow.Find("#follow-toggle-bill").GetAttribute("aria-pressed").ShouldBe("false");

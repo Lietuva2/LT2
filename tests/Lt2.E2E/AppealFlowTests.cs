@@ -21,8 +21,8 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
     [InlineData(390, 844, "XVP-0618")]
     public async Task A_member_takes_part_on_a_bill_nobody_started_writes_and_endorses_and_another_takes_the_other_side(int width, int height, string bill)
     {
-        // 1. A member opens the bill's page. Before WebAssembly has started (held back here, as on a slow connection) the
-        // side buttons cannot be used: a click sends nothing and the page does not reload. Then they work as usual.
+        // 1. A member opens the bill's page. Before WebAssembly has started (held back here, as on a slow connection) a
+        // press on a side sends nothing, says to wait and does not reload the page; it is completed once they run.
         await using var first = await PasskeyBrowser.StartAsync("native", width, height);
         var a = first.Page;
         await PasskeyTests.RegisterAsync(a, "Rūta Mockutė");
@@ -51,13 +51,17 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         };
         var forBefore = await CountAsync(a, "for");
         var againstBefore = await CountAsync(a, "against");
-        await Assertions.Expect(a.Locator("#side-for")).ToBeDisabledAsync();
-        await a.Locator("#side-for").ClickAsync(new() { Force = true });
+        await a.Locator("#side-for").ClickAsync();
+        await Assertions.Expect(a.Locator(".sides__early").First).ToHaveTextAsync("Palaukite, puslapis dar kraunamas.");
         await a.WaitForTimeoutAsync(1_000);
         navigations.ShouldBe(0, "the page did not reload");
         sides.ShouldBe(0, "nothing was sent");
         started.SetResult();
-        await a.Locator("#side-for:not([disabled])").WaitForAsync(new() { Timeout = 60_000 });
+        // The early press is completed once the island runs (owner, 2026-12-28): a first side asks for the consent, declined here.
+        await Assertions.Expect(a.Locator("#consent-title")).ToBeVisibleAsync(new() { Timeout = 60_000 });
+        await a.Locator("#consent-cancel").ClickAsync();
+        await Assertions.Expect(a.Locator("#side-for")).ToHaveAttributeAsync("aria-pressed", "false");
+        sides.ShouldBe(0, "nothing is saved without the consent");
 
         // Nothing to propose, ask for or wait for (design 8.12.4); no moderator's controls for a member.
         var main = await a.Locator("main").InnerTextAsync();
@@ -110,7 +114,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await ShowAllReasonsAsync(b);
         var mine = b.Locator("#reasons-for .said").Filter(new() { HasText = text });
         await Assertions.Expect(mine).ToBeVisibleAsync();
-        await Assertions.Expect(b.Locator("#count-for .figure__num")).ToHaveTextAsync(Number(forBefore), new() { Timeout = 10_000 });
+        await Assertions.Expect(b.Locator("#count-for")).ToHaveTextAsync(Number(forBefore), new() { Timeout = 10_000 });
 
         // 3. ... then takes a side: the consent is asked first, then the side is counted and shown only to them, and the
         // bill they did not follow is followed (design 8.11.2).
@@ -122,11 +126,12 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await b.Locator("#consent-check").CheckAsync();
         await b.GetByRole(AriaRole.Button, new() { Name = "Sutinku ir prašau balsuoti už" }).ClickAsync();
         await Assertions.Expect(b.Locator("#side-for")).ToHaveAttributeAsync("aria-pressed", "true", new() { Timeout = 30_000 });
-        await Assertions.Expect(b.Locator("#count-for .figure__num")).ToHaveTextAsync(Number(forBefore + 1));
-        await Assertions.Expect(b.Locator("#count-against .figure__num")).ToHaveTextAsync(Number(againstBefore), new() { Timeout = 5_000 });
+        await Assertions.Expect(b.Locator("#count-for")).ToHaveTextAsync(Number(forBefore + 1));
+        await Assertions.Expect(b.Locator("#count-against")).ToHaveTextAsync(Number(againstBefore), new() { Timeout = 5_000 });
         await Assertions.Expect(b.Locator("#nobody-yet")).ToHaveCountAsync(0);
         await Assertions.Expect(b.Locator("#follow-toggle-bill")).ToHaveTextAsync("Nebesekti", new() { Timeout = 60_000 });
         await Assertions.Expect(b.Locator("#follow-toggle-bill")).ToHaveAttributeAsync("aria-pressed", "true");
+        await b.Locator("#side-invite").ClickAsync();
         await Assertions.Expect(b.Locator("#share-line")).ToBeVisibleAsync(new() { Timeout = 30_000 });
         (await b.Locator("#share-link").GetAttributeAsync("href"))!.ShouldStartWith("/seimas/" + bill + "#kodas=", Case.Sensitive, "the share link is the bill's own address (design 8.11.5)");
 
@@ -144,13 +149,15 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         // 5. The first member sees the counts but not the other's side, takes the other side, gets "prieš" preselected
         // and writes an argument for instead; then withdraws it again (the button is beside one's own arguments only).
         await a.ReloadAsync();
-        await Assertions.Expect(a.Locator("#count-for .figure__num")).ToHaveTextAsync(Number(forBefore + 1));
+        await Assertions.Expect(a.Locator("#count-for")).ToHaveTextAsync(Number(forBefore + 1));
         var againstButton = a.Locator("#side-against");
         await Assertions.Expect(againstButton).ToBeEnabledAsync(new() { Timeout = 60_000 });
         await againstButton.ClickAsync();
         await a.Locator("#consent-check").CheckAsync();
         await a.GetByRole(AriaRole.Button, new() { Name = "Sutinku ir prašau balsuoti prieš" }).ClickAsync();
         await Assertions.Expect(a.Locator("#side-against")).ToHaveAttributeAsync("aria-pressed", "true", new() { Timeout = 30_000 });
+        // The argument just written stands between the voting and its repeat, which shows the same side (design 8.12.1).
+        await Assertions.Expect(a.Locator("#again-side-against")).ToHaveAttributeAsync("aria-pressed", "true", new() { Timeout = 30_000 });
         var addMore = a.Locator("#add-reason");
         await Assertions.Expect(addMore).ToBeEnabledAsync(new() { Timeout = 60_000 });
         await addMore.ClickAsync();
@@ -162,7 +169,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await ShowAllReasonsAsync(a);
         var own = a.Locator("#reasons-for .said").Filter(new() { HasText = other });
         await Assertions.Expect(own).ToBeVisibleAsync();
-        await Assertions.Expect(a.Locator("#count-against .figure__num")).ToHaveTextAsync(Number(againstBefore + 1));
+        await Assertions.Expect(a.Locator("#count-against")).ToHaveTextAsync(Number(againstBefore + 1));
         await E2ESteps.NoSidewaysScrollAsync(a);
         await Assertions.Expect(a.Locator("#reasons-for .said").Filter(new() { HasText = text }).GetByRole(AriaRole.Button, new() { Name = "Atsiimti" })).ToHaveCountAsync(0);
         await own.Locator(".act__more").ClickAsync();
@@ -183,8 +190,8 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await TakeBackAsync(b, bill);
         var mod = await moderator.PageAsync();
         await mod.GotoAsync($"{Base}/seimas/{bill}");
-        await Assertions.Expect(mod.Locator("#count-for .figure__num")).ToHaveTextAsync(Number(forBefore));
-        await Assertions.Expect(mod.Locator("#count-against .figure__num")).ToHaveTextAsync(Number(againstBefore));
+        await Assertions.Expect(mod.Locator("#count-for")).ToHaveTextAsync(Number(forBefore));
+        await Assertions.Expect(mod.Locator("#count-against")).ToHaveTextAsync(Number(againstBefore));
     }
 
     /// <summary>
@@ -464,18 +471,17 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await page.GotoAsync($"{Base}/seimas/XVP-0412/kreipimasis");
         new Uri(page.Url).AbsolutePath.ShouldBe("/seimas/XVP-0412");
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToHaveTextAsync("Gyventojų pajamų mokesčio įstatymo pataisa");
-        await Assertions.Expect(page.Locator("#count-for .figure__num")).ToHaveTextAsync("6 800");
-        await Assertions.Expect(page.Locator("#count-against .figure__num")).ToHaveTextAsync("4 280");
+        await Assertions.Expect(page.Locator("#count-for")).ToHaveTextAsync("6 800");
+        await Assertions.Expect(page.Locator("#count-against")).ToHaveTextAsync("4 280");
         // The confirmed persons (design 6.2) take the place of the accounts older than 30 days.
-        await Assertions.Expect(page.Locator("#count-for")).ToContainTextAsync(new Regex("iš jų patvirtintų asmenų: \\d\\s\\d{3}"));
-        await Assertions.Expect(page.Locator("#count-against")).ToContainTextAsync(new Regex("iš jų patvirtintų asmenų: \\d\\s\\d{3}"));
+        await Assertions.Expect(page.Locator("#sides-note")).ToHaveTextAsync(new Regex("^Iš jų patvirtinti asmenys: \\d\\s\\d{3} už · \\d\\s\\d{3} prieš$"));
         // The description and its label.
         await Assertions.Expect(page.Locator("#description-source")).ToContainTextAsync("Parašė moderatorius");
         await Assertions.Expect(page.GetByText("Didžiausias pajamas gaunantys dabar moka mažesnį efektyvųjį tarifą nei samdomi darbuotojai.")).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByText("Man svarbu · 1 920")).ToBeVisibleAsync();
-        await Assertions.Expect(page.Locator("#not-a-poll")).ToHaveTextAsync("Tai nėra reprezentatyvi apklausa: skaičiai rodo savanoriškai dalyvaujančių Lietuva 2.0 naudotojų nuomonę.");
+        await Assertions.Expect(page.Locator("#not-a-poll")).ToHaveTextAsync("Tai nėra reprezentatyvi apklausa. Plačiau");
         // Design 6.9: the sign-in link brings the visitor back to the bill.
-        await Assertions.Expect(page.Locator("a.btn--for")).ToHaveAttributeAsync("href", "/prisijungti#tikslas=%2Fseimas%2FXVP-0412");
+        await Assertions.Expect(page.Locator("#sides a.btn--for")).ToHaveAttributeAsync("href", "/prisijungti#tikslas=%2Fseimas%2FXVP-0412");
 
         // Reporting without JavaScript and without a session: the disclosure opens and says how.
         await page.Locator("#about").GetByText("Pranešti apie klaidą", new() { Exact = true }).ClickAsync();
@@ -665,7 +671,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
 
     /// <summary>The number shown in a side's figure, as a number.</summary>
     private static async Task<int> CountAsync(IPage page, string side) =>
-        int.Parse(Regex.Replace(await page.Locator($"#count-{side} .figure__num").InnerTextAsync(), @"\s", ""), System.Globalization.CultureInfo.InvariantCulture);
+        int.Parse(Regex.Replace(await page.Locator($"#count-{side}").InnerTextAsync(), @"\s", ""), System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>A number as the pages write it: thousands separated by a no-break space.</summary>
     private static string Number(int value) =>

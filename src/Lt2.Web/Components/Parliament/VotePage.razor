@@ -43,7 +43,7 @@
         <h1>@(plainTitle ?? heading)</h1>
         @if (plainTitle is not null)
         {
-            <p class="small bill-official" id="official-title">@A.Format("What.OfficialTitle", vote.Bill!.Title)</p>
+            <OfficialTitle Title="@vote.Bill!.Title" />
         }
         @if (_moderator)
         {

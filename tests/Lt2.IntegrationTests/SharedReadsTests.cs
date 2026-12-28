@@ -228,10 +228,11 @@ public sealed partial class SharedReadsTests(DatabaseFixture database) : ApiTest
         return answers;
     }
 
-    private static string Score(string html) => ScoreRegex().Match(html) is { Success: true } m ? m.Groups[1].Value.Replace(' ', ' ') : "(none)";
+    private static string Score(string html) =>
+        SideCountRegex().Matches(html) is { Count: 2 } sides ? string.Join(" : ", sides.Select(m => m.Groups[1].Value)) : "(none)";
 
-    [GeneratedRegex("id=\"score-public\">([^<]*)<")]
-    private static partial Regex ScoreRegex();
+    [GeneratedRegex("id=\"count-(?:for|against)\">([^<]*)<")]
+    private static partial Regex SideCountRegex();
 
     private sealed class KeepingFactory(DatabaseFixture database) : Lt2Factory(database)
     {

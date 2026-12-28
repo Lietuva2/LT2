@@ -1,0 +1,64 @@
+@using Lt2.Api.Contracts.Appeals
+@inject IStringLocalizer<AppealUi> L
+
+@* How far the bill is from the summaries to MPs, in words (design 8.12.2): under the threshold how many participants are
+   missing; reached, that it is and what is true of the summaries: the day the next one holding the bill is planned (with the
+   trial's "nesiunčiama" while sending is off), else the day the last one went, else that the next one's day is not known yet. A
+   closed record says it in the past tense, with the last summary only; one that never reached the threshold only its
+   numbers. The hint beside it says what the threshold is. *@
+@if (Threshold.Reached)
+{
+    <span id="threshold-reached">@L.Format(ReachedKey + NumberForms.Of(Threshold.Participants), Display.Number(Threshold.Participants))</span>
+    @if (SummaryLine is { } line)
+    {
+        @(" ")<span id="threshold-summary">@line</span>
+    }
+}
+else if (Closed)
+{
+    <span id="threshold-missed">@Display.Number(Threshold.Participants) @L.Format("Threshold.Progress." + NumberForms.Of(Threshold.Participants), Display.Number(Threshold.Value))</span>
+}
+else
+{
+    <span id="threshold-to-go">@L.Format("Threshold.ToGo." + NumberForms.Of(Missing), Display.Number(Missing))</span>
+}
+
+@code {
+    [Parameter, EditorRequired] public ThresholdResponse Threshold { get; set; } = default!;
+
+    /// <summary>The record is closed: its numbers are frozen after the final vote.</summary>
+    [Parameter] public bool Closed { get; set; }
+
+    /// <summary>The Vilnius day the next summary holding the bill goes (<c>GET …/record/digests/next</c>); none known: null.</summary>
+    [Parameter] public DateOnly? NextDay { get; set; }
+
+    /// <summary>Sending is off (design 8.19.1): summaries are made, but MPs are not sent them.</summary>
+    [Parameter] public bool Trial { get; set; }
+
+    /// <summary>The day the last summary that held the bill went, sent or as a dry run; none: null.</summary>
+    [Parameter] public DateOnly? LastDay { get; set; }
+
+    /// <summary>The last summary was really sent to MPs (otherwise it was a dry run).</summary>
+    [Parameter] public bool LastSent { get; set; }
+
+    private int Missing => Math.Max(0, Threshold.Value - Threshold.Participants);
+
+    /// <summary>
+    /// The reached line's words (design 8.12.2, owner 2026-11-21): a bill that counts as reached only because it was in a
+    /// summary really sent, its participants now under the threshold, says so ("Projektas jau buvo suvestinėje Seimo nariams
+    /// – …"); at or over its threshold, "Riba pasiekta – …". The key's number form is added by the caller.
+    /// </summary>
+    private string ReachedKey => (Threshold.EnteredSummaries && Threshold.Participants < Threshold.Value, Closed) switch
+    {
+        (true, false) => "Threshold.Summarised.",
+        (true, true) => "Threshold.SummarisedClosed.",
+        (false, false) => "Threshold.Reached.",
+        (false, true) => "Threshold.ReachedClosed.",
+    };
+
+    private string? SummaryLine =>
+        !Closed && NextDay is { } next ? L.Format(Trial ? "Threshold.NextTrial" : "Threshold.Next", Display.Day(next))
+        : LastDay is { } last ? L.Format(LastSent ? "Threshold.LastSent" : "Threshold.LastTrial", Display.Day(last))
+        : Closed ? null
+        : L["Threshold.NextUnknown"].Value;
+}
