@@ -7,6 +7,8 @@
 @inject IOrganisationsApi Organisations
 @inject Lt2.Web.Client.Appeals.MyBillState BillState
 @inject IAppealsApi Appeals
+@inject IOrganisationModerationApi Moderation
+@inject NavigationManager Navigation
 
 @* "Organizacijų pozicijos" on the bill's page (design 8.14.3, 8.14.14), after the MPs' responses and before the arguments
    (owner, 2026-11-17), and only when there is something to show: a statement, or for a representative their organisation's
@@ -14,7 +16,9 @@
    below, each in the order published; the section says statements are not counted. Prerendered from the public, cacheable
    answer, so it reads without JavaScript. A representative's controls come from the caller's own answer
    (GET …/organisations/mine), asked for only for a signed-in member; nothing in the public markup tells who represents an
-   organisation or ties a member's own side to it. *@
+   organisation or ties a member's own side to it. A moderator in a staff-passkey session gets "Moderuoti" in a statement's
+   "⋯", as on a member's argument (owner, 2026-12-29); what it needs comes from the moderators' own answer, asked for only
+   in the browser. *@
 @if (Shown)
 {
     <section class="sheet stack" aria-labelledby="h-organisations" id="organisations">
@@ -209,6 +213,12 @@
 
     private bool _signedIn;
     private Guid? _reporting;
+
+    /// <summary>The statement whose moderator's actions are open below its row ("⋯" → "Moderuoti", design 8.14.14).</summary>
+    private Guid? _moderating;
+
+    /// <summary>The moderators' answer for this bill's statements: null for everyone else (the server refuses it).</summary>
+    private IReadOnlyList<QueueStatementResponse>? _moderation;
     private string? _editing;
     private string? _withdrawing;
     private string? _stance;
@@ -226,7 +236,7 @@
     /// <summary>The comments under each statement (design 8.23.6), read with the statements and carried to the browser.</summary>
     [PersistentState(AllowUpdates = true)] public Dictionary<Guid, CommentThreadResponse>? Threads { get; set; }
 
-    /// <summary>The server found a moderator in a staff-passkey session (the comments' "Moderuoti", design 8.23.8).</summary>
+    /// <summary>The server found a moderator in a staff-passkey session ("Moderuoti" on a statement, design 8.14.14, and on a comment, 8.23.8).</summary>
     [Parameter] public bool Moderator { get; set; }
 
     /// <summary>"Rodyti daugiau komentarų" (design 8.23.14).</summary>
@@ -251,6 +261,7 @@
             Mine = (await StartReadAsync(() => Organisations.GetMineOnBillAsync(Number))).Value?.ToList();
         }
 
+        await ReadModerationAsync();
         if (RendererInfo.IsInteractive)
         {
             BillState.Changed += OnChanged;
@@ -277,7 +288,7 @@
     private bool ShowsProgress => Statements?.Items.Any(i => i.Statement.Progress is not null) == true;
 
     /// <summary>
-    /// A moderator's action on a statement in the panel, or a side taken, changed or withdrawn while a statement shows a goal
+    /// A moderator's action elsewhere on the page, or a side taken, changed or withdrawn while a statement shows a goal
     /// ("Organizacijos tikslas: {N} dalyvių · dabar {n}", n the participants on its side), shows here without reloading the page.
     /// </summary>
     private void OnChanged(Lt2.Web.Client.Appeals.BillChange change)
@@ -299,6 +310,11 @@
                     Mine = (await Organisations.GetMineOnBillAsync(Number)).Value?.ToList() ?? Mine;
                 }
 
+                if (change.ByModerator)
+                {
+                    await ReadModerationAsync();
+                }
+
                 StateHasChanged();
             }
             catch (HttpRequestException)
@@ -310,18 +326,29 @@
 
     /// <summary>
     /// The action row under one statement (design 8.16.1): "Komentarai (n)" (design 8.23.6) and "⋯" with "Pranešti" (a member's
-    /// report form opens below the row; a visitor is told how to report).
+    /// report form opens below the row; a visitor is told how to report), or for a moderator "Moderuoti".
     /// </summary>
     private RenderFragment Actions(StatementResponse statement) => __builder =>
     {
+        var reportable = MayReport(statement);
+        var moderated = _moderation?.FirstOrDefault(s => s.Id == statement.Id);
         <CommentThread Kind="@CommentKinds.Statement" TargetId="statement.Id" Number="@Number" Thread="@Threads?.GetValueOrDefault(statement.Id)" Count="statement.Comments"
                        Open="@(CommentPaging.Asked(CommentsShown, statement.Id, Linked) is not null)" Asked="@CommentPaging.Asked(CommentsShown, statement.Id, Linked)"
                        Marked="@CommentPaging.Marked(statement.Id, Linked)" PagePath="@CommentPaging.PagePath(Number, ResponsesShown)" Contact="@Contact" Moderator="Moderator" />
-        <MoreMenu Id="@($"more-statement-{statement.Id}")" HasItems="@(!_signedIn || MayReport(statement))">
+        <MoreMenu Id="@($"more-statement-{statement.Id}")" HasItems="@(!_signedIn || reportable || moderated is not null)">
             @if (_signedIn)
             {
-                <button class="menu__item" type="button" id="report-statement-@statement.Id" disabled="@Locked" popovertarget="@MoreMenu.MenuOf($"more-statement-{statement.Id}")" popovertargetaction="hide"
-                        @onclick="() => _reporting = _reporting == statement.Id ? null : statement.Id">@L["Report.Open"]</button>
+                var menu = MoreMenu.MenuOf($"more-statement-{statement.Id}");
+                @if (reportable)
+                {
+                    <button class="menu__item" type="button" id="report-statement-@statement.Id" disabled="@Locked" popovertarget="@menu" popovertargetaction="hide"
+                            @onclick="() => _reporting = _reporting == statement.Id ? null : statement.Id">@L["Report.Open"]</button>
+                }
+                @if (moderated is not null)
+                {
+                    <button class="menu__item" type="button" id="moderate-statement-@statement.Id" disabled="@Locked" popovertarget="@menu" popovertargetaction="hide"
+                            @onclick="() => _moderating = _moderating == statement.Id ? null : statement.Id">@L["ModReason.Open"]</button>
+                }
             }
             else
             {
@@ -332,7 +359,39 @@
         {
             <div class="act__panel"><ReportForm TargetKind="@ReportTargets.Statement" TargetId="statement.Id" OnClose="() => _reporting = null" /></div>
         }
+        @if (_moderating == statement.Id && moderated is not null)
+        {
+            <div class="act__panel sheet sheet--quiet moderate stack stack--tight" id="moderation-statement-@statement.Id">
+                <Lt2.Web.Client.Appeals.Reports Items="moderated.Reports" />
+                <OrgModerationActions Id="statement.Id" Kind="@ReportTargets.Statement" Status="@moderated.Status" BillFinished="moderated.BillFinished"
+                                      Seen="moderated.Seen" Reported="moderated.Reports.Count > 0" OnDone="ModeratorActedAsync" />
+            </div>
+        }
     };
+
+    /// <summary>
+    /// The moderators' answer, asked for only for a moderator (the page says so), only in the browser and only when a statement
+    /// is shown: the served HTML is the same for everyone. A statement that waits is not shown here; it is in the queue.
+    /// </summary>
+    private async Task ReadModerationAsync()
+    {
+        if (Moderator && _signedIn && RendererInfo.IsInteractive && Statements is { Items.Count: > 0 })
+        {
+            _moderation = (await StartReadAsync(() => Moderation.GetOnBillAsync(Number))).Value ?? _moderation;
+        }
+    }
+
+    /// <summary>
+    /// A moderator's action on a statement: the other islands are told, the statements are read again, and the server's part of
+    /// the page is read again in place, without reloading it.
+    /// </summary>
+    private async Task ModeratorActedAsync(string _)
+    {
+        BillState.Announce(Number, this, byModerator: true);
+        await ReloadAsync();
+        await ReadModerationAsync();
+        Navigation.Refresh();
+    }
 
     /// <summary>
     /// "Pranešti" (owner, 2026-11-17): never on the statement of an organisation the caller represents, and not for a moderator

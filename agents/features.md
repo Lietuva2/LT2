@@ -909,7 +909,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   line), the title, one `.follow-line` (the stage tags, "Planuojama …", then `FollowButton`); header and body in a
   `.stack--snug` (16px apart, owner 2026-11-18). Then one `.bill-grid` whose parts stand in a phone's order (owner, 2026-12-28):
   `.bill-grid__about`, `.bill-grid__result`, `.bill-grid__sides` (round `#sides`, sticky), `.bill-grid__stages` (`#stages` with
-  `#planned-source` and `DateFlagForm`), `.bill-grid__debates`, `.bill-grid__proposals`, `.bill-grid__moderation` (the moderators' panels),
+  `#planned-source` and `DateFlagForm`), `.bill-grid__debates`, `.bill-grid__proposals`, `.bill-grid__moderation` (the moderators' panel),
   `WhatsNew`, `BillResponses`, `OrganisationPositions`, `RecordReasons`, `BillSidesAgain`, the votes, `#digests`, `SourceLine`; lt2.css places the first ones in two columns.
   `#sides` is one island, `Lt2.Web.Client/Appeals/BillSides`: `SidePicker` (after a side `#side-write`, which raises
   `MyBillState.WriteAsked` for `RecordReasons`, and `#side-invite`, which opens `ShareLine`), `SideCounts` (`#count-for`,
@@ -1559,7 +1559,9 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
 - Moderation after the fact: new and changed organisations and waiting, flagged, reported or unseen statements are in
   the queue; block and lift (lifting returns exactly what was shown), hide and restore a statement, publish a waiting one,
   confirm by hand, withdraw a confirmation, "Palikti"; each emailed to every representative. Report ground "Apsimeta kita
-  organizacija". No automatic check of the website (owner, 2026-11-14).
+  organizacija". No automatic check of the website (owner, 2026-11-14). On the bill's page the actions are behind
+  "Moderuoti" in the statement's "⋯" (`OrganisationPositions`, `#moderate-statement-{id}`; owner, 2026-12-29), and no list
+  of statements stands there. Tests: `OrganisationPositionsModerationTests` (bUnit).
 - **Keep out of summaries (design 8.14.9, owner 2026-11-20).** `IOrganisationModeration.KeepOutOfSummariesAsync` /
   `ReturnToSummariesAsync` (`POST /moderation/organisations/{id}/keep-out-of-summaries`, `…/return-to-summaries`,
   `StatementRequest`, statement required; `OrganisationRules.CheckKeepOut`/`CheckKeepIn`: not closed, `moderation.wrong-state`

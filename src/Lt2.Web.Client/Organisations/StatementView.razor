@@ -7,7 +7,7 @@
    The line right above the bubble is always the organisation's name, where the bubble's tail points (owner, 2026-11-18;
    design 8.16.3): the stance stands above the name as a small line, the label ("Patvirtinta", with its hint) under the
    bubble with the link, the goal and the dates. *@
-<article class="said statement" id="@(IdPrefix + Lt2.Vocabulary.BillTextLinks.StatementElement(Statement.Id))" aria-label="@(Name ?? L["Org.Statement"])">
+<article class="said statement" id="@Lt2.Vocabulary.BillTextLinks.StatementElement(Statement.Id)" aria-label="@(Name ?? L["Org.Statement"])">
     @if (ShowStance)
     {
         <p class="said__side"><span class="@OrganisationWords.StanceClass(Statement.Stance)">@L["Org.Stance." + Statement.Stance]</span></p>
@@ -40,12 +40,12 @@
         @* Design 8.14.3 (owner, 2026-11-16): a statement longer than about 1 500 characters shows its beginning and "Rodyti
            daugiau"; a moderator's screen shows it whole. *@
         <LongText Text="@Statement.Text" BubbleClass="@($"{SideBubble} voice")"
-                  Shown="TextExcerpt.StatementShown" Margin="TextExcerpt.StatementMargin" Id="@($"{IdPrefix}statement-more-{Statement.Id}")" />
+                  Shown="TextExcerpt.StatementShown" Margin="TextExcerpt.StatementMargin" Id="@($"statement-more-{Statement.Id}")" />
     }
     <div class="said__by statement__meta">
         @if (Label is not null)
         {
-            <OrgLabel Label="Label" Id="@($"{IdPrefix}statement-{Statement.Id}-label")" />
+            <OrgLabel Label="Label" Id="@($"statement-{Statement.Id}-label")" />
         }
         @if (Statement.Link is { } link)
         {
@@ -53,7 +53,7 @@
         }
         @if (Statement.Goal is { } goal)
         {
-            <span class="statement__goal num" id="@(IdPrefix)goal-@Statement.Id">@Goal(goal)</span>
+            <span class="statement__goal num" id="goal-@Statement.Id">@Goal(goal)</span>
         }
         <span class="small num">@Published</span>
         @ChildContent
@@ -61,7 +61,7 @@
     @if (Actions is not null)
     {
         @* The action row (design 8.16.1): "Komentarai (n)" and "⋯" on the bill's page, as under every text. *@
-        <div class="act" id="@(IdPrefix)statement-actions-@Statement.Id">@Actions</div>
+        <div class="act" id="statement-actions-@Statement.Id">@Actions</div>
     }
 </article>
 
@@ -80,10 +80,7 @@
     /// <summary>On the bill's page: "Nauja" beside a statement the reader has not seen (design 8.11.8).</summary>
     [Parameter] public RenderFragment? Mark { get; set; }
 
-    /// <summary>The start of the element ids (<c>mod-</c> in the moderators' panel, so the public list's ids stay unique).</summary>
-    [Parameter] public string IdPrefix { get; set; } = "";
-
-    /// <summary>The whole text, never cut: the moderators' queue and panels (design 8.14.9).</summary>
+    /// <summary>The whole text, never cut: the moderators' queue (design 8.14.9).</summary>
     [Parameter] public bool Whole { get; set; }
 
     /// <summary>What stands beside the dates (on the moderators' screens, their controls).</summary>

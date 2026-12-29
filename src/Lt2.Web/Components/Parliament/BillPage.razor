@@ -28,7 +28,7 @@
    way back ("Projektai / Įstatymo projektas XVP-0412"), the title and one line with the stage tags, "Planuojama …", "Sekti",
    "Sekėjai: n", "Dalintis" (8.11.5) and the official title one press away. Then, in the order of the markup and of a phone (owner, 2026-12-28):
    what the bill is about (8.13); the decision of a bill closed as rejected or withdrawn; the voting (BillSides); the stages;
-   what was said in the sittings; the proposals; the moderators' panels; MPs' responses and organisations' statements, each
+   what was said in the sittings; the proposals; the moderators' panel; MPs' responses and organisations' statements, each
    only when there is one; the arguments; the voting once more, when something to read stands between; the Seimas votes; the
    summaries that held the bill (8.7). On a wide screen .bill-grid places the voting in the right column beside
    the first parts; the rest spans both columns. Every active bill is open at once: before anyone has taken part the same
@@ -207,7 +207,6 @@
                 {
                     <div class="stack bill-grid__moderation">
                         <RecordModerationPanel Number="@b.Number" ESeimasUrl="@b.ESeimasUrl" @rendermode="Islands.Mode" />
-                        <StatementModerationPanel Number="@b.Number" @rendermode="Islands.Mode" />
                     </div>
                 }
 

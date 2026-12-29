@@ -155,8 +155,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   introduction, a plain row of links. What a person comes to read or act on lies on a `.sheet`, one unit per sheet (a
   list, a table, a part of a bill's page, a form, a queue item); a sheet is never inside a sheet. A form or panel that
   opens inside a sheet is `.sheet--quiet`, and a quiet sheet never stands on the ground. A component used both inside
-  and outside a sheet takes a `Panel` parameter and drops its own sheet inside one (`QueueReasonItem`,
-  `StatementQueueItem`). Filters and sort links of a list sit on the ground directly above the list's sheet, on every
+  and outside a sheet takes a `Panel` parameter and drops its own sheet inside one (`QueueReasonItem`). Filters and sort links of a list sit on the ground directly above the list's sheet, on every
   list page.
 - **A list by day is the timeline's day blocks (owner, 2026-11-18):** `section.tl-day` (`tl-past` for votes) with
   `<TimelineDate>` (label, the date in words, the weekday and the day's count) and the rows in `div.tl-rows`; on a narrow
