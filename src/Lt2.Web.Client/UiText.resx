@@ -396,9 +396,9 @@
   <data name="Identity.NameNotTaken" xml:space="preserve"><value>Vardo paimti nepavyko, todėl jis liko toks, koks buvo.</value></data>
   <data name="Identity.ToProfile" xml:space="preserve"><value>Į „Profilis“</value></data>
   <data name="Identity.RemoveName" xml:space="preserve"><value>Jūsų patvirtintas vardas liks matomas, tik be ženklo. Rodomą vardą pakeisite dalyje „Profilis“.</value></data>
-  <data name="Identity.Start" xml:space="preserve"><value>Patvirtinti su Smart-ID arba Mobile-ID</value></data>
+  <data name="Identity.Start" xml:space="preserve"><value>Patvirtinti</value></data>
   <data name="Identity.StartInvented" xml:space="preserve"><value>Patvirtinti išgalvotu asmeniu</value></data>
-  <data name="Identity.LeadsTo" xml:space="preserve"><value>Atsidarys tapatybės tvirtinimo paslaugos „Authentigate“ (SK ID Solutions) puslapis. Patvirtinę grįšite čia.</value></data>
+  <data name="Identity.LeadsTo" xml:space="preserve"><value>Reikės Smart-ID arba Mobile-ID. Atsidarys tapatybės tvirtinimo paslaugos „Authentigate“ (SK ID Solutions) puslapis. Patvirtinę grįšite čia.</value></data>
   <data name="Identity.LeadsToInvented" xml:space="preserve"><value>Bandomojoje svetainėje tikra tapatybė netvirtinama: atsidarys puslapis, kuriame pasirinksite išgalvotą asmenį.</value></data>
   <data name="Identity.ByAdministrator" xml:space="preserve"><value>Tapatybę galite patvirtinti pas Lietuva 2.0 administratorių, parodę asmens dokumentą.</value></data>
   <data name="Identity.ByAdministratorWrite" xml:space="preserve"><value>Parašykite mums</value></data>

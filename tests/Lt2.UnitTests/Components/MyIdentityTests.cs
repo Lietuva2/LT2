@@ -52,7 +52,8 @@ public sealed class MyIdentityTests : BunitContext
     public void Starting_leads_to_the_providers_page()
     {
         var part = Part(offered: true);
-        part.Find("#identity-start").TextContent.ShouldBe("Patvirtinti su Smart-ID arba Mobile-ID");
+        part.Find("#identity-start").TextContent.ShouldBe("Patvirtinti");
+        part.Find("#identity-leads-to").TextContent.ShouldStartWith("Reikės Smart-ID arba Mobile-ID.");
         _identity.On("StartAsync", ApiResult<IdentityStartResponse>.Ok(new IdentityStartResponse("https://id.test/authorize?state=a")));
 
         part.Find("#identity-start").Click();
