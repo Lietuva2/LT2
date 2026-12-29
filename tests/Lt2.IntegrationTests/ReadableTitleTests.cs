@@ -207,6 +207,7 @@ public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTe
             votePage.ShouldContain($"<meta property=\"og:title\" content=\"Balsavimas · {Title}\"", customMessage: "the readable title goes into the link preview");
             var about = votePage[votePage.IndexOf("id=\"vote-bill-about\"", StringComparison.Ordinal)..];
             about.ShouldContain("Apie ką projektas", customMessage: "the bill's description is on the vote's page");
+            votePage.ShouldContain("<details class=\"more more--line\" id=\"vote-bill-about\">", customMessage: "closed until pressed (design 8.18; owner, 2026-12-29)");
 
             // A vote without a bill keeps its wording; a bill without a readable title keeps its official one (VoteRow).
             await Database.FreeBillAsync(Votes);
@@ -364,5 +365,5 @@ public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTe
     }
 
     private static string OfficialTitleOf(string html) =>
-        Regex.Match(html, "<details class=\"more official\" id=\"official-title\">.*?<p class=\"small official__text\">(.*?)</p>", RegexOptions.Singleline).Groups[1].Value;
+        Regex.Match(html, "<details class=\"more more--line\" id=\"official-title\">.*?<p class=\"small official__text\">(.*?)</p>", RegexOptions.Singleline).Groups[1].Value;
 }

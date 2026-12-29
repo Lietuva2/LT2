@@ -258,19 +258,22 @@ h1[tabindex="-1"]:focus { outline: none; }
 }
 .bill-body > * { grid-column: 1 / -1; }
 /* Design 8.13.1 (owner, 2026-12-28): the official title one press away, last in the row under the heading. Opened, its text takes
-   the whole next line of that row, so the press moves nothing beside it; a browser that cannot place it so opens it under its link. */
+   the whole next line of that row, so the press moves nothing beside it; a browser that cannot place it so opens it under its link.
+   A vote's page opens the bill's description the same way (design 8.18). */
 @supports selector(::details-content) {
-  .official { display: contents; }
-  .official::details-content { flex: 1 0 100%; }
-  .official:not([open])::details-content { display: none; }
+  .more--line { display: contents; }
+  .more--line::details-content { flex: 1 0 100%; }
+  .more--line:not([open])::details-content { display: none; }
 }
 /* "small" beside .linkish, whose font is the line's own. */
-.official > summary { position: relative; font-size: var(--fs-1); }
-.official > summary::after {
+.more--line > summary { position: relative; font-size: var(--fs-1); }
+.more--line > summary::after {
   content: ""; display: inline-block; width: 0.4em; height: 0.4em; margin-inline-start: 0.5em;
   border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-0.2em) rotate(45deg);
 }
-.official[open] > summary::after { transform: translateY(0.05em) rotate(225deg); }
+.more--line[open] > summary::after { transform: translateY(0.05em) rotate(225deg); }
+/* Beside a button or a tag, on its middle (the vote's page: the bill's description after the button to the bill). */
+.row > .more--line > summary { align-self: center; }
 .bill-body > .bill-body__main { grid-column: 1; grid-row: 1; }
 .bill-body > .bill-body__aside { grid-column: 2; grid-row: 1; }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); }
@@ -2062,10 +2065,10 @@ html:has(.nav-progress--on) { cursor: progress; }
    gaps to its neighbours, as the compact button's does (.btn--compact), so nothing looks bigger. */
 @media (max-width: 47.99rem) {
   .views > *, .filters__toggle, #theme-switch { position: relative; }
-  .views > ::before, .filters__toggle::before, #theme-switch::before, .official > summary::before, .hint__trigger--icon::before { content: ""; position: absolute; }
+  .views > ::before, .filters__toggle::before, #theme-switch::before, .more--line > summary::before, .hint__trigger--icon::before { content: ""; position: absolute; }
   .views > ::before { inset: -0.25rem 0; }
   .filters__toggle::before, #theme-switch::before { inset: -0.375rem 0; }
-  .official > summary::before { inset: -0.5625rem 0; }
+  .more--line > summary::before { inset: -0.5625rem 0; }
   .hint__trigger--icon::before { inset: -0.625rem -0.75rem -0.625rem -0.5rem; }
   .act > .hint--icon .hint__trigger--icon::before { inset-inline: 0; }
 }

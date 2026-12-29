@@ -117,7 +117,7 @@ public sealed class VoteClassificationTests(DatabaseFixture database) : ApiTest(
         var staffPage = await PageAsync(moderator.Browser, path);
         var body = staffPage.IndexOf("<div class=\"bill-body\">", StringComparison.Ordinal);
         var main = staffPage.IndexOf("class=\"stack stack--loose bill-body__main\"", StringComparison.Ordinal);
-        var seats = staffPage.IndexOf("aria-labelledby=\"h-seats\"", StringComparison.Ordinal);
+        var seats = staffPage.IndexOf("id=\"h-seats\"", StringComparison.Ordinal);
         var factions = staffPage.IndexOf("aria-labelledby=\"h-factions\"", StringComparison.Ordinal);
         var ballots = staffPage.IndexOf("id=\"ballots\"", StringComparison.Ordinal);
         var aside = staffPage.IndexOf("<aside class=\"stack bill-body__aside\" aria-label=\"Moderavimas\">", StringComparison.Ordinal);

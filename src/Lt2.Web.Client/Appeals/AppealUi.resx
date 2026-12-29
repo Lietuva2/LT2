@@ -1661,7 +1661,7 @@
   <data name="Sides.ConfirmedOf" xml:space="preserve"><value>Iš jų patvirtinti asmenys: {0}</value></data>
   <data name="Sides.Seimas.Consensus" xml:space="preserve"><value>Pritarta bendru sutarimu, nebalsuojant</value></data>
   <data name="Sides.Seimas.NoResult" xml:space="preserve"><value>Rezultatų dar nėra</value></data>
-  <data name="Sides.Seimas.Votes" xml:space="preserve"><value>Kaip balsavo Seimo nariai</value></data>
+  <data name="Sides.Seimas.Votes" xml:space="preserve"><value>Kaip balsavo Seimas</value></data>
   <data name="Sides.Seimas.Page" xml:space="preserve"><value>Balsavimo puslapis</value></data>
   <data name="Threshold.What" xml:space="preserve"><value>Kas yra riba?</value></data>
   <data name="Threshold.Meaning" xml:space="preserve"><value>Riba – dalyvių skaičius (abi pusės kartu), kurį pasiekęs projektas gali patekti į suvestines Seimo nariams.</value></data>

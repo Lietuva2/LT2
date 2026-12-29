@@ -453,7 +453,7 @@
     /// <summary>The bill's latest stage result by day, beside the participants' numbers; none when the Seimas has voted no stage of it (design 8.12.1).</summary>
     private SeimasVoteView? SeimasResult(BillResponse b) =>
         b.Votes.Where(v => v.Vote.Kind == VoteKinds.StageResult).MaxBy(v => v.Vote.HeldAt) is { } r
-            ? new(r.Vote.Id, F.Stage(r.Vote.Stage), F.Date(r.Vote.HeldAt), r.Totals.For ?? 0, r.Totals.Against ?? 0, r.Totals.Abstain ?? 0, r.Vote.HasResult, r.Vote.IsConsensus, r.OfficialNote)
+            ? new(r.Vote.Id, F.Stage(r.Vote.Stage), Display.Day(r.Vote.HeldAt), r.Totals.For ?? 0, r.Totals.Against ?? 0, r.Totals.Abstain ?? 0, r.Vote.HasResult, r.Vote.IsConsensus, r.OfficialNote)
             : null;
 
     /// <summary>

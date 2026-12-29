@@ -489,7 +489,7 @@ public sealed class SidePickerTests : BunitContext
     {
         _appeals.On("GetMineAsync", Mine(null));
         var sheet = Render<BillSides>(p => p.Add(c => c.Number, Bill).Add(c => c.Status, "open").Add(c => c.Counts, new SideCountsResponse(6800, 6800, 4280, 4280))
-            .Add(c => c.Threshold, Threshold(40)).Add(c => c.Seimas, new SeimasVoteView(-60865, "Svarstymas", "2026 m. gegužės 19 d.", 74, 44, 10, true, false, null)));
+            .Add(c => c.Threshold, Threshold(40)).Add(c => c.Seimas, new SeimasVoteView(-60865, "Svarstymas", "2026-05-19", 74, 44, 10, true, false, null)));
 
         sheet.Find("#seimas-numbers .side-counts").TextContent.ShouldBe("74 už · 44 prieš · 10 susilaikė");
         sheet.Find("#seimas-vote-page").GetAttribute("href").ShouldBe("/seimas/balsavimai/-60865");
