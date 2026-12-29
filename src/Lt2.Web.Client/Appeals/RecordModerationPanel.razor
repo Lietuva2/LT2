@@ -8,10 +8,10 @@
 @* "Moderavimas" on the bill's page (design 8.12.3), rendered only when the server found a moderator or an administrator
    in a staff-passkey session: the open reports about the description (8.13) and the actions on the bill, "Rašyti
    aprašymą" among them, on any bill, with or without a record (a finished bill nobody took part in has only
-   that one, owner 2026-11-26), and the bill's arguments that wait or are
-   flagged, with the queue's actions; on an open record also "Uždaryti: projektas atmestas ar atsiimtas" (design 8.1 step 6).
+   that one, owner 2026-11-26), and links to the bill's reported comments. No arguments are listed here: those to look at
+   are on the "Moderavimas" page only (owner, 2026-12-29); on an open record also "Uždaryti: projektas atmestas ar atsiimtas" (design 8.1 step 6).
    On a closed record (design 6.9; the page shows the panel there too, owner 2026-11-19) only the actions the rules leave there:
-   hide or restore an argument, correct or remove the description, "Palikti", and "Atšaukti uždarymą" when a moderator closed it. The state comes from the moderators' own answer, asked for once while the server
+   correct or remove the description, "Palikti", and "Atšaukti uždarymą" when a moderator closed it. The state comes from the moderators' own answer, asked for once while the server
    prerenders the moderator's page (shared with the arguments' "Moderuoti" through MyBillState) and not again in the
    browser; for anyone else the server refuses it and nothing renders. After an action the panel reads its answer again,
    tells the page's other islands, and the server's part of the page is read again in place (no reload), so it all shows
@@ -28,16 +28,6 @@
         <ModerationActions Id="state.Id" Number="@state.Number" Kind="@ReportTargets.Record" Status="@state.Status" Held="state.Held" Threshold="state.Threshold" Planned="state.Planned"
                            Description="@state.Description" CurrentPlainTitle="@state.PlainTitle" DescriptionSource="@state.DescriptionSource" DescriptionUrl="@state.DescriptionUrl" ESeimasUrl="@ESeimasUrl"
                            HasOpenItems="state.HasOpenItems" ClosedReason="@state.ClosedReason" BroadInterest="@(state.BroadInterest is not null)" IdPrefix="panel-" OnDone="Reload" />
-
-        @* Arguments that wait or are flagged (decided 2026-11-14): other visitors do not see them; the same actions as the queue. *@
-        @if (state.Reasons.Where(NeedsLook).ToList() is { Count: > 0 } waiting)
-        {
-            <h4 id="moderation-panel-reasons">@L["ModPanel.Reasons"]</h4>
-            @foreach (var reason in waiting)
-            {
-                <QueueReasonItem @key="reason.Id" Reason="reason" Panel="true" OnDone="Reload" OnRestricted="() => Reload(string.Empty)" />
-            }
-        }
 
         @* Design 8.23.8, 8.23.14: the bill's reported comments, each a link to it; the actions are on the comment. *@
         @if (Comments?.Where(c => c.Reports.Count > 0).ToList() is { Count: > 0 } reported)
@@ -136,7 +126,4 @@
         State = await Mine.ModerationAsync(Number) ?? State;
         Comments = (await CommentModeration.GetOnBillAsync(Number)).Value?.ToList() ?? Comments;
     }
-
-    /// <summary>Waits for a moderator, carries a pre-screening flag, or has an open report.</summary>
-    private static bool NeedsLook(QueueReasonResponse reason) => reason.Status == ReasonStatuses.Pending || reason.Flags.Count > 0 || reason.Reports.Count > 0;
 }

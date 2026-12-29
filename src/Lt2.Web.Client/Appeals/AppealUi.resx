@@ -635,7 +635,6 @@
 <data name="Mod.DescriptionHint" xml:space="preserve"><value>Remdamiesi oficialiu tekstu, trumpai paaiškinkite, ką projektu siūloma keisti. Rašykite neutraliai, kad aprašymas būtų suprantamas abiejų pusių dalyviams.</value></data>
 <data name="Mod.DescriptionUrl" xml:space="preserve"><value>Oficialaus teksto adresas</value></data>
 <data name="Mod.DescriptionUrlHint" xml:space="preserve"><value>Neprivaloma. Oficialaus teksto, iš kurio parengtas aprašymas, adresas lrs.lt svetainėje. Naujam aprašymui įrašytas projekto adresas e. seime; jei rėmėtės kitu tekstu, pvz., aiškinamuoju raštu, įrašykite jo adresą. Adresas rodomas po aprašymu; ištrynus jį, adreso nebus.</value></data>
-<data name="ModPanel.Reasons" xml:space="preserve"><value>Argumentai, laukiantys peržiūros arba pažymėti</value></data>
 <data name="ModReason.Open" xml:space="preserve"><value>Moderuoti</value></data>
 <data name="Org.Label.none" xml:space="preserve"><value>Nepatvirtinta</value></data>
 <data name="Org.Label.domain" xml:space="preserve"><value>Patvirtinta per el. pašto adresą @{0}</value></data>

@@ -287,7 +287,8 @@
                                 }
                                 @if (_moderating == reason.Id && moderated is not null)
                                 {
-                                    <div class="act__panel sheet sheet--quiet moderate" id="moderation-@reason.Id">
+                                    <div class="act__panel sheet sheet--quiet moderate stack stack--tight" id="moderation-@reason.Id">
+                                        <Reports Items="moderated.Reports" />
                                         <ModerationActions Id="reason.Id" Kind="@ReportTargets.Reason" Status="@moderated.Status" RecordStatus="@moderated.RecordStatus" MergeCandidates="moderated.MergeCandidates" Comments="moderated.Comments" Seen="moderated.Seen" Reported="moderated.Reports.Count > 0" OnDone="ModeratorActedAsync" OnRestricted="ModeratorActedAsync" />
                                     </div>
                                 }
@@ -808,7 +809,7 @@
     private QueueReasonResponse? Moderated(Guid reasonId) => _moderation?.Reasons.FirstOrDefault(r => r.Id == reasonId);
 
     /// <summary>
-    /// A moderator's action on an argument: the other islands are told (the moderators' panel lists the same arguments), these
+    /// A moderator's action on an argument: the other islands are told (the moderators' panel and the answers they share), these
     /// arguments are read again, and the server's part of the page is read again in place, without reloading it.
     /// </summary>
     private async Task ModeratorActedAsync()

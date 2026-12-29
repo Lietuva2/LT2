@@ -1,16 +1,12 @@
 @using Lt2.Api.Contracts.Appeals
 @inject IStringLocalizer<AppealUi> L
 
-@* An argument as a moderator sees it, in the queue and in the panel on the bill's page alike (design 8.3, 8.12.3): the
+@* An argument as a moderator sees it, in the queue (design 8.3, 8.12.3): the
    side it was written for, waiting or seen, pre-screening flags, the text and the author's display name, open reports,
-   and the actions. Never the author's own side. In the panel its ids start with "panel-", so they do not repeat the
-   ids of the same argument in the public list beside it. *@
-<article class="@(Panel ? "stack stack--tight" : "sheet stack")" id="@(Panel ? "panel" : "queue")-reason-@Reason.Id" aria-label="@L["Mod.Reason"]">
+   and the actions. Never the author's own side. *@
+<article class="sheet stack" id="queue-reason-@Reason.Id" aria-label="@L["Mod.Reason"]">
     <div class="row">
-        @if (!Panel)
-        {
-            <a class="tag tag--ink num" href="@Lt2.Vocabulary.BillTextLinks.ToReason(Reason.Bill.Number, Reason.Id)" title="@Reason.Bill.Title">@Reason.Bill.Number</a>
-        }
+        <a class="tag tag--ink num" href="@Lt2.Vocabulary.BillTextLinks.ToReason(Reason.Bill.Number, Reason.Id)" title="@Reason.Bill.Title">@Reason.Bill.Number</a>
         <span class="choice choice--@Reason.Side">@L["Reasons." + Reason.Side]</span>
         <span class="tag">@L[ModerationWords.StatusKey(Reason.Status, Reason.Seen)]</span>
         @foreach (var flag in Reason.Flags)
@@ -21,20 +17,13 @@
     <div class="said">
         <div class="said__by"><b>@(Reason.AuthorName ?? L["Reasons.Anonymous"])</b></div>
         <TypedText Text="@Reason.Text" Class="bubble bubble--people voice" />
-        <NamedProposalLine Number="@Reason.Bill.Number" Proposals="Reason.Proposals" Id="@($"{(Panel ? "panel" : "queue")}-about-{Reason.Id}")" />
+        <NamedProposalLine Number="@Reason.Bill.Number" Proposals="Reason.Proposals" Id="@($"queue-about-{Reason.Id}")" />
     </div>
     <Reports Items="Reason.Reports" />
-    <ModerationActions Id="Reason.Id" Kind="@ReportTargets.Reason" Status="@Reason.Status" RecordStatus="@Reason.RecordStatus" MergeCandidates="Reason.MergeCandidates" Comments="Reason.Comments" IdPrefix="@(Panel ? "panel-" : "")"
-                       Seen="Reason.Seen" Reported="Reason.Reports.Count > 0" OnDone="OnDone" OnRestricted="OnRestricted" />
+    <ModerationActions Id="Reason.Id" Kind="@ReportTargets.Reason" Status="@Reason.Status" RecordStatus="@Reason.RecordStatus" MergeCandidates="Reason.MergeCandidates" Comments="Reason.Comments"
+                       Seen="Reason.Seen" Reported="Reason.Reports.Count > 0" />
 </article>
 
 @code {
     [Parameter, EditorRequired] public QueueReasonResponse Reason { get; set; } = default!;
-
-    /// <summary>In the panel on the bill's page: no bill tag, a lighter frame, ids starting with "panel-".</summary>
-    [Parameter] public bool Panel { get; set; }
-
-    [Parameter] public EventCallback<string> OnDone { get; set; }
-
-    [Parameter] public EventCallback OnRestricted { get; set; }
 }
