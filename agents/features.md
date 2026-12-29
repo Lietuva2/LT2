@@ -909,8 +909,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   line), the title, one `.follow-line` (the stage tags, "Planuojama …", then `FollowButton`); header and body in a
   `.stack--snug` (16px apart, owner 2026-11-18). Then one `.bill-grid` whose parts stand in a phone's order (owner, 2026-12-28):
   `.bill-grid__about`, `.bill-grid__result`, `.bill-grid__sides` (round `#sides`, sticky), `.bill-grid__stages` (`#stages` with
-  `#planned-source` and `DateFlagForm`), `.bill-grid__debates`, `.bill-grid__proposals`, `.bill-grid__moderation` (the moderators' panel),
-  `WhatsNew`, `BillResponses`, `OrganisationPositions`, `RecordReasons`, `BillSidesAgain`, the votes, `#digests`, `SourceLine`; lt2.css places the first ones in two columns.
+  `#planned-source` and `DateFlagForm`), `.bill-grid__debates`, `.bill-grid__proposals`,
+  `WhatsNew`, `BillResponses`, `OrganisationPositions`, `RecordReasons`, `BillSidesAgain`, the votes, `#digests`, `#moderation-panel` (staff), `SourceLine`; lt2.css places the first ones in two columns.
   `#sides` is one island, `Lt2.Web.Client/Appeals/BillSides`: `SidePicker` (after a side `#side-write`, which raises
   `MyBillState.WriteAsked` for `RecordReasons`, and `#side-invite`, which opens `ShareLine`), `SideCounts` (`#count-for`,
   `#count-against`; the Seimas's too, `#seimas-numbers`, from `SeimasVoteView`), `SidesNote`, `SideProposalLine`, `ThresholdLine` in

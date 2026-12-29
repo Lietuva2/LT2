@@ -19,7 +19,7 @@
 @if (State is { Status: BillRecordStatuses.Open or BillRecordStatuses.Closed } state)
 {
     <section class="sheet stack stack--tight" aria-labelledby="moderation-panel-title" id="moderation-panel">
-        <h3 id="moderation-panel-title">@L["ModPanel.Title"]</h3>
+        <h2 id="moderation-panel-title">@L["ModPanel.Title"]</h2>
         <p class="small">@L["ModPanel.Lead"] <a href="/moderavimas">@L["ModPanel.Queue"]</a></p>
         @* The open reports about the description, as the queue shows them, beside its actions (decided 2026-11-14). *@
         <Reports Items="state.DescriptionReports" Description="true" Id="panel-description-reports" />
@@ -32,7 +32,7 @@
         @* Design 8.23.8, 8.23.14: the bill's reported comments, each a link to it; the actions are on the comment. *@
         @if (Comments?.Where(c => c.Reports.Count > 0).ToList() is { Count: > 0 } reported)
         {
-            <h4 id="moderation-panel-comments">@L["Comments.Panel.Reported"]</h4>
+            <h3 id="moderation-panel-comments">@L["Comments.Panel.Reported"]</h3>
             <ul class="stack stack--tight" id="moderation-panel-comment-list">
                 @foreach (var c in reported)
                 {

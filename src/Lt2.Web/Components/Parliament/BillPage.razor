@@ -28,9 +28,9 @@
    way back ("Projektai / Įstatymo projektas XVP-0412"), the title and one line with the stage tags, "Planuojama …", "Sekti",
    "Sekėjai: n", "Dalintis" (8.11.5) and the official title one press away. Then, in the order of the markup and of a phone (owner, 2026-12-28):
    what the bill is about (8.13); the decision of a bill closed as rejected or withdrawn; the voting (BillSides); the stages;
-   what was said in the sittings; the proposals; the moderators' panel; MPs' responses and organisations' statements, each
+   what was said in the sittings; the proposals; MPs' responses and organisations' statements, each
    only when there is one; the arguments; the voting once more, when something to read stands between; the Seimas votes; the
-   summaries that held the bill (8.7). On a wide screen .bill-grid places the voting in the right column beside
+   summaries that held the bill (8.7); the moderators' panel. On a wide screen .bill-grid places the voting in the right column beside
    the first parts; the rest spans both columns. Every active bill is open at once: before anyone has taken part the same
    controls show zero counts and one line saying so. A finished bill nobody took part in shows the bill only; one whose record a
    moderator hid says that taking part is closed, with the statement. Taking a side, the arguments and the moderators'
@@ -203,12 +203,6 @@
 
                 @DebatesSection(b)
                 @ProposalsSection(b)
-                @if (_moderator)
-                {
-                    <div class="stack bill-grid__moderation">
-                        <RecordModerationPanel Number="@b.Number" ESeimasUrl="@b.ESeimasUrl" @rendermode="Islands.Mode" />
-                    </div>
-                }
 
                 @* Owner, 2026-11-17: the texts run at the page's full width below the top part, so each side's column has room and an
                    opened "Komentarai" stays in its own column. MPs' responses first (design 8.5.6; server-rendered, the same for
@@ -237,13 +231,6 @@
                 @StagesSheet(b, inGrid: false)
                 @ProposalsSection(b)
                 @DebatesSection(b)
-            }
-
-            @if (_moderator && _record is null)
-            {
-                @* Owner, 2026-11-26: a finished bill nobody took part in can be described too (it is on the start page's
-                   votes); the panel offers only "Rašyti aprašymą", and saving it gives the bill a closed record. *@
-                <RecordModerationPanel Number="@b.Number" ESeimasUrl="@b.ESeimasUrl" @rendermode="Islands.Mode" />
             }
 
             <section class="sheet stack" aria-labelledby="h-votes">
@@ -288,6 +275,14 @@
                     }
                     <p class="fine">@(_sending == "off" ? A["Digests.DryRun"] + " " : "")<a href="/suvestines">@A["Digests.OnAppeal.All"]</a></p>
                 </section>
+            }
+
+            @if (_moderator)
+            {
+                @* Owner, 2026-12-29: the moderators' panel stands last, below everything the page has for its readers. Owner,
+                   2026-11-26: a finished bill nobody took part in can be described too (it is on the start page's votes); there
+                   the panel offers only "Rašyti aprašymą", and saving it gives the bill a closed record. *@
+                <RecordModerationPanel Number="@b.Number" ESeimasUrl="@b.ESeimasUrl" @rendermode="Islands.Mode" />
             }
 
             @* The data source line closes the page. *@
