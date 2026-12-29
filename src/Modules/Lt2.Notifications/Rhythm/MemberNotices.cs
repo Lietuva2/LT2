@@ -54,10 +54,10 @@ internal sealed record DueNotice(Guid UserId, DateTimeOffset Seen, Func<NoticeAd
 internal sealed record NoticeAddress(string To, string StopToken);
 
 /// <summary>
-/// A kind's choices on the follows screen: whether it comes by email, and for a kind that is told on phones (design 8.34), whether it
-/// comes there. The two are apart: neither says anything about the other.
+/// A kind's choices on the follows screen: whether it comes by email, and whether it comes to the person's phones (design 8.34).
+/// The two are apart: neither says anything about the other.
 /// </summary>
-internal sealed record NoticeSwitch(Func<NoticeSetting, bool> Email, Func<NoticeSetting, bool>? Phone = null);
+internal sealed record NoticeSwitch(Func<NoticeSetting, bool> Email, Func<NoticeSetting, bool> Phone);
 
 /// <summary>
 /// One pass of a run of the follow job, as a kind sees it: which emails are being made, the moment, the cut of a gathered
@@ -153,9 +153,9 @@ internal sealed class NoticePass(Pass which, DateTimeOffset? cut, TimeOnly morni
             ? [.. PhonesOf(userId, choices).Select(p => ((string?)p.DeviceId, (Func<DateTimeOffset, bool>)(seen => PushRules.Tells(p.AddedAt, seen))))]
             : [(null, seen => Tells(userId, seen, choices))];
 
-    /// <summary>The person's devices, none when the kind is not told on phones or the person switched it off there.</summary>
+    /// <summary>The person's devices, none when the person switched the kind off there.</summary>
     private IReadOnlyList<Phone> PhonesOf(Guid userId, NoticeSwitch choices) =>
-        run.Phones[userId] is { Count: > 0 } phones && choices.Phone is { } on && on(Setting(userId) ?? Defaults) ? phones : [];
+        run.Phones[userId] is { Count: > 0 } phones && choices.Phone(Setting(userId) ?? Defaults) ? phones : [];
 
     private RhythmChoice Choice(Guid userId) => Setting(userId) is { } s
         ? new RhythmChoice(s.Frequency, s.FrequencySince, s.PreviousFrequency, s.PreviousSince)

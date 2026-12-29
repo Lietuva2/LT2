@@ -116,7 +116,7 @@ internal sealed class PushService(
         }
 
         db.PushDevices.Add(device);
-        db.PushMessages.Add(MessageFor(id, notes.Welcome(), keys.Site, now, welcome: true));
+        db.PushMessages.Add(MessageFor(id, notes.Welcome(), keys.Site, now, [], welcome: true));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result.Ok();
@@ -152,16 +152,19 @@ internal sealed class PushService(
         await transaction.CommitAsync(cancellationToken);
     }
 
-    /// <summary>A notification for one device, due at once; bill news outside the hours waits for the morning, a <paramref name="welcome"/> does not.</summary>
-    public static PushMessage MessageFor(string deviceId, PushNote note, string site, DateTimeOffset now, bool welcome = false)
+    /// <summary>A notification for one device about the given <paramref name="things"/>, due at once; news outside the hours waits for the morning, a <paramref name="welcome"/> does not.</summary>
+    public static PushMessage MessageFor(string deviceId, PushNote note, string site, DateTimeOffset now, IReadOnlyList<OutboxMessage> things, bool welcome = false)
     {
         ArgumentNullException.ThrowIfNull(note);
+        ArgumentNullException.ThrowIfNull(things);
         var id = Guid.CreateVersion7(now);
         return new PushMessage
         {
             Id = id,
             DeviceId = deviceId,
             Payload = note.Json(site, id.ToString("N")),
+            Kinds = things.Select(t => t.Kind).Distinct(StringComparer.Ordinal).ToList(),
+            AboutMembers = things.SelectMany(t => t.AboutMembers).Distinct(StringComparer.Ordinal).ToList(),
             Welcome = welcome,
             CreatedAt = now,
             DueAt = now,

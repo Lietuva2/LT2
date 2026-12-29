@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Lt2.Notifications.Follows;
 using Lt2.Notifications.Templates;
 using Lt2.SharedKernel;
 using Microsoft.Extensions.Localization;
@@ -36,7 +37,7 @@ internal sealed record PushNote(string Title, string Body, string Path)
 
 /// <summary>
 /// The notifications' words (design 8.34), written from what the email about the same thing would hold, so a phone is never told
-/// more than an email is: the Seimas and the bill, never the person's side, a bill's counts or anyone else.
+/// more than an email is: never the person's side, a bill's counts, a comment's words, or that the person supports a proposal.
 /// </summary>
 internal sealed class PushNotes(IStringLocalizer<EmailTemplates> l)
 {
@@ -49,7 +50,7 @@ internal sealed class PushNotes(IStringLocalizer<EmailTemplates> l)
     /// <summary>Said once, when notifications are turned on: it also shows that they arrive.</summary>
     public PushNote Welcome() => new(l["Push.Welcome.Title"], l["Push.Welcome.Body"], AccountScreens.PhoneNotices);
 
-    /// <summary>One thing alone, or several of a run gathered: the front page's "Jūsų projektai" then has them all.</summary>
+    /// <summary>One thing alone, or several of a run gathered: they open their bill's page, or the front page when they are of several bills.</summary>
     public PushNote Of(IReadOnlyList<OutboxMessage> things)
     {
         ArgumentNullException.ThrowIfNull(things);
@@ -65,7 +66,7 @@ internal sealed class PushNotes(IStringLocalizer<EmailTemplates> l)
             lines.Add("…");
         }
 
-        return new PushNote(Format("Push.Many.Title", notes.Count), string.Join("\n", lines), "/");
+        return new PushNote(Format("Push.Many.Title", notes.Count), string.Join("\n", lines), notes.Select(n => n.Number).Distinct(StringComparer.Ordinal).Count() == 1 ? FollowEvents.BillPath(notes[0].Number) : "/");
     }
 
     private (string Number, PushNote Note) One(OutboxMessage thing) => thing.Kind switch
@@ -75,6 +76,11 @@ internal sealed class PushNotes(IStringLocalizer<EmailTemplates> l)
         MessageKinds.FollowClosedEmail => Closed(Read<FollowClosedEmail>(thing)),
         MessageKinds.FollowResponsesEmail => Responses(Read<FollowResponsesEmail>(thing)),
         MessageKinds.FollowProposalsEmail => NewProposals(Read<FollowProposalsEmail>(thing)),
+        MessageKinds.FollowCommitteeEmail => Committee(Read<FollowCommitteeEmail>(thing)),
+        MessageKinds.FollowStatementEmail => Statement(Read<FollowStatementEmail>(thing)),
+        MessageKinds.FollowMemberEmail => Member(Read<FollowMemberEmail>(thing)),
+        MessageKinds.CommentNoticeEmail => Comments(Read<CommentNoticeEmail>(thing).Arguments[0]),
+        MessageKinds.ProposalNewsEmail => Proposal(Read<ProposalNewsEmail>(thing)),
         _ => throw new InvalidOperationException($"No notification is written for the kind '{thing.Kind}'."),
     };
 
@@ -107,6 +113,38 @@ internal sealed class PushNotes(IStringLocalizer<EmailTemplates> l)
 
     private (string, PushNote) NewProposals(FollowProposalsEmail m) =>
         (m.BillNumber, new PushNote(Format("Push.Proposals." + LithuanianCounts.Pick(m.Count, "One", "Few", "Many"), m.Count), Bill(m.BillNumber, m.BillTitle), m.ProposalsPath));
+
+    private (string, PushNote) Committee(FollowCommitteeEmail m) =>
+        (m.BillNumber, new PushNote(Format("Push.Committee", Day(m.Day)), Bill(m.BillNumber, m.BillTitle) + "\n" + m.CommitteeName, m.BillPath));
+
+    private (string, PushNote) Statement(FollowStatementEmail m) =>
+        (m.BillNumber, new PushNote(Format("Push.Statement", Cut(m.OrganisationName), l["Follow.Stance." + m.Stance]), Bill(m.BillNumber, m.BillTitle), m.BillPath));
+
+    private (string, PushNote) Member(FollowMemberEmail m) =>
+        (m.BillNumber, new PushNote(Format("Push.Member." + m.What, m.MemberName), Bill(m.BillNumber, m.BillTitle), m.TextPath));
+
+    /// <summary>The job makes one notice an argument, so there is one line.</summary>
+    private (string, PushNote) Comments(CommentedArgumentLine a) =>
+        (a.BillNumber, new PushNote(l["Push.Comments"], Bill(a.BillNumber, a.BillTitle), a.Path));
+
+    /// <summary>
+    /// What became of a supported proposal: the last thing known of it. Not the proposal's own title: a locked screen then says no
+    /// more than that the person has news of the bill (design 8.34.1).
+    /// </summary>
+    private (string, PushNote) Proposal(ProposalNewsEmail m)
+    {
+        var last = m.Lines[^1];
+        var title = last.Kind switch
+        {
+            ProposalNewsKinds.Opinion => l["Push.Proposal.Opinion"],
+            ProposalNewsKinds.Withdrawn => l["Push.Proposal.Withdrawn"],
+            ProposalNewsKinds.FinalVote => l["Push.Proposal.FinalVote"],
+            ProposalNewsKinds.BillRejected => l["Push.Closed.rejected"],
+            ProposalNewsKinds.BillWithdrawn => l["Push.Closed.withdrawn"],
+            _ => l[last.Part is null ? "Push.Proposal.Decided." + last.Outcome : "Push.Proposal.Part"],
+        };
+        return (m.BillNumber, new PushNote(title, Bill(m.BillNumber, m.BillTitle), m.ProposalPath));
+    }
 
     private static T Read<T>(OutboxMessage thing) =>
         thing.Payload.Deserialize<T>(JsonSerializerOptions.Web) ?? throw new InvalidOperationException($"Empty payload of kind '{thing.Kind}'.");

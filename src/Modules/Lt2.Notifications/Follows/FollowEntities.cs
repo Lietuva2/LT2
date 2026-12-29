@@ -64,6 +64,18 @@ internal sealed class NoticeSetting
     /// <summary>On phones: MPs' answers.</summary>
     public bool PhoneResponses { get; set; } = true;
 
+    /// <summary>On phones: a followed organisation's statement.</summary>
+    public bool PhoneStatements { get; set; } = true;
+
+    /// <summary>On phones: a followed member's argument or comment.</summary>
+    public bool PhoneMembers { get; set; } = true;
+
+    /// <summary>On phones: comments under the person's own arguments.</summary>
+    public bool PhoneComments { get; set; } = true;
+
+    /// <summary>On phones: what became of a proposal the person supports.</summary>
+    public bool PhoneProposals { get; set; } = true;
+
     /// <summary>How often the emails come (design 8.24): one of <see cref="Rhythm.Frequencies"/>; no row means "Iš karto".</summary>
     public string Frequency { get; set; } = Rhythm.Frequencies.Immediate;
 

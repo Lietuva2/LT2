@@ -13,7 +13,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace Lt2.Notifications.Infrastructure.Migrations
 {
     [DbContext(typeof(NotificationsDb))]
-    [Migration("20261229145204_PhoneNoticeKinds")]
+    [Migration("20261229151931_PhoneNoticeKinds")]
     partial class PhoneNoticeKinds
     {
         /// <inheritdoc />
@@ -803,6 +803,14 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("new_proposals");
 
+                    b.Property<bool>("PhoneComments")
+                        .HasColumnType("boolean")
+                        .HasColumnName("phone_comments");
+
+                    b.Property<bool>("PhoneMembers")
+                        .HasColumnType("boolean")
+                        .HasColumnName("phone_members");
+
                     b.Property<bool>("PhoneNewProposals")
                         .HasColumnType("boolean")
                         .HasColumnName("phone_new_proposals");
@@ -811,9 +819,17 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("phone_planned");
 
+                    b.Property<bool>("PhoneProposals")
+                        .HasColumnType("boolean")
+                        .HasColumnName("phone_proposals");
+
                     b.Property<bool>("PhoneResponses")
                         .HasColumnType("boolean")
                         .HasColumnName("phone_responses");
+
+                    b.Property<bool>("PhoneStatements")
+                        .HasColumnType("boolean")
+                        .HasColumnName("phone_statements");
 
                     b.Property<bool>("PhoneVoted")
                         .HasColumnType("boolean")
@@ -1062,6 +1078,13 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.PrimitiveCollection<List<string>>("AboutMembers")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("about_members")
+                        .HasDefaultValueSql("'{}'::text[]");
+
                     b.Property<int>("Attempts")
                         .HasColumnType("integer")
                         .HasColumnName("attempts");
@@ -1082,6 +1105,13 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("ExpiresAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("expires_at");
+
+                    b.PrimitiveCollection<List<string>>("Kinds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("kinds")
+                        .HasDefaultValueSql("'{}'::text[]");
 
                     b.Property<string>("Payload")
                         .IsRequired()

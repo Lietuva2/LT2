@@ -263,6 +263,8 @@ internal sealed class NotificationsDb(DbContextOptions<NotificationsDb> options)
         {
             b.ToTable("push_message");
             b.HasKey(x => x.Id);
+            b.Property(x => x.Kinds).HasDefaultValueSql("'{}'::text[]");
+            b.Property(x => x.AboutMembers).HasDefaultValueSql("'{}'::text[]");
             b.HasIndex(x => x.DueAt);
             b.HasOne<Push.PushDevice>().WithMany().HasForeignKey(x => x.DeviceId).OnDelete(DeleteBehavior.Cascade);
         });

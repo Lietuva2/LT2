@@ -9,8 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Lt2.UnitTests.Components;
 
 /// <summary>
-/// Design 8.34.1 (owner, 2026-12-29): one list says what comes by email and what to the phone. Only the kinds a phone shows have a
-/// tick there, and one tick changes nothing of the other's.
+/// Design 8.34.1 (owner, 2026-12-29): one list says what comes by email and what to the phone. Every kind has
+/// both (the owner, the same day), and one tick changes nothing of the other's.
 /// </summary>
 public sealed class FollowNoticesTests : BunitContext
 {
@@ -36,14 +36,15 @@ public sealed class FollowNoticesTests : BunitContext
     }
 
     [Fact]
-    public void Each_kind_has_a_tick_for_emails_and_the_four_a_phone_shows_one_for_the_phone()
+    public void Each_kind_has_a_tick_for_emails_and_one_for_the_phone()
     {
         var list = List(new PhoneNoticeKinds(Voted: false));
         list.FindAll("#follow-notices thead th").Select(h => h.TextContent).ShouldBe(["Naujiena", "Laiškai", "Telefonas"]);
         list.FindAll("#follow-notices input[id^=notice-]").Select(i => i.Id).ShouldBe(
             ["notice-planned", "notice-voted", "notice-new-proposals", "notice-responses", "notice-statements", "notice-members", "notice-comments", "notice-proposals"]);
         list.FindAll("#follow-notices input[id^=phone-notice-]").Select(i => (i.Id, i.HasAttribute("checked"))).ShouldBe(
-            [("phone-notice-planned", true), ("phone-notice-voted", false), ("phone-notice-new-proposals", true), ("phone-notice-responses", true)]);
+            [("phone-notice-planned", true), ("phone-notice-voted", false), ("phone-notice-new-proposals", true), ("phone-notice-responses", true),
+             ("phone-notice-statements", true), ("phone-notice-members", true), ("phone-notice-comments", true), ("phone-notice-proposals", true)]);
         list.Find("#phone-notice-voted").GetAttribute("aria-label").ShouldBe("Telefonas: Kai Seimas balsuoja dėl sekamo projekto");
         list.Find("#notice-phones a").GetAttribute("href").ShouldBe("/paskyra/sekimas#phone-notices");
     }
@@ -57,10 +58,15 @@ public sealed class FollowNoticesTests : BunitContext
         sent.Voted.ShouldBeTrue();
         sent.Phone.ShouldBe(new PhoneNoticeKinds(Voted: false));
 
+        list.Find("#phone-notice-comments").Change(false);
+        sent = (NoticeSettingsRequest)_api.Arguments[^1][0]!;
+        sent.Comments.ShouldBeTrue();
+        sent.Phone.ShouldBe(new PhoneNoticeKinds(Voted: false, Comments: false));
+
         list.Find("#notice-planned").Change(false);
         sent = (NoticeSettingsRequest)_api.Arguments[^1][0]!;
         sent.Planned.ShouldBeFalse();
-        sent.Phone.ShouldBe(new PhoneNoticeKinds(Voted: false), "the phone's own ticks stay");
+        sent.Phone.ShouldBe(new PhoneNoticeKinds(Voted: false, Comments: false), "the phone's own ticks stay");
     }
 
     [Fact]

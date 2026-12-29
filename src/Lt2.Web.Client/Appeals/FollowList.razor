@@ -95,7 +95,7 @@
     {
         <fieldset class="stack stack--tight" id="follow-notices" @key="_noticesShown">
             <legend class="label">@L["Follows.Emails"]</legend>
-            @* Design 8.34.1: a tick for emails and, for the kinds a phone shows, one for phones; no phone column where the site offers none. *@
+            @* Design 8.34.1: a tick for emails and one for phones for each kind; no phone column where the site offers none. *@
             <table class="table notice-table">
                 <thead>
                     <tr>
@@ -112,11 +112,11 @@
                     @NoticeRow("voted", L["Follows.Email.voted"], notices.Voted, on => notices with { Voted = on }, notices.Phone?.Voted, on => Phone(notices, p => p with { Voted = on }))
                     @NoticeRow("new-proposals", L["Follows.Email.new-proposals"], notices.NewProposals, on => notices with { NewProposals = on }, notices.Phone?.NewProposals, on => Phone(notices, p => p with { NewProposals = on }))
                     @NoticeRow("responses", L["Follows.Email.responses"], notices.Responses, on => notices with { Responses = on }, notices.Phone?.Responses, on => Phone(notices, p => p with { Responses = on }))
-                    @NoticeRow("statements", L["Follows.Email.statements"], notices.Statements, on => notices with { Statements = on })
-                    @NoticeRow("members", L["Follows.Email.members"], notices.Members, on => notices with { Members = on })
+                    @NoticeRow("statements", L["Follows.Email.statements"], notices.Statements, on => notices with { Statements = on }, notices.Phone?.Statements, on => Phone(notices, p => p with { Statements = on }))
+                    @NoticeRow("members", L["Follows.Email.members"], notices.Members, on => notices with { Members = on }, notices.Phone?.Members, on => Phone(notices, p => p with { Members = on }))
                     @* Design 8.23.9: the last two, about the person's own arguments and proposals rather than what they follow. *@
-                    @NoticeRow("comments", L["Follows.Email.comments"], notices.Comments, on => notices with { Comments = on })
-                    @NoticeRow("proposals", L["Follows.Email.proposals"], notices.Proposals, on => notices with { Proposals = on })
+                    @NoticeRow("comments", L["Follows.Email.comments"], notices.Comments, on => notices with { Comments = on }, notices.Phone?.Comments, on => Phone(notices, p => p with { Comments = on }))
+                    @NoticeRow("proposals", L["Follows.Email.proposals"], notices.Proposals, on => notices with { Proposals = on }, notices.Phone?.Proposals, on => Phone(notices, p => p with { Proposals = on }))
                 </tbody>
             </table>
             @if (notices.Phone is not null)
@@ -241,21 +241,16 @@
     private static NoticeSettingsResponse Phone(NoticeSettingsResponse notices, Func<PhoneNoticeKinds, PhoneNoticeKinds> change) =>
         notices with { Phone = change(notices.Phone ?? new PhoneNoticeKinds()) };
 
-    /// <summary>One kind: its tick for emails, and for a kind a phone shows, its tick there; a kind that comes by email only leaves that cell empty.</summary>
+    /// <summary>One kind: its tick for emails, and its tick for phones where the site offers those (<paramref name="phone"/> not null).</summary>
     private RenderFragment NoticeRow(
-        string kind, string what, bool email, Func<bool, NoticeSettingsResponse> setEmail, bool? phone = null, Func<bool, NoticeSettingsResponse>? setPhone = null) => __builder =>
+        string kind, string what, bool email, Func<bool, NoticeSettingsResponse> setEmail, bool? phone, Func<bool, NoticeSettingsResponse> setPhone) => __builder =>
     {
         <tr>
             <th scope="row">@what</th>
             <td><label class="notice-table__tick"><input type="checkbox" id="notice-@kind" aria-label="@(L["Follows.Notices.email"] + ": " + what)" checked="@email" disabled="@Locked" @onchange="e => SetAsync(setEmail(e.Value is true))" /></label></td>
-            @if (Notices?.Phone is not null)
+            @if (phone is { } shown)
             {
-                <td>
-                    @if (phone is { } shown && setPhone is not null)
-                    {
-                        <label class="notice-table__tick"><input type="checkbox" id="phone-notice-@kind" aria-label="@(L["Follows.Notices.phone"] + ": " + what)" checked="@shown" disabled="@Locked" @onchange="e => SetAsync(setPhone(e.Value is true))" /></label>
-                    }
-                </td>
+                <td><label class="notice-table__tick"><input type="checkbox" id="phone-notice-@kind" aria-label="@(L["Follows.Notices.phone"] + ": " + what)" checked="@shown" disabled="@Locked" @onchange="e => SetAsync(setPhone(e.Value is true))" /></label></td>
             }
         </tr>
     };

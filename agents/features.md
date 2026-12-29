@@ -504,7 +504,7 @@ event's key: the proposal's id, a letter for what happened and a hash of its con
 `ProposalSupporters`), read by the follow job alone; `ProposalFacts.WithdrawnAt`, `ProposalDecisionFact.HeldAt` and
 `ProposalOpinionFact.KnownAt` say since when. Outbox kind `email.proposal-news` (`ProposalNewsEmail`, `ProposalNewsKinds`,
 `FollowTemplates.Proposal` and `ProposalsPart`, order 70); no text of it says that the person supports the proposal. Withdrawing
-the positions consent calls `IOutbox.ForgetKindAsync`, which takes unsent emails of one kind out, alone or inside a gathered one.
+the positions consent calls `IOutbox.ForgetKindAsync`, which takes unsent emails of one kind out, alone or inside a gathered one, and the phones' waiting notifications that hold it.
 Tests: unit `ProposalNewsRulesTests`, `FollowTemplateTests`, `GatheredEmailTests`; import `ProposalImportTests`; integration
 `ProposalNewsTests`.
 
@@ -1416,9 +1416,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   `PushRules` (pure: hosts, hours, freshness, retries), `WebPush` (RFC 8291 encryption, RFC 8292 signature; no package),
   `PushNotes` (the texts, `Push.*` in `EmailTemplates.resx`), `PushService` (devices), `PushDispatcher` (sending, run by
   `PushDispatchLoop` in the worker, not Hangfire). `NoticeDelivery` makes them in the follow job as `Pass.Phone`; an event is marked
-  `bill_event.pushed_at`, and a kind joins by naming its phone switch (`FollowNoticeKind.Switch`, a `NoticeSwitch` with the email's choice and the phone's; planned,
-  voted, closed, new proposals and responses do; `notice_setting.phone_*`, `NoticeSettingsRequest.Phone`, the table in `FollowList.razor`, `#phone-notice-*`); one that puts several events into
-  one notice makes it per device (`NoticePass.ReadersOf`, `DueNotice.DeviceId`). `PushDispatcher.TryAsync` looks at the device, the account and
+  `bill_event.pushed_at`, and a kind joins by naming its phone switch (`FollowNoticeKind.Switch`, a `NoticeSwitch` with the email's choice and the phone's; every
+  kind does, and needs words in `PushNotes`; `notice_setting.phone_*`, `NoticeSettingsRequest.Phone`, the table in `FollowList.razor`, `#phone-notice-*`); one that puts several events into
+  one notice makes it per device (`NoticePass.ReadersOf`, `DueNotice.DeviceId`). `push_message.kinds` and `about_members` let `ForgetKindAsync` and `ForgetAboutMemberAsync` take a waiting one back. `PushDispatcher.TryAsync` looks at the device, the account and
   the hour before each send. `GET /me/phone-notices`,
   `PUT|DELETE /me/phone-notices/devices` (`IPhoneNoticesApi`), the island `PhoneNotices` on the follows screen, the browser's
   side in `PhoneBrowser` and `js/lt2-push.js`; `wwwroot/push-worker.js`, `manifest.webmanifest`. A browser's new address comes from the worker's

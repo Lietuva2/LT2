@@ -61,10 +61,11 @@ public interface IOutbox
     Task WithdrawAsync(string replaceKey, DbTransaction transaction, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Deletes the messages of one kind addressed to <paramref name="address"/> that were not sent, also as a part of a gathered
-    /// email, in the caller's transaction (design 8.33.8: a withdrawn consent takes the emails about supported proposals with it).
+    /// Deletes what one member was to be told of one kind and was not sent, in the caller's transaction (design 8.33.8: a withdrawn
+    /// consent takes the news about supported proposals with it): the emails to <paramref name="address"/>, also as a part of a
+    /// gathered one, and the notifications waiting for the phones of <paramref name="userId"/>.
     /// </summary>
-    Task ForgetKindAsync(string address, string kind, DbTransaction transaction, CancellationToken cancellationToken = default);
+    Task ForgetKindAsync(Guid userId, string? address, string kind, DbTransaction transaction, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// The emails about what a member follows or supports, and to staff about the site's work, that were not sent go to

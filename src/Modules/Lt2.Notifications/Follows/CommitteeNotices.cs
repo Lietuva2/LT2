@@ -18,7 +18,7 @@ internal sealed class CommitteeNotices(
 {
     protected override string Kind => BillEventKinds.Committee;
 
-    protected override NoticeSwitch Switch => new(n => n.Planned);
+    protected override NoticeSwitch Switch => new(n => n.Planned, n => n.PhonePlanned);
 
     public override async Task<int> RecordAsync(NoticeRun run, CancellationToken cancellationToken)
     {

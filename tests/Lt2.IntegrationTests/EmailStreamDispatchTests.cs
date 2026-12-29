@@ -876,8 +876,8 @@ public sealed class EmailStreamDispatchTests(DatabaseFixture database)
                     await using var connection = await provider.GetRequiredService<NpgsqlDataSource>().OpenConnectionAsync();
                     await using var transaction = await connection.BeginTransactionAsync();
                     var outbox = provider.GetRequiredService<IOutbox>();
-                    await outbox.ForgetKindAsync(alone, MessageKinds.ProposalNewsEmail, transaction);
-                    await outbox.ForgetKindAsync(gathered, MessageKinds.ProposalNewsEmail, transaction);
+                    await outbox.ForgetKindAsync(Guid.NewGuid(), alone, MessageKinds.ProposalNewsEmail, transaction);
+                    await outbox.ForgetKindAsync(Guid.NewGuid(), gathered, MessageKinds.ProposalNewsEmail, transaction);
                     await outbox.MoveNoticesAsync(old, next, transaction);
                     await transaction.CommitAsync();
                 }

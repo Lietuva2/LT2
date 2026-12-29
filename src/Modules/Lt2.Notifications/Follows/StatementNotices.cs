@@ -15,7 +15,7 @@ internal sealed class StatementNotices(IDbContextFactory<NotificationsDb> contex
 {
     protected override string Kind => BillEventKinds.Statement;
 
-    protected override NoticeSwitch Switch => new(n => n.Statements);
+    protected override NoticeSwitch Switch => new(n => n.Statements, n => n.PhoneStatements);
 
     public override async Task<int> RecordAsync(NoticeRun run, CancellationToken cancellationToken)
     {

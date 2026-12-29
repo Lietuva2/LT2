@@ -497,8 +497,8 @@ public sealed record FollowedMember(string ProfileId, string DisplayName);
 /// </summary>
 public sealed record NoticeSettings(bool Planned, bool Voted, bool Statements = true, bool Responses = true, bool Members = true, bool Comments = true, bool Proposals = true, bool NewProposals = true, PhoneKinds? Phone = null);
 
-/// <summary>Which of the news about followed bills the person's phones show (design 8.34.1), apart from the emails' switches.</summary>
-public sealed record PhoneKinds(bool Planned, bool Voted, bool NewProposals, bool Responses);
+/// <summary>Which of the same kinds the person's phones show (design 8.34.1), apart from the emails' switches.</summary>
+public sealed record PhoneKinds(bool Planned, bool Voted, bool NewProposals, bool Responses, bool Statements, bool Members, bool Comments, bool Proposals);
 
 /// <summary>What one run of the follow job did: events recorded, events sent, emails written to the outbox.</summary>
 public sealed record FollowRunOutcome(int Recorded, int Sent, int Emails);

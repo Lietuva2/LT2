@@ -64,10 +64,11 @@ public sealed record NoticeSettingsResponse(
     PhoneNoticeKinds? Phone = null);
 
 /// <summary>
-/// Which news about followed bills comes to the person's phones (design 8.34.1), apart from the emails: a planned date, a vote or a bill
-/// rejected or withdrawn, new proposals, MPs' answers. The other kinds come by email only.
+/// Which of the same kinds come to the person's phones (design 8.34.1), apart from the emails.
 /// </summary>
-public sealed record PhoneNoticeKinds(bool Planned = true, bool Voted = true, bool NewProposals = true, bool Responses = true);
+public sealed record PhoneNoticeKinds(
+    bool Planned = true, bool Voted = true, bool NewProposals = true, bool Responses = true,
+    bool Statements = true, bool Members = true, bool Comments = true, bool Proposals = true);
 
 public sealed record NoticeSettingsRequest
 {

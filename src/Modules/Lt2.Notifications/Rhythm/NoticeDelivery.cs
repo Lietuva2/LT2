@@ -131,7 +131,7 @@ internal sealed class NoticeDelivery(
                 var told = things.Where(t => (t.DeviceId is null || t.DeviceId == phone.DeviceId) && PushRules.Tells(phone.AddedAt, t.Seen)).Select(t => t.Message).ToList();
                 if (told.Count > 0)
                 {
-                    pass.Db.PushMessages.Add(PushService.MessageFor(phone.DeviceId, pushNotes.Of(told), pushKeys.Site, clock.GetUtcNow()));
+                    pass.Db.PushMessages.Add(PushService.MessageFor(phone.DeviceId, pushNotes.Of(told), pushKeys.Site, clock.GetUtcNow(), told));
                     written++;
                 }
             }

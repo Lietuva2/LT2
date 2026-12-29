@@ -218,15 +218,51 @@ public sealed class PushTests
     }
 
     [Fact]
-    public void Several_things_make_one_notification_of_a_few_lines_that_opens_the_front_page()
+    public void Several_things_make_one_notification_of_a_few_lines_that_opens_the_front_page_or_their_one_bill()
     {
-        var notes = Notes().Of([.. Enumerable.Repeat(Message(MessageKinds.FollowPlannedEmail, Planned()), 6)]);
-        notes.Title.ShouldBe("Naujienos apie sekamus projektus: 6");
+        var ofOneBill = Enumerable.Repeat(Message(MessageKinds.FollowPlannedEmail, Planned()), 5).ToList();
+        Notes().Of(ofOneBill).Path.ShouldBe("/seimas/XVP-0412");
+        var notes = Notes().Of([.. ofOneBill, Message(MessageKinds.FollowPlannedEmail, Planned() with { BillNumber = "XVP-0413" })]);
+        notes.Title.ShouldBe("Naujienos apie projektus: 6");
         notes.Path.ShouldBe("/");
         var lines = notes.Body.Split('\n');
         lines.Length.ShouldBe(5);
         lines[0].ShouldBe("XVP-0412: Planuojama 2026-11-19, priėmimas");
         lines[4].ShouldBe("…");
+    }
+
+    /// <summary>Owner, 2026-12-29: every kind that comes by email has words for a phone. An organisation's stance, a member's text and a comment open where they are.</summary>
+    [Fact]
+    public void A_committee_day_an_organisation_a_followed_member_and_a_comment_have_their_own_words()
+    {
+        const string bill = "XVP-0412 · Pataisa";
+        var day = new DateOnly(2026, 11, 19);
+        Notes().Of([Message(MessageKinds.FollowCommitteeEmail, new FollowCommitteeEmail("", "XVP-0412", "Pataisa", "biudzeto", "Biudžeto ir finansų komitetas", day, null, null, "/seimas/XVP-0412", "/paskyra"))])
+            .ShouldBe(new PushNote("Komitete planuojama 2026-11-19", bill + "\nBiudžeto ir finansų komitetas", "/seimas/XVP-0412"));
+        Notes().Of([Message(MessageKinds.FollowStatementEmail, new FollowStatementEmail("", "Pavyzdinė asociacija", null, null, "XVP-0412", "Pataisa", "for", "/seimas/XVP-0412", "/paskyra"))])
+            .ShouldBe(new PushNote("„Pavyzdinė asociacija“: prašo balsuoti už", bill, "/seimas/XVP-0412"));
+        FollowMemberEmail Wrote(string what) => new("", "Rūta Mockutė", "XVP-0412", "Pataisa", "/seimas/XVP-0412#tekstas", "/nariai/x", "/paskyra", what);
+        Notes().Of([Message(MessageKinds.FollowMemberEmail, Wrote("argument"))]).ShouldBe(new PushNote("Rūta Mockutė: naujas argumentas", bill, "/seimas/XVP-0412#tekstas"));
+        Notes().Of([Message(MessageKinds.FollowMemberEmail, Wrote("comment"))]).Title.ShouldBe("Rūta Mockutė: naujas komentaras");
+        Notes().Of([Message(MessageKinds.CommentNoticeEmail, new CommentNoticeEmail("", [new CommentedArgumentLine("XVP-0412", "Pataisa", "/seimas/XVP-0412#komentaras")], "/paskyra"))])
+            .ShouldBe(new PushNote("Nauji komentarai po jūsų argumentu", bill, "/seimas/XVP-0412#komentaras"));
+    }
+
+    /// <summary>Design 8.34.1: a locked screen says what became of a proposal to the bill, never whose support or which proposal it is.</summary>
+    [Theory]
+    [InlineData("opinion", null, null, "Komiteto nuomonė dėl pasiūlymo, kaip keisti projektą")]
+    [InlineData("decided", "accepted", null, "Seimas pritarė pasiūlymui, kaip keisti projektą")]
+    [InlineData("decided", "partly", null, "Seimas iš dalies pritarė pasiūlymui, kaip keisti projektą")]
+    [InlineData("decided", "rejected", null, "Seimas nepritarė pasiūlymui, kaip keisti projektą")]
+    [InlineData("decided", "rejected", "3 straipsnis", "Seimas balsavo dėl pasiūlymo, kaip keisti projektą, dalies")]
+    [InlineData("withdrawn", null, null, "Pasiūlymas, kaip keisti projektą, atsiimtas")]
+    [InlineData("final-vote", null, null, "Seimas balsavo dėl projekto priėmimo")]
+    [InlineData("bill-rejected", null, null, "Seimas atmetė projektą")]
+    [InlineData("bill-withdrawn", null, null, "Iniciatoriai atsiėmė projektą")]
+    public void What_became_of_a_supported_proposal_names_neither_the_proposal_nor_the_support(string kind, string? outcome, string? part, string title)
+    {
+        var email = new ProposalNewsEmail("", "XVP-0412", "Pataisa", "Mažesnis tarifas", true, [new ProposalNewsLine("opinion"), new ProposalNewsLine(kind, null, outcome, part)], false, "/seimas/XVP-0412#p", "/paskyra");
+        Notes().Of([Message(MessageKinds.ProposalNewsEmail, email)]).ShouldBe(new PushNote(title, "XVP-0412 · Pataisa", "/seimas/XVP-0412#p"));
     }
 
     [Fact]

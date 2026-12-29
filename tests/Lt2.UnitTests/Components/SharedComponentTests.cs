@@ -215,7 +215,7 @@ public sealed class SharedComponentTests : BunitContext
     [InlineData(true, "Consent.Submit.mark")]
     public void The_positions_consent_dialog_covers_sides_and_man_svarbu_marks(bool forMark, string submit)
     {
-        Lt2.Api.Contracts.Me.PositionConsentText.Version.ShouldBe("2026-12-28", "the short text, with the whole one a press away");
+        Lt2.Api.Contracts.Me.PositionConsentText.Version.ShouldBe("2026-12-29", "the short text, with the whole one a press away");
         var module = JSInterop.SetupModule("./js/lt2-dialog.js");
         module.Mode = JSRuntimeMode.Loose;
         var form = Render<PositionConsentDialog>(p => p.Add(c => c.Side, "for").Add(c => c.ForMark, forMark).Add(c => c.IdPrefix, "r-")

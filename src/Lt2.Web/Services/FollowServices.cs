@@ -76,7 +76,7 @@ internal sealed class FollowReads(IFollows follows, IBillNews news, Lt2.Appeals.
 
         var n = await follows.NoticesAsync(userId, ct);
         return new NoticeSettingsResponse(n.Planned, n.Voted, n.Statements, n.Responses, n.Members, n.Comments, n.Proposals, await follows.FrequencyAsync(userId, ct), n.NewProposals,
-            phones.PublicKey is not null && n.Phone is { } p ? new PhoneNoticeKinds(p.Planned, p.Voted, p.NewProposals, p.Responses) : null);
+            phones.PublicKey is not null && n.Phone is { } p ? new PhoneNoticeKinds(p.Planned, p.Voted, p.NewProposals, p.Responses, p.Statements, p.Members, p.Comments, p.Proposals) : null);
     }
 
     public async Task<Result<NoticeFrequencyResponse>> FrequencyAsync(CancellationToken ct) =>
