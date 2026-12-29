@@ -4,7 +4,7 @@
 @* The Seimas's result of a voted row (the history of votes, design 8.18; a visitor's row of the front page and the agenda,
    8.7): the client's SeimasResult, which a member's voted row draws in its island too, with the majority counted here
    (VoteMajorityTag.Of). *@
-<Lt2.Web.Client.Agenda.SeimasResult IsConsensus="IsConsensus" HasResult="HasResult" Totals="Totals"
+<Lt2.Web.Client.Agenda.SeimasResult IsConsensus="IsConsensus" HasResult="HasResult" Totals="Totals" Stage="@Stage"
                                     Majority="@VoteMajorityTag.Of(IsConsensus, HasResult, Totals.For, Totals.Against, Totals.Abstain, Wording)" />
 
 @code {
@@ -12,6 +12,9 @@
 
     /// <summary>False until the per-MP results are read; the totals come with them.</summary>
     [Parameter] public bool HasResult { get; set; } = true;
+
+    /// <summary>The stage in words, where the row's own tag does not say it.</summary>
+    [Parameter] public string? Stage { get; set; }
 
     [Parameter, EditorRequired] public VoteTotalsResponse Totals { get; set; } = default!;
 

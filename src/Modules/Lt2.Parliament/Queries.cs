@@ -331,12 +331,11 @@ public interface IParliamentQueries
     Task<IReadOnlyList<VoteSummary>> StageResultsOfLastDaysAsync(int days, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Design 8.7, 8.11.1 (owner, 2026-12-01): for a planned day's rows, the stage-result votes on the given bills held from
-    /// <paramref name="from"/> to <paramref name="to"/> (Vilnius days, inclusive), the latest of each bill on each day
-    /// (<see cref="Domain.DayStageResultRules"/>); a vote on a group of items counts for every bill of the group (design 7.2).
+    /// Design 8.7, 8.11.1, 8.12.5 (owner, 2026-12-01, 2026-12-29): for the rows of the lists, every stage-result vote on the given
+    /// bills, the latest of each bill on each Vilnius day (<see cref="Domain.DayStageResultRules"/>); a vote on a group of items
+    /// counts for every bill of the group (design 7.2).
     /// </summary>
-    Task<IReadOnlyList<DayStageResult>> StageResultsOnDaysAsync(
-        IReadOnlyCollection<string> billNumbers, DateOnly from, DateOnly to, CancellationToken cancellationToken);
+    Task<IReadOnlyList<DayStageResult>> StageResultsOfAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
 
     /// <summary>
     /// When the upcoming agenda was last read: the later of the last good read of a day's agenda document and the last

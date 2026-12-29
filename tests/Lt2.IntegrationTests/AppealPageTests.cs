@@ -403,7 +403,8 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         row = row[..row.IndexOf("</li>", StringComparison.Ordinal)];
         var side = row[row.IndexOf("tl-item__side", StringComparison.Ordinal)..];
         side.ShouldNotContain("(0)");
-        side.IndexOf("<b>1</b> už", StringComparison.Ordinal).ShouldBeLessThan(side.IndexOf("<svg", StringComparison.Ordinal), "the numbers, then the bar");
+        // The Seimas's result and its bar stand above them (owner, 2026-12-29).
+        side.IndexOf("<b>1</b> už", StringComparison.Ordinal).ShouldBeLessThan(side.LastIndexOf("<svg", StringComparison.Ordinal), "the numbers, then the bar");
         var text = row[..row.IndexOf("tl-item__side", StringComparison.Ordinal)];
         side.ShouldMatch("id=\"home-counts-XVP-0618\">\\s*<span class=\"nowrap\"><b>1</b> už ·</span>\\s*<span class=\"nowrap\"><b>0</b> prieš ·</span>\\s*<span class=\"nowrap\">1 argumentas</span>", customMessage: "one line; how many took part and the threshold are on the bill's page (owner, 2026-12-28)");
         text.ShouldNotContain("argument", customMessage: "the arguments are said in the right column (owner, 2026-11-23)");

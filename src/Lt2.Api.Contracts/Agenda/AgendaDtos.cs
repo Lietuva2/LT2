@@ -43,6 +43,13 @@ public sealed record AgendaItemResponse(
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public AgendaSeimasResponse? Seimas { get; init; }
 
+    /// <summary>
+    /// The Seimas's latest stage result on the bill, with its stage, when the row's own day has none (design 8.7; owner,
+    /// 2026-12-29); null when the Seimas voted no stage of it.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public AgendaSeimasResponse? LatestSeimas { get; init; }
+
     /// <summary>The bill's earliest committee day from today, "Komitete planuojama …" (design 8.32.4); null when none is entered.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public Parliament.CommitteePlanResponse? Committee { get; init; }
@@ -67,7 +74,12 @@ public sealed record AgendaItemResponse(
 /// The Seimas's stage result on a planned bill (design 8.7): the vote, whether it
 /// was a consensus, whether its per-MP results are read yet (the totals come with them), and the totals.
 /// </summary>
-public sealed record AgendaSeimasResponse(long VoteId, bool IsConsensus, bool HasResult, VoteTotalsResponse Totals);
+public sealed record AgendaSeimasResponse(long VoteId, bool IsConsensus, bool HasResult, VoteTotalsResponse Totals)
+{
+    /// <summary>The stage voted on, for a result of another day than the row's; none for the row's own day, whose tag says it.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Stage { get; init; }
+}
 
 /// <summary>
 /// The items planned for one sitting day ("Planuojama …"), in the agenda's order (design 8.11.1, owner 2026-11-18, 2026-12-01):

@@ -147,6 +147,7 @@
         new AgendaRecordResponse(item.Id, item.Status, item.Counts, item.Threshold) { Arguments = item.Arguments }, item.Organisations, item.Bill.PlainTitle)
     {
         Committee = item.Committee,
+        LatestSeimas = item.Seimas,
         BroadInterest = item.BroadInterest,
     };
 

@@ -81,7 +81,7 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
                 row.ShouldContain(" už ·</span>");
                 row.ShouldNotContain("suvestinė");
                 row.ShouldNotContain("riba");
-                row.ShouldNotContain("dalyvi");
+                row.ShouldNotContain(" dalyvi", customMessage: "no count of the participants; the block's word \"Dalyviai\" may stand");
             }
 
             (await RunDueAsync(At(monday.AddDays(-1), 7, 15))).ShouldContain(r => r.Status == "prepared");

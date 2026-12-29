@@ -147,7 +147,17 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
             var openRow = Row(await PageAsync(visitor, "/projektai?q=" + Uri.EscapeDataString(Open)), Open);
             openRow.ShouldContain($"id=\"home-counts-{Open}\"", customMessage: "the agenda's figures: a number a side and the bar");
             openRow.ShouldContain($"id=\"home-for-{Open}\"");
-            openRow.ShouldNotContain("<span class=\"label\">Dalyviai</span>", customMessage: "the only numbers of the row need no word (owner, 2026-12-28)");
+
+            // Owner, 2026-12-29: the Seimas's latest result stands first, its stage named, on an open row and a closed one; the
+            // participants' numbers then have their word.
+            static void AssertSeimasFirst(string of)
+            {
+                of.ShouldContain("<span class=\"label\">Seimas · Svarstymas</span>");
+                of.IndexOf("Seimas · Svarstymas", StringComparison.Ordinal)
+                    .ShouldBeLessThan(of.IndexOf("<span class=\"label\">Dalyviai</span>", StringComparison.Ordinal));
+            }
+
+            AssertSeimasFirst(openRow);
 
             // The record is closed: its row, on the closed tab, has the figures and the way to the bill, and no side to take.
             using (var closing = await moderator.PostAsync(
@@ -164,6 +174,7 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
             closed.ShouldNotContain("Prašau balsuoti");
             closed.ShouldNotContain("class=\"btn btn--for");
             closed.ShouldNotContain($"id=\"home-for-{Open}\"");
+            AssertSeimasFirst(closed);
 
             // A member's closed row has no island for the side column either; the mark under the title is the only one.
             var (member, _) = await Factory.MemberAsync();
@@ -171,6 +182,7 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
             var own = Row(await PageAsync(member, "/projektai/uzdaryti?q=" + Uri.EscapeDataString(Open)), Open);
             own.ShouldNotContain($"id=\"home-side-{Open}\"");
             own.ShouldNotContain("Prašau balsuoti");
+            own.ShouldContain("<span class=\"label\">Seimas · Svarstymas</span>");
         }
         finally
         {

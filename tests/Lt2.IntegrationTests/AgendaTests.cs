@@ -645,7 +645,7 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
     /// Owner, 2026-12-01: on a sitting day a planned row shows the Seimas's stage result on the bill once it is voted that day,
     /// first in the side column under "Seimas" as a voted row does, above the sides to take, on the front page and the agenda
     /// page alike; a vote on a group of items shows on every bill of the group (design 7.2). Another day's row and the list of
-    /// bills show none.
+    /// bills show the latest result with its stage named (owner, 2026-12-29).
     /// </summary>
     [Fact]
     public async Task A_planned_row_shows_the_seimas_result_voted_on_its_own_day_and_a_group_vote_on_each_bill_of_the_group()
@@ -655,7 +655,7 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
         var today = ReasonsToComeSteps.VilniusToday();
         await Database.PlanAsync(AppealSteps.TaxBill, today);
         await Database.PlanAsync(AppealSteps.SecondBill, today, "presentation");
-        await Database.PlanAsync(AppealSteps.ThirdBill, today.AddDays(1));
+        await Database.PlanAsync(AppealSteps.ThirdBill, today.AddDays(1), "adoption");
         // The tax bill's consideration vote, held now, as a vote on a group of items that holds the other two bills as well.
         var old = await Database.MoveVoteAsync(Vote, DateTimeOffset.UtcNow);
         await Database.ExecuteAsync(
@@ -674,8 +674,11 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
             day.Single(i => i.Number == AppealSteps.SecondBill).Seimas.ShouldBe(tax, "a group vote is on each bill of the group");
             // Owner, 2026-12-01: the row's stage is the one the Seimas voted on, not the planned one.
             day.Single(i => i.Number == AppealSteps.SecondBill).Stage.ShouldBe("consideration", "planned for presentation, voted at consideration");
-            agenda.Days.Single(d => d.Date == today.AddDays(1)).Items.Single(i => i.Number == AppealSteps.ThirdBill).Seimas
-                .ShouldBeNull("the vote was held on another day than the row's");
+            var tomorrow = agenda.Days.Single(d => d.Date == today.AddDays(1)).Items.Single(i => i.Number == AppealSteps.ThirdBill);
+            tomorrow.Seimas.ShouldBeNull("the vote was held on another day than the row's");
+            tomorrow.LatestSeimas.ShouldBe(tax with { Stage = "consideration" }, "the latest result, its stage named");
+            tomorrow.Stage.ShouldBe("adoption", "the row's stage stays the planned one");
+            day.Single(i => i.Number == AppealSteps.TaxBill).LatestSeimas.ShouldBeNull("the day's own result is the one shown");
             var result = $"už {tax.Totals.For} · prieš {tax.Totals.Against} · susilaikė {tax.Totals.Abstain}";
 
             // The agenda page and the front page (the day grown to show every row), without JavaScript: the Seimas's result
@@ -694,7 +697,9 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
                 var second = Row(html, today, AppealSteps.SecondBill);
                 second.IndexOf("<span class=\"label\">Seimas</span>", StringComparison.Ordinal)
                     .ShouldBeLessThan(second.IndexOf("Prašau balsuoti", StringComparison.Ordinal), $"{address}: the Seimas's result above the sides to take");
-                Row(html, today.AddDays(1), AppealSteps.ThirdBill).ShouldNotContain("<span class=\"label\">Seimas</span>", customMessage: address);
+                var next = Row(html, today.AddDays(1), AppealSteps.ThirdBill);
+                next.ShouldContain("<span class=\"label\">Seimas · Svarstymas</span>", customMessage: address);
+                next.ShouldContain(result, customMessage: address);
             }
 
             // A member's row: the side column is the row's island, which draws the Seimas's result above the sides as well.
@@ -708,10 +713,13 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
             side.IndexOf("<span class=\"label\">Seimas</span>", StringComparison.Ordinal).ShouldBeLessThan(side.IndexOf("Prašau balsuoti", StringComparison.Ordinal));
             side.ShouldContain(result);
 
-            // The list of bills has no day: its row shows no Seimas's result.
+            // The list of bills has no day: its row shows the latest result with its stage.
             var list = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai?q=" + Uri.EscapeDataString(AppealSteps.SecondBill)));
             var listRow = list[list.IndexOf($"<li class=\"tl-item\" id=\"bill-{AppealSteps.SecondBill}\"", StringComparison.Ordinal)..];
-            listRow[..listRow.IndexOf("</li>", StringComparison.Ordinal)].ShouldNotContain("<span class=\"label\">Seimas</span>");
+            listRow = listRow[..listRow.IndexOf("</li>", StringComparison.Ordinal)];
+            listRow.ShouldContain("<span class=\"label\">Seimas · Svarstymas</span>");
+            listRow.ShouldContain(result);
+            listRow.IndexOf(result, StringComparison.Ordinal).ShouldBeLessThan(listRow.IndexOf("Prašau balsuoti", StringComparison.Ordinal), "above the sides to take");
         }
         finally
         {
