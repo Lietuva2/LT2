@@ -253,40 +253,59 @@ internal sealed class OutboxDispatcher(
     /// A claimed row as it is now, asked just before it is started; null when it is not to be sent. Since the claim a newer code may
     /// have replaced it, or an account, a consent or a profile may have taken it, or a part of a gathered email, out of the outbox
     /// (<see cref="IOutbox"/>), or its address may have changed. One whose time ran out is not started either: it is given up once
-    /// its lease runs out (<see cref="GiveUpUselessAsync"/>). A staff email to somebody no longer staff is deleted. What changes
-    /// after this read finds the email already being sent.
+    /// its lease runs out (<see cref="GiveUpUselessAsync"/>). A staff email to somebody no longer staff is deleted; one
+    /// whose address changed while that was asked is looked at again, at its new address. What changes after this read finds the
+    /// email already being sent.
     /// </summary>
     private async Task<ClaimedRow?> CurrentAsync(ClaimedRow row, DateTimeOffset lease, CancellationToken cancellationToken)
     {
-        string payload;
-        string? recipient;
-        await using (var command = dataSource.CreateCommand(
-            "SELECT payload::text, recipient FROM notify.outbox WHERE id = @id AND claimed_until = @lease AND (useful_until IS NULL OR useful_until > @now)"))
+        while (await ReadAsync(row, lease, cancellationToken) is { } current)
         {
-            command.Parameters.AddWithValue("id", row.Id);
-            command.Parameters.AddWithValue("now", clock.GetUtcNow());
-            command.Parameters.AddWithValue("lease", lease);
-            await using var reader = await command.ExecuteReaderAsync(cancellationToken);
-            if (!await reader.ReadAsync(cancellationToken))
+            if (!StaffKinds.Contains(row.Kind) || await IsStaffAsync(current.Recipient, cancellationToken))
             {
-                return null;
+                return row with { Payload = current.Payload };
             }
 
-            payload = reader.GetString(0);
-            recipient = await reader.IsDBNullAsync(1, cancellationToken) ? null : reader.GetString(1);
-        }
-
-        if (StaffKinds.Contains(row.Kind) && !await IsStaffAsync(recipient, cancellationToken))
-        {
+            int? deleted = null;
             await FinishAsync(
                 row,
-                (c, t) => ExecuteAsync(c, t, "DELETE FROM notify.outbox WHERE id = @id AND claimed_until = @lease", row.Id, p => p.Parameters.AddWithValue("lease", lease), cancellationToken),
+                async (c, t) =>
+                {
+                    await using var command = new NpgsqlCommand(
+                        "DELETE FROM notify.outbox WHERE id = @id AND claimed_until = @lease AND recipient IS NOT DISTINCT FROM @recipient", c, t);
+                    command.Parameters.AddWithValue("id", row.Id);
+                    command.Parameters.AddWithValue("lease", lease);
+                    command.Parameters.AddWithValue("recipient", NpgsqlDbType.Text, (object?)current.Recipient ?? DBNull.Value);
+                    deleted = await command.ExecuteNonQueryAsync(cancellationToken);
+                },
                 cancellationToken);
-            logger.LogInformation("Outbox message {MessageId} of kind {Kind} not sent: its address is no longer a staff member's", row.Id, row.Kind);
-            return null;
+            if (deleted != 0)
+            {
+                // Deleted, or the database could not be asked: the row is due again when its claim runs out.
+                if (deleted is not null)
+                {
+                    logger.LogInformation("Outbox message {MessageId} of kind {Kind} not sent: its address is no longer a staff member's", row.Id, row.Kind);
+                }
+
+                return null;
+            }
         }
 
-        return row with { Payload = payload };
+        return null;
+    }
+
+    /// <summary>What a claimed row says now and to whom; null when it is out of the outbox, no longer this claim's or past its use.</summary>
+    private async Task<(string Payload, string? Recipient)?> ReadAsync(ClaimedRow row, DateTimeOffset lease, CancellationToken cancellationToken)
+    {
+        await using var command = dataSource.CreateCommand(
+            "SELECT payload::text, recipient FROM notify.outbox WHERE id = @id AND claimed_until = @lease AND (useful_until IS NULL OR useful_until > @now)");
+        command.Parameters.AddWithValue("id", row.Id);
+        command.Parameters.AddWithValue("now", clock.GetUtcNow());
+        command.Parameters.AddWithValue("lease", lease);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        return await reader.ReadAsync(cancellationToken)
+            ? (reader.GetString(0), await reader.IsDBNullAsync(1, cancellationToken) ? null : reader.GetString(1))
+            : null;
     }
 
     /// <summary>

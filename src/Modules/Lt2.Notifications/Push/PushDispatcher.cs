@@ -57,17 +57,8 @@ internal sealed class PushDispatcher(
         await Parallel.ForAsync(0, batch.Count, new ParallelOptions { MaxDegreeOfParallelism = Senders, CancellationToken = cancellationToken }, async (i, ct) =>
             tried[i] = await TryAsync(contexts, participants, batch[i], ct));
 
-        // Only the registration it was sent to: the browser may have been turned on for another account since.
-        var gone = new List<string>();
-        foreach (var device in tried.Where(t => t.Outcome == PushOutcome.DeviceGone).Select(t => t.Device!).DistinctBy(d => d.Id))
-        {
-            if (await db.PushDevices.Where(d => d.Id == device.Id && d.UserId == device.UserId && d.AddedAt == device.AddedAt).ExecuteDeleteAsync(cancellationToken) > 0)
-            {
-                gone.Add(device.Id);
-            }
-        }
-
-        gone.AddRange(await RefusedAsync(db, Devices(PushOutcome.Sent), Devices(PushOutcome.Refused), now, cancellationToken));
+        var gone = await OfAsync(db, ForgetGone, Devices(PushOutcome.DeviceGone), now, cancellationToken);
+        gone += await RefusedAsync(db, Devices(PushOutcome.Sent), Devices(PushOutcome.Refused), now, cancellationToken);
         var done = tried.Where(t => t.Outcome is PushOutcome.Sent or PushOutcome.Refused or PushOutcome.Dropped).Select(t => t.Message.Id).ToList();
         await db.PushMessages.Where(m => done.Contains(m.Id)).ExecuteDeleteAsync(cancellationToken);
         var after = clock.GetUtcNow();
@@ -88,13 +79,40 @@ internal sealed class PushDispatcher(
 
         logger.LogInformation(
             "Phone notifications: {Sent} sent, {Later} to be tried again, {Night} wait for the morning, {Refused} refused, {Dropped} not sent any more, {Gone} devices gone",
-            Count(PushOutcome.Sent), Count(PushOutcome.Retry), Count(PushOutcome.Night), Count(PushOutcome.Refused), Count(PushOutcome.Dropped), gone.Count);
+            Count(PushOutcome.Sent), Count(PushOutcome.Retry), Count(PushOutcome.Night), Count(PushOutcome.Refused), Count(PushOutcome.Dropped), gone);
         return batch.Count;
 
         int Count(PushOutcome outcome) => tried.Count(t => t.Outcome == outcome);
 
-        List<string> Devices(PushOutcome outcome) => tried.Where(t => t.Outcome == outcome).Select(t => t.Device!.Id).Distinct().ToList();
+        List<Registration> Devices(PushOutcome outcome) =>
+            tried.Where(t => t.Outcome == outcome).Select(t => new Registration(t.Device!.Id, t.Device.UserId, t.Device.AddedAt)).Distinct().ToList();
     }
+
+    /// <summary>
+    /// The device as it was when a message was sent to it. The browser may have been turned on for another account while the push
+    /// service answered: its row has the same id then, and the answer says nothing about it.
+    /// </summary>
+    private sealed record Registration(string Id, Guid UserId, DateTimeOffset AddedAt);
+
+    /// <summary>
+    /// The devices (<c>d</c>) that are still the registrations a statement of <see cref="OfAsync"/> is given; its further conditions
+    /// are looked at together with these, as the row is when it is changed.
+    /// </summary>
+    private const string StillThese = "unnest({0}, {1}, {2}) AS s(id, user_id, added_at) WHERE d.id = s.id AND d.user_id = s.user_id AND d.added_at = s.added_at";
+
+    private const string ForgetGone = $"DELETE FROM notify.push_device d USING {StillThese}";
+    private const string NoteTaken = $"UPDATE notify.push_device d SET refused_since = NULL FROM {StillThese} AND d.refused_since IS NOT NULL";
+    private const string NoteRefused = $"UPDATE notify.push_device d SET refused_since = {{3}} FROM {StillThese} AND d.refused_since IS NULL";
+    private const string ForgetRefused = $"DELETE FROM notify.push_device d USING {StillThese} AND d.refused_since <= {{3}}";
+
+    /// <summary>Runs one of the statements above on the devices sent to, with <paramref name="at"/> as its time; returns how many it changed.</summary>
+    private static async Task<int> OfAsync(NotificationsDb db, string statement, List<Registration> sentTo, DateTimeOffset at, CancellationToken cancellationToken) =>
+        sentTo.Count == 0
+            ? 0
+            : await db.Database.ExecuteSqlRawAsync(
+                statement,
+                [sentTo.Select(d => d.Id).ToArray(), sentTo.Select(d => d.UserId).ToArray(), sentTo.Select(d => d.AddedAt).ToArray(), at],
+                cancellationToken);
 
     /// <summary>What came of one message, and the device as it was when it was sent to; null when it was not tried.</summary>
     private sealed record Tried(PushMessage Message, PushOutcome Outcome, PushDevice? Device = null);
@@ -126,23 +144,14 @@ internal sealed class PushDispatcher(
 
     /// <summary>
     /// Notes since when a device's push service has refused everything, forgets it once that has lasted
-    /// <see cref="PushRules.RefusedFor"/> (its messages go with it), and clears the note when one was taken; returns the forgotten.
+    /// <see cref="PushRules.RefusedFor"/> (its messages go with it), and clears the note when one was taken; returns how many were forgotten.
     /// </summary>
-    private static async Task<List<string>> RefusedAsync(NotificationsDb db, List<string> taken, List<string> refused, DateTimeOffset now, CancellationToken cancellationToken)
+    private static async Task<int> RefusedAsync(NotificationsDb db, List<Registration> taken, List<Registration> refused, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        await db.PushDevices.Where(d => taken.Contains(d.Id) && d.RefusedSince != null)
-            .ExecuteUpdateAsync(s => s.SetProperty(d => d.RefusedSince, (DateTimeOffset?)null), cancellationToken);
-        if (refused.Except(taken).ToList() is not { Count: > 0 } devices)
-        {
-            return [];
-        }
-
-        await db.PushDevices.Where(d => devices.Contains(d.Id) && d.RefusedSince == null)
-            .ExecuteUpdateAsync(s => s.SetProperty(d => d.RefusedSince, now), cancellationToken);
-        var since = now - PushRules.RefusedFor;
-        var over = await db.PushDevices.Where(d => devices.Contains(d.Id) && d.RefusedSince <= since).Select(d => d.Id).ToListAsync(cancellationToken);
-        await db.PushDevices.Where(d => over.Contains(d.Id)).ExecuteDeleteAsync(cancellationToken);
-        return over;
+        await OfAsync(db, NoteTaken, taken, now, cancellationToken);
+        var devices = refused.Except(taken).ToList();
+        await OfAsync(db, NoteRefused, devices, now, cancellationToken);
+        return await OfAsync(db, ForgetRefused, devices, now - PushRules.RefusedFor, cancellationToken);
     }
 
     private async Task<PushOutcome> SendAsync(PushDevice device, PushMessage message, DateTimeOffset now, CancellationToken cancellationToken)

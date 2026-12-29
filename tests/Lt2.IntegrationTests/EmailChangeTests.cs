@@ -624,6 +624,61 @@ public sealed class EmailChangeTests(DatabaseFixture database) : ApiTest(databas
     }
 
     /// <summary>
+    /// Design 6.2: an account deleted while its address is changed, or put back, takes the emails that wait with it, wherever they
+    /// have just moved. The change is stopped where it moves them; the deletion is asked for meanwhile.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_account_deleted_while_its_address_changes_takes_the_emails_that_moved(bool puttingBack)
+    {
+        var (browser, key, email) = await ProvingMemberAsync("Rūta Mockutė");
+        using var _b = browser;
+        using var _k = key;
+        var next = TestData.Email();
+        var user = await Database.UserIdAsync(email);
+        var code = await AskAsync(browser, next);
+        if (puttingBack)
+        {
+            (await ConfirmAsync(browser, code)).Email.ShouldBe(next);
+        }
+
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO notify.outbox (id, kind, payload, recipient, created_at, due_at, attempts)
+            SELECT gen_random_uuid(), kind, payload, lower(@to), now(), now() + interval '30 days', 0 FROM (VALUES
+                ('email.proposal-news', jsonb_build_object('to', @to::text)),
+                ('email.gathered-notices', jsonb_build_object('to', @to::text, 'notices', jsonb_build_array(
+                    jsonb_build_object('kind', 'email.proposal-news', 'payload', jsonb_build_object('to', @to::text)))))) AS waiting(kind, payload)
+            """,
+            ("to", puttingBack ? next : email));
+        using var other = await Factory.CodeSessionAsync(puttingBack ? next : email);
+        using var visitor = NewBrowser();
+        var token = puttingBack ? await RestoreTokenAsync(email) : null;
+
+        Task<HttpResponseMessage> changing;
+        Task<HttpResponseMessage> deleting;
+        await using (var run = await Database.HoldLockAsync("lt2.follows.delivery"))
+        {
+            changing = puttingBack
+                ? visitor.PostAsync(ApiRoutes.Me.EmailRestore, new EmailRestoreRequest { Token = token! })
+                : browser.PostAsync(ApiRoutes.Me.EmailConfirm, new EmailConfirmRequest { Code = code });
+            await Database.WaitingForLockAsync("lt2.follows.delivery", changing);
+            deleting = other.SendAsync(HttpMethod.Delete, ApiRoutes.Me.Root);
+            await Database.WaitingForLockAsync("lt2.email-change-code:" + user.ToString("N"), deleting);
+            await run.ReleaseAsync();
+        }
+
+        using var changed = await changing;
+        using var deleted = await deleting;
+        deleted.StatusCode.ShouldBe(HttpStatusCode.NoContent, await deleted.Content.ReadAsStringAsync());
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM identity.\"user\" WHERE id = @u", ("u", user))).ShouldBe(0);
+        (await Database.ScalarAsync<string>(
+            "SELECT string_agg(kind || ' to the ' || CASE recipient WHEN lower(@new) THEN 'new' ELSE 'old' END, ', ') FROM notify.outbox WHERE recipient IN (lower(@old), lower(@new)) AND kind IN ('email.proposal-news', 'email.gathered-notices')",
+            ("old", email), ("new", next))).ShouldBeNull();
+    }
+
+    /// <summary>
     /// A member signed in with a passkey that proves an address change (design 6.2, owner 2026-12-14): the passkey was added in a code
     /// session, so it is made eight days old here.
     /// </summary>

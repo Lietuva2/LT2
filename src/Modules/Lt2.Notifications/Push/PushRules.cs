@@ -33,6 +33,9 @@ internal static class PushRules
     /// <summary>At most this many devices an account; turning on one more forgets the one added longest ago.</summary>
     public const int MaxDevices = 10;
 
+    /// <summary>How many of its earlier ids a device keeps: more changes of address than happen while somebody has the list open.</summary>
+    public const int EarlierIds = 10;
+
     /// <summary>The longest address a browser may give.</summary>
     public const int MaxEndpointLength = 1000;
 

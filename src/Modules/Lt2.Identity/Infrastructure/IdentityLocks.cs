@@ -23,7 +23,9 @@ internal static class IdentityLocks
 
     /// <summary>
     /// The codes of one account's address change are issued and tried one request at a time (design 6.8): the newest alone is open and
-    /// alone waits to be sent, and five attempts stay five. Taken before <see cref="EmailAddressAsync"/>, never after it.
+    /// alone waits to be sent, and five attempts stay five. Held also by whatever ends or undoes the address: putting the earlier one
+    /// back, and deleting the account, which must know the address the waiting emails are at. Taken first, before
+    /// <see cref="EmailAddressAsync"/> and any row, never after them.
     /// </summary>
     public static Task EmailChangeCodesAsync(IdentityDb db, Guid userId, CancellationToken ct) => TakeAsync(db, "lt2.email-change-code:" + userId.ToString("N"), ct);
 

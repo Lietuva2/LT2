@@ -13,6 +13,12 @@ namespace Lt2.Notifications.Push;
 internal sealed class PushService(
     IDbContextFactory<NotificationsDb> contexts, IParticipants participants, PushKeys keys, PushNotes notes, TimeProvider clock) : IPushNotices
 {
+    /// <summary>One transaction advisory lock, by its key.</summary>
+    internal const string LockSql = "SELECT pg_advisory_xact_lock(hashtextextended({0}, 0))";
+
+    /// <summary>The key of one person's lock: their devices are added, renewed, removed and erased one request at a time.</summary>
+    internal static string PersonLock(Guid userId) => "lt2.push:" + userId.ToString("N");
+
     public string? PublicKey => keys.PublicKey;
 
     public async Task<IReadOnlyList<PushDeviceInfo>> DevicesAsync(Guid userId, CancellationToken cancellationToken)
@@ -42,18 +48,20 @@ internal sealed class PushService(
             return Error.Validation("push.subscription-invalid");
         }
 
-        if (await participants.FindAsync(userId, cancellationToken) is null)
-        {
-            return Error.Forbidden("member.required");
-        }
-
         var id = PushRules.DeviceId(endpoint!);
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
         // The person's lock for the count, then the browser's: two accounts turning one browser on at once take turns.
-        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtextextended({0}, 0))", ["lt2.push:" + userId.ToString("N")], cancellationToken);
-        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtextextended({0}, 0))", ["lt2.push.device:" + id], cancellationToken);
+        await db.Database.ExecuteSqlRawAsync(LockSql, [PersonLock(userId)], cancellationToken);
+        await db.Database.ExecuteSqlRawAsync(LockSql, ["lt2.push.device:" + id], cancellationToken);
+
+        // Asked under the person's lock: an account being deleted holds it until it is gone.
+        if (await participants.FindAsync(userId, cancellationToken) is null)
+        {
+            return Error.Forbidden("member.required");
+        }
+
         PushDevice? was = null;
         if (replaces is not null)
         {
@@ -74,6 +82,7 @@ internal sealed class PushService(
             same.P256dh = publicKey!;
             same.Auth = secret!;
             same.RefusedSince = null;
+            same.EarlierIds = Earlier(was, same);
             await db.SaveChangesAsync(cancellationToken);
             await ReplaceAsync(db, was, id, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -88,7 +97,7 @@ internal sealed class PushService(
         }
 
         var now = clock.GetUtcNow();
-        var device = new PushDevice { Id = id, UserId = userId, Endpoint = endpoint!, P256dh = publicKey!, Auth = secret!, Service = service, AddedAt = was?.AddedAt ?? now };
+        var device = new PushDevice { Id = id, UserId = userId, Endpoint = endpoint!, P256dh = publicKey!, Auth = secret!, Service = service, AddedAt = was?.AddedAt ?? now, EarlierIds = Earlier(was) };
         if (was is not null)
         {
             // The same browser under another address: the same device to the person, so nothing is said and nothing waiting is lost.
@@ -113,6 +122,13 @@ internal sealed class PushService(
         return Result.Ok();
     }
 
+    /// <summary>The ids by which a list opened earlier may still name the device: the one it replaces, and those either had before.</summary>
+    private static string[] Earlier(PushDevice? was, PushDevice? now = null)
+    {
+        var kept = now?.EarlierIds ?? [];
+        return was is null || was.Id == now?.Id ? kept : [.. new[] { was.Id }.Concat(was.EarlierIds).Concat(kept).Distinct().Take(PushRules.EarlierIds)];
+    }
+
     /// <summary>The device the browser was goes, and what waited for it waits for the one it is now.</summary>
     private static async Task ReplaceAsync(NotificationsDb db, PushDevice? was, string id, CancellationToken cancellationToken)
     {
@@ -128,7 +144,12 @@ internal sealed class PushService(
     public async Task RemoveAsync(Guid userId, string id, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        await db.PushDevices.Where(d => d.UserId == userId && d.Id == id).ExecuteDeleteAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        // After a change of the browser's address that is under way, so the device is found under the id it has by then.
+        await db.Database.ExecuteSqlRawAsync(LockSql, [PersonLock(userId)], cancellationToken);
+        await db.PushDevices.Where(d => d.UserId == userId && (d.Id == id || d.EarlierIds.Contains(id))).ExecuteDeleteAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     /// <summary>A notification for one device, due at once; bill news outside the hours waits for the morning, a <paramref name="welcome"/> does not.</summary>
@@ -169,6 +190,14 @@ internal sealed class PushAccountData(IDbContextFactory<NotificationsDb> context
         if (transaction is not NpgsqlTransaction { Connection: { } connection } npgsql)
         {
             throw new ArgumentException("Erasing needs a PostgreSQL transaction.", nameof(transaction));
+        }
+
+        // The lock first, in a statement of its own: a browser being added or renewed at this moment is then seen by the deletion,
+        // and one that comes after finds no account.
+        await using (var locked = new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtextextended(@key, 0))", connection, npgsql))
+        {
+            locked.Parameters.AddWithValue("key", PushService.PersonLock(userId));
+            await locked.ExecuteNonQueryAsync(cancellationToken);
         }
 
         await using var command = new NpgsqlCommand("DELETE FROM notify.push_device WHERE user_id = @user", connection, npgsql);
