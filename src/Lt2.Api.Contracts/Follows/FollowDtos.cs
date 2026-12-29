@@ -50,6 +50,7 @@ public sealed record FollowedMemberResponse(string ProfileId, string DisplayName
 /// the person supports (design 8.33.8); proposals to change a followed bill were registered (design 8.33.9); and how often they come
 /// (<see cref="NoticeFrequencies"/>, design 8.24; changed at <see cref="NoticeFrequencyRoutes.Mine"/>).
 /// </summary>
+/// <param name="Phone">What the person's phones show (design 8.34.1); null where the site offers no phone notifications.</param>
 public sealed record NoticeSettingsResponse(
     bool Planned,
     bool Voted,
@@ -59,7 +60,14 @@ public sealed record NoticeSettingsResponse(
     bool Comments = true,
     bool Proposals = true,
     string Frequency = NoticeFrequencies.Immediate,
-    bool NewProposals = true);
+    bool NewProposals = true,
+    PhoneNoticeKinds? Phone = null);
+
+/// <summary>
+/// Which news about followed bills comes to the person's phones (design 8.34.1), apart from the emails: a planned date, a vote or a bill
+/// rejected or withdrawn, new proposals, MPs' answers. The other kinds come by email only.
+/// </summary>
+public sealed record PhoneNoticeKinds(bool Planned = true, bool Voted = true, bool NewProposals = true, bool Responses = true);
 
 public sealed record NoticeSettingsRequest
 {
@@ -82,6 +90,9 @@ public sealed record NoticeSettingsRequest
 
     /// <summary>"Kai užregistruojami pasiūlymai, kaip keisti sekamą projektą" (design 8.33.9).</summary>
     public bool NewProposals { get; init; } = true;
+
+    /// <summary>What the person's phones show (design 8.34.1); not given, it stays as it was.</summary>
+    public PhoneNoticeKinds? Phone { get; init; }
 }
 
 public static class FollowRoutes

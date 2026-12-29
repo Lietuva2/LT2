@@ -20,7 +20,7 @@ internal sealed class ResponseNotices(
 
     protected override string Kind => BillEventKinds.Response;
 
-    protected override bool TakesPhone => true;
+    protected override NoticeSwitch Switch => new(n => n.Responses, n => n.PhoneResponses);
 
     public override async Task<int> RecordAsync(NoticeRun run, CancellationToken cancellationToken)
     {
@@ -85,7 +85,7 @@ internal sealed class ResponseNotices(
             var bill = Bill(facts, onBill.Key);
             foreach (var f in followers[onBill.Key])
             {
-                foreach (var (device, tells) in pass.ReadersOf(f.UserId, n => n.Responses))
+                foreach (var (device, tells) in pass.ReadersOf(f.UserId, Switch))
                 {
                     var mine = shown.Where(s => FollowRules.IsRecipient(f.CreatedAt, s.Event.FirstSeen, null) && tells(s.Event.FirstSeen)).ToList();
                     var told = FollowRules.ResponsesFor(f.CreatedAt, speaksFor.TryGetValue(f.UserId, out var mp) ? mp : null, mine.Select(s => s.Response));

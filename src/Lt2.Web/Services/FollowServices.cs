@@ -14,7 +14,7 @@ namespace Lt2.Web.Services;
 /// current request themselves (<c>auth.required</c> without a session, <c>forbidden</c> without the policy); over HTTP the
 /// endpoint's <c>RequireAuthorization</c> answers first. The follows themselves are the endpoints' writes.
 /// </summary>
-internal sealed class FollowReads(IFollows follows, IBillNews news, Lt2.Appeals.IAppealsModule appeals, IFollowerCounts followers, IHttpContextAccessor accessor)
+internal sealed class FollowReads(IFollows follows, IBillNews news, Lt2.Appeals.IAppealsModule appeals, IFollowerCounts followers, IPushNotices phones, IHttpContextAccessor accessor)
 {
     public async Task<Result<MyFollowsResponse>> MineAsync(CancellationToken ct)
     {
@@ -75,7 +75,8 @@ internal sealed class FollowReads(IFollows follows, IBillNews news, Lt2.Appeals.
         }
 
         var n = await follows.NoticesAsync(userId, ct);
-        return new NoticeSettingsResponse(n.Planned, n.Voted, n.Statements, n.Responses, n.Members, n.Comments, n.Proposals, await follows.FrequencyAsync(userId, ct), n.NewProposals);
+        return new NoticeSettingsResponse(n.Planned, n.Voted, n.Statements, n.Responses, n.Members, n.Comments, n.Proposals, await follows.FrequencyAsync(userId, ct), n.NewProposals,
+            phones.PublicKey is not null && n.Phone is { } p ? new PhoneNoticeKinds(p.Planned, p.Voted, p.NewProposals, p.Responses) : null);
     }
 
     public async Task<Result<NoticeFrequencyResponse>> FrequencyAsync(CancellationToken ct) =>

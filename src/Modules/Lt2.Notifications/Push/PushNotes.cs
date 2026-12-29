@@ -74,6 +74,7 @@ internal sealed class PushNotes(IStringLocalizer<EmailTemplates> l)
         MessageKinds.FollowVotedEmail => Voted(Read<FollowVotedEmail>(thing)),
         MessageKinds.FollowClosedEmail => Closed(Read<FollowClosedEmail>(thing)),
         MessageKinds.FollowResponsesEmail => Responses(Read<FollowResponsesEmail>(thing)),
+        MessageKinds.FollowProposalsEmail => NewProposals(Read<FollowProposalsEmail>(thing)),
         _ => throw new InvalidOperationException($"No notification is written for the kind '{thing.Kind}'."),
     };
 
@@ -103,6 +104,9 @@ internal sealed class PushNotes(IStringLocalizer<EmailTemplates> l)
             : Format("Push.Responses.Many", m.Responses.Count);
         return (m.BillNumber, new PushNote(title, Bill(m.BillNumber, m.BillTitle), m.BillPath));
     }
+
+    private (string, PushNote) NewProposals(FollowProposalsEmail m) =>
+        (m.BillNumber, new PushNote(Format("Push.Proposals." + LithuanianCounts.Pick(m.Count, "One", "Few", "Many"), m.Count), Bill(m.BillNumber, m.BillTitle), m.ProposalsPath));
 
     private static T Read<T>(OutboxMessage thing) =>
         thing.Payload.Deserialize<T>(JsonSerializerOptions.Web) ?? throw new InvalidOperationException($"Empty payload of kind '{thing.Kind}'.");

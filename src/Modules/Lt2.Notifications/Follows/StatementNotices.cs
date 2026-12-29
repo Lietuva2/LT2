@@ -15,6 +15,8 @@ internal sealed class StatementNotices(IDbContextFactory<NotificationsDb> contex
 {
     protected override string Kind => BillEventKinds.Statement;
 
+    protected override NoticeSwitch Switch => new(n => n.Statements);
+
     public override async Task<int> RecordAsync(NoticeRun run, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(run);
@@ -58,7 +60,7 @@ internal sealed class StatementNotices(IDbContextFactory<NotificationsDb> contex
             var day = VilniusTime.DateOf(statement.FirstPublicAt);
             foreach (var f in followers[FollowRules.IdKey(organisation.Id)])
             {
-                if (FollowRules.IsStatementRecipient(f.CreatedAt, e.FirstSeen, statement.FirstPublicAt) && pass.Tells(f.UserId, e.FirstSeen, n => n.Statements))
+                if (FollowRules.IsStatementRecipient(f.CreatedAt, e.FirstSeen, statement.FirstPublicAt) && pass.Tells(f.UserId, e.FirstSeen, Switch))
                 {
                     due.Add(new DueNotice(f.UserId, e.FirstSeen, to => OutboxMessage.Create(MessageKinds.FollowStatementEmail, new FollowStatementEmail(
                         to.To, organisation.Name, organisation.ConfirmedBy, organisation.ConfirmedDomain, bill.Number, bill.Title, statement.Stance,

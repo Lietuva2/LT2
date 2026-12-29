@@ -15,7 +15,7 @@ namespace Lt2.Notifications.Rhythm;
 /// <c>services.AddScoped&lt;IMemberNoticeKind, MyNotices&gt;()</c>;</item>
 /// <item>the email it is alone and its part of the gathered one, registered in <see cref="NotificationsModule.AddNotificationsDispatcher"/>
 /// with <c>services.AddNotice&lt;MyEmail, MyTemplates&gt;(MessageKinds.MyEmail, order, t =&gt; t.MyEmail, t =&gt; t.MyPart)</c>;</item>
-/// <item>its switch on <see cref="NoticeSetting"/>, read in <see cref="TakeAsync"/> through <see cref="NoticePass.Tells"/>.</item>
+/// <item>its choices on <see cref="NoticeSetting"/> (<see cref="NoticeSwitch"/>), read in <see cref="TakeAsync"/> through <see cref="NoticePass.Tells"/>.</item>
 /// </list>
 /// The emails it never covers (codes, account and moderation notices, feedback, MP mail) do not go through here: they go at
 /// once, each on its own, as they always did.
@@ -54,6 +54,12 @@ internal sealed record DueNotice(Guid UserId, DateTimeOffset Seen, Func<NoticeAd
 internal sealed record NoticeAddress(string To, string StopToken);
 
 /// <summary>
+/// A kind's choices on the follows screen: whether it comes by email, and for a kind that is told on phones (design 8.34), whether it
+/// comes there. The two are apart: neither says anything about the other.
+/// </summary>
+internal sealed record NoticeSwitch(Func<NoticeSetting, bool> Email, Func<NoticeSetting, bool>? Phone = null);
+
+/// <summary>
 /// One pass of a run of the follow job, as a kind sees it: which emails are being made, the moment, the cut of a gathered
 /// email, and the people's switches and choices. A kind makes the people it may tell known (<see cref="KnowAsync"/>) before it
 /// asks whether it tells them; each person's switches are read once for the whole run.
@@ -83,8 +89,10 @@ internal sealed class NoticePass(Pass which, DateTimeOffset? cut, TimeOnly morni
     {
         if (which == Pass.Phone)
         {
+            // Most people have no phone turned on: only the others' switches are read.
+            userIds = userIds.Distinct().ToList();
             await KnowPhonesAsync(userIds, cancellationToken);
-            return;
+            userIds = userIds.Where(u => run.Phones[u].Count > 0);
         }
 
         var missing = userIds.Where(u => !run.Settings.ContainsKey(u)).Distinct().ToList();
@@ -125,25 +133,29 @@ internal sealed class NoticePass(Pass which, DateTimeOffset? cut, TimeOnly morni
 
     /// <summary>
     /// Whether this pass tells the person about an event first seen at <paramref name="seen"/>: the kind's switch is on, and the
-    /// event belongs to a choice this pass serves. On a phone (design 8.34) the emails' switches and choice say nothing: whoever
-    /// turned notifications on before the event was first seen is told.
+    /// event belongs to a choice this pass serves. On a phone (design 8.34) the emails' switch and choice say nothing: whoever
+    /// turned notifications on before the event was first seen, and left the kind's phone switch on, is told.
     /// </summary>
-    public bool Tells(Guid userId, DateTimeOffset seen, Func<NoticeSetting, bool> switchOn)
+    public bool Tells(Guid userId, DateTimeOffset seen, NoticeSwitch choices)
     {
-        ArgumentNullException.ThrowIfNull(switchOn);
+        ArgumentNullException.ThrowIfNull(choices);
         return which == Pass.Phone
-            ? run.Phones[userId].Any(p => PushRules.Tells(p.AddedAt, seen))
-            : switchOn(Setting(userId) ?? Defaults) && RhythmRules.Serves(which, ChoiceOf(userId, seen));
+            ? PhonesOf(userId, choices).Any(p => PushRules.Tells(p.AddedAt, seen))
+            : choices.Email(Setting(userId) ?? Defaults) && RhythmRules.Serves(which, ChoiceOf(userId, seen));
     }
 
     /// <summary>
     /// For whom a kind that puts several events into one notice makes it: the person once (a null device), or on the phone pass
     /// each of their devices, since a device is told only the events first seen after it was turned on (design 8.34.1).
     /// </summary>
-    public IReadOnlyList<(string? DeviceId, Func<DateTimeOffset, bool> Tells)> ReadersOf(Guid userId, Func<NoticeSetting, bool> switchOn) =>
+    public IReadOnlyList<(string? DeviceId, Func<DateTimeOffset, bool> Tells)> ReadersOf(Guid userId, NoticeSwitch choices) =>
         which == Pass.Phone
-            ? [.. run.Phones[userId].Select(p => ((string?)p.DeviceId, (Func<DateTimeOffset, bool>)(seen => PushRules.Tells(p.AddedAt, seen))))]
-            : [(null, seen => Tells(userId, seen, switchOn))];
+            ? [.. PhonesOf(userId, choices).Select(p => ((string?)p.DeviceId, (Func<DateTimeOffset, bool>)(seen => PushRules.Tells(p.AddedAt, seen))))]
+            : [(null, seen => Tells(userId, seen, choices))];
+
+    /// <summary>The person's devices, none when the kind is not told on phones or the person switched it off there.</summary>
+    private IReadOnlyList<Phone> PhonesOf(Guid userId, NoticeSwitch choices) =>
+        run.Phones[userId] is { Count: > 0 } phones && choices.Phone is { } on && on(Setting(userId) ?? Defaults) ? phones : [];
 
     private RhythmChoice Choice(Guid userId) => Setting(userId) is { } s
         ? new RhythmChoice(s.Frequency, s.FrequencySince, s.PreviousFrequency, s.PreviousSince)

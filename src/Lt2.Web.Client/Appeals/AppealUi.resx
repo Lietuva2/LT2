@@ -599,7 +599,11 @@
 <data name="Follows.End.rejected" xml:space="preserve"><value>Seimas atmetė {0}</value></data>
 <data name="Follows.End.withdrawn" xml:space="preserve"><value>Iniciatoriai atsiėmė {0}</value></data>
 <data name="Follows.NothingYet" xml:space="preserve"><value>Darbotvarkėje kol kas nėra</value></data>
-<data name="Follows.Emails" xml:space="preserve"><value>Kokius laiškus gauti</value></data>
+<data name="Follows.Emails" xml:space="preserve"><value>Apie ką pranešti</value></data>
+<data name="Follows.Notices.What" xml:space="preserve"><value>Naujiena</value></data>
+<data name="Follows.Notices.email" xml:space="preserve"><value>Laiškai</value></data>
+<data name="Follows.Notices.phone" xml:space="preserve"><value>Telefonas</value></data>
+<data name="Follows.Notices.PhoneWhere" xml:space="preserve"><value>Telefone pranešame tik įrenginiuose, kuriuose pranešimus įjungėte:</value></data>
 <data name="Follows.Email.planned" xml:space="preserve"><value>Kai sekamas projektas įtraukiamas į darbotvarkę</value></data>
 <data name="Follows.Email.voted" xml:space="preserve"><value>Kai Seimas balsuoja dėl sekamo projekto</value></data>
 <data name="Follows.Saved" xml:space="preserve"><value>Išsaugota.</value></data>
@@ -1161,7 +1165,7 @@
   <data name="Rhythm.weekly.Hint" xml:space="preserve"><value>Vienas laiškas pirmadienio rytą. Jei sekamas projektas planuojamas svarstyti anksčiau, nei ateis kitas laiškas, apie tai parašome iš karto.</value></data>
   <data name="Rhythm.Saved" xml:space="preserve"><value>Išsaugota.</value></data>
   <data name="Phone.Title" xml:space="preserve"><value>Pranešimai telefone</value></data>
-  <data name="Phone.Lead" xml:space="preserve"><value>Apie projektus, kuriuos sekate, pranešame ir telefone: kada juos planuojama svarstyti, kuo baigėsi balsavimas ir ką atsakė Seimo nariai. Paspaudus pranešimą atsiveria projekto arba balsavimo puslapis. Pranešimus siunčiame nuo 8 iki 22 val.; laiškų nustatymai jiems negalioja.</value></data>
+  <data name="Phone.Lead" xml:space="preserve"><value>Apie projektus, kuriuos sekate, pranešame ir telefone. Apie ką pranešti, pasirenkate stulpelyje „Telefonas“ sąraše „Apie ką pranešti“. Paspaudus pranešimą atsiveria projekto arba balsavimo puslapis. Pranešimus siunčiame nuo 8 iki 22 val., kad ir kaip dažnai gaunate laiškus.</value></data>
   <data name="Phone.Unread" xml:space="preserve"><value>Nepavyko sužinoti, kuriuose įrenginiuose pranešimai įjungti.</value></data>
   <data name="Phone.Again" xml:space="preserve"><value>Bandyti dar kartą</value></data>
   <data name="Phone.Enable" xml:space="preserve"><value>Įjungti šiame įrenginyje</value></data>

@@ -151,6 +151,8 @@ internal sealed class ProposalNotices(
 {
     protected override string Kind => BillEventKinds.Proposal;
 
+    protected override NoticeSwitch Switch => new(n => n.Proposals);
+
     public override async Task<int> RecordAsync(NoticeRun run, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(run);
@@ -222,7 +224,7 @@ internal sealed class ProposalNotices(
             var bill = Bill(facts, proposal.BillNumber);
             foreach (var supporter in supporters.GetValueOrDefault(proposal.Id) ?? [])
             {
-                var told = still.Where(s => FollowRules.IsRecipient(supporter.Since, s.Event.FirstSeen, s.News.At) && pass.Tells(supporter.UserId, s.Event.FirstSeen, n => n.Proposals)).ToList();
+                var told = still.Where(s => FollowRules.IsRecipient(supporter.Since, s.Event.FirstSeen, s.News.At) && pass.Tells(supporter.UserId, s.Event.FirstSeen, Switch)).ToList();
                 if (told.Count == 0)
                 {
                     continue;

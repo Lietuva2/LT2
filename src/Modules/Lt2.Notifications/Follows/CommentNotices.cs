@@ -18,6 +18,8 @@ internal sealed class CommentNotices(IDbContextFactory<NotificationsDb> contexts
 {
     protected override string Kind => BillEventKinds.Comment;
 
+    protected override NoticeSwitch Switch => new(n => n.Comments);
+
     public override async Task<int> RecordAsync(NoticeRun run, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(run);
@@ -94,7 +96,7 @@ internal sealed class CommentNotices(IDbContextFactory<NotificationsDb> contexts
         var due = new List<DueNotice>();
         foreach (var (argument, firstSeen, lastSeen) in told.Values.OrderBy(t => t.Argument.BillNumber, StringComparer.Ordinal))
         {
-            if (!pass.Tells(argument.AuthorUserId, firstSeen, n => n.Comments))
+            if (!pass.Tells(argument.AuthorUserId, firstSeen, Switch))
             {
                 continue;
             }

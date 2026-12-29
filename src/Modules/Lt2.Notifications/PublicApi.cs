@@ -495,7 +495,10 @@ public sealed record FollowedMember(string ProfileId, string DisplayName);
 /// on followed bills (design 8.20.1), followed members' arguments (design 8.25.5), comments under the person's own arguments
 /// (design 8.23.9), what became of the proposals the person supports (design 8.33.8), new proposals to followed bills (design 8.33.9).
 /// </summary>
-public sealed record NoticeSettings(bool Planned, bool Voted, bool Statements = true, bool Responses = true, bool Members = true, bool Comments = true, bool Proposals = true, bool NewProposals = true);
+public sealed record NoticeSettings(bool Planned, bool Voted, bool Statements = true, bool Responses = true, bool Members = true, bool Comments = true, bool Proposals = true, bool NewProposals = true, PhoneKinds? Phone = null);
+
+/// <summary>Which of the news about followed bills the person's phones show (design 8.34.1), apart from the emails' switches.</summary>
+public sealed record PhoneKinds(bool Planned, bool Voted, bool NewProposals, bool Responses);
 
 /// <summary>What one run of the follow job did: events recorded, events sent, emails written to the outbox.</summary>
 public sealed record FollowRunOutcome(int Recorded, int Sent, int Emails);

@@ -800,6 +800,22 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("new_proposals");
 
+                    b.Property<bool>("PhoneNewProposals")
+                        .HasColumnType("boolean")
+                        .HasColumnName("phone_new_proposals");
+
+                    b.Property<bool>("PhonePlanned")
+                        .HasColumnType("boolean")
+                        .HasColumnName("phone_planned");
+
+                    b.Property<bool>("PhoneResponses")
+                        .HasColumnType("boolean")
+                        .HasColumnName("phone_responses");
+
+                    b.Property<bool>("PhoneVoted")
+                        .HasColumnType("boolean")
+                        .HasColumnName("phone_voted");
+
                     b.Property<bool>("Planned")
                         .HasColumnType("boolean")
                         .HasColumnName("planned");

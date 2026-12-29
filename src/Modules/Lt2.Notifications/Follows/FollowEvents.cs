@@ -145,15 +145,15 @@ internal abstract class FollowNoticeKind(IBillCatalogue bills, IReadableTitles t
     /// <summary>Whether the kind has anything for the early pass ("planned" dates that cannot wait).</summary>
     protected virtual bool TakesEarly => false;
 
-    /// <summary>Whether the kind is told on a phone as well (design 8.34); its email's payload then has words in <c>PushNotes</c>.</summary>
-    protected virtual bool TakesPhone => false;
+    /// <summary>The kind's choices on the follows screen; one with a phone's is told there as well (design 8.34), and its email's payload has words in <c>PushNotes</c>.</summary>
+    protected abstract NoticeSwitch Switch { get; }
 
     public abstract Task<int> RecordAsync(NoticeRun run, CancellationToken cancellationToken);
 
     public async Task<IReadOnlyList<DueNotice>> TakeAsync(NoticePass pass, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pass);
-        if ((pass.Which == Pass.Early && !TakesEarly) || (pass.Which == Pass.Phone && !TakesPhone))
+        if ((pass.Which == Pass.Early && !TakesEarly) || (pass.Which == Pass.Phone && Switch.Phone is null))
         {
             return [];
         }

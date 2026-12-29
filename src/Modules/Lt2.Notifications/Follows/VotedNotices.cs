@@ -17,7 +17,7 @@ internal sealed class VotedNotices(IDbContextFactory<NotificationsDb> contexts, 
 
     protected override string Kind => BillEventKinds.Voted;
 
-    protected override bool TakesPhone => true;
+    protected override NoticeSwitch Switch => new(n => n.Voted, n => n.PhoneVoted);
 
     public override async Task<int> RecordAsync(NoticeRun run, CancellationToken cancellationToken)
     {
@@ -59,7 +59,7 @@ internal sealed class VotedNotices(IDbContextFactory<NotificationsDb> contexts, 
             }
 
             told.Add((e, vote, followers[e.BillNumber]
-                .Where(f => FollowRules.IsRecipient(f.CreatedAt, e.FirstSeen, vote.HeldAt) && pass.Tells(f.UserId, e.FirstSeen, n => n.Voted))
+                .Where(f => FollowRules.IsRecipient(f.CreatedAt, e.FirstSeen, vote.HeldAt) && pass.Tells(f.UserId, e.FirstSeen, Switch))
                 .Select(f => f.UserId)
                 .Distinct()
                 .ToList()));

@@ -245,14 +245,14 @@ for the lawyer).
 14. 8.24.1: one press of a stop link turns off every notice switch of "Sekimas ir laiškai"; the follows stay.
 
 **8.34 Phone notifications.** Built as proposed; "no" names what changes:
-1. Turning them on for a device gives all three kinds (planned, voted or closed, MPs' answers). If no: a switch for each.
+1. The kinds that come by email only (committee days, statements, followed members, comments, supported proposals) have no tick under
+   "Telefonas"; a vote and a rejected or withdrawn bill share one. If no: which of them come to phones as well.
 2. They come whatever the email switches and the frequency say, so a member may hear of one thing twice. If no: what
    was told on a phone is left out of the email.
 3. Only from 08:00 to 22:00. If no: other hours, or a setting.
 4. The bill's title shows on a locked screen. If no: only "Naujiena apie sekamą projektą", the title after opening.
 5. Signing out turns them off in that browser. If no: they go on until turned off.
-6. New proposals on a followed bill come by email only (8.33.9). If no: they are a fourth kind on phones.
-7. Edge on Windows is refused: its push service's addresses vary (`*.notify.windows.com`), and the allowlist holds exact
+6. Edge on Windows is refused: its push service's addresses vary (`*.notify.windows.com`), and the allowlist holds exact
    hosts. If no: a rule for that one suffix.
 
 To check before it is relied on: a real iPhone (added to the home screen), from the trial. On a real Android phone installing
@@ -326,7 +326,7 @@ the site and the first notification work (owner, 2026-12-27).
   "patvirtinti asmenys: {0}" (`AppealUi` `Sides.Confirmed`, `Proposal.Support.Confirmed`; `EmailTemplates` `Digest.Confirmed`,
   `Digest.Proposals.Confirmed`; `AnalyticsText` `Figures.PositionsConfirmed`), the confirmed name (`UiText` `Name.Confirmed*`, `Name.Change*`, `Name.MarkGone`, `Level.PersonAndName`, `Identity.RemoveName`; `AppealUi` `Side.Identity*`, `Member.NameConfirmed*`; `LegalText` `Privacy.ConfirmedName*`), the methodology (`AppealText` `Method.Confirmed*`, `Method.Digests.CountsConfirmed`),
   the settings (`AppealUi` `Admin.*identity*`) and the privacy notice (`LegalText` `Privacy.Identity*`, `Privacy.Data.1`).
-- 8.34: phone notifications: the sheet (`AppealUi` `Phone.*`), the notifications (`EmailTemplates` `Push.*`), the refusals (`ProblemText`
+- 8.34: phone notifications: the sheet (`AppealUi` `Phone.*`), the list of what to be told (`AppealUi` `Follows.Emails`, `Follows.Notices.*`), the notifications (`EmailTemplates` `Push.*`), the refusals (`ProblemText`
   `push.*`), and the privacy notice (`LegalText` `Privacy.Data.Fact13.*`, `Privacy.Others.4`, `Privacy.Retention.Fact12.*`,
   `Privacy.Rights.Fact5.Value`, `Storage.PushWorker.*`, `Storage.Kind.worker`).
 - 8.3: an argument waiting for a moderator, as its author sees it: "Laukia moderatoriaus." and "Argumentas bus ištrintas." (`AppealUi`

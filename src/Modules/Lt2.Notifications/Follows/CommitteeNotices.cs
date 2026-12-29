@@ -18,6 +18,8 @@ internal sealed class CommitteeNotices(
 {
     protected override string Kind => BillEventKinds.Committee;
 
+    protected override NoticeSwitch Switch => new(n => n.Planned);
+
     public override async Task<int> RecordAsync(NoticeRun run, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(run);
@@ -57,7 +59,7 @@ internal sealed class CommitteeNotices(
             var bill = Bill(facts, e.BillNumber);
             foreach (var f in followers[e.BillNumber])
             {
-                if (FollowRules.IsPlannedRecipient(f.CreatedAt, e.FirstSeen, plan!.Since) && pass.Tells(f.UserId, e.FirstSeen, n => n.Planned))
+                if (FollowRules.IsPlannedRecipient(f.CreatedAt, e.FirstSeen, plan!.Since) && pass.Tells(f.UserId, e.FirstSeen, Switch))
                 {
                     due.Add(new DueNotice(f.UserId, e.FirstSeen, to => OutboxMessage.Create(MessageKinds.FollowCommitteeEmail, new FollowCommitteeEmail(
                         to.To, bill.Number, bill.Title, plan.Committee, plan.CommitteeName, plan.Day, plan.StartsAt, plan.Stage,

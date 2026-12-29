@@ -52,6 +52,18 @@ internal sealed class NoticeSetting
     /// <summary>Proposals to change a bill the person follows were registered (design 8.33.9).</summary>
     public bool NewProposals { get; set; } = true;
 
+    /// <summary>The same kinds on the person's phones (design 8.34.1), apart from the emails: a planned date.</summary>
+    public bool PhonePlanned { get; set; } = true;
+
+    /// <summary>On phones: a vote, or a bill rejected or withdrawn.</summary>
+    public bool PhoneVoted { get; set; } = true;
+
+    /// <summary>On phones: proposals to change a followed bill.</summary>
+    public bool PhoneNewProposals { get; set; } = true;
+
+    /// <summary>On phones: MPs' answers.</summary>
+    public bool PhoneResponses { get; set; } = true;
+
     /// <summary>How often the emails come (design 8.24): one of <see cref="Rhythm.Frequencies"/>; no row means "Iš karto".</summary>
     public string Frequency { get; set; } = Rhythm.Frequencies.Immediate;
 

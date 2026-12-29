@@ -278,6 +278,88 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
         }
     }
 
+    /// <summary>Design 8.34.1 (owner, 2026-12-29): each kind has a tick for the phone and one for emails, and neither says anything about the other.</summary>
+    [Fact]
+    public async Task What_a_phone_shows_is_chosen_by_kind_apart_from_the_emails_and_a_stop_link_leaves_it()
+    {
+        var vote = await StartAsync();
+        try
+        {
+            var (member, email, phone) = await FollowerAsync(VotedBill, PlannedBill);
+            using var _m = member;
+            async Task SetAsync(NoticeSettingsRequest request) => (await member.SendAsync(HttpMethod.Put, FollowRoutes.Notices, request)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            async Task<NoticeSettingsResponse> NowAsync() => await member.GetJsonAsync<NoticeSettingsResponse>(FollowRoutes.Notices);
+            (await NowAsync()).Phone.ShouldBe(new PhoneNoticeKinds(), "all on at first");
+
+            var chosen = new PhoneNoticeKinds(Voted: false);
+            await SetAsync(new NoticeSettingsRequest { Planned = false, Phone = chosen });
+            (await NowAsync()).ShouldSatisfyAllConditions(n => n.Phone.ShouldBe(chosen), n => n.Voted.ShouldBeTrue(), n => n.Planned.ShouldBeFalse());
+            await SetAsync(new NoticeSettingsRequest { Planned = false });
+            (await NowAsync()).Phone.ShouldBe(chosen, "not named, not changed");
+
+            await Database.PlanAsync(PlannedBill, Monday.AddDays(9), "adoption");
+            await RunAtAsync(At(10));
+            (await WaitingAsync(phone)).ShouldHaveSingleItem().GetProperty("title").GetString()!.ShouldStartWith("Planuojama ");
+            (await Database.EmailsAsync(MessageKinds.FollowVotedEmail, email)).ShouldBe(1);
+            (await Database.EmailsAsync(MessageKinds.FollowPlannedEmail, email)).ShouldBe(0);
+
+            var token = (await Database.InboxAsync(email)).Last(m => m.Kind == MessageKinds.FollowVotedEmail).Payload.GetProperty("stopToken").GetString()!;
+            using var mailProgram = new HttpRequestMessage(HttpMethod.Post, NoticeStopRoutes.StopOf(token)) { Content = new FormUrlEncodedContent([new("List-Unsubscribe", "One-Click")]) };
+            using var visitor = Site.NewBrowser();
+            (await visitor.Client.SendAsync(mailProgram)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await NowAsync()).ShouldSatisfyAllConditions(n => n.Voted.ShouldBeFalse(), n => n.Phone.ShouldBe(chosen, "the link stops emails"));
+
+            using var export = JsonDocument.Parse(await member.Client.GetStringAsync(ApiRoutes.Me.Export));
+            export.RootElement.GetRawText().ShouldContain("\"phone\"");
+        }
+        finally
+        {
+            await EndAsync(vote);
+        }
+    }
+
+    /// <summary>Design 8.33.9 and 8.34.1: how many came, once a day a bill, each phone by when it was turned on, whatever the emails' switch says.</summary>
+    [Fact]
+    public async Task New_proposals_are_told_once_a_day_with_how_many_came()
+    {
+        var vote = await StartAsync();
+        const string marked = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/phone-notice-test";
+        Task ListAsync(int count, DateTimeOffset at) => Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.bill_proposal (id, bill_id, revision, registered_on, url, withdrawn, listed_at)
+            SELECT gen_random_uuid(), b.id, @b, @on::date, @url || gen_random_uuid(), false, @at FROM generate_series(1, @n), parliament.bill b WHERE b.number = @b
+            """,
+            ("b", PlannedBill), ("n", count), ("on", VilniusTime.DateOf(at)), ("at", at.UtcDateTime), ("url", marked));
+        try
+        {
+            var (member, email, phone) = await FollowerAsync(PlannedBill);
+            using var _m = member;
+            (await member.SendAsync(HttpMethod.Put, FollowRoutes.Notices, new NoticeSettingsRequest { NewProposals = false })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            var added = new Phone();
+            await TurnOnAsync(member, added);
+            await Database.ExecuteAsync("UPDATE notify.push_device SET added_at = @at WHERE id = @d", ("at", At(23).UtcDateTime), ("d", added.Id));
+
+            await ListAsync(2, At(9, 50));
+            await RunAtAsync(At(10));
+            await ListAsync(1, At(14, 50));
+            await RunAtAsync(At(15));
+            var told = (await WaitingAsync(phone)).ShouldHaveSingleItem("the day's one notification went");
+            told.GetProperty("title").GetString().ShouldBe("2 nauji pasiūlymai, kaip keisti projektą");
+            told.GetProperty("navigate").GetString().ShouldBe(PushFactory.Address + Lt2.Vocabulary.BillTextLinks.ToProposals(PlannedBill));
+
+            await ListAsync(4, At(7, 30, day: 2));
+            await RunAtAsync(At(8, 7, day: 2));
+            (await WaitingAsync(phone))[^1].GetProperty("title").GetString().ShouldBe("5 nauji pasiūlymai, kaip keisti projektą", "yesterday's later one with the morning's");
+            (await WaitingAsync(added)).ShouldHaveSingleItem().GetProperty("title").GetString().ShouldBe("4 nauji pasiūlymai, kaip keisti projektą", "only what came after it was turned on");
+            (await Database.EmailsAsync(MessageKinds.FollowProposalsEmail, email)).ShouldBe(0, "the email is switched off");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM parliament.bill_proposal WHERE url LIKE @u || '%'", ("u", marked));
+            await EndAsync(vote);
+        }
+    }
+
     [Fact]
     public async Task Nothing_from_before_the_phone_was_turned_on_and_nothing_to_a_locked_account()
     {

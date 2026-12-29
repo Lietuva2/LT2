@@ -258,4 +258,16 @@ public sealed class PushTests
 
         public byte[] Auth { get; } = RandomNumberGenerator.GetBytes(16);
     }
+
+    /// <summary>Design 8.33.9, 8.34.1: how many proposals are new on the bill, opening them on its page.</summary>
+    [Theory]
+    [InlineData(1, "1 naujas pasiūlymas, kaip keisti projektą")]
+    [InlineData(3, "3 nauji pasiūlymai, kaip keisti projektą")]
+    [InlineData(110, "110 naujų pasiūlymų, kaip keisti projektą")]
+    public void New_proposals_are_counted_and_open_the_bills_proposals(int count, string title)
+    {
+        var note = Notes().Of([Message(MessageKinds.FollowProposalsEmail, new FollowProposalsEmail("", "XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa", count,
+            new DateOnly(2026, 11, 17), "/seimas/XVP-0412?pasiulymai=5#proposals-list", "/paskyra"))]);
+        note.ShouldBe(new PushNote(title, "XVP-0412 · Gyventojų pajamų mokesčio įstatymo pataisa", "/seimas/XVP-0412?pasiulymai=5#proposals-list"));
+    }
 }
