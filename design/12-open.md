@@ -356,7 +356,8 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.13.1: "Trumpas pavadinimas", its hint, "Oficialus pavadinimas: …", and the readable-title rules in both prompts.
 - 7.2: how a bill ended: the vote page's line "Seimo duomenyse prie šio balsavimo parašyta „Sprendimas nepriimtas“, tačiau
   „e-seimas“ skelbia, kad tą dieną teisės aktas priimtas, todėl projektą laikome priimtu." (`ParliamentText`
-  `Vote.AdoptedByStatus`) and the import log's "Projekto būsena", "puslapyje nerasta projekto būsena arba jos data",
+  `Vote.AdoptedByStatus`), the row's "Būsena" with "Atmestas" or "Atsiimtas" (`PageText` `Row.State*`), the bill page's "Registruotas {0}"
+  (`AppealText` `Bill.Registered`), "Aprašymas parengtas {0}" and "Patikrintas {0}" (`What.MadeOn`, `What.CheckedOn`) and the import log's "Projekto būsena", "puslapyje nerasta projekto būsena arba jos data",
   "projektų baigtys" (`ImportLog.Source.bill-status`, `ImportLog.Reading.no-status`, `ImportLog.Record.bill-outcome`).
 - 7.2: a moderator's correction of a vote's classification: the public hint "Klasifikaciją pataisė moderatoriai" and its
   answer, the methodology's paragraph (`ParliamentText` `Vote.Corrected`, `Vote.Corrected.Answer`,

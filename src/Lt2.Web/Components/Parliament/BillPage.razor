@@ -47,10 +47,17 @@
     <div class="stack stack--snug">
         <div class="stack">
             @* Owner, 2026-11-17: the kind and the number in the way back, no label line of their own. *@
-            <ol class="crumbs">
-                <li><a href="/projektai">@A["Nav.Appeals"]</a></li>
-                <li>@F.T["Bill.Label"] <span class="num">@b.Number</span></li>
-            </ol>
+            <div class="row">
+                <ol class="crumbs">
+                    <li><a href="/projektai">@A["Nav.Appeals"]</a></li>
+                    <li>@F.T["Bill.Label"] <span class="num">@b.Number</span></li>
+                </ol>
+                @if (b.RegisteredOn is { } registered)
+                {
+                    @* Owner, 2026-12-29: how old the bill is stands beside its number, apart from the day of our description. *@
+                    <span class="small num nowrap" id="registered">@A.Format("Bill.Registered", Display.Day(registered))</span>
+                }
+            </div>
             <h1>@(PlainTitle ?? b.Title)</h1>
             @if (Islands.On)
             {

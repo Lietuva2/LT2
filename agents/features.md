@@ -1148,7 +1148,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   `reading_problem`, source `bill-status`). An adoption sets `vote.adopted_by_status`, which every caller of
   `VoteRules.Classify` passes; `VoteSummaryResponse.AdoptedByStatus` picks the vote page's note (`#vote-outcome-note`,
   `Vote.AdoptedByStatus`); one stored before its vote was read is marked by `BillOutcomeWrites.MarkStoredAsync`, in every
-  import after the votes. `LegalActLookup` takes the act by its number first. Tests: `BillOutcomeRuleTests` (unit),
+  import after the votes. `LegalActLookup` takes the act by its number first. The same chronology gives `bill.registered_on`
+  (`BillOutcomeRules.RegisteredOn`; `IBillStatuses.RegistrationsAsync`, second in the same job, fills the bills without one, 100 a run, tried
+  again after `RegistrationAgain`), shown as `#registered` in the bill page's way back. Tests: `BillOutcomeRuleTests` (unit),
   `BillStatusPageTests`, `ImportTests.A_status_in_the_tais_projects_*` (import), `BillStatusReadingTests`, `RecordCloseTests`,
   `LegalActsTests` (integration).
 - **Closing a rejected or withdrawn bill (design 8.1 step 6).** `BillCatalogue.RejectionsAsync` reads an explicit
@@ -1216,7 +1218,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   null), filled by `AgendaReads` with one `IParliamentQueries.StageResultsOfAsync` for every row's bill (through
   `vote_bill`, so a group vote is on each of its bills; the latest of a bill's day by `DayStageResultRules.LatestOfEachDay`,
   pure, `DayStageResultRulesTests`), and the row's `Stage` becomes the voted one (`DayStageResult.Stage`); a row whose day has no result, a committee day's row and `/projektai`'s (`BillListItemResponse.Seimas`) carry the bill's latest one with its
-  stage (`LatestSeimas`, `Stage`; `SeimasResults`; owner, 2026-12-29), labelled "Seimas · {stage}"; `TimelineItem` renders it as
+  stage (`LatestSeimas`, `Stage`; `SeimasResults`; owner, 2026-12-29), labelled "Seimas · {stage}"; under "Baigti" a rejected or withdrawn bill's end (`BillListItemResponse.End`, `TimelineItem.End`,
+  `#ended-{number}`) stands above it, and `BillListRules.OrderClosed` orders the view by that day; `TimelineItem` renders it as
   `VotedItemResult` for a visitor and a closed row, and for a member's open row passes `SeimasConsensus`,
   `SeimasHasResult`, `SeimasTotals`, `SeimasMajority`, `SeimasStage` to `MyAgendaItem`, which hands `SeimasResult` to `MyAgendaSide` as
   its `Above` (inside its side column, so the consent still spans the row). Test:

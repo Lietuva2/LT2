@@ -397,11 +397,12 @@ lt2-logo-spin > svg { display: block; width: 100%; height: auto; }
   background: none; color: var(--ink);
   box-shadow: inset 0 0 0 2px var(--ink);
 }
+/* A toggle that is on ("Palaikau", supported): the same outline and a light tint, as a side taken (.sides; owner, 2026-12-29). */
+.btn--plain[aria-pressed="true"]:where(:not(.btn--compact)) { background: var(--slate-tint); }
 /* Only under a mouse's pointer: on a touch screen :hover stays on the last button tapped, and a toggle just switched off
    ("Palaikau", "Sekti") would go on looking pressed. */
 @media (hover: hover) and (pointer: fine) { .btn--plain:hover { background: var(--ink); color: var(--sheet); } }
 .btn--wide { width: 100%; }
-.btn[aria-pressed="true"] { box-shadow: inset 0 -5px 0 var(--ink); }
 /* The compact button (owner, 2026-11-18): about a link's height, for the follow control beside small text. The box drawn
    is 24px tall, WCAG 2.5.8's minimum on its own; an invisible area 8px above and 12px below it makes the press target
    44px tall without looking bigger, and stays inside the gaps round it (8px between wrapped lines, more below). Plain,
@@ -412,7 +413,7 @@ lt2-logo-spin > svg { display: block; width: 100%; height: auto; }
   font-size: 0.875rem; line-height: 1.25;
 }
 .btn--compact::after { content: ""; position: absolute; inset: -0.5rem 0 -0.75rem; }
-.btn--plain.btn--compact, .btn--plain.btn--compact[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--ink); }
+.btn--plain.btn--compact { box-shadow: inset 0 0 0 1px var(--ink); }
 
 .mark {
   display: inline-flex; align-items: center; gap: var(--sp-2);
@@ -633,7 +634,7 @@ body > .page { width: 100%; }
    always means "chosen" (owner, 2026-12-28), so the pointer only makes the outline thicker (and gives the grey one its colour back),
    and only a mouse's pointer does: on a touch screen the last button tapped keeps :hover, and a side just taken back would go on
    looking taken. In the dark theme the words are in ink: the side's colour is dark enough for an outline there, not for a word.
-   "Palaikau" stands in .sides too and keeps its own look. */
+   "Palaikau" on a proposal stands in .sides too and looks the same, in ink and the slate tint (owner, 2026-12-29). */
 .sides .btn--for { --side: var(--for); --side-word: var(--for); --side-tint: var(--for-tint); }
 .sides .btn--against { --side: var(--against); --side-word: var(--against); --side-tint: var(--against-tint); }
 @media (prefers-color-scheme: dark) {
@@ -641,10 +642,13 @@ body > .page { width: 100%; }
 }
 :root[data-theme="dark"] .sides :is(.btn--for, .btn--against) { --side-word: var(--ink); }
 .sides :is(.btn--for, .btn--against), .sides :is(.btn--for, .btn--against):hover { background: var(--sheet); color: var(--side-word); box-shadow: inset 0 0 0 2px var(--side); }
+.sides .btn--plain, .sides .btn--plain:hover { background: var(--sheet); color: var(--ink); box-shadow: inset 0 0 0 2px var(--ink); }
 .sides :is(.btn--for, .btn--against)[aria-pressed="true"] { background: var(--side-tint); }
+.sides .btn--plain[aria-pressed="true"] { background: var(--slate-tint); }
 .sides:has(.btn[aria-pressed="true"]) :is(.btn--for, .btn--against)[aria-pressed="false"] { color: var(--ink-3); box-shadow: inset 0 0 0 2px var(--ink-3); }
 @media (hover: hover) and (pointer: fine) {
   .sides .btn:is(.btn--for, .btn--against):hover:not(:disabled) { color: var(--side-word); box-shadow: inset 0 0 0 3px var(--side); }
+  .sides .btn--plain:hover:not(:disabled) { box-shadow: inset 0 0 0 3px var(--ink); }
 }
 /* Forced colours take the shadow that draws the outline: a real one instead, and the chosen side's in the system's highlight. */
 @media (forced-colors: active) {
@@ -1149,9 +1153,14 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
 @keyframes feedback-slide { from { transform: translateY(0.75rem); opacity: 0; } to { transform: none; opacity: 1; } }
 
 
-/* A queue item's actions (design 8.3; owner, 2026-11-17): the main one filled and "Kiti veiksmai" beside it (ModerationMenu);
-   choosing one opens its fields. */
+/* A queue item's actions (design 8.3; owner, 2026-11-17): the main one and "Kiti veiksmai" beside it, alike and unfilled
+   (ModerationMenu; owner, 2026-12-29); choosing one opens its fields. On a phone the two share the line's width, with narrower
+   sides so that the longest pair stays on one line; where it does not, each is as wide as the line. */
 .actions { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; }
+@media (max-width: 36rem) {
+  .actions:has(> .btn + .btn) { column-gap: var(--sp-2); }
+  .actions:has(> .btn + .btn) > .btn { flex: 1 1 auto; padding-inline: var(--sp-2); }
+}
 
 /* The settings screen (design 5.6): the value field is short, its unit beside it. */
 .settings__value { inline-size: 8.5rem; }

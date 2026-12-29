@@ -1206,6 +1206,8 @@ internal sealed class ParliamentImporter(
             {
                 bill.ESeimasUrl = p.Url;
             }
+
+            bill.RegisteredOn ??= p.RegisteredOn;
         }
 
         // Design 7.2, "How a bill ended": the outcomes the projects' status names.

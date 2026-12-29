@@ -223,7 +223,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   sign in to delete); unlocking likewise; a staff account with an active role and the administrator's own are not locked.
 - Moderators can restore a hidden record or argument, with a statement, audited, the author told (2026-11-13).
 - The sides taken on a hidden record are kept, to be looked at again (2026-11-13).
-- A moderator's actions are one filled button for what the item needs most in its state and "Kiti veiksmai" opening the
+- A moderator's actions are one button for what the item needs most in its state and, outlined alike (2026-12-29), "Kiti veiksmai" opening the
   rest; a bill's grouped under "Aprašymas", "Seime" and "Suvestinės", "Paslėpti" set apart at the end; the same on every
   moderation screen (8.16.1, 2026-11-17).
 - Each moderator's explanation is labelled by who reads it: the author by email ("Paaiškinimas autoriui"), everyone on a page
@@ -307,7 +307,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - The votes stay the first signal of how a bill ended, and its e-seimas status confirms or corrects them: a rejection in a
   wording the site does not know closes the record, and an adoption the data words "Sprendimas nepriimtas" becomes one
   (7.2, "How a bill ended", 8.1, 2026-12-22).
-- The agenda's rows are the front page's, one component: a coming bill's row offers "Prašau balsuoti" "už" and "prieš";
+- The agenda's rows are the front page's, one component: a coming bill's row offers "Prašau balsuoti" "Už" and "Prieš", written as on the bill's page (2026-12-29);
   a visitor's are sign-in links back to the bill's page; a member's parts are filled in the browser, so the served page
   holds nothing of anyone's own. "Jūsų projektai" and the greeting stay on the front page only (8.11.1, 2026-11-19).
 - Fewer texts in the rows: the title is the way to the bill's details; no "Nurodyti, ko prašote →", "Ko prašo,
@@ -319,6 +319,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   of items on each of its bills; the row's stage is then the stage voted on, not the planned one (8.7, 8.11.1, owner,
   2026-12-01). Every other row, the lists of bills included, shows the latest stage result with its stage named (8.7, 8.12.5,
   owner, 2026-12-29).
+- "Baigti" is ordered by the day the Seimas decided, and a rejected or withdrawn bill's row says "Atmestas" or "Atsiimtas" with
+  the day: the Seimas often rejects by consensus on the committee's proposal, which is no stage vote (8.12.5, owner, 2026-12-29).
 - Every moderators' list says "Rodoma 100 iš N" when cut (8.3, 2026-11-18).
 - The lists' numbers (days shown, rows a day, page sizes) are the design's, not settings (2026-11-18).
 

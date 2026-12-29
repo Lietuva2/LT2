@@ -62,6 +62,7 @@ public sealed class BillStatusReadingTests(DatabaseFixture database) : ApiTest(d
         _page.Html = Status("Atmestas", "Projektas atmestas", "XVP-9401(2)");
         (await RunAsync()).ShouldBe([new BillStatusOutcome("XVP-9401", "Atmestas", "rejected", null, null)]);
         (await StoredAsync()).ShouldBe($"rejected {Day:yyyy-MM-dd} - true 0");
+        (await Database.ScalarAsync<string>("SELECT registered_on::text FROM parliament.bill WHERE number = 'XVP-9401'")).ShouldBe("2026-09-04", "the same page names the day it was registered");
 
         await Database.ExecuteAsync("UPDATE parliament.bill_outcome SET checked_at = now() - interval '2 days' WHERE bill_id = (SELECT id FROM parliament.bill WHERE number = 'XVP-9401')");
         (await RunAsync()).ShouldBeEmpty("the outcome is known");
@@ -118,7 +119,44 @@ public sealed class BillStatusReadingTests(DatabaseFixture database) : ApiTest(d
         (await StoredAsync()).ShouldBe("- - - false 5");
     }
 
-    private async Task<IReadOnlyList<BillStatusOutcome>> RunAsync()
+    [Fact]
+    public async Task The_day_of_registration_is_read_once_and_stands_beside_the_bills_number()
+    {
+        // Every other bill counts as tried just now: only the invented one is asked for.
+        await Database.ExecuteAsync("UPDATE parliament.bill SET registration_sought_at = now() WHERE registered_on IS NULL AND number <> 'XVP-9401'");
+        try
+        {
+            _page.Html = "<html><body>Paslauga laikinai neveikia</body></html>";
+            (await RegistrationsAsync()).ShouldBe(0);
+            (await RegistrationsAsync()).ShouldBe(0);
+            _page.Asked.ShouldBe(1, "a page that named none is not asked for again within a week");
+            using (var visitor = NewBrowser())
+            {
+                (await visitor.Client.GetStringAsync("/seimas/XVP-9401")).ShouldNotContain("id=\"registered\"");
+            }
+
+            await Database.ExecuteAsync("UPDATE parliament.bill SET registration_sought_at = now() - interval '8 days' WHERE number = 'XVP-9401'");
+            _page.Html = Status("Registruotas", "Projektas užregistruotas registre", "XVP-9401(2)");
+            (await RegistrationsAsync()).ShouldBe(1);
+            (await RegistrationsAsync()).ShouldBe(0);
+            _page.Asked.ShouldBe(2);
+            using (var visitor = NewBrowser())
+            {
+                WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/XVP-9401")).ShouldContain("id=\"registered\">Registruotas 2026-09-04</span>");
+                (await visitor.Client.GetStringAsync("/api/v1/bills/XVP-9401")).ShouldContain("\"registeredOn\":\"2026-09-04\"");
+            }
+        }
+        finally
+        {
+            await Database.ExecuteAsync("UPDATE parliament.bill SET registration_sought_at = NULL");
+        }
+    }
+
+    private Task<IReadOnlyList<BillStatusOutcome>> RunAsync() => WithReaderAsync(r => r.RunAsync(CancellationToken.None));
+
+    private Task<int> RegistrationsAsync() => WithReaderAsync(r => r.RegistrationsAsync(CancellationToken.None));
+
+    private async Task<T> WithReaderAsync<T>(Func<IBillStatuses, Task<T>> run)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
@@ -137,7 +175,7 @@ public sealed class BillStatusReadingTests(DatabaseFixture database) : ApiTest(d
             .SetHandlerLifetime(Timeout.InfiniteTimeSpan);
         await using var provider = services.BuildServiceProvider();
         await using var scope = provider.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<IBillStatuses>().RunAsync(CancellationToken.None);
+        return await run(scope.ServiceProvider.GetRequiredService<IBillStatuses>());
     }
 
     private async Task ForgetAsync()

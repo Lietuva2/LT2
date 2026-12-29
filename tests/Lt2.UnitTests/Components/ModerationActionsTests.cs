@@ -436,18 +436,18 @@ public sealed class ModerationActionsTests : BunitContext
     }
 
     /// <summary>
-    /// Owner, 2026-11-26: the filled button is what the reason the item is there asks for. A held bill's is "Atnaujinti
+    /// Owner, 2026-11-26: the main button is what the reason the item is there asks for. A held bill's is "Atnaujinti
     /// siuntimą"; "Palikti" comes first when it answers something, even on a held bill.
     /// </summary>
     [Fact]
-    public void The_filled_button_of_a_held_bill_is_release_unless_keep_answers_something()
+    public void The_main_button_of_a_held_bill_is_release_unless_keep_answers_something()
     {
         var held = Render("record", "open", held: true, description: "DI santrauka.", source: "ai");
-        held.Find("button.btn:not(.btn--plain)").GetAttribute("data-action").ShouldBe("release");
+        held.Find(".actions > button.btn:not(.menu__trigger)").GetAttribute("data-action").ShouldBe("release");
         Offered(held)[0].ShouldBe("release");
 
-        Render("record", "open", held: true, openItems: true).Find("button.btn:not(.btn--plain)").GetAttribute("data-action").ShouldBe("keep");
-        Render("record", "open", description: "DI santrauka.", source: "ai").Find("button.btn:not(.btn--plain)").GetAttribute("data-action").ShouldBe("confirm");
+        Render("record", "open", held: true, openItems: true).Find(".actions > button.btn:not(.menu__trigger)").GetAttribute("data-action").ShouldBe("keep");
+        Render("record", "open", description: "DI santrauka.", source: "ai").Find(".actions > button.btn:not(.menu__trigger)").GetAttribute("data-action").ShouldBe("confirm");
     }
 
     /// <summary>Design 8.23.7: the merge's confirmation says how many comments go with the merged argument.</summary>

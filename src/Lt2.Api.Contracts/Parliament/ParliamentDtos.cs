@@ -117,6 +117,9 @@ public sealed record BillResponse(
     string Number, string Title, string? ESeimasUrl, IReadOnlyList<VoteSummaryResponse> Votes, Appeals.PlannedDateResponse? Planned = null,
     string? PlannedAgendaUrl = null)
 {
+    /// <summary>The day its first text was registered in the Seimas (design 7.2); null while not known.</summary>
+    public DateOnly? RegisteredOn { get; init; }
+
     /// <summary>Its main committee, next committee day and latest conclusion (design 8.32.4); null when the site holds none of them.</summary>
     public BillCommitteeResponse? Committee { get; init; }
 

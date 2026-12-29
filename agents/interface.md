@@ -58,7 +58,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   the row lays below itself. **A moderator's actions on an item (design 8.3, "The screen", owner 2026-11-17)** are always
   `<ModerationMenu>` (`Lt2.Web.Client/Appeals`): the host passes its offered actions in order as `ModerationChoice`s (element
   id `…action-{action}-{id}`, the label, a `Group` heading for a bill's record, `Apart` for hiding or blocking) and the
-  `Primary` one (none when nothing stands out); it renders the filled button and "Kiti veiksmai" (`button.menu__trigger`,
+  `Primary` one (none when nothing stands out); it renders that button and "Kiti veiksmai", both `btn--plain` (`button.menu__trigger`,
   the same popover as "⋯", never disabled; items disabled until the island runs; `data-action` on every button for tests),
   and the chosen action's form opens in place of the row with its title as `<ActionHeading>`, which takes the focus.
   `ModerationActions`, `CommentModerationActions`, `OrgModerationActions`, `ResponseModerationView` and

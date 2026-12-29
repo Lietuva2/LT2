@@ -2,6 +2,7 @@ using Lt2.Identity.Infrastructure;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Migrator;
 using Lt2.Notifications.Infrastructure;
+using Lt2.Parliament.Infrastructure;
 using Lt2.SharedKernel.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -37,6 +38,7 @@ public sealed class SquashedMigrationsTests(DatabaseFixture database)
                     {
                         "notify" => MigrationsOf(Notify),
                         "identity" => MigrationsOf(Identity),
+                        "parliament" => MigrationsOf(Parliament),
                         _ => [initial],
                     }, $"{schema}, {run}");
                 }
@@ -160,6 +162,7 @@ public sealed class SquashedMigrationsTests(DatabaseFixture database)
             // The tables as the old migrations left them: without what came after Initial.
             await BackToInitialAsync(Notify, InOwn(database.MigratorConnectionString));
             await BackToInitialAsync(Identity, InOwn(database.MigratorConnectionString));
+            await BackToInitialAsync(Parliament, InOwn(database.MigratorConnectionString));
 
             await using var connection = new NpgsqlConnection(InOwn(database.AdminConnectionString));
             await connection.OpenAsync(TestContext.Current.CancellationToken);
@@ -183,6 +186,13 @@ public sealed class SquashedMigrationsTests(DatabaseFixture database)
         var options = new DbContextOptionsBuilder<IdentityDb>();
         options.UseLt2Npgsql(connectionString, "identity");
         return new IdentityDb(options.Options);
+    }
+
+    private static ParliamentDb Parliament(string connectionString)
+    {
+        var options = new DbContextOptionsBuilder<ParliamentDb>();
+        options.UseLt2Npgsql(connectionString, "parliament");
+        return new ParliamentDb(options.Options);
     }
 
     /// <summary>For the modules with migrations after their <c>Initial</c>: one that gets its first is taken back to its Initial above too.</summary>

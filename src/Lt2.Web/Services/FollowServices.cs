@@ -44,7 +44,7 @@ internal sealed class FollowReads(IFollows follows, IBillNews news, Lt2.Appeals.
                 b.LastStageResult is { } v ? new FollowedVoteResponse(v.VoteId, v.Stage, v.HeldAt, v.IsConsensus, v.For, v.Against, v.Abstain) : null,
                 MyBillsReads.Map(counts.GetValueOrDefault(b.Bill.Number)),
                 plain.TryGetValue(b.Bill.Number, out var title) ? title.Title : null,
-                ends.TryGetValue(b.Bill.Number, out var end) ? new FollowedBillEndResponse(end.Reason, end.Day) : null)).ToList(),
+                ends.TryGetValue(b.Bill.Number, out var end) ? new Lt2.Api.Contracts.Appeals.BillEndResponse(end.Reason, end.Day) : null)).ToList(),
             mine.Mps.Select(m => new FollowedMpResponse(m.Slug, m.FirstName, m.LastName)).ToList(),
             mine.Organisations.Select(o => new FollowedOrganisationResponse(
                 o.Slug, o.Name, new Lt2.Api.Contracts.Organisations.OrganisationLabelResponse(o.ConfirmedBy, o.ConfirmedDomain), o.Status)).ToList(),

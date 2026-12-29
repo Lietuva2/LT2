@@ -85,6 +85,12 @@ public sealed record BillStatusOutcome(string BillNumber, string? Status, string
 public interface IBillStatuses
 {
     Task<IReadOnlyList<BillStatusOutcome>> RunAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Reads the same page of the bills whose day of registration is not known yet, some in each run, the latest voted on
+    /// first. Returns how many days were found.
+    /// </summary>
+    Task<int> RegistrationsAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>

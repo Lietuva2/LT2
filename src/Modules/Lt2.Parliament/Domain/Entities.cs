@@ -159,6 +159,12 @@ internal sealed class Bill
 
     public string? ESeimasUrl { get; set; }
 
+    /// <summary>The day the bill's first text was registered, from its e-seimas chronology (design 7.2); null while not known.</summary>
+    public DateOnly? RegisteredOn { get; set; }
+
+    /// <summary>When its e-seimas page was last read, or tried, for <see cref="RegisteredOn"/>.</summary>
+    public DateTimeOffset? RegistrationSoughtAt { get; set; }
+
     /// <summary>The main committee: the committee of the bill's latest entered committee row or conclusion (design 8.32.2).</summary>
     public Guid? LeadCommitteeId { get; set; }
 

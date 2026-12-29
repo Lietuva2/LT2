@@ -21,7 +21,7 @@
                 disabled="@(RendererInfo.IsInteractive && (Sending || HasConsent is null))" data-early-press="@(RendererInfo.IsInteractive ? null : Number)" @onclick="e => ChooseAsync(side, e)">@if (chosen)
         {
             <span class="sides__check" aria-hidden="true">✓</span>
-        }@L[Row ? side == Sides.For ? "Agenda.For" : "Agenda.Against" : "Side.Short." + side]</button>
+        }@L["Side.Short." + side]</button>
     }
 </div>
 <p class="small sides__early" role="status" data-early-text="@(RendererInfo.IsInteractive ? null : L["Side.Early"].Value)">@(_early is null ? null : L["Side.Early"].Value)</p>

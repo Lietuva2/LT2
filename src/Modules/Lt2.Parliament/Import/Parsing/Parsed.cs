@@ -67,7 +67,11 @@ internal sealed record VoteTotals(int? For, int? Against, int? Abstain, int? Vot
 /// A Seimas bill among the day's TAIS projects: its number without the revision, its title and e-seimas link as TAIS gives them,
 /// and how it ended when its status says so.
 /// </summary>
-internal sealed record ParsedProject(string BillNumber, string? Title, string? Url, StatedOutcome? Outcome);
+internal sealed record ParsedProject(string BillNumber, string? Title, string? Url, StatedOutcome? Outcome)
+{
+    /// <summary>The day the bill's first text was registered; null when its chronology names none.</summary>
+    public DateOnly? RegisteredOn { get; init; }
+}
 
 /// <summary>A main committee's conclusion TAIS links to a Seimas bill (design 8.32.3): the e-seimas document id and the bill's number without the revision.</summary>
 internal sealed record ParsedConclusionLink(string DocumentId, string BillNumber);

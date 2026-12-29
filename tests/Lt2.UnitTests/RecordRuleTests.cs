@@ -239,6 +239,19 @@ public sealed class BillListRuleTests
     }
 
     [Fact]
+    public void Finished_bills_come_by_the_day_the_seimas_decided_not_the_day_the_site_learned_of_it()
+    {
+        var learned = new DateTimeOffset(2026, 12, 28, 10, 0, 0, TimeSpan.Zero);
+        (string Number, DateOnly? Decided, DateTimeOffset? Closed)[] bills =
+        [
+            ("LEARNED-LATE", new DateOnly(2025, 6, 19), learned), ("X-2", Later, learned.AddDays(-9)), ("X-1", Later, learned.AddDays(-9)),
+            ("X-3", Later, learned.AddDays(-8)), ("UNKNOWN", null, null), ("NEWEST", Later.AddDays(2), learned.AddDays(-9)),
+        ];
+        BillListRules.OrderClosed(bills, b => b.Decided, b => b.Closed, b => b.Number).Select(b => b.Number)
+            .ShouldBe(["NEWEST", "X-3", "X-1", "X-2", "LEARNED-LATE", "UNKNOWN"], "within a day the latest closed first, then by number");
+    }
+
+    [Fact]
     public void Bills_with_nothing_come_last_by_planned_date_then_number()
     {
         Order(BillSorts.Activity,

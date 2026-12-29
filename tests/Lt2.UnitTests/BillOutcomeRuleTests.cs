@@ -65,6 +65,16 @@ public sealed class BillOutcomeRuleTests
     }
 
     [Fact]
+    public void A_bill_is_registered_on_the_day_of_its_first_text_not_of_a_revision()
+    {
+        const string registered = "Projektas užregistruotas registre";
+        BillOutcomeRules.RegisteredOn([new(new DateOnly(2023, 5, 4), registered, "XVP-0412"), new(new DateOnly(2025, 4, 1), registered, "XVP-0412(2)"), new(Day, "Projektas atmestas", null)])
+            .ShouldBe(new DateOnly(2023, 5, 4));
+        BillOutcomeRules.RegisteredOn([new(Day, "Priimtas teisės aktas", "XV-1379")]).ShouldBeNull();
+        BillOutcomeRules.RegisteredOn([]).ShouldBeNull();
+    }
+
+    [Fact]
     public void After_an_adoption_the_page_is_asked_for_only_when_the_open_data_has_not_told_within_a_week()
     {
         OutcomeVote[] votes = [Vote(NoDecision), Adoption(7, 2)];

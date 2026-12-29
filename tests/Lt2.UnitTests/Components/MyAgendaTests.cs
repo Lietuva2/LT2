@@ -298,7 +298,7 @@ public sealed class MyAgendaTests : BunitContext
 
         side.Find("#home-for-2026-11-19-XVP-0618").GetAttribute("aria-label").ShouldBe("Prašau balsuoti už projektą XVP-0618");
         side.Find("#home-against-2026-11-19-XVP-0618").GetAttribute("aria-label").ShouldBe("Prašau balsuoti prieš projektą XVP-0618");
-        side.Find("#home-for-2026-11-19-XVP-0618").TextContent.ShouldBe(Text("Agenda.For"));
+        side.Find("#home-for-2026-11-19-XVP-0618").TextContent.ShouldBe(Text("Side.Short.for"));
         side.Find(".tl-ask .small").TextContent.ShouldBe(Text("Agenda.Ask"));
     }
 

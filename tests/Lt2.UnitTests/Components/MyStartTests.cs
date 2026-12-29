@@ -131,7 +131,7 @@ public sealed class MyStartTests : BunitContext
 
         var steps = Start().FindAll("#home-start-full > li p").Select(p => p.TextContent).ToList();
 
-        steps[1].ShouldBe($"Prie „{Text("Agenda.Ask")}“ paspauskite „{Text("Agenda.For")}“ arba „{Text("Agenda.Against")}“. Paspaudę dar kartą, atsiimsite.");
+        steps[1].ShouldBe($"Prie „{Text("Agenda.Ask")}“ paspauskite „{Text("Side.Short.for")}“ arba „{Text("Side.Short.against")}“. Paspaudę dar kartą, atsiimsite.");
         steps[2].ShouldContain($"„{Text("Reasons.EndorseName")}“");
         steps[2].ShouldContain("„Man svarbu“");
     }

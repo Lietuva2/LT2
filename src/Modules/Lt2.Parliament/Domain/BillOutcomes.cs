@@ -76,6 +76,24 @@ internal static partial class BillOutcomeRules
 
     private const string RejectedEvent = "Projektas atmestas";
 
+    private const string RegisteredEvent = "Projektas užregistruotas registre";
+
+    /// <summary>Pages read in one run only for the day the bill was registered.</summary>
+    public const int RegistrationsPerRun = 100;
+
+    /// <summary>A page that named no registration, or could not be read, is asked for it again after this.</summary>
+    public static readonly TimeSpan RegistrationAgain = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// The day a chronology says the bill was registered: the earliest of its registrations, since every revision ("(2)") is
+    /// registered again; null when it names none.
+    /// </summary>
+    public static DateOnly? RegisteredOn(IReadOnlyList<ChronologyEntry> chronology)
+    {
+        ArgumentNullException.ThrowIfNull(chronology);
+        return chronology.Where(e => e.Event == RegisteredEvent).Select(e => (DateOnly?)e.Day).Min();
+    }
+
     [GeneratedRegex(@"^[IVXLC]+-\d+$", RegexOptions.CultureInvariant)]
     private static partial Regex ActNumber();
 

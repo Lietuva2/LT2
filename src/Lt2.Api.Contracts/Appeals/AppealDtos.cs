@@ -263,6 +263,13 @@ public sealed record FlagRequest
 public sealed record SurgeResponse(int SharePercent, int WindowHours);
 
 /// <summary>
+/// How the Seimas finished a bill (design 8.11.2, "Seimas baigė svarstyti"; 8.12.5, "Baigti"): <paramref name="Reason"/> a
+/// <c>ClosingReasons</c> value (<c>vote</c>, the final vote; <c>rejected</c>; <c>withdrawn</c>) on the Vilnius
+/// <paramref name="Day"/>.
+/// </summary>
+public sealed record BillEndResponse(string Reason, DateOnly Day);
+
+/// <summary>
 /// A bill in <c>/projektai</c> (design 8.12.5); <c>Id</c> null while it has no record; <c>Arguments</c> its published
 /// arguments; <c>LastActivityAt</c> its last activity (owner, 2026-11-17: a side, an argument, a comment, an organisation's
 /// statement or an MP's response), null while there was none. A time per bill, never who. The row is the agenda's
@@ -285,6 +292,9 @@ public sealed record BillListItemResponse(
 
     /// <summary>The Seimas's latest stage result on the bill, with its stage (owner, 2026-12-29); null when it voted no stage of it.</summary>
     public Agenda.AgendaSeimasResponse? Seimas { get; init; }
+
+    /// <summary>How and when the Seimas finished the bill, by which the closed tab is ordered (owner, 2026-12-29); null on the active tab.</summary>
+    public BillEndResponse? End { get; init; }
 
     /// <summary>Whether the bill is marked "Aktualus", which its row shows (design 8.13.4); left out when it is not.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
