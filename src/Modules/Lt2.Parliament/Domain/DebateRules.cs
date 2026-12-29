@@ -114,11 +114,11 @@ internal static partial class DebateRules
 
     /// <summary>
     /// Design 8.29.3: the motive the stenogram records decides the column; otherwise an MP's ballot at this vote, for or
-    /// against; otherwise "Pranešėjai ir kiti", saying the MP abstained or did not vote, or giving the post of someone who is
-    /// not an MP, or nothing (an MP at a vote without ballots).
+    /// against. Someone the open data lists as a presenter ("pranešėjas", no <c>asm_id</c>) stands in "Pristatė", with the post when
+    /// it is given; any other MP in "Kiti kalbėtojai", saying they abstained or did not vote, or nothing (a vote without ballots).
     /// </summary>
     /// <param name="motive">One of <c>DebateMotives</c>, or null.</param>
-    /// <param name="isMp">The speaker is an MP (has an <c>asm_id</c>).</param>
+    /// <param name="isMp">The speaker spoke as an MP (has an <c>asm_id</c>); an MP presenting a bill or a committee's conclusion is listed without one.</param>
     /// <param name="ballot">The MP's ballot at this vote (<c>BallotChoices</c>), null when the vote has no ballots or none for them.</param>
     public static DebatePlace Place(string? motive, bool isMp, string? ballot)
     {
@@ -129,7 +129,7 @@ internal static partial class DebateRules
 
         if (!isMp)
         {
-            return new DebatePlace(DebateColumns.Other, DebatePlaceBases.Role, null);
+            return new DebatePlace(DebateColumns.Presenter, DebatePlaceBases.Role, null);
         }
 
         return ballot switch

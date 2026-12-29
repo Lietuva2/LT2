@@ -7,7 +7,7 @@ namespace Lt2.UnitTests;
 
 /// <summary>
 /// Design 8.29: who spoke in a debate (one card per person, in the order of their first speech), where each card stands (the
-/// motive the chair announced, then an MP's ballot, otherwise "Pranešėjai ir kiti"), the summaries' source and the
+/// motive the chair announced, then an MP's ballot, a presenter first, otherwise "Kiti kalbėtojai"), the summaries' source and the
 /// stenogram's address.
 /// </summary>
 public sealed class DebateRulesTests
@@ -64,8 +64,8 @@ public sealed class DebateRulesTests
     [InlineData(null, true, "abstain", "other", "ballot", "abstain")]
     [InlineData(null, true, "did-not-vote", "other", "ballot", "did-not-vote")]
     [InlineData(null, true, null, "other", "none", null)]
-    [InlineData(null, false, null, "other", "role", null)]
-    public void The_announced_motive_decides_the_column_then_an_mps_ballot_otherwise_presenters_and_others(
+    [InlineData(null, false, null, "presenter", "role", null)]
+    public void The_announced_motive_decides_the_column_then_an_mps_ballot_and_presenters_stand_apart(
         string? motive, bool isMp, string? ballot, string column, string basis, string? choice)
     {
         DebateRules.Place(motive, isMp, ballot).ShouldBe(new DebatePlace(column, basis, choice));
