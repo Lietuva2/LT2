@@ -31,6 +31,7 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
 
     private const string OtherStenogramId = "00000000dddd11f1dddd000000009502";
     private const string OtherPortal = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/" + OtherStenogramId;
+    private const string BillTitle = "Gyventojų pajamų mokesčio įstatymo pataisa Nr. XVP-0412 ( pateikimas, svarstymas ir priėmimas )";
     private const string WithoutTheBill =
         "<html><body><p>STENOGRAMA</p><p>15.00 val.</p><p>Kitas projektas Nr. XVP-9999 ( pateikimas )</p><p>X. Y. Kalba.</p></body></html>";
 
@@ -182,6 +183,65 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
         _stenogram.Asked.ShouldBe(2, "the day's two, not the day before's");
         (await Database.ScalarAsync<string>("SELECT string_agg(address || ' ' || code, ' ') FROM parliament.reading_problem WHERE address IN (@u, @o)", ("u", Portal), ("o", OtherPortal)))
             .ShouldBe($"{Portal} {ReadingProblems.NoPart}");
+    }
+
+    /// <summary>
+    /// Design 8.29.4: a week's agenda approved or a minister's answers have no bill number, so the part is the one the first speech
+    /// (10:30:05) began under, in whichever of the day's stenograms it stands.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_item_without_a_bill_number_is_found_by_when_its_first_speech_began(bool inAnotherSitting)
+    {
+        var billId = await WithoutABillAsync();
+        try
+        {
+            const string earlier = "<html><body><p>STENOGRAMA</p><p>10.05 val.</p><p>Kitas klausimas</p><p>L. ŽUKIENĖ. Kalba apie kitą klausimą.</p></body></html>";
+            var html = _stenogram.Html.Replace(BillTitle, "Seimo savaitės posėdžių darbotvarkės tvirtinimas", StringComparison.Ordinal);
+            (_stenogram.Html, _stenogram.Others[OtherStenogramId]) = inAnotherSitting ? (earlier, html) : (html, earlier);
+            await using var other = await OtherSittingAsync();
+
+            (await RunAsync()).Single(o => o.VoteId == Vote).Status.ShouldBe(DebateSummaryStatuses.Saved);
+
+            var asked = _assistant.Asked.ShouldHaveSingleItem().Stenogram;
+            asked.ShouldStartWith("10.30 val.\nSeimo savaitės posėdžių darbotvarkės tvirtinimas");
+            asked.ShouldNotContain("10.45 val.");
+            (await Database.ScalarAsync<string>("SELECT stenogram_url FROM parliament.debate WHERE agenda_item_id = @i", ("i", Item)))
+                .ShouldBe(inAnotherSitting ? OtherPortal : Portal);
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.reading_problem WHERE address IN (@u, @o)", ("u", Portal), ("o", OtherPortal))).ShouldBe(0);
+        }
+        finally
+        {
+            await Database.ExecuteAsync("UPDATE parliament.vote SET bill_id = @b WHERE id = @v", ("b", billId), ("v", Vote));
+        }
+    }
+
+    /// <summary>The time alone settles nothing: a part nobody listed speaks in, or a bill's, is another item's, so the item has no part.</summary>
+    [Theory]
+    [InlineData("Seimo savaitės posėdžių darbotvarkės tvirtinimas", false)]
+    [InlineData(BillTitle, true)]
+    public async Task An_item_without_a_bill_number_is_noted_when_the_part_at_its_time_is_not_its_own(string title, bool spoke)
+    {
+        var billId = await WithoutABillAsync();
+        try
+        {
+            _stenogram.Html = _stenogram.Html.Replace(BillTitle, title, StringComparison.Ordinal);
+            if (!spoke)
+            {
+                _stenogram.Html = _stenogram.Html.Replace("L. ŽUKIENĖ", "R. MOCKUTĖ", StringComparison.Ordinal).Replace("M. ĄŽUOLAITIS", "A. KITAS", StringComparison.Ordinal);
+            }
+
+            (await RunAsync()).Single(o => o.VoteId == Vote).Problem.ShouldBe(ReadingProblems.NoPart);
+
+            _assistant.Asked.ShouldBeEmpty();
+            (await Database.ScalarAsync<string>("SELECT outcome FROM parliament.debate_attempt WHERE agenda_item_id = @i", ("i", Item)))
+                .ShouldBe(DebateAttemptOutcomes.NoPart, "not that nobody spoke");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("UPDATE parliament.vote SET bill_id = @b WHERE id = @v", ("b", billId), ("v", Vote));
+        }
     }
 
     /// <summary>Design 8.29.1: people who had put their names down and were absent are not shown as having spoken.</summary>
@@ -447,6 +507,14 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
         + " INSERT INTO parliament.debate_speaker (agenda_item_id, speaker_key, text) VALUES (@i, 'mp:99000001', @text)",
         ("i", Item), ("u", Portal), ("source", source), ("text", text));
 
+    /// <summary>The vote with no bill, as an agenda's approval has; gives the bill to put back.</summary>
+    private async Task<Guid> WithoutABillAsync()
+    {
+        var billId = await Database.ScalarAsync<Guid>("SELECT bill_id FROM parliament.vote WHERE id = @v", ("v", Vote));
+        await Database.ExecuteAsync("UPDATE parliament.vote SET bill_id = NULL WHERE id = @v", ("v", Vote));
+        return billId;
+    }
+
     /// <summary>Another sitting of the same moment, or <paramref name="before"/> it, with a stenogram; removed when disposed.</summary>
     private async Task<IAsyncDisposable> OtherSittingAsync(long id = 99001999, string before = "0 days", string stenogramId = OtherStenogramId)
     {
@@ -530,7 +598,7 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
     private sealed class Stenogram : HttpMessageHandler
     {
         public string Html { get; set; } =
-            "<html><body><p>STENOGRAMA</p><p>10.30 val.</p><p>Gyventojų pajamų mokesčio įstatymo pataisa Nr. XVP-0412 ( pateikimas, svarstymas ir priėmimas )</p>"
+            "<html><body><p>STENOGRAMA</p><p>10.30 val.</p><p>" + BillTitle + "</p>"
             + "<p>L. ŽUKIENĖ (Finansų viceministrė). Teikiu įstatymo pataisą.</p><p>M. ĄŽUOLAITIS (RPF). Pataisa yra reikalinga.</p>"
             + "<p>10.45 val.</p><p>Kitas projektas Nr. XVP-9999 ( pateikimas )</p><p>X. Y. Kalba.</p></body></html>";
 

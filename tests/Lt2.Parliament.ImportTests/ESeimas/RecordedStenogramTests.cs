@@ -96,6 +96,25 @@ public sealed class RecordedStenogramTests
     }
 
     /// <summary>The open data lists S. Čaplinskas on XVP-1951, but the chair says he is not there and the committee's chair speaks.</summary>
+    /// <summary>Design 8.29.4: "Seimo … posėdžių darbotvarkės pateikimas ir tvirtinimas" names no bill; the next item starts at 16.28.</summary>
+    [Theory]
+    [InlineData(16, 21, "Juozas Olekas", "16.21")]
+    [InlineData(16, 27, "Juozas Olekas", "16.21")]
+    [InlineData(16, 21, "Rūta Mockutė", null)]
+    [InlineData(16, 20, "Juozas Olekas", null)]
+    [InlineData(16, 28, "Juozas Olekas", null)]
+    [InlineData(13, 59, "Juozas Olekas", null)]
+    public void An_item_without_a_bill_number_is_the_part_running_when_its_first_speech_began(int hour, int minute, string name, string? at) =>
+        (StenogramParts.RunningAt(Parts(), new TimeOnly(hour, minute), [name])?.At).ShouldBe(at);
+
+    [Fact]
+    public void Of_two_parts_of_the_same_minute_the_one_somebody_listed_speaks_in_counts()
+    {
+        var parts = StenogramParts.Split("10.30 val.\nPirmas klausimas\nR. MOCKUTĖ. Teikiu pirmą klausimą.\n10.30 val.\nAntras klausimas\nJ. PETRAITIS (RPF). Teikiu antrą klausimą.");
+
+        StenogramParts.RunningAt(parts, new TimeOnly(10, 30, 40), ["Jonas Petraitis"]).ShouldNotBeNull().Title.ShouldBe("Antras klausimas");
+    }
+
     [Fact]
     public void Someone_listed_but_absent_did_not_speak()
     {

@@ -85,7 +85,7 @@ internal static class PushRules
     /// <summary>Whether a run of the follow job at <paramref name="now"/> sends notifications: between <see cref="From"/> and <see cref="Until"/>, Vilnius time.</summary>
     public static bool InHours(DateTimeOffset now)
     {
-        var time = TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, VilniusTime.Zone).DateTime);
+        var time = VilniusTime.TimeOf(now);
         return time >= From && time < Until;
     }
 

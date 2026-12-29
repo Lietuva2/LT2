@@ -49,7 +49,8 @@ internal static class DebateSummaryRules
 /// Design 8.29.4, "Summaries from the stenogram", run by the worker: for the debates "Kalbos be santraukų" lists, reads each
 /// sitting's stenogram from e-seimas once a run (its address from the open data, <c>sitting.stenogram_url</c>), finds the
 /// item's part by its bill's number and stage, there or in another stenogram of that day (an item moved to another sitting
-/// stays listed under its own), asks the AI provider for each speaker's summary, motive and answer with the public prompt
+/// stays listed under its own), or, for an item without a bill number, by the time its first speech began, asks the AI
+/// provider for each speaker's summary, motive and answer with the public prompt
 /// <c>debate-summary.prompt.md</c>, and saves them through <see cref="IDebateSummaries"/> by the system ("Sukurta DI
 /// · žmonių neperžiūrėta"), never over summaries someone saved. After them, with what is left of the run, it writes again the
 /// AI summaries from before answers stood under their questions (<see cref="DebateRules.IsRewritten"/>). Off while <c>ESeimas:BaseAddress</c> is empty, no provider is
@@ -155,6 +156,7 @@ internal sealed class DebateSummaryReader(
             string? part = null;
             string? problem = null;
             var portal = AgendaDocumentReader.PortalAddress(stenogramId);
+            var ofTheDay = new List<(string Id, StenogramPart Part)>();
             foreach (var id in others.Prepend(stenogramId))
             {
                 if (!stenograms.TryGetValue(id, out var stenogram))
@@ -169,15 +171,21 @@ internal sealed class DebateSummaryReader(
                 }
 
                 problem ??= stenogram.Problem;
-                if (stenogram.Parts is { } parts && item.BillNumber is { } number && StenogramParts.Find(parts, number, item.Stage) is { } found)
+                if (stenogram.Parts is not { } parts)
+                {
+                    // The others are looked through only when its own was read.
+                    if (id == stenogramId)
+                    {
+                        break;
+                    }
+                }
+                else if (item.BillNumber is not { } number)
+                {
+                    ofTheDay.AddRange(parts.Select(p => (id, p)));
+                }
+                else if (StenogramParts.Find(parts, number, item.Stage) is { } found)
                 {
                     (part, portal) = (found, AgendaDocumentReader.PortalAddress(id));
-                    break;
-                }
-
-                // The others are looked through only when its own was read and there is a number to look for.
-                if (id == stenogramId && (stenogram.Parts is null || item.BillNumber is null))
-                {
                     break;
                 }
             }
@@ -194,6 +202,19 @@ internal sealed class DebateSummaryReader(
                 continue;
             }
 
+            var state = await debates.StateAsync(item.VoteId, cancellationToken);
+            if (!state.IsSuccess || state.Value.Debate.Speakers.Count == 0)
+            {
+                continue;
+            }
+
+            var speakers = state.Value.Debate.Speakers;
+            if (item.BillNumber is null && state.Value.Debate.From is { } from
+                && StenogramParts.RunningAt(ofTheDay.Select(p => p.Part), VilniusTime.TimeOf(from), speakers.Select(s => s.Name).ToList()) is { } running)
+            {
+                (part, portal) = (running.Text, AgendaDocumentReader.PortalAddress(ofTheDay.First(p => ReferenceEquals(p.Part, running)).Id));
+            }
+
             if (part is null || part.Length > StenogramParts.MaxLength)
             {
                 if (rewrite is null)
@@ -206,13 +227,6 @@ internal sealed class DebateSummaryReader(
                 continue;
             }
 
-            var state = await debates.StateAsync(item.VoteId, cancellationToken);
-            if (!state.IsSuccess || state.Value.Debate.Speakers.Count == 0)
-            {
-                continue;
-            }
-
-            var speakers = state.Value.Debate.Speakers;
             // The open data lists who put their name down, also when they were absent or gave up the floor (design 8.29.1).
             if (rewrite is null && !StenogramParts.AnyoneSpoke(part, speakers.Select(s => s.Name)))
             {

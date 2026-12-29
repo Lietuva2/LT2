@@ -48,7 +48,8 @@ only those. It covers nothing else on the site (descriptions, the vote's classif
    "(svarstymas)", "(priėmimas)"); find the one matching the vote's item (number and stage) near the debate's time, and
    read to the next item's heading. Not there: the item may have been moved to the day's other sitting (one planned for the
    afternoon and debated in the morning stays on the afternoon sitting's page), so look in that sitting's stenogram and give
-   its address in the form. Items without a heading of their own (several items in one part, "Klausimų grupė")
+   its address in the form. An item without a bill number (a week's agenda approved, a minister's answers) is the part
+   whose heading is the last one not later than the debate's first speech. Items without a heading of their own (several items in one part, "Klausimų grupė")
    follow the chair's words ("Kitas darbotvarkės klausimas – …"). MPs appear as "D. RAZMISLEVIČIUS (LSDPF).", anyone else as the
    stenogram writes them (usually with their post); the chair ("PIRMININKAS (J. OLEKAS).") is not a
    speaker. If the part cannot be found, skip the item.
