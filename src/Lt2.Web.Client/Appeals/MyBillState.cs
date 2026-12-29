@@ -4,7 +4,7 @@ namespace Lt2.Web.Client.Appeals;
 
 /// <summary>
 /// The caller's own answers about one bill, asked once per scope and shared by the bill page's islands (taking a side,
-/// the arguments, the date flag, the moderators' panel): while the server prerenders the page, one request serves them
+/// the arguments, the date flag, the moderators' actions): while the server prerenders the page, one request serves them
 /// all; in the browser the scope lives as long as the tab, so the answers are forgotten when another page arrives
 /// (<see cref="Components.PageScope"/>) and each page reads them once. A failed answer (refused, or lost on the network or timed out: null, <see cref="Components.SharedRead"/>) is not
 /// kept, so the next island asks again.
@@ -25,6 +25,7 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
 
     private Dictionary<string, MyBillRecordResponse>? carriedMine;
     private MyRestrictionResponse? carriedRestriction;
+    private Dictionary<string, ModerationBillResponse>? carriedModeration;
     private int carriedPage;
 
     /// <summary>
@@ -52,6 +53,21 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
         set
         {
             carriedRestriction = value;
+            carriedPage = page.Number;
+        }
+    }
+
+    /// <summary>
+    /// The moderators' answer on the bill as the server read it for a moderator's page (null for everyone else), carried as
+    /// <see cref="CarriedMine"/> is: the actions in the header, those beside the description and "Moderuoti" under each argument start from it.
+    /// </summary>
+    [Microsoft.AspNetCore.Components.PersistentState(AllowUpdates = true)]
+    public Dictionary<string, ModerationBillResponse>? CarriedModeration
+    {
+        get => moderated.Answered() is { Count: > 0 } answered ? answered : null;
+        set
+        {
+            carriedModeration = value is null ? null : new Dictionary<string, ModerationBillResponse>(value, StringComparer.OrdinalIgnoreCase);
             carriedPage = page.Number;
         }
     }
@@ -123,6 +139,7 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
     {
         Forget(number);
         moderated.Remove(number);
+        carriedModeration?.Remove(number);
         restriction = null;
         carriedRestriction = null;
         Changed?.Invoke(new BillChange(number, from, byModerator));
@@ -172,14 +189,12 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
     public Task<ModerationBillResponse?> ModerationAsync(string number)
     {
         ForgetEarlierPage();
-        return moderated.GetAsync(number, async () => (await moderation.GetBillAsync(number)).Value);
-    }
+        if (carriedModeration?.Remove(number, out var carried) == true && !moderated.Has(number))
+        {
+            moderated.Set(number, carried);
+        }
 
-    /// <summary>Keeps a moderators' answer another island brought from the server, so the browser need not ask again.</summary>
-    public void Remember(string number, ModerationBillResponse answer)
-    {
-        ForgetEarlierPage();
-        moderated.Set(number, answer);
+        return moderated.GetAsync(number, async () => (await moderation.GetBillAsync(number)).Value);
     }
 
     /// <summary>Forgets the person's answer and the bill's public answer after they changed something on it.</summary>
@@ -276,13 +291,14 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
         {
             carriedMine = null;
             carriedRestriction = null;
+            carriedModeration = null;
         }
     }
 }
 
 /// <summary>
 /// A change on a bill (<see cref="MyBillState.Changed"/>): an island other than <c>From</c> showing the bill reads again.
-/// <c>ByModerator</c>: a moderator's action (the moderators' panels and the organisations' statements read again); otherwise
+/// <c>ByModerator</c>: a moderator's action (the moderators' actions and the organisations' statements read again); otherwise
 /// the person's own side (the follow button and the date flag read again).
 /// </summary>
 public sealed record BillChange(string Number, object From, bool ByModerator)

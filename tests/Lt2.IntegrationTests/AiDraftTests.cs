@@ -92,7 +92,7 @@ public sealed class AiDraftTests(DatabaseFixture database) : ApiTest(database)
 
         await Database.FreeBillAsync(AppealSteps.SecondBill);
         var page = WebUtility.HtmlDecode(await moderator.Browser.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill));
-        page.ShouldContain("id=\"moderation-panel\"", Case.Sensitive, "the moderator's controls are on any active bill's page");
+        page.ShouldContain("id=\"moderate-description\"", Case.Sensitive, "the moderator's controls are on any active bill's page");
         page.ShouldContain("Rašyti aprašymą");
         page.ShouldNotContain("juodraš", Case.Insensitive);
         page.ShouldNotContain("Šaltinio tekstas");
@@ -115,7 +115,7 @@ public sealed class AiDraftTests(DatabaseFixture database) : ApiTest(database)
         // A visitor never sees the controls; the page shows the moderator's label.
         using var visitor = NewBrowser();
         var visible = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill));
-        visible.ShouldNotContain("id=\"moderation-panel\"");
+        visible.ShouldNotContain("id=\"moderate-");
         visible.ShouldContain("Parašė moderatorius");
         using (var byVisitor = await visitor.Client.GetAsync(AppealRoutes.Ai))
         {

@@ -315,7 +315,7 @@ public interface IOrganisationModeration
     /// <summary>How many items the queue's and the hidden lists hold (design 8.3), each by its own query, not by reading them.</summary>
     Task<OrganisationModerationCounts> CountsAsync(CancellationToken cancellationToken);
 
-    /// <summary>The bill's statements that wait, are flagged or reported, for the "Moderavimas" panel on its page.</summary>
+    /// <summary>The bill's statements that wait, are flagged or reported, for its page.</summary>
     Task<Result<IReadOnlyList<QueueStatement>>> OnBillAsync(string billNumber, CancellationToken cancellationToken);
 
     Task<HiddenOrganisationItems> HiddenAsync(CancellationToken cancellationToken);

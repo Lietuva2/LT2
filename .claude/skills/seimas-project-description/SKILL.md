@@ -14,7 +14,7 @@ Work on the bill page `https://<site>/seimas/<NUMBER>` (for example `XIVP-2624`;
 (`/seimas-project-description https://<site>/seimas/<NUMBER>`) or from the user's message. Claude in Chrome works only
 in tabs of its own group and cannot see the tab the user has open, so with no address given, ask for it: the full
 address, since the number alone does not name the site. Read the official documents on e-seimas, then fill the bill's
-**Moderavimas → Rašyti aprašymą** form. **Never press the form's submit button**: the moderator reads, corrects and
+**Apie ką projektas → Rašyti aprašymą** form. **Never press the form's submit button**: the moderator reads, corrects and
 saves it. Because a person sends it, **leave the box "Tik DI agentams: …" unticked** (that box is for an agent that
 sends the form itself; see seimas-describe-queue).
 
@@ -95,11 +95,13 @@ Vyriausybės, pagrindinio komiteto išvada, protokolai) for context and for the 
 
 ## 4. Fill the form
 
-The bill page's "Moderavimas" panel holds the bill's actions. **Open the form:** press the menu trigger ("Veiksmai", or
-"Kiti veiksmai" when a main button stands beside it), then "Rašyti aprašymą" (a bill without a description) or "Taisyti
-aprašymą" (one that has it). Find the trigger with `find` and click it by ref; then, with the menu open, run `find`
-again for the item and click that fresh ref (a ref found while the menu was closed does nothing). The extension may
-report an error after these clicks though they worked: take a screenshot before trying again. Fields are disabled until the page's
+The actions on the description stand at the end of the bill page's section "Apie ką projektas". **Open the form:** press
+"Rašyti aprašymą" (a bill without a description) or "Taisyti aprašymą" (one that has it): find it with `find` and click it
+by ref. The form opens as a dialog over the page. The rarer actions are in "Kiti veiksmai" beside it: find that trigger and
+click it by ref; then, with the menu open, run `find` again for the item and click that fresh ref (a ref found while the
+menu was closed does nothing). The extension may report an error after these clicks though they worked: take a
+screenshot before trying again. Text typed and not saved stays if the dialog is closed ("Tęsti" under the buttons goes on), and the browser
+asks before a page with such text is left or reloaded: before leaving one, press "Uždaryti" and "Atmesti". Fields are disabled until the page's
 interactive part has started; wait for them to be enabled.
 
 **Find fields by their labels, never by id** (the ids end in the bill's number, or in the record's id once the bill has
@@ -119,7 +121,7 @@ the counter (for example "71 iš 90 ženklų").
 ## 5. Report
 
 Close the e-seimas tab, but **leave the bill's tab open with the filled form**: the moderator reviews and saves it
-there (in Chrome, the tab in Claude's tab group). If you stop before filling the form, close the bill's tab too. Tell
+there (in Chrome, the tab in Claude's tab group). If you stop before the form is filled, press "Uždaryti" and "Atmesti", and close the bill's tab too. Tell
 the user briefly, in their language: the title, the gist of the description, which address was used and why, which
 documents were read and which not, judgement calls worth checking, and any data bugs noticed (for example a mismatched
 e-seimas link). Remind them that nothing was saved, which tab holds the form, that the statement is public and says they

@@ -211,7 +211,7 @@ for the lawyer).
 - 8.23.10 and the eight points of 8.23.14: built as proposed. Among them: the paging parameter `komentarai`; a
   `comments` count on each argument, statement and response in the public answers; no comment as the MP once the
   mandate has ended; the argument author's notice, told in the email rhythm as a kind of its own; the moderation
-  notices on the existing kinds; moderating a comment whatever its target's state; the "Moderavimas" panel listing the
+  notices on the existing kinds; moderating a comment whatever its target's state; "Moderuoti" under the bill's title listing the
   bill's reported comments.
 
 **8.24 Email rhythm.** Built as proposed; "no" names what changes:
@@ -317,6 +317,8 @@ the site and the first notification work (owner, 2026-12-27).
   `Digests.Kinds*`, `Digests.OnAppeal.Heading`), "Sukurta dirbtinio intelekto (DI) · …" (`AppealText` `What.Source.Full.*`), the
   poll sentence (`NotAPoll` in `AppealText`, `Digest.NotAPoll` in `EmailTemplates`), "Pagal pavardės pirmą raidę" (`ParliamentText`
   `Mps.Letters`).
+- 8.12.3: a moderator's form on the bill's page: "Nebaigta: „{0}“. Tekstas liks, kol neuždarysite šio skirtuko.", "Oficialus tekstas
+  (naujame skirtuke)" (`AppealUi` `Mod.Draft.*`, `Mod.OfficialText`, `Mod.Dialog.Close`).
 - 6.5: the consent dialog's three sentences and "Visas sutikimo tekstas" (`AppealUi` `Consent.Short`, `Consent.More`).
 - 8.2, 8.29.3, 8.33: the argument's form, "Liko ženklų: {0}", "Rodyti visas kalbas ({0})" and what is said of a proposal the bill's
   consideration may have taken in (`AppealUi` `Reasons.Title`, `Reasons.WriteTitle`, `Reasons.SideLegend`, `Reasons.Label`,

@@ -30,11 +30,11 @@
    what the bill is about (8.13); the decision of a bill closed as rejected or withdrawn; the voting (BillSides); the stages;
    what was said in the sittings; the proposals; MPs' responses and organisations' statements, each
    only when there is one; the arguments; the voting once more, when something to read stands between; the Seimas votes; the
-   summaries that held the bill (8.7); the moderators' panel. On a wide screen .bill-grid places the voting in the right column beside
+   summaries that held the bill (8.7). On a wide screen .bill-grid places the voting in the right column beside
    the first parts; the rest spans both columns. Every active bill is open at once: before anyone has taken part the same
    controls show zero counts and one line saying so. A finished bill nobody took part in shows the bill only; one whose record a
    moderator hid says that taking part is closed, with the statement. Taking a side, the arguments and the moderators'
-   panel are WebAssembly islands. Nothing here tells who took part first. *@
+   actions ("Moderuoti" in the header line, the description's beside it) are WebAssembly islands. Nothing here tells who took part first. *@
 @if (_bill is { } b)
 {
     <PageTitle>@b.Number · @(PlainTitle ?? b.Title) · Lietuva 2.0</PageTitle>
@@ -86,6 +86,11 @@
                 </p>
                 <FollowButton Kind="@FollowButton.Bill" Key="@b.Number" Followers="_followers" @rendermode="Islands.Mode" />
                 <ShareBill Number="@b.Number" Title="@($"{b.Number} · {preview.Title}")" />
+                @if (_moderator && _record is not null)
+                {
+                    @* Design 8.12.3 (owner, 2026-12-29): the moderators' actions that are not about the description. *@
+                    <BillModeration Number="@b.Number" @rendermode="Islands.Mode" />
+                }
                 @if (PlainTitle is not null)
                 {
                     @* Design 8.13.1: the readable title is the heading; the official one is one press away (owner, 2026-12-28).
@@ -169,6 +174,10 @@
                             <p class="fine"><Lt2.Web.Client.Components.OfficialLink Href="@link">@A["What.ESeimas"]</Lt2.Web.Client.Components.OfficialLink></p>
                         }
                     }
+                    @if (_moderator)
+                    {
+                        @DescriptionActions(b)
+                    }
                 </section>
 
                 @if (a is { Status: BillRecordStatuses.Closed, ClosedReason: ClosingReasons.Rejected or ClosingReasons.Withdrawn, ClosedDecidedOn: { } decidedOn })
@@ -220,7 +229,16 @@
             }
             else if (_record is null)
             {
-                @* A finished bill nobody took part in shows the bill only, and the MPs' responses written while it was open. *@
+                @* A finished bill nobody took part in shows the bill only, and the MPs' responses written while it was open. A moderator
+                   can describe it (owner, 2026-11-26; it is on the start page's votes): saving gives the bill a closed record. *@
+                @if (_moderator)
+                {
+                    <section class="sheet stack" aria-labelledby="h-what" id="about">
+                        <h2 id="h-what">@A["What.Heading"]</h2>
+                        <p id="no-description">@A["What.None"]</p>
+                        @DescriptionActions(b)
+                    </section>
+                }
                 <WhatsNew Number="@b.Number" @rendermode="Islands.Mode" />
                 <BillResponses Number="@b.Number" Linked="_linked" />
             }
@@ -277,14 +295,6 @@
                 </section>
             }
 
-            @if (_moderator)
-            {
-                @* Owner, 2026-12-29: the moderators' panel stands last, below everything the page has for its readers. Owner,
-                   2026-11-26: a finished bill nobody took part in can be described too (it is on the start page's votes); there
-                   the panel offers only "Rašyti aprašymą", and saving it gives the bill a closed record. *@
-                <RecordModerationPanel Number="@b.Number" ESeimasUrl="@b.ESeimasUrl" @rendermode="Islands.Mode" />
-            }
-
             @* The data source line closes the page. *@
             <SourceLine UpdatedAt="@_updatedAt" />
         </div>
@@ -292,6 +302,13 @@
 }
 
 @code {
+    /// <summary>
+    /// The moderators' actions beside the description, from one place in the code: saving the description of a finished bill gives it a
+    /// record, and the page read again then keeps the running island, with its confirmation, instead of starting another.
+    /// </summary>
+    private RenderFragment DescriptionActions(BillResponse b) =>
+        @<DescriptionModeration Number="@b.Number" ESeimasUrl="@b.ESeimasUrl" @rendermode="Islands.Mode" />;
+
     /// <summary>A summary's numbers were noted with confirmed persons (design 6.6): this short row then has no brackets, the summary itself says them.</summary>
     private static bool OfConfirmed(DigestItemResponse item) => SideNotes.OfConfirmed(item.ForConfirmed, item.AgainstConfirmed);
 
@@ -411,9 +428,9 @@
         _askAgain = _record?.Status == BillRecordStatuses.Open
             && (bill.Debates is not null || _record.ReasonTotals is { For: > 0 } or { Against: > 0 } || (await Organisations.GetOnBillAsync(bill.Number)).Value is { Items.Count: > 0 });
 
-        // Owner, 2026-11-19 (design 8.3, 8.12.3): the moderators' panel and "Moderuoti" on an open record and on a closed one,
-        // where only what applies there is offered ("Atšaukti uždarymą" among it); owner, 2026-11-26: the panel also on a
-        // finished bill nobody took part in, to describe it.
+        // Owner, 2026-11-19 (design 8.3, 8.12.3): the moderators' actions on an open record and on a closed one, where only what
+        // applies there is offered ("Atšaukti uždarymą" among it); owner, 2026-11-26: the description's also on a finished bill
+        // nobody took part in.
         if (_record is null or { Status: BillRecordStatuses.Open or BillRecordStatuses.Closed } && Http.HttpContext is { } http && http.User.Identity?.IsAuthenticated == true)
         {
             _moderator = (await Authorization.AuthorizeAsync(http.User, http, Lt2.Web.Security.Policies.Moderator)).Succeeded;

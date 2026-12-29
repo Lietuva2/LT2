@@ -70,7 +70,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
             main.ShouldNotContain(gone, Case.Insensitive);
         }
 
-        await Assertions.Expect(a.Locator("#moderation-panel")).ToHaveCountAsync(0);
+        await Assertions.Expect(a.Locator("#moderate-bill, #moderate-description")).ToHaveCountAsync(0);
         await Assertions.Expect(a.Locator("[id^='moderate-']")).ToHaveCountAsync(0);
         await IslandsBeforeStartTests.NothingUsableBeforeStartAsync(a.Context, $"/seimas/{bill}");
 
@@ -230,21 +230,28 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await WriteViaApiAsync(w, Bill, "against", waitingText).ShouldBeAsync("pending");
         await w.GotoAsync($"{Base}/seimas/{Bill}");
         await Assertions.Expect(w.Locator("#add-reason")).ToBeEnabledAsync(new() { Timeout = 60_000 });
-        await Assertions.Expect(w.Locator("#moderation-panel")).ToHaveCountAsync(0);
+        await Assertions.Expect(w.Locator("#moderate-bill, #moderate-description")).ToHaveCountAsync(0);
         await Assertions.Expect(w.Locator("[id^='moderate-']")).ToHaveCountAsync(0, new() { Timeout = 5_000 });
 
-        // The moderator's page: the panel, with no list of arguments (owner, 2026-12-29), and "Moderuoti" under the shown one.
+        // The moderator's page (owner, 2026-12-29): "Moderuoti" in the header line, the description's actions beside it, no section.
         await mod.GotoAsync($"{Base}/seimas/{Bill}");
-        var panel = mod.Locator("#moderation-panel");
-        await Assertions.Expect(panel).ToBeVisibleAsync(new() { Timeout = 60_000 });
+        var onBill = mod.Locator("#moderate-bill");
+        var onDescription = mod.Locator("#moderate-description");
+        await Assertions.Expect(onDescription).ToBeVisibleAsync(new() { Timeout = 60_000 });
 
         // Write (or correct) the description: shown at once with its label.
         var description = $"Projektas keičia atliekų tvarkymo rinkliavos nustatymą ({run}). {Marker}";
-        // Design 8.3 (owner, 2026-11-17): "Rašyti aprašymą" is in the panel's "Kiti veiksmai".
-        await E2ESteps.ChooseAsync(panel.Locator("button[id^='action-describe-']"));
-        await panel.Locator("textarea[id^='describe-']:not([id^='describe-source'])").FillAsync(description);
-        await panel.Locator("textarea[id^='statement-']").FillAsync("Projektas darbotvarkėje, aprašymo dar nebuvo.");
-        await panel.Locator("button[id^='action-submit-']").ClickAsync();
+        // The form opens in a dialog; closed by Escape with something typed it loses nothing (design 8.12.3).
+        await E2ESteps.ChooseAsync(onDescription.Locator("button[id^='action-describe-']"));
+        var dialog = onDescription.Locator("dialog[open]");
+        await dialog.Locator("textarea[id^='describe-']:not([id^='describe-source'])").FillAsync(description);
+        await mod.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(dialog).ToHaveCountAsync(0);
+        await onDescription.Locator("button[id^='draft-continue-describe-']").ClickAsync();
+        await Assertions.Expect(dialog.Locator("textarea[id^='describe-']:not([id^='describe-source'])")).ToHaveValueAsync(description);
+        await dialog.Locator("textarea[id^='statement-']").FillAsync("Projektas darbotvarkėje, aprašymo dar nebuvo.");
+        await dialog.Locator("button[id^='action-submit-']").ClickAsync();
+        await Assertions.Expect(dialog).ToHaveCountAsync(0, new() { Timeout = 30_000 });
         await Assertions.Expect(mod.Locator("#about")).ToContainTextAsync(description, new() { Timeout = 30_000 });
         await Assertions.Expect(mod.Locator("#description-source")).ToContainTextAsync("Parašė moderatorius");
 
@@ -285,7 +292,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         // Restored in the finally too, so a failure here never leaves the bill closed for the classes that read it.
         try
         {
-            await ActAsync(panel, "hide", "Bandymas: dalyvavimas uždaromas ir atkuriamas.");
+            await ActAsync(onBill, "hide", "Bandymas: dalyvavimas uždaromas ir atkuriamas.");
             await Assertions.Expect(mod.Locator("#taking-part-closed")).ToContainTextAsync("Bandymas: dalyvavimas uždaromas ir atkuriamas.", new() { Timeout = 30_000 });
             await w.ReloadAsync();
             await Assertions.Expect(w.Locator("#taking-part-closed")).ToBeVisibleAsync();
@@ -319,7 +326,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
     /// Design 8.13 on the demonstration AI summary (migrator --demo-appeal gives XVP-0533 an invented description with the
     /// source <c>ai</c>): a member sees "Sukurta DI · žmonių neperžiūrėta" and reports an error; the report reaches the
     /// moderators' queue, where a moderator confirms the text; the label becomes "Sukurta DI · taisė žmonės". A second report
-    /// shows in the "Moderavimas" panel on the bill's page, where the moderator corrects the description with the official
+    /// shows beside the description on the bill's page, where the moderator corrects the description with the official
     /// text's address (decided by the owner on 2026-11-14), refused first for a host that is not lrs.lt; the page then links
     /// "Oficialus tekstas, iš kurio parengta". Neither can be taken back through the product, so the test puts the demonstration summary
     /// back itself, before and after (<see cref="ResetDemonstrationSummaryAsync"/>).
@@ -353,7 +360,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await Assertions.Expect(r.Locator("#description-from")).ToHaveAttributeAsync("rel", "external noopener");
         await Assertions.Expect(r.Locator("#description-from")).ToHaveAttributeAsync("target", "_blank");
         await Assertions.Expect(r.Locator("#description-made")).ToContainTextAsync("Aprašymas parengtas");
-        await Assertions.Expect(r.Locator("#moderation-panel")).ToHaveCountAsync(0);
+        await Assertions.Expect(r.Locator("#moderate-bill, #moderate-description")).ToHaveCountAsync(0);
 
         // "Pranešti apie klaidą" beside the description; the description's own ground comes first.
         var report = r.Locator("#about #report-appeal");
@@ -383,7 +390,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await r.ReloadAsync();
         await Assertions.Expect(r.Locator("#ai-label")).ToHaveTextAsync("Sukurta dirbtinio intelekto (DI) · taisė žmonės");
 
-        // Decided by the owner on 2026-11-14: a second report is shown in the "Moderavimas" panel on the bill's page, as the
+        // Decided by the owner on 2026-11-14: a second report is shown beside the description on the bill's page, as the
         // queue shows it, and the moderator corrects the description there with the official text's address.
         var report2 = r.Locator("#about #report-appeal");
         await Assertions.Expect(report2).ToBeEnabledAsync(new() { Timeout = 60_000 });
@@ -395,42 +402,42 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await Assertions.Expect(r.GetByText("Ačiū. Moderatoriai peržiūrės jūsų pranešimą.")).ToBeVisibleAsync();
 
         await mod.GotoAsync($"{Base}/seimas/{Bill}");
-        var panel = mod.Locator("#moderation-panel");
-        var reports = panel.Locator("#panel-description-reports");
+        var beside = mod.Locator("#moderate-description");
+        var reports = beside.Locator("#moderate-description-reports");
         await Assertions.Expect(reports).ToContainTextAsync(said, new() { Timeout = 60_000 });
         await Assertions.Expect(reports).ToContainTextAsync("Aprašymas netikslus ar klaidingas");
         await Assertions.Expect(reports.Locator("li span.num").Last).ToHaveTextAsync(new System.Text.RegularExpressions.Regex(@"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$"));
         (await mod.ContentAsync()).ShouldNotContain("Klaidą Radusi Skaitytoja", customMessage: "who reported is never shown");
-        // The panel is an island: the screenshot waits until it has started (its actions are enabled), or it can catch
+        // The actions are an island: the screenshot waits until it has started (its actions are enabled), or it can catch
         // the server-rendered section just as the island replaces it ("Node is either not visible").
-        var describe = panel.Locator("button[id^='action-describe-']");
+        var describe = beside.Locator("button[id^='action-describe-']");
         await Assertions.Expect(describe).ToBeEnabledAsync(new() { Timeout = 60_000 });
-        await panel.ScrollIntoViewIfNeededAsync();
-        await panel.ScreenshotAsync(new() { Path = Shot("panel-description-report-1280.png") });
+        await beside.ScrollIntoViewIfNeededAsync();
+        await beside.ScreenshotAsync(new() { Path = Shot("panel-description-report-1280.png") });
 
         // The form starts from the address the record has; a refused address is said at the field and nothing is saved.
         await E2ESteps.ChooseAsync(describe);
-        var address = panel.Locator("input[id^='describe-url-']");
+        var address = beside.Locator("input[id^='describe-url-']");
         await Assertions.Expect(address).ToHaveValueAsync(new System.Text.RegularExpressions.Regex("^https://e-seimas\\.lrs\\.lt/"));
         var corrected = $"Projektas leistų savivaldybėms nustatyti vietinių rinkliavų dydį pagal sąnaudas; taikoma nuo 2027 metų ({run}). {Marker}";
-        await panel.Locator("textarea[id^='describe-']:not([id^='describe-source'])").FillAsync(corrected);
-        await panel.Locator("textarea[id^='statement-']").FillAsync("Pataisyta pagal narės pranešimą.");
+        await beside.Locator("textarea[id^='describe-']:not([id^='describe-source'])").FillAsync(corrected);
+        await beside.Locator("textarea[id^='statement-']").FillAsync("Pataisyta pagal narės pranešimą.");
         await address.FillAsync("https://lrs.lt.evil.example/bandymas");
-        await panel.Locator("button[id^='action-submit-']").ClickAsync();
-        await Assertions.Expect(panel.Locator(".field--error:has(input[id^='describe-url-'])")).ToContainTextAsync("Nurodykite oficialaus teksto adresą lrs.lt svetainėje");
-        await panel.Locator("form[id^='action-form-']").ScreenshotAsync(new() { Path = Shot("description-form-refused-address-1280.png") });
+        await beside.Locator("button[id^='action-submit-']").ClickAsync();
+        await Assertions.Expect(beside.Locator(".field--error:has(input[id^='describe-url-'])")).ToContainTextAsync("Nurodykite oficialaus teksto adresą lrs.lt svetainėje");
+        await beside.Locator("form[id^='action-form-']").ScreenshotAsync(new() { Path = Shot("description-form-refused-address-1280.png") });
 
         // The same form at 390 px: nothing scrolls sideways.
         await mod.SetViewportSizeAsync(390, 844);
         await E2ESteps.NoSidewaysScrollAsync(mod);
-        await panel.Locator("form[id^='action-form-']").ScreenshotAsync(new() { Path = Shot("description-form-390.png") });
+        await beside.Locator("form[id^='action-form-']").ScreenshotAsync(new() { Path = Shot("description-form-390.png") });
         await mod.SetViewportSizeAsync(1280, 800);
 
         var official = $"https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/bandymas-{run}";
         await address.FillAsync(official);
-        await panel.Locator("button[id^='action-submit-']").ClickAsync();
+        await beside.Locator("button[id^='action-submit-']").ClickAsync();
         await Assertions.Expect(mod.Locator("#about")).ToContainTextAsync(corrected, new() { Timeout = 30_000 });
-        await Assertions.Expect(mod.Locator("#panel-description-reports")).ToHaveCountAsync(0, new() { Timeout = 30_000 });
+        await Assertions.Expect(mod.Locator("#moderate-description-reports")).ToHaveCountAsync(0, new() { Timeout = 30_000 });
 
         // A visitor's view: the corrected text, still "Sukurta DI · taisė žmonės", and the official text it was made from.
         await r.ReloadAsync();
@@ -439,7 +446,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         var from = r.Locator("#description-from");
         await Assertions.Expect(from).ToHaveTextAsync("Oficialus tekstas, iš kurio parengta");
         await Assertions.Expect(from).ToHaveAttributeAsync("href", official);
-        await Assertions.Expect(r.Locator("#moderation-panel")).ToHaveCountAsync(0);
+        await Assertions.Expect(r.Locator("#moderate-bill, #moderate-description")).ToHaveCountAsync(0);
         await r.Locator("#about").ScreenshotAsync(new() { Path = Shot("visitor-after-save-1280.png") });
         reader.ConsoleErrors.ShouldBeEmpty();
     }

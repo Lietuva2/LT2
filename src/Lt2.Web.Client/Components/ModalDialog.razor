@@ -1,0 +1,105 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@* The site's dialog (design 8.16.8): the browser's own <dialog>, opened over the dimmed page as soon as it is rendered and
+   closed by its host (ShutAsync) before the host takes it away, so the focus goes back to the pressed button. Escape, and a
+   phone's "back" where the browser counts it as one, tell the host (OnClose), as its own "Atšaukti" or "Uždaryti" does; while the
+   host is busy they do nothing. A browser may close the dialog on a repeated Escape whatever the page says: then the host is told
+   too, or, while it is busy, the dialog is opened again when the host is done and still shows it, so a refusal is read. *@
+<dialog class="dialog @Class" aria-labelledby="@LabelledBy" id="@Id" @ref="_dialog"
+        @oncancel="CancelAsync" @oncancel:preventDefault="true" @onclose="ClosedAsync">@ChildContent</dialog>
+
+@code {
+    private ElementReference _dialog;
+    private IJSObjectReference? _module;
+
+    /// <summary>The browser closed the dialog while the host was busy.</summary>
+    private bool _closed;
+
+    /// <summary>The host is done with the dialog.</summary>
+    private bool _done;
+
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    /// <summary>The id of the heading inside, which should carry <c>tabindex="-1" autofocus</c>.</summary>
+    [Parameter, EditorRequired] public string LabelledBy { get; set; } = "";
+
+    [Parameter] public string? Class { get; set; }
+
+    /// <summary>The host's action is running: the dialog stays until it ends.</summary>
+    [Parameter] public bool Busy { get; set; }
+
+    /// <summary>The person closed the dialog; it is already shut.</summary>
+    [Parameter, EditorRequired] public EventCallback OnClose { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/lt2-dialog.js");
+            await _module.InvokeVoidAsync("open", _dialog);
+        }
+        else if (_closed && !Busy && !_done && _module is not null)
+        {
+            _closed = false;
+            await _module.InvokeVoidAsync("open", _dialog);
+        }
+    }
+
+    /// <summary>Closed by the browser before it leaves the page, which gives the focus back to the pressed button.</summary>
+    public async Task ShutAsync()
+    {
+        _done = true;
+        if (_module is not null)
+        {
+            await _module.InvokeVoidAsync("close", _dialog);
+        }
+    }
+
+    /// <summary>The host's own closing button, or Escape: nothing while the host is busy.</summary>
+    public async Task CancelAsync()
+    {
+        if (Busy)
+        {
+            return;
+        }
+
+        await ShutAsync();
+        await OnClose.InvokeAsync();
+    }
+
+    /// <summary>The browser closed the dialog by itself.</summary>
+    private async Task ClosedAsync()
+    {
+        if (_done)
+        {
+            return;
+        }
+
+        if (Busy)
+        {
+            _closed = true;
+            return;
+        }
+
+        _done = true;
+        await OnClose.InvokeAsync();
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The page is gone.
+            }
+        }
+    }
+}

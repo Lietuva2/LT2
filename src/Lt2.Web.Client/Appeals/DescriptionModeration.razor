@@ -1,0 +1,17 @@
+@using Lt2.Api.Contracts.Appeals
+@inherits BillModerationBase
+
+@* The moderators' actions beside a bill's description, at the end of "Apie ką projektas" (design 8.12.3, 8.13; owner, 2026-12-29):
+   the open reports about it, as the queue shows them, and what the server's AI said of one that may be out of date (8.13.3), then
+   "Palikti" while there are reports or "Patvirtinti aprašymą" on an AI text nobody has read, "Rašyti" or "Taisyti aprašymą", and the rest in "Kiti
+   veiksmai". On any bill, a finished one nobody took part in too (owner, 2026-11-26). *@
+@if (Shown is { } state)
+{
+    <div class="stack stack--tight" id="moderate-description">
+        <Reports Items="state.DescriptionReports" Description="true" Id="moderate-description-reports" />
+        <CheckNote Note="@state.CheckNote" Findings="@state.CheckFindings" Id="moderate-description-check-note" />
+        <ModerationActions Part="ModerationPart.Description" Id="state.Id" Number="@state.Number" Kind="@ReportTargets.Record" Status="@state.Status"
+                           Description="@state.Description" CurrentPlainTitle="@state.PlainTitle" DescriptionSource="@state.DescriptionSource" DescriptionUrl="@state.DescriptionUrl" ESeimasUrl="@ESeimasUrl"
+                           HasOpenItems="@(state.HasOpenItems && state.DescriptionReports.Count > 0)" BroadInterest="@(state.BroadInterest is not null)" IdPrefix="description-" OnDone="ActedAsync" />
+    </div>
+}

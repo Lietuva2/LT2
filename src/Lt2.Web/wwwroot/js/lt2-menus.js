@@ -7,7 +7,8 @@
  * coordinates (menu--placed is position: absolute), so the menu scrolls with the page and stays at its trigger, and a menu
  * taller than the room below the trigger goes on below the screen's edge, to be scrolled to like the rest of the page.
  * It is placed again on resize and when an element inside the page that holds the trigger scrolls. Listeners sit on the
- * document, so a menu an island renders later works with nothing to wire. Positions are set through the CSSOM
+ * document, so a menu an island renders later works with nothing to wire. An island that starts replaces its prerendered
+ * markup, an open menu with it: the menu that takes its place (the same id, on the same page) is opened again. Positions are set through the CSSOM
  * (element.style), which the Content-Security-Policy (style-src 'self') allows.
  */
 (function () {
@@ -42,11 +43,39 @@
     menu.style.top = Math.max(MARGIN, top + window.scrollY) + 'px';
   }
 
+  // The open menu, watched only while it is open: removed by its starting island, it is opened again in the new markup.
+  var open = null; // { menu, path }
+  var watcher = new MutationObserver(function () {
+    if (!open || open.menu.isConnected) return;
+    var again = open.path === location.pathname ? document.getElementById(open.menu.id) : null;
+    unwatch();
+    if (again && again.matches('.menu[popover]:not(:popover-open)')) again.showPopover();
+  });
+
+  function unwatch() {
+    open = null;
+    watcher.disconnect();
+  }
+
   // "toggle" does not bubble: listen while it travels down.
   document.addEventListener('toggle', function (event) {
     var menu = event.target;
-    if (menu instanceof Element && menu.classList.contains('menu') && event.newState === 'open') place(menu);
+    if (!(menu instanceof Element) || !menu.classList.contains('menu')) return;
+    if (event.newState === 'open') {
+      place(menu);
+      open = { menu: menu, path: location.pathname };
+      watcher.observe(document.body, { childList: true, subtree: true });
+    } else if (open && open.menu === menu) {
+      unwatch();
+    }
   }, true);
+
+  // A link in a menu (a bill's reported comments) leads elsewhere on the same page, which does not close the menu by itself.
+  document.addEventListener('click', function (event) {
+    var link = event.target instanceof Element ? event.target.closest('.menu a.menu__item') : null;
+    var menu = link && link.closest('.menu');
+    if (menu && menu.matches(':popover-open')) menu.hidePopover();
+  });
 
   var frame = 0;
   function placeOpen() {

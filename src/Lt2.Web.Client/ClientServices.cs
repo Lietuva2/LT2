@@ -85,6 +85,7 @@ public static class ClientServices
         services.AddScoped<Appeals.MyProposalState>();
         services.AddScoped<Agenda.MyAgendaState>();
         services.AddScoped<Appeals.SideWrites>();
+        services.AddScoped<Appeals.ModerationDrafts>();
         services.AddScoped<Comments.CommentState>();
         services.TryAddScoped<Components.IPageAccount, Components.NoPageAccount>();
         services.AddScoped<Components.MyAccountState>();

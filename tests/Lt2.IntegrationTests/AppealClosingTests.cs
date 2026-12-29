@@ -107,8 +107,9 @@ public sealed class AppealClosingTests(DatabaseFixture database) : ApiTest(datab
             state.Id.ShouldBeNull("nobody took part: no record yet");
             state.Status.ShouldBe("closed");
             var page = WebUtility.HtmlDecode(await mod.Client.GetStringAsync("/seimas/" + AppealSteps.ThirdBill));
-            page.ShouldContain("id=\"moderation-panel\"", customMessage: "the moderators' panel on a finished bill without a record");
-            WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/seimas/" + AppealSteps.ThirdBill)).ShouldNotContain("id=\"moderation-panel\"");
+            page.ShouldContain("id=\"moderate-description\"", customMessage: "the description can be written on a finished bill without a record");
+            page.ShouldNotContain("id=\"moderate-bill\"", customMessage: "nothing else applies there");
+            WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/seimas/" + AppealSteps.ThirdBill)).ShouldNotContain("id=\"moderate-");
 
             using (var described = await mod.SendAsync(
                 HttpMethod.Put, AppealRoutes.BillDescriptionOf(AppealSteps.ThirdBill), new ModeratorDescriptionRequest { Description = "Aprašymas po galutinio balsavimo.", Statement = "Projektas tarp paskutinių balsavimų." }))

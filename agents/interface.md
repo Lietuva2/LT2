@@ -50,7 +50,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   a bare fragment leads to the front page; `NavigationTests` (integration) walks the served pages and fails on one. Under every member's text (argument, statement, MP's response, comment) the
   actions are one action row (design 8.16.1, the designer's proposal of 2026-11-17): `<div class="act">` holding the toggles
   ("Man svarbu", `CommentThread`'s "Komentarai" summary, "Sutinku" as `.act__item`) and `<MoreMenu>` ("⋯", the browser's
-  popover, placed by `js/lt2-menus.js`) whose `button.menu__item`s close it (`popovertargetaction="hide"`) and open their form
+  popover, placed by `js/lt2-menus.js`, which also opens it again when a starting island replaces it) whose `button.menu__item`s close it (`popovertargetaction="hide"`) and open their form
   below the row as `div.act__panel`. In a menu, `VisitorReport` takes `InMenu` and styles its native disclosure as a
   `.menu__item`, so visitors can read the reporting instructions without script. The host sets `HasItems` from the
   actions it offers so an empty menu renders no trigger or popover. `CommentThread` renders `details.discuss` (summary
@@ -71,7 +71,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   the last two with a `field__hint` under the label (`Mod.Statement.Public.Hint.*`, `Mod.Statement.Staff.Hint`) in the
   textarea's `aria-describedby` (features.md, "Who reads a moderator's explanation"). Icons are `<Icon>` (inline SVG, currentColor). A link to copy is
   `<CopyLink>`; "Atkurti" is `<RestoreForm>`; a queued argument is `<QueueReasonItem>`, a queued statement
-  `<StatementQueueItem>`; the two buttons that take a side are `<SideButtons>`; the positions consent before a first side, a first "Man svarbu" or a first supported proposal is `<PositionConsentDialog>` (`ForMark`, `ForProposal`; `ForAccount` on the account page, for a consent to an older text), which records the consent itself and then calls `OnGiven`, where the host completes the press, and tells the page's other parts (`MyBillState.TellConsent`, heard with `ConsentTold`); a side is sent through `SideWrites` (scoped), so both pairs of a bill's page wait for one press; the bill page's islands
+  `<StatementQueueItem>`; the two buttons that take a side are `<SideButtons>`; the positions consent before a first side, a first "Man svarbu" or a first supported proposal is `<PositionConsentDialog>` (on `<ModalDialog>`, the site's one dialog: the host renders it to open it and calls `ShutAsync` before taking it away, so the focus goes back; `ForMark`, `ForProposal`; `ForAccount` on the account page, for a consent to an older text), which records the consent itself and then calls `OnGiven`, where the host completes the press, and tells the page's other parts (`MyBillState.TellConsent`, heard with `ConsentTold`); a side is sent through `SideWrites` (scoped), so both pairs of a bill's page wait for one press; the bill page's islands
   share the caller's answers through `MyBillState`, the timeline's (the front page's, `/darbotvarke`'s and `/projektai`'s) through `MyAgendaState` (its `Changed` event tells
   the others after a member's action; a list row is one island, `MyAgendaItem`, that asks only for its own bill, and the
   state gathers the numbers asked in the same turn into one request, so no island carries the page's list of bills), the rows of `/projektai/pasiulymai` through `MyProposalState`; the proposals' island tells the lines beside the sides' numbers what it read (`MyBillState.TellProposals`). These states, `CommentState` and `MyAccountState` keep the person's own answers for one
@@ -81,7 +81,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   every island awaiting it keeps what it shows, none reaches the error bar, and the next read asks again. A new
   state that keeps the person's answers does both; a state that keeps them by bill keeps them in a `PageCache`. The
   person's own answer on a bill and the writing restriction, read while the server prerenders, are carried into the page
-  once for all its islands (`MyBillState.CarriedMine`/`CarriedRestriction`, a persistent service registered in
+  once for all its islands (`MyBillState.CarriedMine`/`CarriedRestriction`, and for a moderator `CarriedModeration`, a persistent service registered in
   `AddLt2ClientComponents`; in the browser it and all it is built from are singletons, because Blazor restores a carried value
   into the root provider's instance, `ClientServicesTests`); an island never persists them itself (`[PersistentState]` on its own copy would put the texts
   into the page once per island). What an island carries from the server is `[PersistentState(AllowUpdates = true)]`: a state that comes with an enhanced navigation while WebAssembly runs reaches only such a property, and the island would otherwise read again what the server rendered; not where the value fills a form once on start (`MyProfile`, `IntroductionAdmin`, `PledgeAdmin`), and an island that grows its list in place takes the carried value only until it starts (`RecordReasons.CarriedColumns`); `CarriedStateTests` (architecture). **An action never reloads the page (owner, 2026-11-17):** on a bill's page the island
