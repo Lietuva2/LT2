@@ -109,11 +109,11 @@ floor; 8.4).
 - **Explicit consent** before the first position, the first "Man svarbu" (a mark is about a political question; 8.2) or the
   first supported proposal (8.33.2), with the consent text versioned and stored. Withdrawing deletes all three. It is asked in one
   dialog over the page (8.16.8), the same wherever the press was: on the bill's page, in a list's row, under an argument or beside a
-  proposal. The dialog says in three sentences that a person's choices about bills show their political views and are kept only with this
+  proposal. The dialog says in three sentences that a person's sides on bills, "Man svarbu" marks and supported proposals show their political views and are kept only with this
   consent, that nobody is shown them, only totals, and that the account page withdraws it; "Visas sutikimo tekstas" opens the whole text in
   place. The whole text says that the person's side on bills, which arguments they mark "Man svarbu" and which proposals they support are their political
   opinion, kept only with this consent and shown to nobody, and that withdrawing deletes them; the box is "Sutinku, kad Lietuva 2.0 saugotų mano
-  pozicijas dėl įstatymų projektų, „Man svarbu“ žymas ir palaikomus pasiūlymus taip, kaip aprašyta." (version 2026-12-29). It also says that the person is told by email, and on a phone where they turned that on, what became of a
+  pozicijas dėl įstatymų projektų, „Man svarbu“ žymas ir palaikomus pasiūlymus taip, kaip aprašyta." (version 2026-12-30). It also says that the person is told by email, and on a phone where they turned that on, what became of a
   proposal they support, and can switch that off; withdrawing the consent takes out such emails and notifications not sent yet (8.33.8, 8.34.1). The account page's
   part is "Sutikimas saugoti pozicijas, žymas ir palaikomus pasiūlymus", shown for any positions consent not withdrawn, whatever text it was
   given to; its withdrawal is one step and ends every version, deleting what they covered. A consent to an older text is

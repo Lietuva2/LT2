@@ -599,7 +599,7 @@ public sealed class SignInComponentTests : BunitContext
         page.FindAll("input[type=checkbox]").Count.ShouldBe(2, "the age and the terms; the privacy notice has no box");
         page.FindAll("#complete-invite").ShouldBeEmpty("the account holds its invitation: asked again only if it ran out");
         page.Find("#reg-name-hint").TextContent
-            .ShouldBe("Prie jūsų paskelbtų argumentų kiti matys šį vardą ir tai, kurią pusę palaiko argumentas. Jūsų pasirinkimas, kaip prašote balsuoti, lieka privatus.");
+            .ShouldBe("Šį vardą kiti matys prie jūsų argumentų, komentarų ir žymų „Sutinku“. Prie argumento matyti ir tai, kurią pusę jis palaiko. Jūsų pasirinkimas, kaip prašote balsuoti, lieka privatus.");
         page.Markup.ShouldContain("r•••@pavyzdys.test");
     }
 

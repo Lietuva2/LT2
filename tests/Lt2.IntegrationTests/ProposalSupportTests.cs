@@ -405,7 +405,7 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
             proposals.For.ShouldNotBeNull().Id.ShouldBe(Id(4));
             WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/suvestines/" + monday.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)))
                 .ShouldContain($"„{Fourth}“</a>", customMessage: "beside the number of those for");
-            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/metodika")).ShouldContain("jo gali nebūti tarp 3 išvardytų");
+            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/metodika")).ShouldContain("vienam projektui – ne daugiau kaip 3. ");
         }
         finally
         {

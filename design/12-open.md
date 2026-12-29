@@ -312,7 +312,7 @@ the site and the first notification work (owner, 2026-12-27).
 ## Awaiting a native speaker
 
 - One word for one thing across the site (owner, 2026-12-28): "dalyviai" for the people here, "Komentarai", "Paskelbti",
-  "Organizacijos tikslas: …", "Balsuota dėl pasiūlymo", "Pritarta bendru sutarimu, nebalsuojant"; "Kelias Seime" and what its stages
+  "Organizacijos siekiamas šios pusės dalyvių skaičius: …", "Balsuota dėl pasiūlymo", "Pritarta bendru sutarimu, nebalsuojant"; "Kelias Seime" and what its stages
   are (`ParliamentText` `Bill.Stages*`, `Bill.Together*`), "Kaip skaičiuojami dalyviai?" (`AppealUi` `Sides.Participants.*`), the
   summaries' lead, "Kuo suvestinės skiriasi?" and "Laiškuose Seimo nariams (suvestinėse)" (`AppealText` `Digests.Lead`,
   `Digests.Kinds*`, `Digests.OnAppeal.Heading`), "Sukurta dirbtinio intelekto (DI) · …" (`AppealText` `What.Source.Full.*`), the
@@ -413,7 +413,7 @@ the site and the first notification work (owner, 2026-12-27).
   neturite, po kodo liks vienas žingsnis: vardas ir sutikimai.", "Jei registruojatės oficialiu Seimo nario adresu, …"
   (`Code.Title`, `Code.Next`, `Code.OfficialAddress`), the last step "Vardas ir sutikimai", "3 žingsnis iš 3", "El. paštas",
   "Laiškas", "Vardas", "Baigti ir tęsti" (`Complete.*`, `Steps.*`), and the short page a form refused by a limit answers with.
-- 6.2: the methodology page's part "Paskyros": "Paskyros patvirtinamos el. paštu. Kai Lietuvoje bus ES skaitmeninės
+- 6.2: the methodology page's part "Paskyros": "Paskyros el. pašto adresą patvirtinate laiške gautu kodu arba nuoroda. Kai Lietuvoje bus ES skaitmeninės
   tapatybės piniginė, ją taip pat bus galima naudoti." (`AppealText` `Method.Accounts.1`; no date, on purpose).
 - 8.28.5: "Profilis" after registering: "Paskyra sukurta. Čia galite parašyti apie save …" and "Praleisti" (`UiText`
   `Profile.Optional`, `Profile.Skip`).

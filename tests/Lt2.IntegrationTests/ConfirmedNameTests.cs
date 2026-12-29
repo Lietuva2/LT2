@@ -249,7 +249,7 @@ public sealed class ConfirmedNameTests(DatabaseFixture database) : ApiTest(datab
         var waiting = await other.StartIdentityAsync(showName: true);
         using var visitor = Host.NewBrowser();
         (await visitor.Client.GetStringAsync("/privatumas")).ShouldContain("id=\"confirmedname\"");
-        (await visitor.Client.GetStringAsync("/metodika")).ShouldContain("id=\"confirmed-names\"");
+        (await visitor.Client.GetStringAsync("/metodika")).ShouldSatisfyAllConditions(p => p.ShouldContain("id=\"confirmed-names\""), p => p.ShouldNotContain("id=\"confirmed-private\""));
 
         await using (await _admin.WithSettingAsync(Setting, false))
         {
@@ -269,7 +269,7 @@ public sealed class ConfirmedNameTests(DatabaseFixture database) : ApiTest(datab
                 m => m.NameShown.ShouldBeFalse(), m => m.NameTaken.ShouldBeTrue("the person is told that the name stays public"));
             (await ShownAsync(reason)).ShouldSatisfyAllConditions(s => s.Argument.Confirmed.ShouldBeFalse(), s => s.Comment.Confirmed.ShouldBeFalse());
             (await visitor.Client.GetStringAsync("/privatumas")).ShouldNotContain("id=\"confirmedname\"");
-            (await visitor.Client.GetStringAsync("/metodika")).ShouldNotContain("id=\"confirmed-names\"");
+            (await visitor.Client.GetStringAsync("/metodika")).ShouldSatisfyAllConditions(p => p.ShouldNotContain("id=\"confirmed-names\""), p => p.ShouldContain("id=\"confirmed-private\""));
         }
 
         await using (await _admin.WithSettingAsync("Identity:Enabled", false))

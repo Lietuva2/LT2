@@ -620,7 +620,7 @@ public sealed class RecordReasonsTests : BunitContext
         var reasons = Render<RecordReasons>(p => p.Add(c => c.Number, Bill));
 
         reasons.Find($"#reason-{First} .said__by .name-mark button").TextContent.Trim().ShouldBe("Patvirtintas vardas");
-        reasons.Find($"#reason-{First} .name-mark .hint__answer").TextContent.ShouldBe("Šis vardas patvirtintas su Smart-ID arba Mobile-ID.");
+        reasons.Find($"#reason-{First} .name-mark .hint__answer").TextContent.ShouldBe("Šis vardas patvirtintas per Smart-ID arba Mobile-ID.");
         reasons.FindAll($"#reason-{Second} .name-mark").ShouldBeEmpty();
     }
 

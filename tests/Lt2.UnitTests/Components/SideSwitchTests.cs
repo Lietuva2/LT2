@@ -109,7 +109,7 @@ public sealed class SideSwitchTests : BunitContext
     public void Until_the_first_published_argument_the_form_says_that_the_name_stands_beside_it(bool published)
     {
         var box = OpenWritingBox("for", published: published);
-        box.FindAll("#reason-named").Select(p => p.TextContent.Contains("bus matyti jūsų vardas", StringComparison.Ordinal)).ShouldBe(published ? [] : [true]);
+        box.FindAll("#reason-named").Select(p => p.TextContent.Contains("Jei nurodėte vardą, matys ir jį.", StringComparison.Ordinal)).ShouldBe(published ? [] : [true]);
         box.Find("#reason-text").GetAttribute("aria-describedby").ShouldNotBeNull().Split(' ').Contains("reason-named").ShouldBe(!published);
     }
 

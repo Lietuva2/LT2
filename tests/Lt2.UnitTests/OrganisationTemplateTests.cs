@@ -75,7 +75,7 @@ public sealed class OrganisationTemplateTests
         foreach (var key in new[]
         {
             "Org.Section.Title", "Org.Label.none", "Org.Label.domain", "Org.Label.moderator", "Org.Stance.for", "Org.Stance.against", "Org.Stance.remarks",
-            "Org.Goal.One", "Org.Goal.Many", "Org.Goal.OneOnly", "Org.Goal.ManyOnly", "Org.MyList.Title", "Report.Ground.impersonation", "OrgMod.Action.keep",
+            "Org.Goal", "Org.Goal.Only", "Org.MyList.Title", "Report.Ground.impersonation", "OrgMod.Action.keep",
             "Org.Field.Lobbyist", "Admin.Setting.Organisations:PerAccount",
         })
         {
@@ -86,6 +86,6 @@ public sealed class OrganisationTemplateTests
         resources.GetString("Report.Ground.impersonation", System.Globalization.CultureInfo.InvariantCulture).ShouldBe("Apsimeta kita organizacija");
         resources.GetString("Org.MyList.Title", System.Globalization.CultureInfo.InvariantCulture).ShouldBe("Mano organizacijos");
         resources.GetString("Org.Field.Lobbyist", System.Globalization.CultureInfo.InvariantCulture).ShouldBe("Esame registruoti lobistai");
-        resources.GetString("Org.Goal.Many", System.Globalization.CultureInfo.InvariantCulture).ShouldBe("Organizacijos tikslas: {0} dalyvių · dabar {1}");
+        resources.GetString("Org.Goal", System.Globalization.CultureInfo.InvariantCulture).ShouldBe("Organizacijos siekiamas šios pusės dalyvių skaičius: {0} · dabar: {1}");
     }
 }
