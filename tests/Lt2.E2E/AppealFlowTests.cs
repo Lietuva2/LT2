@@ -85,7 +85,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await add.ClickAsync();
         // Design 8.15 (annex B25): "either side" is said by the switch itself and the methodology's "Argumentai".
         await Assertions.Expect(b.Locator("#write-reason")).Not.ToContainTextAsync("nepriklausomai nuo to, ko prašote patys");
-        await Assertions.Expect(b.Locator("#write-reason")).ToContainTextAsync("Šalia paskelbto argumento bus matyti jūsų vardas ir kurią pusę šis argumentas palaiko.");
+        await Assertions.Expect(b.Locator("#write-reason")).ToContainTextAsync("Prie paskelbto argumento kiti matys, kurią pusę jis palaiko. Jei nurodėte vardą, matys ir jį.");
         // The side is the two-part switch "Už | Prieš" (owner, 2026-11-13): with no side of one's own, neither half.
         await Assertions.Expect(b.Locator("#reason-side .switch__half")).ToHaveTextAsync(["Už", "Prieš"]);
         await Assertions.Expect(b.Locator("#reason-side-for")).Not.ToBeCheckedAsync();
@@ -594,7 +594,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await item.Locator("input[id^='restrict-lifted-']").CheckAsync();
         await item.Locator("textarea[id^='restrict-statement-']").FillAsync("Bandymas: rašymas apribojamas, kol bus atšauktas.");
         await item.GetByRole(AriaRole.Button, new() { Name = "Riboti rašymą", Exact = true }).ClickAsync();
-        await Assertions.Expect(mod.GetByText("Rašymas apribotas; dalyviui išsiųstas laiškas.")).ToBeVisibleAsync();
+        await Assertions.Expect(mod.GetByText("Rašymas apribotas.")).ToBeVisibleAsync();
         // Design 8.3: the restrictions are the tab "Apribojimai", opened in place; the address keeps it.
         await mod.Locator("#tab-apribojimai").ClickAsync();
         await Assertions.Expect(mod).ToHaveURLAsync(new System.Text.RegularExpressions.Regex("skiltis=apribojimai"));

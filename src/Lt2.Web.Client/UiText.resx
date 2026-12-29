@@ -38,18 +38,18 @@
   <data name="Invitation.FromLink" xml:space="preserve"><value>Atėjote su kvietimo nuoroda. Kvietėjas matys tik bendrą registracijų su jo kodu skaičių.</value></data>
   <data name="DisplayName.Label" xml:space="preserve"><value>Vardas, kurį matys kiti</value></data>
   <data name="DisplayName.Placeholder" xml:space="preserve"><value>Rūta M.</value></data>
-  <data name="DisplayName.Hint" xml:space="preserve"><value>Prie jūsų paskelbtų argumentų kiti matys šį vardą ir tai, kurią pusę palaiko argumentas. Jūsų pasirinkimas, kaip prašote balsuoti, lieka privatus.</value></data>
+  <data name="DisplayName.Hint" xml:space="preserve"><value>Šį vardą kiti matys prie jūsų argumentų, komentarų ir žymų „Sutinku“. Prie argumento matyti ir tai, kurią pusę jis palaiko. Jūsų pasirinkimas, kaip prašote balsuoti, lieka privatus.</value></data>
   <data name="Name.Confirmed" xml:space="preserve"><value>Patvirtintas vardas</value></data>
-  <data name="Name.ConfirmedAnswer" xml:space="preserve"><value>Šis vardas patvirtintas su Smart-ID arba Mobile-ID.</value></data>
-  <data name="Name.ChangeWarning" xml:space="preserve"><value>Šis vardas patvirtintas. Jį pakeitus, ženklo „Patvirtintas vardas“ nebeliks. Susigrąžinti jį galėsite tik pašalinę tapatybės patvirtinimą ir patvirtinę ją iš naujo. Pati tapatybė liks patvirtinta.</value></data>
+  <data name="Name.ConfirmedAnswer" xml:space="preserve"><value>Šis vardas patvirtintas per Smart-ID arba Mobile-ID.</value></data>
+  <data name="Name.ChangeWarning" xml:space="preserve"><value>Pakeitę vardą neteksite ženklo „Patvirtintas vardas“. Jūsų tapatybė liks patvirtinta. Norėdami susigrąžinti ženklą, turėsite pašalinti tapatybės patvirtinimą ir patvirtinti tapatybę iš naujo, pasirinkę „Rodyti mano patvirtintą vardą“.</value></data>
   <data name="Name.ChangeConfirm" xml:space="preserve"><value>Pakeisti vardą ir išsaugoti</value></data>
   <data name="Name.ChangeCancel" xml:space="preserve"><value>Palikti patvirtintą vardą</value></data>
   <data name="Name.MarkGone" xml:space="preserve"><value>Ženklo „Patvirtintas vardas“ prie vardo nebėra.</value></data>
   <data name="Name.ConfirmedHint" xml:space="preserve"><value>Šis vardas patvirtintas: jei jį pakeisite, ženklas „Patvirtintas vardas“ dings.</value></data>
   <data name="Adult.Label" xml:space="preserve"><value>Man yra 18 metų arba daugiau</value></data>
   <data name="Code.Title" xml:space="preserve"><value>Kodas iš laiško</value></data>
-  <data name="Code.Sent.Before" xml:space="preserve"><value>Kodą išsiuntėme adresu</value></data>
-  <data name="Code.Sent.After" xml:space="preserve"><value>. Jis galioja 10 minučių.</value></data>
+  <data name="Code.Sent.Before" xml:space="preserve"><value>Patikrinkite el. pašto dėžutę</value></data>
+  <data name="Code.Sent.After" xml:space="preserve"><value>. Gautą kodą įveskite čia. Jis galioja 10 minučių.</value></data>
   <data name="Code.Next" xml:space="preserve"><value>Jei paskyros dar neturite, po kodo liks vienas žingsnis: vardas ir sutikimai.</value></data>
   <data name="Code.OfficialAddress" xml:space="preserve"><value>Jei registruojatės oficialiu Seimo nario adresu, el. paštu gausite nuorodą. Ją atvėrę baigsite registraciją ir perimsite profilį.</value></data>
   <data name="Code.Label" xml:space="preserve"><value>Šešių skaitmenų kodas</value></data>
@@ -74,7 +74,7 @@
   <data name="Complete.Submit" xml:space="preserve"><value>Baigti ir tęsti</value></data>
   <data name="Complete.SignOut" xml:space="preserve"><value>Atsijungti</value></data>
   <data name="BotCheck.Working" xml:space="preserve"><value>Tikrinama, ar jūs ne robotas…</value></data>
-  <data name="Code.Resent" xml:space="preserve"><value>Naujas kodas išsiųstas.</value></data>
+  <data name="Code.Resent" xml:space="preserve"><value>Paprašėte naujo kodo. Patikrinkite el. pašto dėžutę.</value></data>
   <data name="Passkey.Unsupported" xml:space="preserve"><value>Ši naršyklė nepalaiko prieigos raktų.</value></data>
   <data name="PasskeyStep.Text" xml:space="preserve"><value>Kad galėtumėte atlikti šį veiksmą, prisijunkite prieigos raktu.</value></data>
 <data name="PasskeyStep.Confirm" xml:space="preserve"><value>Patvirtinti prieigos raktu</value></data>
@@ -297,8 +297,8 @@
   <data name="StaffKey.Text" xml:space="preserve"><value>Darbuotojo funkcijoms reikia darbuotojo prieigos rakto. Patvirtinkite juo savo tapatybę šioje sesijoje. Atsijungti nereikia.</value></data>
   <data name="StaffKey.Submit" xml:space="preserve"><value>Patvirtinti prieigos raktu</value></data>
   <data name="Name.Title" xml:space="preserve"><value>Vardas</value></data>
-  <data name="Name.Hint" xml:space="preserve"><value>Šis vardas viešai rodomas prie jūsų argumentų, taip pat ir anksčiau parašytų. Ne daugiau kaip 60 ženklų. Palikus tuščią, rodoma „Lietuva 2.0 dalyvis“.</value></data>
-  <data name="Name.Removed" xml:space="preserve"><value>Vardo neliko: prie jūsų argumentų rodoma „Lietuva 2.0 dalyvis“.</value></data>
+  <data name="Name.Hint" xml:space="preserve"><value>Vardas matomas prie jūsų argumentų, komentarų ir žymų „Sutinku“, taip pat ir ankstesnių. Galite įrašyti iki 60 ženklų. Jei vardo nenurodote, prie argumentų ir komentarų rodoma „Lietuva 2.0 dalyvis“. Viešam profiliui vardas būtinas.</value></data>
+  <data name="Name.Removed" xml:space="preserve"><value>Vardas pašalintas. Prie jūsų argumentų ir komentarų rodoma „Lietuva 2.0 dalyvis“.</value></data>
   <data name="Parts.Label" xml:space="preserve"><value>Paskyros dalys</value></data>
   <data name="Parts.Profile" xml:space="preserve"><value>Profilis</value></data>
   <data name="Parts.Follows" xml:space="preserve"><value>Sekimas ir laiškai</value></data>
@@ -315,7 +315,7 @@
   <data name="PublicProfile.AboutHint" xml:space="preserve"><value>Šis tekstas matomas tik viešame profilyje. Galite įrašyti https:// nuorodą ar savo kontaktinius duomenis. Jie bus vieši ir galės patekti į paieškos rezultatus. Asmens kodo nerašykite. Ženklų: {0} iš {1}.</value></data>
   <data name="PublicProfile.AboutHintNoLimit" xml:space="preserve"><value>Šis tekstas matomas tik viešame profilyje. Galite įrašyti https:// nuorodą ar savo kontaktinius duomenis. Jie bus vieši ir galės patekti į paieškos rezultatus. Asmens kodo nerašykite.</value></data>
   <data name="PublicProfile.Switch" xml:space="preserve"><value>Viešas profilis</value></data>
-  <data name="PublicProfile.Consent" xml:space="preserve"><value>Jūsų profilio puslapyje bus jūsų vardas, „Apie mane“ ir viskas, ką viešai parašėte (argumentai ir komentarai), surinkta į vieną vietą su nuorodomis; prie visų jūsų argumentų, komentarų ir „Sutinku“ bus nuoroda į jį. Puslapį gali rodyti paieškos sistemos. Kiti dalyviai galės jus sekti ir gaus laišką, kai paskelbsite argumentą ar komentarą; puslapyje bus rodomas sekėjų skaičius, bet ne tai, kas jus seka (to nesužinosite ir jūs). Išjungus profilį, puslapis dingsta iš karto, bet paieškos sistemų kopijos išnyksta tik joms vėl apsilankius. Išsaugodami įjungtą profilį sutinkate su tuo.</value></data>
+  <data name="PublicProfile.Consent" xml:space="preserve"><value>Jūsų profilio puslapyje bus jūsų vardas, „Apie mane“ ir viskas, ką viešai parašėte (argumentai ir komentarai), surinkta į vieną vietą su nuorodomis; prie visų jūsų argumentų, komentarų ir „Sutinku“ bus nuoroda į jį. Puslapį gali rodyti paieškos sistemos. Kiti dalyviai galės jus sekti. Kai paskelbsite argumentą ar komentarą, el. paštu arba telefone apie tai pranešime tiems sekėjams, kurie pasirinko gauti tokius pranešimus. Puslapyje bus rodomas sekėjų skaičius, bet ne tai, kas jus seka (to nesužinosite ir jūs). Išjungus profilį, puslapis dingsta iš karto, bet paieškos sistemų kopijos išnyksta tik joms vėl apsilankius. Išsaugodami įjungtą profilį sutinkate su tuo.</value></data>
   <data name="PublicProfile.NameNeeded" xml:space="preserve"><value>Kad galėtumėte įjungti viešą profilį, pirmiausia įrašykite vardą.</value></data>
   <data name="PublicProfile.OffText" xml:space="preserve"><value>Išsaugojus pakeitimą, viešas profilis iš karto bus išjungtas. Jo puslapis ir nuorodos prie argumentų, komentarų bei žymų „Sutinku“ išnyks, o dalyviai jūsų nebeseks. Profilio adresas nebebus naudojamas.</value></data>
   <data name="Profile.Save" xml:space="preserve"><value>Išsaugoti</value></data>
@@ -383,18 +383,18 @@
   <data name="Pledge.Bar.GoalMark" xml:space="preserve"><value>tikslas</value></data>
   <data name="Pledge.Bar.StepsNote" xml:space="preserve"><value>Sumos skaičiuojamos nuo pradžios: kiek iš viso reikia surinkti iki kiekvieno etapo. Mokėjimo rekvizitus siunčiame tik pasiekus tikslą.</value></data>
   <data name="Identity.Title" xml:space="preserve"><value>Tapatybės patvirtinimas</value></data>
-  <data name="Identity.Text" xml:space="preserve"><value>Prie skaičių Seimo nariai matys, kiek dalyvių yra patvirtinti asmenys: skirtingi, tikri žmonės. Patvirtinti tapatybę neprivaloma.</value></data>
-  <data name="Identity.Invite" xml:space="preserve"><value>Patvirtinus tapatybę, jūsų pozicijas skaičiuosime ir prie patvirtintų asmenų. Seimo nariai matys, kiek jų yra.</value></data>
+  <data name="Identity.Text" xml:space="preserve"><value>Kai patvirtintų asmenų pakanka, Seimo nariams prie skaičių rodome, kiek dalyvių yra skirtingi, tikri žmonės. Patvirtinti tapatybę neprivaloma.</value></data>
+  <data name="Identity.Invite" xml:space="preserve"><value>Patvirtinus tapatybę, jūsų pozicijas įskaičiuosime ir į patvirtintų asmenų skaičių. Seimo nariams jį rodome tada, kai grupės pakankamai didelės.</value></data>
   <data name="Identity.InviteLink" xml:space="preserve"><value>Patvirtinti tapatybę</value></data>
   <data name="Identity.Kept" xml:space="preserve"><value>Ką apie mane saugosite?</value></data>
-  <data name="Identity.KeptAnswer" xml:space="preserve"><value>Kad tapatybė patvirtinta, kada ir ar tai padarė administratorius, ir iš asmens kodo apskaičiuotą reikšmę, pagal kurią atpažįstame, kad tas pats žmogus jau patvirtino kitą paskyrą. Asmens kodo nesaugome, vardo neįrašome. Kitiems nerodome, kad patvirtinote.</value></data>
-  <data name="Identity.KeptAnswerName" xml:space="preserve"><value>Kad tapatybė patvirtinta, kada ir ar tai padarė administratorius, ir iš asmens kodo apskaičiuotą reikšmę, pagal kurią atpažįstame, kad tas pats žmogus jau patvirtino kitą paskyrą. Asmens kodo nesaugome. Vardą ir pavardę gauname tik tada, kai pažymite, kad juos rodytume: tada jie tampa jūsų vardu svetainėje. Nepažymėjus kitiems nerodome, kad patvirtinote.</value></data>
+  <data name="Identity.KeptAnswer" xml:space="preserve"><value>Saugome, kad tapatybė patvirtinta, kada tai padaryta ir ar tai padarė administratorius. Taip pat saugome iš asmens kodo apskaičiuotą reikšmę: pagal ją atpažįstame, kad tas pats žmogus jau patvirtino kitą paskyrą. Asmens kodo nesaugome, vardo neįrašome. Kitiems nerodome, kad patvirtinote.</value></data>
+  <data name="Identity.KeptAnswerName" xml:space="preserve"><value>Saugome, kad tapatybė patvirtinta, kada tai padaryta ir ar tai padarė administratorius. Taip pat saugome iš asmens kodo apskaičiuotą reikšmę: pagal ją atpažįstame, kad tas pats žmogus jau patvirtino kitą paskyrą. Asmens kodo nesaugome. Vardo ir pavardės prašome tik tada, kai pasirenkate rodyti patvirtintą vardą: tada jie tampa jūsų vardu svetainėje. Nepasirinkus kitiems nerodome, kad patvirtinote.</value></data>
   <data name="Identity.ShowName" xml:space="preserve"><value>Rodyti mano patvirtintą vardą</value></data>
-  <data name="Identity.ShowNameHint" xml:space="preserve"><value>Vardas ir pavardė iš Smart-ID arba Mobile-ID pakeis jūsų vardą svetainėje. Prie argumentų ir komentarų, taip pat anksčiau paskelbtų, ir viešame profilyje, jei jis įjungtas, kiti matys, kad vardas patvirtintas. Tai neprivaloma: nepažymėjus vardo negauname. Ženklo nebeliks, jei vardą pakeisite patys.</value></data>
-  <data name="Identity.NameShown" xml:space="preserve"><value>Prie jūsų argumentų ir komentarų ir viešame profilyje, jei jis įjungtas, rodome patvirtintą vardą.</value></data>
-  <data name="Identity.NameTaken" xml:space="preserve"><value>Prie jūsų argumentų ir komentarų ir viešame profilyje, jei jis įjungtas, rodysime patvirtintą vardą.</value></data>
-  <data name="Identity.NameNotTaken" xml:space="preserve"><value>Vardo paimti nepavyko, todėl jis liko toks, koks buvo.</value></data>
-  <data name="Identity.ToProfile" xml:space="preserve"><value>Į „Profilis“</value></data>
+  <data name="Identity.ShowNameHint" xml:space="preserve"><value>Jūsų vardą svetainėje pakeis vardas ir pavardė iš Smart-ID arba Mobile-ID. Kiti juos matys prie jūsų argumentų, komentarų ir žymų „Sutinku“, taip pat ir ankstesnių. Ženklas „Patvirtintas vardas“ bus rodomas prie argumentų ir komentarų bei viešame profilyje, jei jį įjungėte. Pakeitus vardą, ženklas dings. Tai neprivaloma: nepažymėjus vardo ir pavardės neprašome.</value></data>
+  <data name="Identity.NameShown" xml:space="preserve"><value>Patvirtintą vardą rodome prie jūsų argumentų ir komentarų. Jis matomas ir viešame profilyje, jei jį įjungėte.</value></data>
+  <data name="Identity.NameTaken" xml:space="preserve"><value>Patvirtintą vardą rodysime prie jūsų argumentų ir komentarų. Jis bus matomas ir viešame profilyje, jei jį įjungėte.</value></data>
+  <data name="Identity.NameNotTaken" xml:space="preserve"><value>Patvirtinto vardo gauti nepavyko. Jūsų vardas svetainėje nepasikeitė.</value></data>
+  <data name="Identity.ToProfile" xml:space="preserve"><value>Į profilį</value></data>
   <data name="Identity.RemoveName" xml:space="preserve"><value>Jūsų patvirtintas vardas liks matomas, tik be ženklo. Rodomą vardą pakeisite dalyje „Profilis“.</value></data>
   <data name="Identity.Start" xml:space="preserve"><value>Patvirtinti</value></data>
   <data name="Identity.StartInvented" xml:space="preserve"><value>Patvirtinti išgalvotu asmeniu</value></data>

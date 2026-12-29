@@ -5,7 +5,7 @@
   <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
   <data name="Title" xml:space="preserve"><value>Statistika</value></data>
-  <data name="Lead" xml:space="preserve"><value>Seimo balsavimai ir Lietuva 2.0 dalyvių pozicijos greta: kur pasirinkimai sutampa ir kur skiriasi. Jie dalyvauja savo noru, todėl tai nėra reprezentatyvi visuomenės apklausa.</value></data>
+  <data name="Lead" xml:space="preserve"><value>Čia galite palyginti, kaip balsavo Seimas ir kokias pozicijas pasirinko Lietuva 2.0 dalyviai. Dalyviai nuomonę išreiškia savo noru, todėl tai nėra reprezentatyvi visuomenės apklausa.</value></data>
   <data name="Filter.Period" xml:space="preserve"><value>Laikotarpis</value></data>
   <data name="Filter.Term" xml:space="preserve"><value>Visa kadencija</value></data>
   <data name="Filter.Year" xml:space="preserve"><value>{0} m.</value></data>
@@ -77,7 +77,7 @@
   <data name="Filter.ToggleCount" xml:space="preserve"><value>Filtrai ({0})</value></data>
   <data name="Compare.Empty" xml:space="preserve"><value>Per šį laikotarpį Seimas galutinai nebalsavo nė dėl vieno projekto, dėl kurio dalyviai pasirinko poziciją.</value></data>
   <data name="Majority.Hint" xml:space="preserve"><value>Kas yra balsavusiųjų dauguma?</value></data>
-  <data name="Majority.Answer" xml:space="preserve"><value>„Už“ – kai už balsavo daugiau nei pusė tų, kurie balsavo „už“, „prieš“ arba susilaikė, arba kai pritarta bendru sutarimu; „prieš“ – kai prieš balsavo daugiau nei pusė jų; kitaip daugumos nėra. Lyginant su dalyvių dauguma (didesne iš dviejų pusių), „prieš“ ir „nėra daugumos“ reiškia, kad Seimas nepasirinko „už“. Tai nėra oficialus Seimo sprendimas: jis skaičiuojamas nuo posėdyje užsiregistravusių Seimo narių.</value></data>
+  <data name="Majority.Answer" xml:space="preserve"><value>Skaičiuojame Seimo narius, balsavusius „už“, „prieš“ ir susilaikiusius. Jei daugiau nei pusė jų balsavo „už“ arba pritarta bendru sutarimu, dauguma yra „už“. Jei daugiau nei pusė balsavo „prieš“, dauguma yra „prieš“. Kitais atvejais daugumos nėra. Lyginant su dalyvių dauguma (didesne iš dviejų pusių), „prieš“ ir „nėra daugumos“ reiškia tą patį: Seimas nepasirinko „už“. Oficialus balsavimo rezultatas gali skirtis: jis nustatomas pagal Seimo statutą.</value></data>
   <data name="Unity.Title" xml:space="preserve"><value>Frakcijų vieningumas</value></data>
   <data name="Unity.Lead" xml:space="preserve"><value>Dalis balsavusių frakcijos narių, pasirinkusių frakcijos poziciją. Frakcijos išdėstytos pagal narių skaičių.</value></data>
   <data name="Unity.Hint" xml:space="preserve"><value>Kas yra frakcijos pozicija?</value></data>

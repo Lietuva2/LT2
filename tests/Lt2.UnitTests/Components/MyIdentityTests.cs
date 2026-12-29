@@ -83,8 +83,8 @@ public sealed class MyIdentityTests : BunitContext
     }
 
     [Theory]
-    [InlineData(true, "Prie jūsų argumentų ir komentarų ir viešame profilyje, jei jis įjungtas, rodysime patvirtintą vardą. Į „Profilis“")]
-    [InlineData(false, "Vardo paimti nepavyko, todėl jis liko toks, koks buvo. Į „Profilis“")]
+    [InlineData(true, "Patvirtintą vardą rodysime prie jūsų argumentų ir komentarų. Jis bus matomas ir viešame profilyje, jei jį įjungėte. Į profilį")]
+    [InlineData(false, "Patvirtinto vardo gauti nepavyko. Jūsų vardas svetainėje nepasikeitė. Į profilį")]
     [InlineData(null, null)]
     public void The_return_page_says_what_became_of_the_name_when_it_was_asked_for(bool? taken, string? text)
     {

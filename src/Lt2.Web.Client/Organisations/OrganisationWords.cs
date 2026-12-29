@@ -29,14 +29,6 @@ public static class OrganisationWords
     /// <summary>The mark of a stance: for and against in their colours, remarks with the neutral hollow mark.</summary>
     public static string StanceClass(string stance) => "choice choice--" + (stance is StatementStances.For or StatementStances.Against ? stance : StatementStances.Remarks);
 
-    /// <summary>
-    /// The genitive after a number (Lithuanian): singular after a number ending in 1 but not 11 ("21 dalyvio"), plural
-    /// otherwise ("1 000 dalyvių", "11 dalyvių"). The goal line uses it: "Organizacijos tikslas: {N} dalyvių".
-    /// </summary>
-    public static bool GenitiveSingular(int n) => NumberForms.Of(n) == NumberForm.One;
-
-    public static string GoalKey(int goal) => GenitiveSingular(goal) ? "Org.Goal.One" : "Org.Goal.Many";
-
     /// <summary>The page of an organisation's profile.</summary>
     public static string ProfilePath(string slug) => "/o/" + Uri.EscapeDataString(slug);
 }

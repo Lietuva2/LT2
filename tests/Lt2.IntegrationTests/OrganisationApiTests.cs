@@ -502,7 +502,7 @@ public sealed class OrganisationApiTests(DatabaseFixture database) : ApiTest(dat
         shown.Label.ShouldBe(new OrganisationLabelResponse(null, null));
         var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill));
         page.ShouldContain("Organizacijų pozicijos");
-        page.ShouldContain("Organizacijos tikslas: 21 dalyvio · dabar 1");
+        page.ShouldContain("Organizacijos siekiamas šios pusės dalyvių skaičius: 21 · dabar: 1");
         page.ShouldContain("rel=\"nofollow noopener ugc\"");
 
         // A changed statement keeps every earlier version, public on the profile.

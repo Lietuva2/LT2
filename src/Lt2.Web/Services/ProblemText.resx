@@ -26,7 +26,7 @@
   <data name="identity.underage" xml:space="preserve"><value>Tapatybę patvirtinti gali tik 18 metų ir vyresni asmenys. Nieko neįrašėme.</value></data>
   <data name="identity.code-invalid" xml:space="preserve"><value>Patikrinkite asmens kodą: toks negalimas.</value></data>
   <data name="identity.account-confirmed" xml:space="preserve"><value>Šios paskyros tapatybė jau patvirtinta.</value></data>
-  <data name="identity.not-by-hand" xml:space="preserve"><value>Šioje paskyroje nėra administratoriaus suteikto patvirtinimo. Patvirtinimą su Smart-ID ar Mobile-ID gali pašalinti tik pats žmogus.</value></data>
+  <data name="identity.not-by-hand" xml:space="preserve"><value>Šioje paskyroje nėra administratoriaus suteikto patvirtinimo. Patvirtinimą per Smart-ID ar Mobile-ID gali pašalinti tik pats žmogus.</value></data>
   <data name="identity.nothing-to-prove" xml:space="preserve"><value>Prieigos raktą galite susikurti ir be šio patvirtinimo.</value></data>
   <data name="identity.confirm-first" xml:space="preserve"><value>Šios paskyros tapatybė nepatvirtinta, todėl prieigos rakto taip pakeisti negalima. Kreipkitės į Lietuva 2.0 komandą.</value></data>
   <data name="identity.other-person" xml:space="preserve"><value>Tai ne tas asmuo, kurio tapatybė patvirtinta šioje paskyroje.</value></data>
@@ -242,10 +242,10 @@
   <data name="comment.screened.personal-code" xml:space="preserve"><value>Komentare yra asmens kodas. Pašalinkite jį ir siųskite dar kartą.</value></data>
   <data name="comment.screened.several" xml:space="preserve"><value>Komentare yra el. pašto adresas, telefono numeris ar asmens kodas. Pašalinkite juos ir siųskite dar kartą.</value></data>
   <data name="comments.off" xml:space="preserve"><value>Šiuo metu naujų komentarų čia rašyti negalima. Jau parašyti lieka matomi.</value></data>
-  <data name="comment.bill-not-open" xml:space="preserve"><value>Dėl šio projekto komentarai tik skaitomi: Seimas jau balsavo arba dalyvavimą uždarė moderatoriai.</value></data>
+  <data name="comment.bill-not-open" xml:space="preserve"><value>Dėl šio projekto komentuoti nebegalima. Esamus komentarus galima tik skaityti.</value></data>
   <data name="comment.target-not-found" xml:space="preserve"><value>Teksto, po kuriuo norite komentuoti, nebėra.</value></data>
   <data name="comment.target-closed" xml:space="preserve"><value>Po atsiimtu atsakymu naujų komentarų rašyti negalima.</value></data>
-  <data name="comment.read-only" xml:space="preserve"><value>Šie komentarai tik skaitomi: atsakymas atsiimtas.</value></data>
+  <data name="comment.read-only" xml:space="preserve"><value>Atsakymas atsiimtas. Komentarus po juo galima tik skaityti.</value></data>
   <data name="comment.hidden" xml:space="preserve"><value>Šį komentarą paslėpė moderatoriai, todėl ištrinti jo negalima.</value></data>
   <data name="comment.limit" xml:space="preserve"><value>Pasiekėte vienam žmogui taikomą komentarų po šiuo tekstu ribą. Jūsų komentarų: {0}.</value></data>
   <data name="comment.not-found" xml:space="preserve"><value>Tokio komentaro nėra.</value></data>

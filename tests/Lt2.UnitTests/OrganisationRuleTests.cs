@@ -335,20 +335,6 @@ public sealed class OrganisationRuleTests
         OrganisationRules.InviteLifetime.ShouldBe(TimeSpan.FromDays(7));
     }
 
-    [Theory]
-    [InlineData(1, true)]
-    [InlineData(21, true)]
-    [InlineData(101, true)]
-    [InlineData(11, false)]
-    [InlineData(111, false)]
-    [InlineData(2, false)]
-    [InlineData(1000, false)]
-    public void The_goal_says_dalyvio_after_a_number_ending_in_one_but_not_eleven(int goal, bool singular)
-    {
-        OrganisationWords.GenitiveSingular(goal).ShouldBe(singular);
-        OrganisationWords.GoalKey(goal).ShouldBe(singular ? "Org.Goal.One" : "Org.Goal.Many");
-    }
-
     [Fact]
     public void The_label_says_exactly_how_an_organisation_was_confirmed()
     {

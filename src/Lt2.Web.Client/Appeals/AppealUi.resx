@@ -14,9 +14,9 @@
 <data name="Side.MpAccount" xml:space="preserve"><value>Naudodamiesi Seimo nario paskyra negalite pasirinkti pozicijos.</value></data>
   <data name="Side.MpAccount.Respond" xml:space="preserve"><value>Seimo nario atsakymas</value></data>
 <data name="Consent.Title" xml:space="preserve"><value>Prieš išsaugant jūsų pasirinkimą</value></data>
-<data name="Consent.Short" xml:space="preserve"><value>Jūsų pasirinkimai dėl įstatymų projektų atskleidžia jūsų politines pažiūras, todėl juos išsaugome tik jums sutikus. Jų niekam nerodome – viešai matyti tik bendri skaičiai. Sutikimą bet kada atšauksite paskyroje.</value></data>
+<data name="Consent.Short" xml:space="preserve"><value>Jūsų pozicijos dėl įstatymų projektų, žymos „Man svarbu“ ir palaikomi pasiūlymai atskleidžia jūsų politines pažiūras, todėl juos saugome tik jums sutikus. Jų niekam nerodome, viešai skelbiame tik bendrus skaičius. Sutikimą galite bet kada atšaukti paskyroje.</value></data>
 <data name="Consent.More" xml:space="preserve"><value>Visas sutikimo tekstas</value></data>
-<data name="Consent.Text" xml:space="preserve"><value>Jūsų pasirinkimas, kaip prašote balsuoti, žymos „Man svarbu“ ir palaikomi pasiūlymai atskleidžia jūsų politinę nuomonę. Tai specialių kategorijų asmens duomenys. Juos saugosime tik gavę jūsų aiškų sutikimą. Jūsų pozicijų, žymų ir palaikomų pasiūlymų niekam nerodome. Viešai skelbiame tik bendrus skaičius. Jums patiems laišku, o jei įjungsite, ir telefone pranešime, kas nutiko jūsų palaikomam pasiūlymui; tai galite išjungti. Sutikimą galite bet kada atšaukti savo paskyroje. Tada ištrinsime visas jūsų pozicijas, žymas „Man svarbu“ ir palaikomus pasiūlymus.</value></data>
+<data name="Consent.Text" xml:space="preserve"><value>Jūsų pasirinkimas, kaip prašote balsuoti, žymos „Man svarbu“ ir palaikomi pasiūlymai atskleidžia jūsų politinę nuomonę. Tai specialių kategorijų asmens duomenys. Juos saugosime tik gavę jūsų aiškų sutikimą. Jūsų pozicijų, žymų „Man svarbu“ ir palaikomų pasiūlymų niekam nerodome. Viešai skelbiame tik bendrus skaičius. Jums patiems laišku, o jei įjungsite, ir telefone pranešime, kas nutiko jūsų palaikomam pasiūlymui; tai galite išjungti. Sutikimą galite bet kada atšaukti savo paskyroje. Tada ištrinsime visas jūsų pozicijas, žymas „Man svarbu“ ir palaikomus pasiūlymus.</value></data>
 <data name="Consent.PrivacyLink" xml:space="preserve"><value>Kaip saugome pozicijas, žymas ir palaikomus pasiūlymus – privatumo pranešime</value></data>
 <data name="Consent.Check" xml:space="preserve"><value>Sutinku, kad Lietuva 2.0 saugotų mano pozicijas dėl įstatymų projektų, „Man svarbu“ žymas ir palaikomus pasiūlymus taip, kaip aprašyta.</value></data>
 <data name="Consent.Submit.for" xml:space="preserve"><value>Sutinku ir prašau balsuoti už</value></data>
@@ -38,7 +38,7 @@
 <data name="Reasons.Switch.against" xml:space="preserve"><value>Prieš</value></data>
 <data name="Reasons.ChooseSide" xml:space="preserve"><value>Pasirinkite, ar argumentas už, ar prieš.</value></data>
 <data name="Reasons.Label" xml:space="preserve"><value>Jūsų argumentas</value></data>
-<data name="Reasons.Named" xml:space="preserve"><value>Šalia paskelbto argumento bus matyti jūsų vardas ir kurią pusę šis argumentas palaiko.</value></data>
+<data name="Reasons.Named" xml:space="preserve"><value>Prie paskelbto argumento kiti matys, kurią pusę jis palaiko. Jei nurodėte vardą, matys ir jį.</value></data>
 <data name="Text.Left" xml:space="preserve"><value>Liko ženklų: {0}</value></data>
 <data name="Reasons.Submit" xml:space="preserve"><value>Paskelbti</value></data>
 <data name="Reasons.PublishAnyway" xml:space="preserve"><value>Vis tiek paskelbti savo argumentą</value></data>
@@ -57,12 +57,12 @@
 <data name="Restrict.Statement" xml:space="preserve"><value>Paaiškinimas dalyviui</value></data>
 <data name="Restrict.StatementHint" xml:space="preserve"><value>Dalyvis el. paštu gaus šį paaiškinimą ir sužinos, kiek laiko galioja apribojimas ir kur kreiptis, jei nesutinka.</value></data>
 <data name="Restrict.Submit" xml:space="preserve"><value>Riboti rašymą</value></data>
-<data name="Restrict.Done" xml:space="preserve"><value>Rašymas apribotas; dalyviui išsiųstas laiškas.</value></data>
+<data name="Restrict.Done" xml:space="preserve"><value>Rašymas apribotas.</value></data>
 <data name="Restrict.ListTitle" xml:space="preserve"><value>Apribotas rašymas</value></data>
 <data name="Restrict.None" xml:space="preserve"><value>Šiuo metu niekam rašymas neapribotas.</value></data>
 <data name="Restrict.Lift" xml:space="preserve"><value>Atšaukti apribojimą</value></data>
 <data name="Restrict.LiftStatement" xml:space="preserve"><value>Paaiškinimas dalyviui</value></data>
-<data name="Restrict.Lifted" xml:space="preserve"><value>Apribojimas atšauktas; dalyviui išsiųstas laiškas.</value></data>
+<data name="Restrict.Lifted" xml:space="preserve"><value>Rašymo apribojimas atšauktas.</value></data>
 <data name="Restrict.Status.published" xml:space="preserve"><value>paskelbtas</value></data>
 <data name="Restrict.Status.pending" xml:space="preserve"><value>laukia moderatoriaus</value></data>
 <data name="Restrict.Status.hidden" xml:space="preserve"><value>paslėptas</value></data>
@@ -388,8 +388,8 @@
 <data name="Mod.Done.merge" xml:space="preserve"><value>Atlikta: sujungta.</value></data>
 <data name="Mod.Action.close" xml:space="preserve"><value>Uždaryti: projektas atmestas ar atsiimtas</value></data>
 <data name="Mod.Action.reopen" xml:space="preserve"><value>Atšaukti uždarymą</value></data>
-<data name="Mod.Sentence.appeal.close" xml:space="preserve"><value>Dalyvių skaičius bus užfiksuotas. Dalyviai nebegalės pateikti ar keisti pozicijų. Projekto puslapyje bus nurodytas sprendimas, jo data ir šaltinis. Apie tai projektą sekantys dalyviai sužinos el. paštu.</value></data>
-<data name="Mod.Sentence.appeal.reopen" xml:space="preserve"><value>Dalyviai vėl galės dalyvauti. Dalyvių skaičius bus perskaičiuotas pagal išsaugotas pozicijas. Pranešimai apie dalyvavimo atnaujinimą nesiunčiami.</value></data>
+<data name="Mod.Sentence.appeal.close" xml:space="preserve"><value>Dalyvių skaičius bus užfiksuotas. Dalyviai nebegalės pateikti ar keisti pozicijų. Projekto puslapyje bus nurodytas sprendimas, jo data ir šaltinis. Apie sprendimą pranešime tiems projekto sekėjams, kurie pasirinko gauti tokius pranešimus.</value></data>
+<data name="Mod.Sentence.appeal.reopen" xml:space="preserve"><value>Dalyviai vėl galės pasirinkti ir keisti poziciją. Dalyvių skaičius bus perskaičiuotas pagal išsaugotas pozicijas. Pranešimų apie tai nesiųsime.</value></data>
 <data name="Mod.Close.Reason" xml:space="preserve"><value>Kas nutiko</value></data>
 <data name="Mod.Close.Reason.rejected" xml:space="preserve"><value>Seimas projektą atmetė</value></data>
 <data name="Mod.Close.Reason.withdrawn" xml:space="preserve"><value>Iniciatoriai projektą atsiėmė</value></data>
@@ -581,10 +581,10 @@
 <data name="Follow.Follow" xml:space="preserve"><value>Sekti</value></data>
 <data name="Follow.Unfollow" xml:space="preserve"><value>Nebesekti</value></data>
 <data name="Follow.Hint" xml:space="preserve"><value>Kas yra sekimas?</value></data>
-<data name="Follow.Private" xml:space="preserve"><value>Kas ką seka, niekas kitas nemato. „Sekėjai“ – tiek Lietuva 2.0 dalyvių paprašė šių laiškų; tai ne palaikymas ir ne reprezentatyvi apklausa.</value></data>
+<data name="Follow.Private" xml:space="preserve"><value>Kokius pranešimus gauti, pasirenkate paskyroje. Kas ką seka, niekas kitas nemato. Sekėjų skaičius rodo, kiek Lietuva 2.0 dalyvių pasirinko sekti: tai ne palaikymas ir ne reprezentatyvi apklausa.</value></data>
 <data name="Follow.SignIn.bill" xml:space="preserve"><value>Prisijungę galite sekti projektą ir el. paštu sužinoti, kada jis įtrauktas į darbotvarkę ir kaip dėl jo balsavo Seimas.</value></data>
 <data name="Follow.SignIn.mp" xml:space="preserve"><value>Prisijungę galite sekti šį Seimo narį. Laiškuose apie sekamus projektus matysite, kaip jis balsavo.</value></data>
-<data name="Follow.What.bill" xml:space="preserve"><value>Gausite laišką, kai projektas bus įtrauktas į darbotvarkę, kai bus užregistruota pasiūlymų, kaip jį keisti, ir kai Seimas dėl jo balsuos.</value></data>
+<data name="Follow.What.bill" xml:space="preserve"><value>Gausite pranešimą, kai projektas bus įtrauktas į darbotvarkę, kai bus užregistruota pasiūlymų, kaip jį keisti, ir kai Seimas dėl jo balsuos.</value></data>
 <data name="Follow.What.mp" xml:space="preserve"><value>Laiškuose apie jūsų sekamus projektus matysite, kaip balsavo šis Seimo narys.</value></data>
 <data name="Follows.Title" xml:space="preserve"><value>Ką sekate</value></data>
   <data name="Follows.Lead" xml:space="preserve"><value>Ką sekate, matote tik jūs.</value></data>
@@ -653,10 +653,8 @@
 <data name="Org.Stance.against" xml:space="preserve"><value>Prašo balsuoti prieš</value></data>
 <data name="Org.Stance.remarks" xml:space="preserve"><value>Pastabos</value></data>
 <data name="Org.Link" xml:space="preserve"><value>Visa pozicija:</value></data>
-<data name="Org.Goal.One" xml:space="preserve"><value>Organizacijos tikslas: {0} dalyvio · dabar {1}</value></data>
-<data name="Org.Goal.Many" xml:space="preserve"><value>Organizacijos tikslas: {0} dalyvių · dabar {1}</value></data>
-<data name="Org.Goal.OneOnly" xml:space="preserve"><value>Organizacijos tikslas: {0} dalyvio</value></data>
-<data name="Org.Goal.ManyOnly" xml:space="preserve"><value>Organizacijos tikslas: {0} dalyvių</value></data>
+<data name="Org.Goal" xml:space="preserve"><value>Organizacijos siekiamas šios pusės dalyvių skaičius: {0} · dabar: {1}</value></data>
+<data name="Org.Goal.Only" xml:space="preserve"><value>Organizacijos siekiamas šios pusės dalyvių skaičius: {0}</value></data>
 <data name="Org.Published" xml:space="preserve"><value>Paskelbta {0}</value></data>
 <data name="Org.PublishedEdited" xml:space="preserve"><value>Paskelbta {0}, pakeista {1}</value></data>
 <data name="Org.Section.Title" xml:space="preserve"><value>Organizacijų pozicijos</value></data>
@@ -886,7 +884,7 @@
 <data name="Org.Code.ReplaceYes" xml:space="preserve"><value>Pakeisti</value></data>
 <data name="Org.Code.Replaced" xml:space="preserve"><value>Kodas pakeistas. Ankstesnės nuorodos nebeveikia.</value></data>
 <data name="Follow.SignIn.organisation" xml:space="preserve"><value>Prisijungę galite sekti organizaciją ir el. paštu sužinoti, kai ji paskelbia poziciją dėl projekto.</value></data>
-<data name="Follow.What.organisation" xml:space="preserve"><value>Gausite laišką, kai organizacija paskelbs poziciją dėl projekto.</value></data>
+<data name="Follow.What.organisation" xml:space="preserve"><value>Gausite pranešimą, kai organizacija paskelbs poziciją dėl projekto.</value></data>
 <data name="Follows.Organisations" xml:space="preserve"><value>Organizacijos</value></data>
 <data name="Follows.Email.statements" xml:space="preserve"><value>Kai sekama organizacija paskelbia poziciją dėl projekto</value></data>
 <data name="Follows.Email.responses" xml:space="preserve"><value>Kai Seimo nariai atsako dėl sekamo projekto</value></data>
@@ -1118,7 +1116,7 @@
   <data name="Followers.Line" xml:space="preserve"><value>Sekėjai: {0}</value></data>
   <data name="Followers.Hint" xml:space="preserve"><value>Kas yra sekėjai?</value></data>
   <data name="Followers.Answer" xml:space="preserve"><value>Skaičius rodo, kiek „Lietuva 2.0“ dalyvių pasirinko gauti šias naujienas. Kas seka, neviešinama. Sekėjų skaičius nerodo palaikymo ir nėra reprezentatyvios apklausos rezultatas.</value></data>
-  <data name="Follow.What.member" xml:space="preserve"><value>Gausite laišką, kai dalyvis paskelbs argumentą ar komentarą.</value></data>
+  <data name="Follow.What.member" xml:space="preserve"><value>Gausite pranešimą, kai dalyvis paskelbs argumentą ar komentarą.</value></data>
   <data name="Follow.SignIn.member" xml:space="preserve"><value>Prisijungę galite sekti šį dalyvį ir el. paštu sužinoti, kai jis paskelbia argumentą ar komentarą.</value></data>
   <data name="Follow.Own" xml:space="preserve"><value>Tai jūsų viešas profilis.</value></data>
   <data name="Follow.OwnLink" xml:space="preserve"><value>Keisti profilį</value></data>
@@ -1131,7 +1129,7 @@
   <data name="Member.Supporter" xml:space="preserve"><value>Rėmėjas</value></data>
   <data name="Member.SupporterTitle" xml:space="preserve"><value>Parėmė „Lietuva 2.0“</value></data>
   <data name="Member.NameConfirmed" xml:space="preserve"><value>Patvirtintas vardas</value></data>
-  <data name="Member.NameConfirmedTitle" xml:space="preserve"><value>Šis vardas patvirtintas su Smart-ID arba Mobile-ID</value></data>
+  <data name="Member.NameConfirmedTitle" xml:space="preserve"><value>Šis vardas patvirtintas per Smart-ID arba Mobile-ID</value></data>
   <data name="Member.Arguments" xml:space="preserve"><value>Argumentai ir komentarai</value></data>
   <data name="Member.NoArguments" xml:space="preserve"><value>Dalyvis dar nepaskelbė argumentų ar komentarų.</value></data>
   <data name="Member.ArgumentFor.for" xml:space="preserve"><value>argumentas už</value></data>
@@ -1153,8 +1151,8 @@
   <data name="ProfileMod.Action.hide" xml:space="preserve"><value>Paslėpti „Apie mane“</value></data>
   <data name="ProfileMod.Action.restore" xml:space="preserve"><value>Atkurti</value></data>
   <data name="ProfileMod.Sentence.keep" xml:space="preserve"><value>Profilio turinys nesikeis. Pranešimai apie jį bus uždaryti.</value></data>
-  <data name="ProfileMod.Sentence.hide" xml:space="preserve"><value>Tekstas „Apie mane“ niekur nerodomas, kol dalyvis neparašys naujo. Paaiškinimą gaus dalyvis el. paštu.</value></data>
-  <data name="ProfileMod.Sentence.restore" xml:space="preserve"><value>Tekstas vėl rodomas profilyje. Paaiškinimą gaus dalyvis el. paštu.</value></data>
+  <data name="ProfileMod.Sentence.hide" xml:space="preserve"><value>Teksto „Apie mane“ nerodysime, kol dalyvis neparašys naujo. Paaiškinimą dalyvis gaus el. paštu.</value></data>
+  <data name="ProfileMod.Sentence.restore" xml:space="preserve"><value>Tekstas „Apie mane“ vėl bus rodomas viešame profilyje. Paaiškinimą dalyvis gaus el. paštu.</value></data>
   <data name="ProfileMod.Done.keep" xml:space="preserve"><value>Palikta.</value></data>
   <data name="ProfileMod.Done.hide" xml:space="preserve"><value>Profilio tekstas „Apie mane“ paslėptas.</value></data>
   <data name="ProfileMod.Done.restore" xml:space="preserve"><value>Profilio tekstas „Apie mane“ atkurtas.</value></data>
@@ -1212,7 +1210,7 @@
   <data name="Comments.DeleteYes" xml:space="preserve"><value>Taip, ištrinti</value></data>
   <data name="Comments.Deleted" xml:space="preserve"><value>Komentaras ištrintas.</value></data>
   <data name="Comments.More" xml:space="preserve"><value>Rodyti daugiau komentarų</value></data>
-  <data name="Comments.Frozen" xml:space="preserve"><value>Seimas dėl projekto jau balsavo: komentarai tik skaitomi.</value></data>
+  <data name="Comments.Frozen" xml:space="preserve"><value>Šiuos komentarus galima tik skaityti.</value></data>
   <data name="Comments.SignIn" xml:space="preserve"><value>Prisijunkite, kad galėtumėte komentuoti</value></data>
   <data name="Comments.Refusal.mp.passkey-required" xml:space="preserve"><value>Seimo nario vardu komentuoti galima tik prisijungus prieigos raktu.</value></data>
   <data name="Comments.Refusal.response.mandate-ended" xml:space="preserve"><value>Seimo nario įgaliojimai baigėsi: jo vardu naujų komentarų rašyti nebegalima.</value></data>
@@ -1559,9 +1557,9 @@
 <data name="Proposals.AllDecided" xml:space="preserve"><value>Seimas svarstė pasiūlymų: {0}</value></data>
 <data name="Proposals.Show" xml:space="preserve"><value>Rodyti pasiūlymus</value></data>
 <data name="Proposals.Hide" xml:space="preserve"><value>Slėpti pasiūlymus</value></data>
-<data name="Proposals.Lead" xml:space="preserve"><value>Šiuos pasiūlymus pateikė Seimo nariai ir organizacijos. Palaikykite tuos, kuriems Seimas turėtų pritarti: galite kelis, kad ir ko prašote dėl viso projekto. Jūsų pasirinkimas nebus viešas.</value></data>
+<data name="Proposals.Lead" xml:space="preserve"><value>Šiuos pasiūlymus pateikė Seimo nariai ir organizacijos. Palaikykite tuos, kuriems Seimas turėtų pritarti. Galite palaikyti kelis, kad ir ko prašote dėl viso projekto. Kuriuos palaikote, matote tik jūs.</value></data>
 <data name="Proposals.What" xml:space="preserve"><value>Kas tai?</value></data>
-<data name="Proposals.What.Answer" xml:space="preserve"><value>Siūlomi projekto pakeitimai, užregistruoti Seime. Trumpus aprašymus iš pasiūlymų tekstų parengia DI, o moderatorius gali pataisyti. Ar pasiūlymui pritarta, sprendžia Seimas. „Įtrauktas“ arba „atmestas“ rašome tik tada, kai tai rodo Seimo balsavimas dėl paties pasiūlymo. Kai nerodo, pasiūlymą galima palaikyti iki galutinio balsavimo dėl projekto.</value></data>
+<data name="Proposals.What.Answer" xml:space="preserve"><value>Tai Seime užregistruoti siūlymai keisti projektą. Trumpus aprašymus pagal pasiūlymų tekstus parengia DI, o moderatorius gali juos pataisyti. Ar pasiūlymui pritarti, sprendžia Seimas. Žymą „įtrauktas“ arba „atmestas“ rodome tik tada, kai iš balsavimo duomenų aišku, dėl kurio pasiūlymo balsuota. Palaikyti galima tebesvarstomus pasiūlymus, kol dėl projekto dar galima pareikšti poziciją.</value></data>
 <data name="Proposals.Decided" xml:space="preserve"><value>Nebesvarstomi: {0}</value></data>
 <data name="Proposals.Report" xml:space="preserve"><value>Pranešti apie klaidą</value></data>
 <data name="Proposals.Source" xml:space="preserve"><value>Šaltinis: data.gov.lt (CC BY 4.0)</value></data>
@@ -1642,7 +1640,7 @@
   <data name="Admin.Help.Identity:Enabled" xml:space="preserve"><value>Paskyroje rodoma dalis „Tapatybės patvirtinimas“, jei serveryje nustatytas ryšys su tapatybės tvirtinimo paslauga. Administratorius puslapyje „Paskyros“ gali tvirtinti pagal asmens dokumentą ir be jos. Išjungus esami patvirtinimai lieka.</value></data>
   <data name="Admin.Unit.Identity:Enabled" xml:space="preserve"><value>taip / ne</value></data>
   <data name="Admin.Setting.Identity:ConfirmedName" xml:space="preserve"><value>Dalyviai gali rodyti patvirtintą vardą</value></data>
-  <data name="Admin.Help.Identity:ConfirmedName" xml:space="preserve"><value>Tvirtindamas tapatybę su Smart-ID ar Mobile-ID dalyvis gali pažymėti, kad prie jo argumentų ir komentarų ir viešame profilyje būtų rodomas patvirtintas vardas su ženklu. Veikia tik kartu su nustatymu „Dalyviai gali patvirtinti tapatybę“. Išjungus ženklai nerodomi, vardai lieka.</value></data>
+  <data name="Admin.Help.Identity:ConfirmedName" xml:space="preserve"><value>Tvirtindamas tapatybę per Smart-ID arba Mobile-ID, dalyvis gali pasirinkti rodyti patvirtintą vardą. Ženklas matomas prie jo argumentų ir komentarų bei viešame profilyje, jei šis įjungtas. Veikia tik kartu su nustatymu „Dalyviai gali patvirtinti tapatybę“. Išjungus ženklai nerodomi, o vardai lieka matomi.</value></data>
   <data name="Admin.Unit.Identity:ConfirmedName" xml:space="preserve"><value>taip / ne</value></data>
   <data name="Admin.Setting.Identity:RepresentativesFrom" xml:space="preserve"><value>Organizacijų atstovams reikia patvirtintos tapatybės ir prieigos rakto</value></data>
   <data name="Admin.Help.Identity:RepresentativesFrom" xml:space="preserve"><value>Data, nuo kurios organizacijos vardu gali veikti tik patvirtinę tapatybę ir prieigos raktu prisijungę atstovai, arba „off“, jei nereikia. Įrašius datą, visi atstovai gauna laišką, todėl palikite jiems laiko. „off“ galioja iš karto. Paskelbtos pozicijos lieka; atsiimti poziciją ar pasitraukti atstovai gali visada.</value></data>
@@ -1654,12 +1652,12 @@
   <data name="Admin.Help.Identity:StartsPerAccount" xml:space="preserve"><value>Kiek kartų per parą vienas dalyvis gali pradėti tvirtinti tapatybę.</value></data>
   <data name="Admin.Unit.Identity:StartsPerAccount" xml:space="preserve"><value>kartai</value></data>
   <data name="Admin.Setting.Identity:StartsPerDay" xml:space="preserve"><value>Bandymai iš viso per parą</value></data>
-  <data name="Admin.Help.Identity:StartsPerDay" xml:space="preserve"><value>Kiek kartų per parą tapatybę gali pradėti tvirtinti visi dalyviai kartu: kiekvienas bandymas pas paslaugos teikėją kainuoja.</value></data>
+  <data name="Admin.Help.Identity:StartsPerDay" xml:space="preserve"><value>Kiek kartų per parą tapatybę gali pradėti tvirtinti visi dalyviai kartu. Paslaugos teikėjas ima mokestį už kiekvieną bandymą.</value></data>
   <data name="Admin.Unit.Identity:StartsPerDay" xml:space="preserve"><value>kartai</value></data>
   <data name="Side.Short.for" xml:space="preserve"><value>Už</value></data>
   <data name="Side.Short.against" xml:space="preserve"><value>Prieš</value></data>
   <data name="Side.Invite" xml:space="preserve"><value>Pakviesti kitus</value></data>
-  <data name="Side.Identity" xml:space="preserve"><value>Patvirtinus tapatybę, jūsų pasirinkimą skaičiuosime ir prie patvirtintų asmenų.</value></data>
+  <data name="Side.Identity" xml:space="preserve"><value>Patvirtinus tapatybę, jūsų pasirinkimą įskaičiuosime ir į šios pusės patvirtintų asmenų skaičių.</value></data>
   <data name="Side.IdentityLink" xml:space="preserve"><value>Patvirtinti tapatybę</value></data>
   <data name="Side.Early" xml:space="preserve"><value>Palaukite, puslapis dar kraunamas.</value></data>
   <data name="Sides.Ask" xml:space="preserve"><value>Ko prašote Seimo narių?</value></data>

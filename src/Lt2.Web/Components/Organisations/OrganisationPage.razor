@@ -150,7 +150,7 @@
                                             <ol class="rows">
                                                 <li id="version-current-@s.Statement.Id">
                                                     <div class="rows__main">
-                                                        <span class="small num">@L["Org.Profile.CurrentVersion"] · @L["Org.Stance." + s.Statement.Stance]@(s.Statement.Goal is { } cg ? " · " + L.Format(OrganisationWords.GoalKey(cg) + "Only", Display.Number(cg)) : "")</span>
+                                                        <span class="small num">@L["Org.Profile.CurrentVersion"] · @L["Org.Stance." + s.Statement.Stance]@(s.Statement.Goal is { } cg ? " · " + L.Format("Org.Goal.Only", Display.Number(cg)) : "")</span>
                                                         <Lt2.Web.Client.Components.TextChanges Old="@s.Earlier[^1].Text" New="@s.Statement.Text" Class="voice small typed" />
                                                     </div>
                                                 </li>
@@ -159,7 +159,7 @@
                                                     var v = s.Earlier[i];
                                                     <li>
                                                         <div class="rows__main">
-                                                            <span class="small num">@L.Format("Org.Profile.ReplacedOn", Display.DayTime(v.ReplacedAt)) · @L["Org.Stance." + v.Stance]@(v.Goal is { } g ? " · " + L.Format(OrganisationWords.GoalKey(g) + "Only", Display.Number(g)) : "")</span>
+                                                            <span class="small num">@L.Format("Org.Profile.ReplacedOn", Display.DayTime(v.ReplacedAt)) · @L["Org.Stance." + v.Stance]@(v.Goal is { } g ? " · " + L.Format("Org.Goal.Only", Display.Number(g)) : "")</span>
                                                             <Lt2.Web.Client.Components.TextChanges Old="@(i > 0 ? s.Earlier[i - 1].Text : null)" New="@v.Text" Class="voice small typed" />
                                                             @if (v.Link is { } vl)
                                                             {

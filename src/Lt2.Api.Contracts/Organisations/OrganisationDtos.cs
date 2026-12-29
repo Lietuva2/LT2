@@ -96,7 +96,7 @@ public sealed record StatementVersionResponse(DateTimeOffset ReplacedAt, string 
 
 /// <summary>
 /// A statement. <c>LinkHost</c> is shown beside the link; <c>Progress</c> is the participants on the organisation's side as
-/// the bill's page counts them, with a goal ("Organizacijos tikslas: {N} dalyvių · dabar {n}"). Never who wrote it.
+/// the bill's page counts them, with a goal ("Organizacijos siekiamas šios pusės dalyvių skaičius: {N} · dabar: {n}"). Never who wrote it.
 /// </summary>
 public sealed record StatementResponse(
     Guid Id, string Stance, string Text, string? Link, string? LinkHost, int? Goal, int? Progress, DateTimeOffset PublishedAt, DateTimeOffset? EditedAt, string Status)

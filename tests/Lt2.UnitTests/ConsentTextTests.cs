@@ -18,8 +18,8 @@ public sealed class ConsentTextTests
 
     public static TheoryData<string, string, string, string, string[]> Texts => new()
     {
-        { "positions", PositionConsentText.Version, "2026-12-29 9f53680cd5be2049", Appeals, ["Consent.Short", "Consent.Text", "Consent.Check"] },
-        { "public profile", ProfileLimits.ConsentVersion, "2026-12-28 f340a242c7422bda", Account, ["PublicProfile.Consent"] },
+        { "positions", PositionConsentText.Version, "2026-12-30 e83842373be5f94c", Appeals, ["Consent.Short", "Consent.Text", "Consent.Check"] },
+        { "public profile", ProfileLimits.ConsentVersion, "2026-12-30 96789cdc5165e6f5", Account, ["PublicProfile.Consent"] },
         { "party", PartySupportHandlers.ConsentVersion, "2026-11-13 b29097d3ddb2dde9", Account, ["Party.Consent"] },
         { "party in the public profile", PartyPublicLimits.ConsentVersion, "2026-11-17 f83540d0c164cb16", Account, ["Party.PublicText"] },
     };

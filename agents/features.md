@@ -1572,7 +1572,7 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
   nobody else does, staff included, except a moderator restricting a statement's writer. Nothing ties a
   representative's own side to the organisation. The last one cannot leave, only close it; deleting that account closes it.
 - One statement per organisation per bill (`for`, `against`, `remarks`; as long as `Texts:MaxLength` allows, owner 2026-11-16; an https link; with a
-  side an optional goal "Organizacijos tikslas: {N} dalyvių · dabar {n}"), in "Organizacijų pozicijos" after the MPs' responses and before
+  side an optional goal "Organizacijos siekiamas šios pusės dalyvių skaičius: {N} · dabar: {n}"), in "Organizacijų pozicijos" after the MPs' responses and before
   the arguments, shown only with a statement or for a representative (owner, 2026-11-17: `OrganisationPositions.Shown`). Never
   counted: counts, thresholds, lists, statistics and which bills summaries hold are the same with and without them (the
   agenda and the front page name them beside a bill, never with a number); a summary names them under a bill (below).

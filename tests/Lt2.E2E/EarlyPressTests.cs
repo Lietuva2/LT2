@@ -39,7 +39,7 @@ public sealed class EarlyPressTests : E2ETest
         await using var member = await PasskeyBrowser.StartAsync("native", 390, 844);
         var page = member.Page;
         await PasskeyTests.RegisterAsync(page, "Skuboti Narė");
-        (await E2ESteps.ApiAsync(page, "PUT", "/api/v1/me/consents/positions", new { textVersion = "2026-12-29" })).Status.ShouldBe(204);
+        (await E2ESteps.ApiAsync(page, "PUT", "/api/v1/me/consents/positions", new { textVersion = "2026-12-30" })).Status.ShouldBe(204);
         var forButton = page.Locator("#side-for");
         var againstButton = page.Locator("#side-against");
         var wait = page.Locator(".sides__early").First;
@@ -100,7 +100,7 @@ public sealed class EarlyPressTests : E2ETest
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 900);
         var page = member.Page;
         await PasskeyTests.RegisterAsync(page, "Sąrašo Narė");
-        (await E2ESteps.ApiAsync(page, "PUT", "/api/v1/me/consents/positions", new { textVersion = "2026-12-29" })).Status.ShouldBe(204);
+        (await E2ESteps.ApiAsync(page, "PUT", "/api/v1/me/consents/positions", new { textVersion = "2026-12-30" })).Status.ShouldBe(204);
 
         var started = await OpenHeldAsync(page, "/projektai?q=" + Bill);
         var button = page.Locator(".sides > [id*='-for-']").First;

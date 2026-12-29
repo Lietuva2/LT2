@@ -61,7 +61,7 @@ public sealed class SideRequestsTests : BunitContext
         _appeals.On("TakePositionAsync", ApiResult.Ok());
         _follows.On("GetFollowingAsync", ApiResult<FollowingResponse>.Ok(new FollowingResponse(false)));
 
-        // One statement with a goal ("Organizacijos tikslas: {N} dalyvių · dabar {n}"), whose number a side moves.
+        // One statement with a goal ("Organizacijos siekiamas šios pusės dalyvių skaičius: {N} · dabar: {n}"), whose number a side moves.
         _organisations.On("GetOnBillAsync", ApiResult<BillStatementsResponse>.Ok(new BillStatementsResponse(Bill, true,
         [
             new BillStatementResponse(Guid.NewGuid(), "pavyzdys", "Pavyzdžio asociacija", new OrganisationLabelResponse(null, null),

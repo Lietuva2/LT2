@@ -9,7 +9,7 @@
   <data name="SignInCode.Intro" xml:space="preserve"><value>jūsų prisijungimo prie Lietuva 2.0 kodas:</value></data>
   <data name="Email.CodeValidity" xml:space="preserve"><value>Kodas galioja {0} min. Jį galite panaudoti vieną kartą.</value></data>
   <data name="SignInCode.NewestOnly" xml:space="preserve"><value>Kodą galite įvesti bet kurioje naršyklėje. Jei gavote kelis laiškus, tinka tik naujausias kodas.</value></data>
-  <data name="SignInCode.SameBrowser" xml:space="preserve"><value>Kodą įveskite toje pačioje naršyklėje, kurioje jo paprašėte. Jei gavote kelis laiškus, tinka tik naujausias kodas.</value></data>
+  <data name="SignInCode.SameBrowser" xml:space="preserve"><value>Kodą įveskite toje pačioje naršyklėje, kurioje jo paprašėte. Jei joje prašėte kelių kodų, naudokite paskutinį.</value></data>
   <data name="SignInCode.Ignore" xml:space="preserve"><value>Jei kodo neprašėte, šį laišką galite ignoruoti.</value></data>
   <data name="Notice.passkey-added.Subject" xml:space="preserve"><value>Lietuva 2.0: prie paskyros pridėtas prieigos raktas</value></data>
   <data name="Notice.passkey-added.Body" xml:space="preserve"><value>prie jūsų Lietuva 2.0 paskyros ką tik pridėtas naujas prieigos raktas.</value></data>

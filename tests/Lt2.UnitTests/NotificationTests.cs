@@ -49,7 +49,7 @@ public sealed class NotificationTests
         var same = Template().Render(new SignInCodeEmail("ruta@pavyzdys.test", "000000", 10, SameBrowser: true)).TextBody;
         same.ShouldContain("toje pačioje naršyklėje");
         same.ShouldNotContain("bet kurioje");
-        same.ShouldContain("tinka tik naujausias kodas");
+        same.ShouldContain("Jei joje prašėte kelių kodų, naudokite paskutinį.");
     }
 
     private static AccountNoticeTemplate NoticeTemplate()
