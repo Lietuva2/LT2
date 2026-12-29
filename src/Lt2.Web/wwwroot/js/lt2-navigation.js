@@ -18,7 +18,10 @@
  *     (design 8.33.7), when Blazor has already looked for it. A reader who scrolls or presses something meanwhile wins.
  *   - on Back or Forward to the page still in the document, pressed before the next one has come, asks Blazor for that page
  *     again when its address has a fragment: Blazor takes the step for one within the page, does nothing, and the next
- *     page then came in under this one's address (owner, 2026-12-27).
+ *     page then came in under this one's address (owner, 2026-12-27);
+ *   - in a window open since before a deploy, loads the page in full, once: a patched-in page never runs its script tags, so what
+ *     that version brought would stand there dead (owner, 2026-12-29: "Dalintis has no effect" in the installed app, which stays
+ *     open for days). Every form with data-enhance is a GET, so loading again sends nothing twice.
  * Nothing is stored. Without Blazor (no script, a full page load) nothing here runs.
  */
 (function () {
@@ -160,7 +163,25 @@
     }
   });
 
+  // The scripts this window runs: those of the page it was opened with. A changed script has another address (its fingerprint).
+  var ran = null;
+
+  function pageScripts() {
+    return Array.from(document.querySelectorAll('body script[src]'), function (script) { return script.src; });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () { ran = new Set(pageScripts()); });
+
+  function fromAnotherVersion() {
+    return ran !== null && pageScripts().some(function (src) { return !ran.has(src); });
+  }
+
   window.Blazor.addEventListener('enhancedload', function () {
+    // Not under a feedback being written: the next page then does it.
+    if (fromAnotherVersion() && !document.querySelector('details.feedback[open]')) {
+      window.location.reload();
+      return;
+    }
     shown = pageOf(window.location.href);
     held = shown;
     stop();
