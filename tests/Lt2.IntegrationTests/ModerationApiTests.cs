@@ -722,7 +722,9 @@ public sealed class ModerationApiTests(DatabaseFixture database) : ApiTest(datab
         state.Reasons.Single(r => r.Id == waiting.Id).Flags.ShouldBe(["email"]);
         state.Reasons.ShouldAllBe(r => r.Status == "pending" || r.Status == "published");
         var moderatorsPage = WebUtility.HtmlDecode(await moderator.Client.GetStringAsync("/seimas/" + AppealSteps.ThirdBill));
-        moderatorsPage.ShouldContain("id=\"moderation-panel\"");
+        var panelAt = moderatorsPage.IndexOf("id=\"moderation-panel\"", StringComparison.Ordinal);
+        panelAt.ShouldBeGreaterThan(moderatorsPage.IndexOf("id=\"digests\"", StringComparison.Ordinal), "the panel stands below everything readers have (owner, 2026-12-29)");
+        moderatorsPage.IndexOf("id=\"digests\"", StringComparison.Ordinal).ShouldBePositive();
         moderatorsPage.ShouldNotContain("autore@pavyzdys.test");
         (await moderator.GetJsonAsync<ModerationQueueResponse>(AppealRoutes.ModerationQueue)).Reasons.ShouldContain(r => r.Id == waiting.Id);
 
