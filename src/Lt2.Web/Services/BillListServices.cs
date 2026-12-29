@@ -47,7 +47,9 @@ internal sealed class BillListReads(IAppealsModule appeals, IOrganisations organ
             only = only is null ? followed : only.Where(followed.Contains).ToHashSet(StringComparer.Ordinal);
         }
 
-        var page = AppealMapping.Map(await appeals.ListAsync(query with { Only = only, OtherOnly = otherOnly, CountOther = followed is not null }, ct));
+        // "Mano" alone names nothing in the other view (owner, 2026-12-29); with another filter, as with a search, it does.
+        var countOther = followed is not null && (!string.IsNullOrWhiteSpace(committee) || inCommittee || query.PlannedOnly);
+        var page = AppealMapping.Map(await appeals.ListAsync(query with { Only = only, OtherOnly = otherOnly, CountOther = countOther }, ct));
         var numbers = page.Items.Select(i => i.Bill.Number).ToList();
         var shown = await organisations.ShownOnBillsAsync(numbers, ct);
         var next = await committees.NextDaysAsync(numbers, today, ct);

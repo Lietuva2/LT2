@@ -77,7 +77,16 @@ public sealed partial class BillListMineTests(DatabaseFixture database) : ApiTes
         var all = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/projektai", ct));
         Rows(all).Count.ShouldBeGreaterThan(1);
         all.ShouldContain("<a href=\"/projektai?mano=taip\" id=\"interest-mine\">Mano</a>");
+        all.ShouldNotContain("id=\"interest-what\"", customMessage: "nothing marked: the list shows everything, which needs no explanation");
         WebUtility.HtmlDecode(await member.Client.GetStringAsync("/projektai/uzdaryti?mano=taip", ct)).ShouldContain("Čia dar nėra jūsų sekamų projektų.");
+
+        // Owner, 2026-12-29: "Mano" alone does not name what the other view holds; with a search or another filter it does, of the member's own.
+        async Task<string> Closed(string query) => WebUtility.HtmlDecode(await member.Client.GetStringAsync("/projektai/uzdaryti?" + query, ct));
+        (await Closed("mano=taip")).ShouldNotContain("id=\"other-active\"");
+        (await Closed("mano=taip&q=" + AppealSteps.SecondBill))
+            .ShouldContain($"<a href=\"/projektai?q={AppealSteps.SecondBill}&mano=taip\">Rasta tarp svarstomų projektų: 1 →</a>");
+        (await member.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(null, false, false, null, mine: true))).OtherTotal.ShouldBeNull();
+        (await member.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(null, true, false, null, mine: true))).OtherTotal.ShouldBe(0, "a filter beside it");
 
         using var visitor = NewBrowser();
         var theirs = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai?mano=taip", ct));

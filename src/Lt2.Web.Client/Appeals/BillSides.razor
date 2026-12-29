@@ -62,7 +62,7 @@
     }
 </div>
 <div class="side-part stack stack--tight" id="threshold">
-    <p class="num threshold-line"><span><ThresholdLine Threshold="Reach" Closed="@(Status == BillRecordStatuses.Closed)" NextDay="_liveNext ?? NextDay" Trial="Trial" LastDay="LastDay" LastSent="LastSent" /></span><Hint Id="threshold-what" Icon="true" Text="@L["Threshold.What"]" Answer="@ThresholdAnswer" More="/metodika#threshold" /></p>
+    <p class="num threshold-line"><span><ThresholdLine Threshold="Reach" Closed="@(Status == BillRecordStatuses.Closed)" NextDay="_liveNext ?? NextDay" Trial="Trial" LastDay="LastDay" LastSent="LastSent" LastHref="@LastHref" /></span><Hint Id="threshold-what" Icon="true" Text="@L["Threshold.What"]" Answer="@ThresholdAnswer" More="/metodika#threshold" /></p>
     @* A bill's own threshold is said here with the moderator's statement (design 8.12.2). *@
     @if (Reach.SetBy == ThresholdSetters.Moderator)
     {
@@ -105,6 +105,8 @@
     [Parameter] public DateOnly? LastDay { get; set; }
 
     [Parameter] public bool LastSent { get; set; }
+
+    [Parameter] public string? LastHref { get; set; }
 
     private DateOnly? _liveNext;
 

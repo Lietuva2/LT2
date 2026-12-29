@@ -90,7 +90,10 @@ public sealed class DigestTests(DatabaseFixture database) : ApiTest(database)
             (await RunDueAsync(At(monday, 7, 15))).ShouldContain(r => r.Status == "dry-run");
             (await stranger.GetJsonAsync<RecordNextDigestResponse>(path)).Day.ShouldBeNull("the week's summary held it for its sitting; nothing changed since");
             html = WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/seimas/" + AppealSteps.ThirdBill));
-            html.ShouldContain($"Bandomoji suvestinė sudaryta {monday:yyyy-MM-dd}; Seimo nariams ji nesiųsta.");
+            // Its words are a link to that day's public copy, opened at this bill (owner, 2026-12-29).
+            var copy = $"/suvestines/{monday:yyyy-MM-dd}?projektas={AppealSteps.ThirdBill}";
+            html.ShouldContain($"<a href=\"{copy}\">Bandomoji suvestinė sudaryta {monday:yyyy-MM-dd}</a>; Seimo nariams ji nesiųsta.");
+            (await stranger.Client.GetStringAsync(copy)).ShouldContain($"/seimas/{AppealSteps.ThirdBill}", customMessage: "the copy holds the bill");
             html.ShouldContain("Riba pasiekta – balsuoti prašo 2 dalyviai.", customMessage: "a dry run does not count as a summary sent");
         }
         finally

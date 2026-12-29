@@ -193,8 +193,8 @@ public sealed record BillListItem(
     string? PlainTitle = null, bool BroadInterest = false);
 
 /// <summary>
-/// One page of a tab of <c>/projektai</c> and how many bills the tab holds (<paramref name="Total"/>). With a search or
-/// "Mano", <see cref="OtherTotal"/> is how many the same search keeps in the other tab (design 8.12.5, "Uždarytuose
+/// One page of a tab of <c>/projektai</c> and how many bills the tab holds (<paramref name="Total"/>). With a search, or
+/// "Mano" with another filter, <see cref="OtherTotal"/> is how many the same search keeps in the other tab (design 8.12.5, "Uždarytuose
 /// rasta: {n}"), narrowed by <see cref="BillListQuery.OtherOnly"/> only (the filters its link carries); null otherwise.
 /// </summary>
 public sealed record BillListPage(IReadOnlyList<BillListItem> Items, int Total, string? NextCursor)
@@ -233,7 +233,7 @@ public sealed record BillListQuery(string? Search = null, bool PlannedOnly = fal
     /// </summary>
     public bool BroadInterestOnly { get; init; }
 
-    /// <summary>"Mano" is chosen: the other tab is counted without a text search too, as the link to it carries the filter.</summary>
+    /// <summary>"Mano" is chosen with another filter: the other tab is counted without a text search too, as the link to it carries the filter.</summary>
     public bool CountOther { get; init; }
 }
 
