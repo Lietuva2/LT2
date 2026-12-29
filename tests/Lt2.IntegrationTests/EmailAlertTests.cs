@@ -19,10 +19,13 @@ public sealed class EmailAlertTests(DatabaseFixture database) : ApiTest(database
     private const string Mine = "recipient LIKE '%@alerts.pavyzdys.test'";
 
     private Guid[] _due = [];
+    private Guid[] _waiting = [];
     private Guid[] _failed = [];
 
     public async ValueTask InitializeAsync()
     {
+        // A code whose sending another test made fail waits for its next try: it is not due, and it has waited all the while.
+        _waiting = await MoveAsync("waiting_since = waiting_since + interval '30 days'", "failed_at IS NULL AND waiting_since IS NOT NULL");
         _due = await MoveAsync("due_at = due_at + interval '30 days'", "failed_at IS NULL AND due_at <= now()");
         _failed = await MoveAsync("failed_at = failed_at - interval '30 days'", "failed_at IS NOT NULL");
         await Database.ExecuteAsync("DELETE FROM notify.stream_send");
@@ -34,6 +37,7 @@ public sealed class EmailAlertTests(DatabaseFixture database) : ApiTest(database
         await Database.ExecuteAsync($"DELETE FROM notify.outbox WHERE {Mine}");
         await Database.ExecuteAsync("DELETE FROM notify.stream_send");
         await Database.ExecuteAsync("DELETE FROM notify.pulse");
+        await Database.ExecuteAsync("UPDATE notify.outbox SET waiting_since = waiting_since - interval '30 days' WHERE id = ANY(@ids)", ("ids", _waiting));
         await Database.ExecuteAsync("UPDATE notify.outbox SET due_at = due_at - interval '30 days' WHERE id = ANY(@ids)", ("ids", _due));
         await Database.ExecuteAsync("UPDATE notify.outbox SET failed_at = failed_at + interval '30 days' WHERE id = ANY(@ids)", ("ids", _failed));
     }
