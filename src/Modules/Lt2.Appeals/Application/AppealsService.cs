@@ -1280,15 +1280,15 @@ internal sealed class AppealsService(
 
         var ids = reasons.Select(r => r.Id).ToList();
         var endorsements = marks ?? await AppealReads.EndorsementCountsAsync(db, ids, ct);
-        var names = await reads.NamesAsync(reasons.Select(r => r.AuthorUserId), ct);
+        var shown = await reads.ShownNamesAsync(reasons.Select(r => r.AuthorUserId), ct);
+        var names = shown.ToDictionary(n => n.Key, n => n.Value.Name);
         var profiles = await reads.ProfilesAsync(reasons.Select(r => r.AuthorUserId), ct);
-        var confirmed = await reads.WithConfirmedNameAsync(reasons.Select(r => r.AuthorUserId), ct);
         var comments = await CommentCascade.CountsAsync(db, CommentKinds.Reason, ids, ct);
         var named = await reads.NamedProposalsAsync(reasons.Select(r => r.ProposalIds), ct);
         var items = reasons.Select(r => AppealReads.ToInfo(r, names, endorsements, profiles, named) with
         {
             Comments = comments.GetValueOrDefault(r.Id),
-            NameConfirmed = confirmed.Contains(r.AuthorUserId),
+            NameConfirmed = shown.GetValueOrDefault(r.AuthorUserId) is { Confirmed: true },
         }).ToList();
         var cards = profiles.Values.OrderBy(p => p.ProfileId, StringComparer.Ordinal).Select(p => new AuthorCard(p.ProfileId, p.DisplayName, p.About)).ToList();
         return (items, cards);

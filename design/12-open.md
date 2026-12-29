@@ -59,7 +59,7 @@ it is to be updated after discussion in chat.
 **6.2 Confirming one's identity.** Built and switched off. Before it is switched on: the contract with SK ID Solutions
 (Authentigate), its client and secret on the server, one try with its test persons, and the lawyer's reading below. The confirmed
 name has its own switch, `Identity:ConfirmedName`; before it goes on: a try with a test person who ticks it (how the provider writes the name has been read only in
-its documentation) and the same lawyer's reading. Open there: whether the mark should stand on the public profile page too, and whether someone who
+its documentation) and the same lawyer's reading. Open there: whether someone who
 already confirmed should be able to add the name without removing the confirmation first. Built as
 proposed: refusing someone under 18 leaves their account as it is (it was made on a declaration of being 18). Confirming by hand trusts the
 administrator: one who invented nine people on accounts of their own could, together with one real person who confirms the same
@@ -321,7 +321,7 @@ the site and the first notification work (owner, 2026-12-27).
 - 6.2, 6.6: confirming one's identity: the account's part, the page one comes back to and the invented person's page (`UiText`
   `Identity.*`, `Level.person`), its refusals (`ProblemText` `identity.*`), confirming by hand (`AppealUi` `Acc.Identity.*`, `Acc.Lead`; the emails `EmailTemplates` `Notice.identity-*`), what speaking for an organisation needs and a lost passkey (`UiText` `Representing.*`, `Lock.*`; `AppealUi` `Org.Manage.Required*`, `Acc.Identity.PasskeyCode*`; `EmailTemplates` `Organisation.representatives-from.*`, `Notice.passkey-replaced.*`; `ProblemText` `representative.*`, `setting.*identity*`), the numbers "iš jų patvirtintų asmenų: {0}" and
   "patvirtinti asmenys: {0}" (`AppealUi` `Sides.Confirmed`, `Proposal.Support.Confirmed`; `EmailTemplates` `Digest.Confirmed`,
-  `Digest.Proposals.Confirmed`; `AnalyticsText` `Figures.PositionsConfirmed`), the confirmed name (`UiText` `Name.Confirmed*`; `LegalText` `Privacy.ConfirmedName*`), the methodology (`AppealText` `Method.Confirmed*`, `Method.Digests.CountsConfirmed`),
+  `Digest.Proposals.Confirmed`; `AnalyticsText` `Figures.PositionsConfirmed`), the confirmed name (`UiText` `Name.Confirmed*`, `Name.Change*`, `Name.MarkGone`, `Level.PersonAndName`, `Identity.RemoveName`; `AppealUi` `Side.Identity*`, `Member.NameConfirmed*`; `LegalText` `Privacy.ConfirmedName*`), the methodology (`AppealText` `Method.Confirmed*`, `Method.Digests.CountsConfirmed`),
   the settings (`AppealUi` `Admin.*identity*`) and the privacy notice (`LegalText` `Privacy.Identity*`, `Privacy.Data.1`).
 - 8.34: phone notifications: the sheet (`AppealUi` `Phone.*`), the notifications (`EmailTemplates` `Push.*`), the refusals (`ProblemText`
   `push.*`), and the privacy notice (`LegalText` `Privacy.Data.Fact13.*`, `Privacy.Others.4`, `Privacy.Retention.Fact12.*`,
@@ -534,7 +534,7 @@ them all once, before going live.
   pressing the button, or another; and, by hand, asking to be confirmed), whether the provider (SK ID Solutions) is a processor or a controller of its own, and
   whether the consent to store positions covers counting them among the confirmed persons'. If the basis is consent: may a
   confirmed identity be a condition of speaking for an organisation (it can be withdrawn at any time; the person then no longer speaks for it). The confirmed name: is the unticked box, which
-  says where the name will be shown, enough for publishing a person's real name beside arguments that show a political opinion, or is a separate consent with its text's
+  says where the name will be shown, enough for publishing a person's real name beside arguments that show a political opinion and on their public profile, or is a separate consent with its text's
   version kept needed; and may the name stay, without its mark, once the confirmation is removed. The notice's part "Tapatybės
   patvirtinimas" shows only while confirming is offered: if it is ever switched off with confirmations left, the part has
   to stay until they are gone.

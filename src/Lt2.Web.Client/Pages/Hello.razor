@@ -20,12 +20,22 @@ else
     <section class="stack" aria-labelledby="account-profile-title" id="profile">
         <h2 id="account-profile-title">@L["Parts.Profile"]</h2>
         <p class="row" id="account-level">
-            <span class="tag @(Me.VerificationLevel is VerificationLevels.Email or VerificationLevels.Person ? "tag--people" : "")">@L["Level." + Me.VerificationLevel]</span>
+            <span class="tag @(Me.VerificationLevel is VerificationLevels.Email or VerificationLevels.Person ? "tag--people" : "")">@(Me.NameConfirmed ? L["Level.PersonAndName"] : L["Level." + Me.VerificationLevel])</span>
             @foreach (var role in Me.Roles)
             {
                 <span class="tag tag--brand">@L["Role." + role]</span>
             }
         </p>
+
+        @* Design 6.2 (owner, 2026-12-29): the invitation to confirm one's identity, beside the level it would change; the choice of the name,
+           what is kept and the button that leaves the site are where it leads. In the page the server renders too, so nothing moves. *@
+        @if (Me.IdentityInvited)
+        {
+            <div class="note note--quiet note--act" id="identity-invite">
+                <p>@L["Identity.Invite"]</p>
+                <a class="btn btn--plain" href="@IdentityRoutes.AccountPart" id="identity-invite-link">@L["Identity.InviteLink"]</a>
+            </div>
+        }
 
         @* Design 8.5.1, 8.5.4 (owner, 2026-11-17): the MP whose official address this is, filled in the browser only. *@
         <MyMpLine />
@@ -40,6 +50,6 @@ else
 @code {
     protected override async Task OnInitializedAsync() => await LoadMeAsync();
 
-    /// <summary>The greeting follows a changed display name (the email when it was removed).</summary>
-    private void NameChanged(string? name) => Me = Me! with { DisplayName = name };
+    /// <summary>The greeting follows a changed display name (the email when it was removed), and the level its mark (design 6.2, "Confirmed name").</summary>
+    private void NameChanged(MyProfileResponse mine) => Me = Me! with { DisplayName = mine.DisplayName, NameConfirmed = mine.NameConfirmed };
 }

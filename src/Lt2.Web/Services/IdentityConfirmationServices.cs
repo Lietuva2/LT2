@@ -28,6 +28,7 @@ internal sealed class IdentityConfirmations(IIdentityConfirmation identity, IRep
             Counting = mine.Value.Counting,
             NameOffered = mine.Value.NameOffered,
             NameShown = mine.Value.NameShown,
+            NameTaken = mine.Value.NameTaken,
             RepresentativesFrom = standing.From,
             RepresentativeRefusal = standing.Refusal,
         };

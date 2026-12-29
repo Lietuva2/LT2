@@ -29,7 +29,8 @@ public sealed record RegistrationCompletion(string? DisplayName, bool ConfirmsAd
 /// profile (switched on under an earlier text) stays on and the person is asked on the account page (design 8.25.1, owner 2026-11-19).
 /// <paramref name="EmailProven"/>: a code or a link sent to the address came back, whatever <paramref name="VerificationLevel"/> says.
 /// <paramref name="InvitationNeeded"/>: a pending account that holds no invitation while registering needs one, so the
-/// registration's completion asks for it (design 6.2).
+/// registration's completion asks for it (design 6.2). <paramref name="NameConfirmed"/>: the display name is a confirmed one and marked now.
+/// <paramref name="IdentityInvited"/>: the person can confirm their identity at the provider now and has not; never for an MP's own account.
 /// </summary>
 public sealed record AccountSummary(
     Guid Id,
@@ -53,7 +54,9 @@ public sealed record AccountSummary(
     bool OlderPublicProfileConsent = false,
     bool PasskeyProvesEmailChange = false,
     string? PasskeyChange = null,
-    bool InvitationNeeded = false);
+    bool InvitationNeeded = false,
+    bool NameConfirmed = false,
+    bool IdentityInvited = false);
 
 /// <summary>
 /// A sign-in's outcome: <paramref name="AccountChanged"/> when the browser was signed in to another account, whose session
@@ -427,10 +430,11 @@ public interface IIdentityModule
 /// administrator confirmed it by hand; <paramref name="OnlyByAdministrator"/>: confirming is on without a provider, so an
 /// administrator who sees the person's document is the one way; <paramref name="Counting"/>: confirming is switched on, so confirmed
 /// persons are counted at night (design 6.6); <paramref name="NameOffered"/>: who confirms at the provider may take their name from it
-/// (design 6.2, "Confirmed name"); <paramref name="NameShown"/>: the caller's name is such a one and is marked now.
+/// (design 6.2, "Confirmed name"); <paramref name="NameShown"/>: the caller's name is such a one and is marked now;
+/// <paramref name="NameTaken"/>: it is such a one, also while no name is marked.
 /// </summary>
 public sealed record IdentityConfirmation(
-    bool Offered, DateTimeOffset? ConfirmedAt, bool Invented, bool ByAdministrator, bool OnlyByAdministrator, bool Counting, bool NameOffered, bool NameShown);
+    bool Offered, DateTimeOffset? ConfirmedAt, bool Invented, bool ByAdministrator, bool OnlyByAdministrator, bool Counting, bool NameOffered, bool NameShown, bool NameTaken);
 
 /// <summary>
 /// What the provider's answer proved: the purpose it was started for (<see cref="Lt2.Vocabulary.IdentityPurposes"/>), and whether the confirmed name became

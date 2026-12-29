@@ -20,7 +20,7 @@
             }
             @if (_confirmRemove)
             {
-                <p class="note" role="alert" id="identity-remove-warning">@L["Identity.RemoveWarning"]@(mine.RepresentativesFrom is null ? "" : " " + L["Identity.RemoveRepresenting"])@(mine.NameShown ? " " + L["Identity.RemoveName"] : "")</p>
+                <p class="note" role="alert" id="identity-remove-warning">@L["Identity.RemoveWarning"]@(mine.RepresentativesFrom is null ? "" : " " + L["Identity.RemoveRepresenting"])@(mine.NameTaken ? " " + L["Identity.RemoveName"] : "")</p>
                 <div class="row">
                     <button type="button" class="btn" id="identity-remove-confirm" disabled="@Locked" @onclick="RemoveAsync">@L["Identity.RemoveConfirm"]</button>
                     <button type="button" class="btn btn--plain" id="identity-remove-cancel" disabled="@Locked" @onclick="() => _confirmRemove = false">@L["Identity.Cancel"]</button>
@@ -70,7 +70,7 @@
     private bool _showName;
 
     /// <summary>What is kept and shown, with the name's part where a name may be shown (design 6.2, "Confirmed name").</summary>
-    private string KeptAnswer(IdentityConfirmationResponse mine) => L[mine.NameOffered || mine.NameShown ? "Identity.KeptAnswerName" : "Identity.KeptAnswer"];
+    private string KeptAnswer(IdentityConfirmationResponse mine) => L[mine.NameOffered || mine.NameTaken ? "Identity.KeptAnswerName" : "Identity.KeptAnswer"];
 
     /// <summary>The confirmation was removed: the page reads the account's level again.</summary>
     [Parameter]

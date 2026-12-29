@@ -119,7 +119,7 @@
   <data name="Privacy.ConfirmedName.Fact1.Term" xml:space="preserve"><value>Ką gauname</value></data>
   <data name="Privacy.ConfirmedName.Fact1.Value" xml:space="preserve"><value>Vardą ir pavardę iš jūsų Smart-ID arba Mobile-ID sertifikato. Nepažymėjus jų neprašome ir negauname.</value></data>
   <data name="Privacy.ConfirmedName.Fact2.Term" xml:space="preserve"><value>Ką skelbiame</value></data>
-  <data name="Privacy.ConfirmedName.Fact2.Value" xml:space="preserve"><value>Vardas ir pavardė tampa jūsų vardu svetainėje ir su ženklu „Patvirtintas vardas“ rodomi prie jūsų argumentų ir komentarų, taip pat anksčiau paskelbtų. Prie argumento matyti ir pusė, kurią jis palaiko. Jūsų pasirinkimo, kaip prašote balsuoti, nerodome.</value></data>
+  <data name="Privacy.ConfirmedName.Fact2.Value" xml:space="preserve"><value>Vardas ir pavardė tampa jūsų vardu svetainėje ir su ženklu „Patvirtintas vardas“ rodomi prie jūsų argumentų ir komentarų, taip pat anksčiau paskelbtų, ir viešame profilyje, jei jį įjungėte. Prie argumento matyti ir pusė, kurią jis palaiko. Jūsų pasirinkimo, kaip prašote balsuoti, nerodome.</value></data>
   <data name="Privacy.ConfirmedName.Fact3.Term" xml:space="preserve"><value>Kiek laiko saugome</value></data>
   <data name="Privacy.ConfirmedName.Fact3.Value" xml:space="preserve"><value>Kol vardą pakeičiate arba ištrinate paskyros puslapyje („Profilis“) arba ištrinate paskyrą. Pašalinus tapatybės patvirtinimą ženklo nebelieka, o vardas lieka, kol jį pakeisite.</value></data>
   <data name="Privacy.ConfirmedName.Fact4.Term" xml:space="preserve"><value>Teisinis pagrindas</value></data>

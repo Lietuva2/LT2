@@ -875,8 +875,7 @@ internal sealed class CommentsService(
     internal static async Task<Dictionary<Guid, CommentAuthor>> AuthorsAsync(AppealsDb db, AppealReads reads, IReadOnlyCollection<Comment> rows, CancellationToken ct)
     {
         var persons = rows.Where(c => c.SpeaksAs == CommentVoices.Person && c.AuthorUserId is not null).Select(c => c.AuthorUserId!.Value).Distinct().ToList();
-        var people = await reads.NamesAsync(persons, ct);
-        var confirmed = await reads.WithConfirmedNameAsync(persons, ct);
+        var people = await reads.ShownNamesAsync(persons, ct);
         var organisationIds = rows.Where(c => c.OrganisationId is not null).Select(c => c.OrganisationId!.Value).Distinct().ToList();
         var organisations = organisationIds.Count == 0
             ? []
@@ -886,10 +885,9 @@ internal sealed class CommentsService(
             CommentVoices.Organisation when c.OrganisationId is { } o && organisations.TryGetValue(o, out var org) =>
                 new CommentAuthor(CommentVoices.Organisation, null, org.Name, org.Slug, OrganisationReads.Label(org), null),
             CommentVoices.Mp => new CommentAuthor(CommentVoices.Mp, null, null, null, null, c.SeimasPersonId),
-            _ => new CommentAuthor(CommentVoices.Person, c.AuthorUserId is { } a ? people.GetValueOrDefault(a) : null, null, null, null, null)
-            {
-                NameConfirmed = c.AuthorUserId is { } author && confirmed.Contains(author),
-            },
+            _ => c.AuthorUserId is { } a && people.GetValueOrDefault(a) is { } shown
+                ? new CommentAuthor(CommentVoices.Person, shown.Name, null, null, null, null) { NameConfirmed = shown.Confirmed }
+                : new CommentAuthor(CommentVoices.Person, null, null, null, null, null),
         });
     }
 

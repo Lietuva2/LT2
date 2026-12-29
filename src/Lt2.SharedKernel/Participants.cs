@@ -91,11 +91,15 @@ public interface IParticipants
     Task<IReadOnlyDictionary<Guid, string?>> DisplayNamesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Those of the given accounts whose display name is a confirmed one (design 6.2, "Confirmed name"); none while the site does not
-    /// offer it. Says nothing of anyone else: a member who confirmed their identity without showing their name is not among them.
+    /// As <see cref="DisplayNamesAsync"/>, with whether the name is a confirmed one (design 6.2, "Confirmed name"): both from one read, so the
+    /// mark never stands beside the name before it. No name is marked while the site does not offer it, and an unmarked one says nothing of
+    /// its owner: they may have confirmed their identity without showing their name.
     /// </summary>
-    Task<IReadOnlySet<Guid>> WithConfirmedNameAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<Guid, ShownName>> ShownNamesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken);
 }
+
+/// <summary>A member's display name (null when none was given) and whether it stands with the mark "Patvirtintas vardas" now.</summary>
+public sealed record ShownName(string? Name, bool Confirmed);
 
 /// <summary>The explicit consent a person gives before their first position or first "Man svarbu" (design 6.5).</summary>
 public static class PositionConsent

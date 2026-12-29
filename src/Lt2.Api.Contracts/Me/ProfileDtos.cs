@@ -85,9 +85,9 @@ public sealed record ProfileRequest
 /// <summary>
 /// A member's public page (design 8.25.2): the display name, "Apie mane" and the number of followers; <c>Party</c> only while
 /// the member ticked "Rodyti viešame profilyje" (design 8.25.9), null otherwise; <c>Supporter</c> while the member, having supported,
-/// ticked "Rodyti „Rėmėjas“" (design 8.25.10).
+/// ticked "Rodyti „Rėmėjas“" (design 8.25.10); <c>NameConfirmed</c> while the name is the one the member confirmed and chose to show (design 6.2).
 /// </summary>
-public sealed record MemberProfileResponse(string ProfileId, string DisplayName, string? About, int Followers, string Address, string? Party = null, bool Supporter = false);
+public sealed record MemberProfileResponse(string ProfileId, string DisplayName, string? About, int Followers, string Address, string? Party = null, bool Supporter = false, bool NameConfirmed = false);
 
 /// <summary>
 /// A published text on a member's page (design 8.25.2): <c>Kind</c> <c>argument</c> with the <c>Side</c> it was written for,

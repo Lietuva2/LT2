@@ -54,6 +54,9 @@ public sealed record IdentityConfirmationResponse(bool Offered, DateTimeOffset? 
 
     /// <summary>The caller's display name is their confirmed one, marked beside their arguments and comments now.</summary>
     public bool NameShown { get; init; }
+
+    /// <summary>The display name came from the provider and was not changed since, also while the site marks no such name: removing the confirmation leaves it.</summary>
+    public bool NameTaken { get; init; }
 }
 
 /// <summary>What proving one's identity is for: <c>confirm</c> (the account's person), or <c>passkey</c> (they are here again and replace a lost passkey).</summary>

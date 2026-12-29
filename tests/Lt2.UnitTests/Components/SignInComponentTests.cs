@@ -882,6 +882,66 @@ public sealed class SignInComponentTests : BunitContext
         page.Find("#hello-title").TextContent.ShouldContain("Rūta Mockutė", Case.Sensitive, "the greeting follows the saved name");
     }
 
+    /// <summary>Design 6.2 (owner, 2026-12-29): "Profilis" invites to confirm one's identity, beside the level, and only who can and has not.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_profile_invites_to_confirm_ones_identity_only_who_can_and_has_not(bool invited)
+    {
+        SignedIn(FakeMeApi.Member with { IdentityInvited = invited });
+        Profile(Form);
+        var page = Render<Hello>();
+
+        page.FindAll("#identity-invite").Count.ShouldBe(invited ? 1 : 0);
+        page.FindAll("#identity-invite-link").Select(a => a.GetAttribute("href")).ShouldBe(invited ? ["/paskyra/saugumas#identity"] : []);
+    }
+
+    /// <summary>
+    /// Design 6.2, "Confirmed name" (owner, 2026-12-29): the level says that the name is confirmed too, a change of it is asked about before
+    /// anything is saved, and once it is changed the level is the identity's alone.
+    /// </summary>
+    [Fact]
+    public void Changing_a_confirmed_name_is_asked_about_first_and_takes_its_mark_away()
+    {
+        SignedIn(FakeMeApi.Member with { DisplayName = "Rūta Mockutė", VerificationLevel = "person", NameConfirmed = true });
+        Profile(Form with { DisplayName = "Rūta Mockutė", NameConfirmed = true });
+        _profiles.On("SaveAsync", ApiResult<MyProfileResponse>.Ok(Form with { DisplayName = "Rūta M." }));
+        var page = Render<Hello>();
+        page.Find("#account-level").TextContent.ShouldContain("Tapatybė ir vardas patvirtinti");
+
+        page.Find("#display-name").Input("Rūta M.");
+        page.Find("#profile-form").Submit();
+        page.Find("#name-change-warning").TextContent.ShouldBe(Text("Name.ChangeWarning"));
+        page.FindAll("#profile-save").ShouldBeEmpty("the question stands in the button's place");
+        page.Find("#name-change-cancel").Click();
+        page.Find("#display-name").GetAttribute("value").ShouldBe("Rūta Mockutė");
+        page.FindAll("#name-change-warning").ShouldBeEmpty();
+        _profiles.Calls.ShouldNotContain("SaveAsync");
+
+        page.Find("#display-name").Input("Rūta M.");
+        page.Find("#profile-form").Submit();
+        page.Find("#name-change-confirm").Click();
+        page.WaitForAssertion(() => page.Find("#account-level").TextContent.ShouldContain("Tapatybė patvirtinta"));
+        Sent().DisplayName.ShouldBe("Rūta M.");
+        page.Find("#profile-form").TextContent.ShouldContain(Text("Name.MarkGone"));
+    }
+
+    /// <summary>What does not change the confirmed name is saved without a question.</summary>
+    [Fact]
+    public void Saving_the_rest_of_the_form_asks_nothing_about_the_confirmed_name()
+    {
+        SignedIn(FakeMeApi.Member with { DisplayName = "Rūta Mockutė", NameConfirmed = true });
+        Profile(Form with { DisplayName = "Rūta Mockutė", NameConfirmed = true });
+        _profiles.On("SaveAsync", ApiResult<MyProfileResponse>.Ok(Form with { DisplayName = "Rūta Mockutė", About = "Mokytoja.", NameConfirmed = true }));
+        var page = Render<Hello>();
+
+        page.Find("#about-text").Input("Mokytoja.");
+        page.Find("#profile-form").Submit();
+
+        page.WaitForAssertion(() => _profiles.Calls.CountOf("SaveAsync").ShouldBe(1));
+        page.FindAll("#name-change-warning").ShouldBeEmpty();
+    }
+
     /// <summary>The "Profilis" form's state of a member whose public profile is on.</summary>
     private static readonly MyProfileResponse PublicForm = Form with { ProfileId = "abcdefgh23", Address = "/nariai/ruta-m-abcdefgh23", PublicSince = DateTimeOffset.UnixEpoch };
 

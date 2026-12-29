@@ -444,6 +444,14 @@ public static class SettingRules
             && await settings.GetAsync(SettingKeys.IdentityConfirmedName, cancellationToken);
     }
 
+    /// <summary><see cref="ConfirmedNamesAsync"/> as committed now: for the moment a confirmed name is written.</summary>
+    public static async Task<bool> CommittedConfirmedNamesAsync(this ISettings settings, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return await settings.GetCommittedAsync(SettingKeys.IdentityEnabled, cancellationToken)
+            && await settings.GetCommittedAsync(SettingKeys.IdentityConfirmedName, cancellationToken);
+    }
+
     /// <summary><see cref="ConfirmedMinimumAsync"/> as committed now: for the night's count and the summaries.</summary>
     public static async Task<int?> CommittedConfirmedMinimumAsync(this ISettings settings, CancellationToken cancellationToken)
     {

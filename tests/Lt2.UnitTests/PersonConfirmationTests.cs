@@ -167,12 +167,17 @@ public sealed class PersonConfirmationTests
         (await sk.AnswerAsync(withName)).Value.Name.ShouldBe(name);
     }
 
-    [Fact]
-    public async Task An_answer_without_the_name_still_confirms_the_person()
+    /// <summary>Some people have one name only; an answer with none still confirms the person.</summary>
+    [Theory]
+    [InlineData("RŪTA", "MOCKUTĖ", "Rūta Mockutė")]
+    [InlineData("RŪTA", null, "Rūta")]
+    [InlineData(null, "MOCKUTĖ", "Mockutė")]
+    [InlineData(null, null, null)]
+    public async Task The_name_is_made_of_what_the_answer_holds(string? given, string? family, string? name)
     {
-        using var sk = new FakeAuthentigate();
+        using var sk = new FakeAuthentigate { Names = (given, family) };
         var person = (await sk.AnswerAsync(withName: true)).Value;
-        (person.PersonalCode, person.Name).ShouldBe(("39912310000", null));
+        (person.PersonalCode, person.Name).ShouldBe(("39912310000", name));
     }
 
     [Fact]
@@ -224,7 +229,7 @@ public sealed class PersonConfirmationTests
 
         public string Fault { get; init; } = "";
 
-        public (string Given, string Family)? Names { get; init; }
+        public (string? Given, string? Family) Names { get; init; }
 
         public string LastForm { get; private set; } = "";
 
@@ -272,10 +277,14 @@ public sealed class PersonConfirmationTests
                 attributes["https://id.authentigate.eu/claims/personal_code"] = "39912310000";
             }
 
-            if (Names is { } names)
+            if (Names.Given is { } given)
             {
-                attributes["given_name"] = names.Given;
-                attributes["family_name"] = names.Family;
+                attributes["given_name"] = given;
+            }
+
+            if (Names.Family is { } family)
+            {
+                attributes["family_name"] = family;
             }
 
             var issued = DateTime.UtcNow.AddHours(Fault == "expired" ? -2 : 0);

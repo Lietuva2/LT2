@@ -1038,6 +1038,10 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
 }
 .hint__icon { display: inline-flex; }
 .hint__icon .icon { inline-size: 1.15em; block-size: 1.15em; }
+/* Design 6.2, "Confirmed name": the tick is filled, in the brand's colour, so it does not read as "Sutinku" (an outlined circle). */
+.name-mark { display: inline-flex; color: var(--brand); }
+.name-mark .hint__trigger--icon { color: inherit; }
+.icon__cut { stroke: var(--sheet); }
 .hint__trigger--icon:hover { background: var(--brand-tint); }
 .hint:has(.hint__panel:popover-open) .hint__trigger--icon { background: var(--brand-tint); }
 .hint__panel {

@@ -341,6 +341,46 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         await (await other.PostAsync(IdentityRoutes.Start, new IdentityStartRequest())).ShouldBeProblemAsync(HttpStatusCode.TooManyRequests, "identity.limit");
     }
 
+    /// <summary>
+    /// Design 6.2 (owner, 2026-12-29): "Profilis" invites to confirm, in the page the server renders too, while the person can and has not;
+    /// not an MP's own account, which takes no side.
+    /// </summary>
+    [Fact]
+    public async Task The_profile_invites_who_can_confirm_and_has_not_and_never_an_mps_own_account()
+    {
+        var (member, _) = await Host.MemberAsync();
+        using var _m = member;
+        (await member.MeAsync()).IdentityInvited.ShouldBeTrue();
+        (await member.Client.GetStringAsync("/paskyra")).ShouldContain("id=\"identity-invite\"");
+
+        await using (await _admin.WithSettingAsync("Identity:Enabled", false))
+        {
+            (await member.MeAsync()).IdentityInvited.ShouldBeFalse("it cannot be confirmed now");
+        }
+
+        await member.ConfirmIdentityAsync();
+        (await member.MeAsync()).IdentityInvited.ShouldBeFalse();
+        (await member.Client.GetStringAsync("/paskyra")).ShouldNotContain("identity-invite");
+        (await member.SendAsync(HttpMethod.Delete, IdentityRoutes.Mine)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await member.MeAsync()).IdentityInvited.ShouldBeTrue("the confirmation was removed");
+
+        // The shared host has no provider.
+        var (elsewhere, _) = await Factory.MemberAsync();
+        using var _e = elsewhere;
+        (await elsewhere.MeAsync()).IdentityInvited.ShouldBeFalse();
+
+        using var mp = await Host.MpAccountAsync(MpSteps.Uosyte);
+        try
+        {
+            (await mp.Browser.MeAsync()).IdentityInvited.ShouldBeFalse();
+            (await mp.Browser.Client.GetStringAsync("/paskyra")).ShouldNotContain("identity-invite");
+        }
+        finally
+        {
+            await mp.Browser.DeleteAccountAsync();
+        }
+    }
+
     [Fact]
     public async Task Nothing_is_offered_without_a_provider_or_while_the_setting_is_off_and_a_visitor_gets_nothing()
     {

@@ -262,7 +262,8 @@ the trigger. The answer says what the thing is and does first, then the number; 
 ("Dabar – 100"), and a bill's own value when it has one. `More` ("Plačiau") only where there is more to say. A longer
 explanation, a list of steps or a form stays a `details.more`; how the site works in general stays on `/metodika`; a link
 that would leave the page only to explain a term is a hint instead. In a list, one hint beside the list, never one per
-row; the lists of bills (front page, `/darbotvarke`, `/projektai`) carry none. An island never opens a hint from code; a hint is phrasing content and may stand in a paragraph.
+row; the lists of bills (front page, `/darbotvarke`, `/projektai`) carry none. The one exception is
+`NameMark`, the tick beside each confirmed name (6.2), an icon in place of the words (`Symbol`). An island never opens a hint from code; a hint is phrasing content and may stand in a paragraph.
 
 **A typed date (design 12-decisions 8.15).** A date in a form is a `type="text"` field in `yyyy-MM-dd` (`Display.DatePattern`,
 `Display.DateExample`, never `type="date"`), with an id, followed directly by `<DatePick InputId="…" />`, both inside one

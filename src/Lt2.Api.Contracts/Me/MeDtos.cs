@@ -14,6 +14,12 @@ public sealed record MeResponse
     /// <summary>The address is proven (a code sent to it was typed), also while <see cref="VerificationLevel"/> says <c>person</c>.</summary>
     public bool EmailProven { get; init; }
 
+    /// <summary>The display name is the one the person confirmed and asked to show, and it is marked now (design 6.2, "Confirmed name").</summary>
+    public bool NameConfirmed { get; init; }
+
+    /// <summary>The person can confirm their identity at the provider now and has not (design 6.2): "Profilis" invites them. Never for an MP's own account.</summary>
+    public bool IdentityInvited { get; init; }
+
     public IReadOnlyList<string> Roles { get; init; } = [];
 
     public int PasskeyCount { get; init; }

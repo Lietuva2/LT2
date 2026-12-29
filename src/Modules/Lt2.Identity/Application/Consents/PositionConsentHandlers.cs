@@ -5,6 +5,7 @@ using Lt2.Identity.Infrastructure;
 using Lt2.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 namespace Lt2.Identity.Application.Consents;
@@ -205,7 +206,7 @@ internal sealed class PartySupportHandlers(IDbContextFactory<IdentityDb> context
 /// <see cref="IParticipants"/> for the Appeals module. Plain SQL on its own connection per call, so it can be asked
 /// from several components rendering at once.
 /// </summary>
-internal sealed class ParticipantDirectory(NpgsqlDataSource dataSource, ISettings settings) : IParticipants
+internal sealed class ParticipantDirectory(NpgsqlDataSource dataSource, IServiceScopeFactory scopes) : IParticipants
 {
     public async Task<ParticipantFacts?> FindAsync(Guid userId, CancellationToken cancellationToken)
     {
@@ -271,20 +272,27 @@ internal sealed class ParticipantDirectory(NpgsqlDataSource dataSource, ISetting
         return result;
     }
 
-    public async Task<IReadOnlySet<Guid>> WithConfirmedNameAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<Guid, ShownName>> ShownNamesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken)
     {
-        var result = new HashSet<Guid>();
-        if (userIds.Count == 0 || !await settings.ConfirmedNamesAsync(cancellationToken))
+        var result = new Dictionary<Guid, ShownName>();
+        if (userIds.Count == 0)
         {
             return result;
         }
 
-        await using var command = dataSource.CreateCommand("SELECT user_id FROM identity.profile WHERE user_id = ANY(@ids) AND name_confirmed");
+        // The settings reader is scoped and this directory a singleton: a scope of its own.
+        bool marked;
+        await using (var scope = scopes.CreateAsyncScope())
+        {
+            marked = await scope.ServiceProvider.GetRequiredService<ISettings>().ConfirmedNamesAsync(cancellationToken);
+        }
+
+        await using var command = dataSource.CreateCommand("SELECT user_id, display_name, name_confirmed FROM identity.profile WHERE user_id = ANY(@ids)");
         command.Parameters.AddWithValue("ids", userIds.ToArray());
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         while (await reader.ReadAsync(cancellationToken))
         {
-            result.Add(reader.GetGuid(0));
+            result[reader.GetGuid(0)] = new ShownName(reader.IsDBNull(1) ? null : reader.GetString(1), marked && reader.GetBoolean(2));
         }
 
         return result;
