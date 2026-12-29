@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Lt2.Parliament.Import.BillTexts;
 using Lt2.Parliament.Import.Parsing;
@@ -5,7 +6,11 @@ using Lt2.Parliament.Import.Parsing;
 namespace Lt2.Parliament.Import.Debates;
 
 /// <summary>One item's part of a stenogram: the time heading ("14.37"), the title line after it, and its whole text.</summary>
-internal sealed record StenogramPart(string At, string Title, string Text);
+internal sealed record StenogramPart(string At, string Title, string Text)
+{
+    /// <summary>The heading's time of day in Vilnius, or null when it is none ("25.10").</summary>
+    public TimeOnly? Time => TimeOnly.TryParseExact(At, "H.mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var time) ? time : null;
+}
 
 /// <summary>
 /// Design 8.29.4, "Summaries from the stenogram": a sitting's stenogram as e-seimas gives its text, split into the agenda
@@ -147,6 +152,22 @@ internal static partial class StenogramParts
         }
 
         return named.Count == 0 ? null : string.Join("\n\n", named.Select(p => p.Text));
+    }
+
+    /// <summary>
+    /// The part of an item without a bill number (a week's agenda approved, a minister's answers), by the time its first speech
+    /// began: the last one whose heading is not later. The time alone may point at another item's part, so it counts only when its
+    /// title names no bill and someone listed speaks in it (<see cref="AnyoneSpoke"/>); null otherwise.
+    /// </summary>
+    /// <param name="parts">The parts of all the day's stenograms: with one missing, an earlier item's part would be the last.</param>
+    /// <param name="firstSpeech">When the first speech began, Vilnius time.</param>
+    /// <param name="names">Who is listed as having spoken.</param>
+    public static StenogramPart? RunningAt(IEnumerable<StenogramPart> parts, TimeOnly firstSpeech, IReadOnlyCollection<string> names)
+    {
+        ArgumentNullException.ThrowIfNull(parts);
+        // Two short items may start in the same minute.
+        var running = parts.Where(p => p.Time <= firstSpeech).GroupBy(p => p.Time).MaxBy(g => g.Key);
+        return running?.FirstOrDefault(p => BillNumbers.All(p.Title).Count == 0 && AnyoneSpoke(p.Text, names));
     }
 
     /// <summary>
