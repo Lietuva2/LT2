@@ -5,10 +5,10 @@
    column of every row, each block under a word that says whose numbers they are: "Seimas" here, "Dalyviai" for the
    participants' figures, RecordFigures). The majority of those who voted (MajorityTag; design 8.18, "The majority") as a chip
    before the numbers, the numbers and the bar; the consensus mark alone for a vote without numbers; "Rezultatų dar nėra"
-   until the per-MP results are read. Plain markup, the same for everyone; in the client project, so a member's voted row,
+   until the per-MP results are read. A result of another day than the row's names its stage, "Seimas · Svarstymas" (owner, 2026-12-29). Plain markup, the same for everyone; in the client project, so a member's voted row,
    whose side column is part of its island (MyAgendaItem), draws it as the server's rows do (VotedItemResult). *@
 <div class="tl-block">
-    <span class="label">@T["Seimas.Label"]</span>
+    <span class="label">@T["Seimas.Label"]@(Stage is null ? null : " · " + Stage)</span>
     @if (IsConsensus)
     {
         <span class="row result-line"><MajorityTag IsConsensus="true" /></span>
@@ -32,6 +32,9 @@
 
     /// <summary>False until the per-MP results are read; the totals come with them.</summary>
     [Parameter] public bool HasResult { get; set; } = true;
+
+    /// <summary>The stage in words, where the row's own tag does not say it.</summary>
+    [Parameter] public string? Stage { get; set; }
 
     [Parameter, EditorRequired] public VoteTotalsResponse Totals { get; set; } = default!;
 

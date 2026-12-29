@@ -32,8 +32,9 @@
    The numbers stand in the side column of every row, on one line with the bar under it (RecordFigures), and nowhere while
    nobody took part; a closed row has no link to the bill (owner, 2026-11-23: the title and the number tag lead there). Once the Seimas has voted on the bill's stage on the
    row's own day, the Seimas's result stands first in the side column, under "Seimas", as in a voted row (VotedItemResult;
-   owner, 2026-12-01: a sitting day is followed on one list), the latest when there were more; a member's island draws it
-   above its side-taking part. The list of bills, under no day, has none. *@
+   owner, 2026-12-01: a sitting day is followed on one list), the latest when there were more; on any other row, the list of
+   bills included, the Seimas's latest stage result, its stage named ("Seimas · Svarstymas"; owner, 2026-12-29). A member's island
+   draws it above its side-taking part. *@
 <li class="tl-item" id="@RowId">
     <div class="tl-item__main">
         <span class="row">
@@ -77,7 +78,7 @@
     {
         <MyAgendaItem @key="Place" Number="@Item.Number" Place="@Place" Record="OpenRecord"
                       SeimasConsensus="@(Seimas?.IsConsensus ?? false)" SeimasHasResult="@(Seimas?.HasResult ?? true)"
-                      SeimasTotals="@(OpenRecord is null ? null : Seimas?.Totals)" SeimasMajority="@(OpenRecord is null ? null : SeimasMajority)"
+                      SeimasTotals="@(OpenRecord is null ? null : Seimas?.Totals)" SeimasMajority="@(OpenRecord is null ? null : SeimasMajority)" SeimasStage="@(OpenRecord is null ? null : SeimasStage)"
                       @rendermode="Islands.Mode" />
     }
     @if (!Member || OpenRecord is null)
@@ -85,7 +86,7 @@
         <div class="tl-item__side">
             @if (Seimas is { } seimas)
             {
-                <VotedItemResult IsConsensus="seimas.IsConsensus" HasResult="seimas.HasResult" Totals="seimas.Totals" />
+                <VotedItemResult IsConsensus="seimas.IsConsensus" HasResult="seimas.HasResult" Totals="seimas.Totals" Stage="@SeimasStage" />
             }
             @if (Item.Record is { Status: BillRecordStatuses.Rejected })
             {
@@ -138,9 +139,12 @@
 
     /// <summary>
     /// The Seimas's stage result on the bill on the row's own day (design 8.7, 8.11.1; owner, 2026-12-01: a sitting day is
-    /// followed on one list), the first block of the side column; none in the list of bills, which has no day.
+    /// followed on one list), else its latest one (owner, 2026-12-29): the first block of the side column.
     /// </summary>
-    private AgendaSeimasResponse? Seimas => Day is null ? null : Item.Seimas;
+    private AgendaSeimasResponse? Seimas => Item.Seimas ?? Item.LatestSeimas;
+
+    /// <summary>The stage in words of a result of another day than the row's.</summary>
+    private string? SeimasStage => Seimas?.Stage is { } stage ? F.Stage(stage) : null;
 
     /// <summary>The majority of those who voted in <see cref="Seimas"/>, counted here for the member's island.</summary>
     private string? SeimasMajority => Seimas is { } s

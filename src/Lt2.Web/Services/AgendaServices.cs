@@ -12,7 +12,7 @@ namespace Lt2.Web.Services;
 
 /// <summary>
 /// The agenda (design 8.11.1), composed by the host from the Parliament module (planned items, recent stage results, the
-/// planned bills' stage results of their own days, when the agenda was read) and the Appeals module (each bill's public numbers, both sides for every bill, design 8.12.5). It
+/// rows' bills' own stage results, when the agenda was read) and the Appeals module (each bill's public numbers, both sides for every bill, design 8.12.5). It
 /// reads nothing about the caller, so the answer is the same for everyone and cacheable.
 /// </summary>
 internal sealed class AgendaReads(
@@ -46,14 +46,11 @@ internal sealed class AgendaReads(
         // Design 8.32.4: each planned bill's next committee day.
         var committeeNext = await committees.NextDaysAsync(plannedNumbers, today, ct);
         var shown = await organisations.ShownOnBillsAsync(plannedNumbers.Concat(committeeNumbers).Distinct().ToList(), ct);
-        var committeeDays = CommitteeRows.Map(committeeSittings, states, shown);
+        // Design 8.7, 8.11.1 (owner, 2026-12-01, 2026-12-29): a row shows the Seimas's stage result on the bill on that day, else its
+        // latest, read once for every row, the committees' included (none to read without a row).
+        var seimas = new SeimasResults(await parliament.StageResultsOfAsync(plannedNumbers.Concat(committeeNumbers).Distinct().ToList(), ct));
+        var committeeDays = CommitteeRows.Map(committeeSittings, states, shown, seimas);
         var read = await parliament.AgendaReadAsync(ct);
-        // Design 8.7, 8.11.1 (owner, 2026-12-01): a planned row shows the Seimas's stage result on the bill on that day, read once
-        // for every row (none to read without a planned item).
-        var seimas = planned.Count == 0
-            ? new Dictionary<(string, DateOnly), DayStageResult>()
-            : (await parliament.StageResultsOnDaysAsync(plannedNumbers, planned.Min(p => p.Date), planned.Max(p => p.Date), ct))
-                .ToDictionary(r => (r.BillNumber, r.Day));
 
         // Design 8.11.1 (owner, 2026-11-18): within a day, by activity (the Appeals module's sum, followers included, design
         // 8.12.5); equal activity (owner, 2026-12-01): voted by the Seimas that day first, then the place in the day's agenda,
@@ -70,15 +67,14 @@ internal sealed class AgendaReads(
                         {
                             var state = states.GetValueOrDefault(p.BillNumber);
                             // Owner, 2026-12-01: once the Seimas voted on the bill that day, the row's stage is the one it voted on.
-                            var result = seimas.GetValueOrDefault((p.BillNumber, p.Date));
+                            var result = seimas.On(p.BillNumber, p.Date);
                             return new AgendaItemResponse(
                                 p.BillNumber, facts[p.BillNumber].Title, result?.Stage ?? p.Stage, p.SetByModerator, p.SourceUrl, RecordOf(state),
                                 Organisations(state, shown.GetValueOrDefault(p.BillNumber)), PlainOf(p.BillNumber))
                             {
                                 Place = p.Position,
-                                Seimas = result is null
-                                    ? null
-                                    : new AgendaSeimasResponse(result.VoteId, result.IsConsensus, result.HasResult, result.Totals.ToResponse()),
+                                Seimas = result is null ? null : SeimasResults.Map(result),
+                                LatestSeimas = result is null ? seimas.Latest(p.BillNumber) : null,
                                 Committee = CommitteeMapping.Map(committeeNext.GetValueOrDefault(p.BillNumber)),
                                 BroadInterest = state?.BroadInterest == true,
                             };

@@ -3,7 +3,7 @@ namespace Lt2.Parliament.Domain;
 /// <summary>
 /// Design 8.7, 8.11.1 (owner, 2026-12-01): a planned day's row shows the Seimas's stage result on the bill that day. When the
 /// bill had more than one that day, the latest stands (the later time, then the later vote). Pure; the Parliament module's
-/// <see cref="IParliamentQueries.StageResultsOnDaysAsync"/> applies it.
+/// <see cref="IParliamentQueries.StageResultsOfAsync"/> applies it.
 /// </summary>
 internal static class DayStageResultRules
 {

@@ -445,7 +445,7 @@ the proceedings' items with that `kl_gr_id`), and `ParliamentImporter.ApplyProce
 agenda's order; `vote.bill_id` is the first, the vote's main bill. Every reader of a bill's votes joins `vote_bill`:
 `BillCatalogue` (active, final votes, rejections, stage results for the follow emails and the closing job),
 `ParliamentQueries.BillsAsync`/`BillAsync` (each row's `VoteRef.Bill` the bill asked for), `VoteHistoryAsync` and
-`StageResultsOfLastDaysAsync` (a row per vote and bill), `StageResultsOnDaysAsync` (a planned row's result of its day); the lists by vote (an MP's, a faction's, the split votes,
+`StageResultsOfLastDaysAsync` (a row per vote and bill), `StageResultsOfAsync` (the lists' rows' results, by bill and day); the lists by vote (an MP's, a faction's, the split votes,
 `VotesAsync`) carry the main bill, and `VoteLink.OtherBills`/`SplitVoteResponse.OtherBills` (`ParliamentMapping.OtherBills`)
 the count of the rest, shown by `VoteRow` and the split votes as "+3 projektai" (`Formats.OtherBills`). `VoteRef.Bills` holds every bill of the vote (main first, then by number); the analytics'
 compared bill takes its title from it, and `VoteResponse.Bills` (with readable titles) is the vote page's
@@ -1213,11 +1213,12 @@ The line of what the approval changed, on the agenda page and the front page (de
   client's `SeimasResult`, which the server's `VotedItemResult` also renders, with the majority counted on the server).
   A planned row on the day the Seimas voted on the bill's stage (owner, 2026-12-01) shows that result too, first in its
   side column: `AgendaItemResponse.Seimas` (`AgendaSeimasResponse`: vote, consensus, has-result, totals; left out when
-  null), filled by `AgendaReads` with one `IParliamentQueries.StageResultsOnDaysAsync` for every planned bill (through
+  null), filled by `AgendaReads` with one `IParliamentQueries.StageResultsOfAsync` for every row's bill (through
   `vote_bill`, so a group vote is on each of its bills; the latest of a bill's day by `DayStageResultRules.LatestOfEachDay`,
-  pure, `DayStageResultRulesTests`), and the row's `Stage` becomes the voted one (`DayStageResult.Stage`); `TimelineItem` renders it only under a day (`Day`, not in `/projektai`), as
+  pure, `DayStageResultRulesTests`), and the row's `Stage` becomes the voted one (`DayStageResult.Stage`); a row whose day has no result, a committee day's row and `/projektai`'s (`BillListItemResponse.Seimas`) carry the bill's latest one with its
+  stage (`LatestSeimas`, `Stage`; `SeimasResults`; owner, 2026-12-29), labelled "Seimas · {stage}"; `TimelineItem` renders it as
   `VotedItemResult` for a visitor and a closed row, and for a member's open row passes `SeimasConsensus`,
-  `SeimasHasResult`, `SeimasTotals`, `SeimasMajority` to `MyAgendaItem`, which hands `SeimasResult` to `MyAgendaSide` as
+  `SeimasHasResult`, `SeimasTotals`, `SeimasMajority`, `SeimasStage` to `MyAgendaItem`, which hands `SeimasResult` to `MyAgendaSide` as
   its `Above` (inside its side column, so the consent still spans the row). Test:
   `AgendaTests.A_planned_row_shows_the_seimas_result_voted_on_its_own_day_and_a_group_vote_on_each_bill_of_the_group`. A first side follows the bill and the mark's "Sekate" lights up; no status line
   says so (owner, 2026-11-19: "Dabar sekate šį projektą." gone, `Agenda.Followed` removed). The mark (`MyAgendaMark`) also

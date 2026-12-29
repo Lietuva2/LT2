@@ -908,29 +908,21 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         return rows.Select(r => Summary(r.v, bills, new BillRef(r.b.Number, r.b.Title))).ToList();
     }
 
-    public async Task<IReadOnlyList<DayStageResult>> StageResultsOnDaysAsync(
-        IReadOnlyCollection<string> billNumbers, DateOnly from, DateOnly to, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<DayStageResult>> StageResultsOfAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(billNumbers);
-        if (billNumbers.Count == 0 || to < from)
+        if (billNumbers.Count == 0)
         {
             return [];
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         // The bills' stage results through vote_bill, so a vote on a group of items is on each of its bills (design 7.2).
-        var start = VilniusTime.StartOf(from);
         var rows = from l in db.VoteBills.AsNoTracking()
                    join v in db.Votes.AsNoTracking() on l.VoteId equals v.Id
                    join b in db.Bills.AsNoTracking() on l.BillId equals b.Id
-                   where v.Kind == VoteKind.StageResult && billNumbers.Contains(b.Number) && v.HeldAt >= start
+                   where v.Kind == VoteKind.StageResult && billNumbers.Contains(b.Number)
                    select new { b.Number, v };
-        if (to < DateOnly.MaxValue)
-        {
-            var stop = VilniusTime.StartOf(to.AddDays(1));
-            rows = rows.Where(r => r.v.HeldAt < stop);
-        }
-
         var found = await rows
             .Select(r => new { r.Number, r.v.Id, r.v.HeldAt, r.v.IsConsensus, r.v.HasResult, r.v.For, r.v.Against, r.v.Abstain, r.v.Voted, r.v.Seats, r.v.Stage })
             .ToListAsync(cancellationToken);

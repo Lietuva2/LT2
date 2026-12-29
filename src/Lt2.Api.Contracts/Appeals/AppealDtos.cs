@@ -283,6 +283,9 @@ public sealed record BillListItemResponse(
     /// <summary>The bill's earliest committee day from today, "Komitete planuojama …" (design 8.32.4); null when none is entered.</summary>
     public Parliament.CommitteePlanResponse? Committee { get; init; }
 
+    /// <summary>The Seimas's latest stage result on the bill, with its stage (owner, 2026-12-29); null when it voted no stage of it.</summary>
+    public Agenda.AgendaSeimasResponse? Seimas { get; init; }
+
     /// <summary>Whether the bill is marked "Aktualus", which its row shows (design 8.13.4); left out when it is not.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool BroadInterest { get; init; }
