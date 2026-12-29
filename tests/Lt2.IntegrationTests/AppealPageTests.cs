@@ -52,12 +52,10 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         }
 
         // A person's side is a "pozicija", never "balsavimas" (the Seimas's own votes are linked, and may be; on the bill's
-        // page they are listed in the stages, in the side column since 2026-11-16, and in the votes; the side column follows
-        // the votes since 2026-11-18, so the rest of it is read too).
+        // page they are listed in the stages and in the votes).
         var people = Regex.Replace(MainOf(html), "<section[^>]*aria-labelledby=\"h-stages\".*?</section>", "", RegexOptions.Singleline);
         var seimas = people.IndexOf("aria-labelledby=\"h-votes\"", StringComparison.Ordinal);
-        var aside = people.IndexOf("<aside", StringComparison.Ordinal);
-        people = seimas < 0 ? people : people[..seimas] + (aside > seimas ? people[aside..] : "");
+        people = seimas < 0 ? people : people[..seimas];
 
         // The Seimas panel's note is the Seimas's own text (design 7.2: lrs.lt's sentence when the per-MP votes do not add
         // up, always for the invented votes, and any note of its own): its words about its vote, not ours about a side.
@@ -187,9 +185,10 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         Regex.IsMatch(html, "<a class=\"mark act__item num\" id=\"mark-[0-9a-f-]+\" href=\"/prisijungti#tikslas=%2Fseimas%2FXVP-0618\">").ShouldBeTrue("a visitor's \"Man svarbu\" signs in and comes back");
         html.ShouldNotContain("id=\"responses\"", Case.Sensitive, "nobody answered: no part");
         html.ShouldNotContain("id=\"organisations\"", Case.Sensitive, "no statement: no section");
-        // Owner, 2026-12-28: the voting stands right after the description, first in the right column on a wide screen, and what
+        // Owner, 2026-12-28: the voting stands right after the description, in the right column on a wide screen, and what
         // follows keeps the order a phone shows: the stages, the arguments, the votes, the summaries, the data source.
-        html.ShouldContain("<div class=\"bill-grid bill-grid--short\">", customMessage: "its description is short");
+        html.ShouldContain("<div class=\"bill-grid\">");
+        html.ShouldContain("<div class=\"bill-grid__sides\">", customMessage: "the voting is the right column, alone (owner, 2026-12-29)");
         InOrder(html, "id=\"about\"", "id=\"sides\"", "id=\"stages\"", "id=\"reasons\"", "aria-labelledby=\"h-votes\"", "id=\"digests\"", "Lietuvos Respublikos Seimo atvirieji duomenys");
         var sides = html[html.IndexOf("id=\"sides\"", StringComparison.Ordinal)..html.IndexOf("id=\"stages\"", StringComparison.Ordinal)];
         InOrder(sides, "id=\"side-picker\"", "id=\"side-numbers\"", "id=\"threshold\"", "id=\"not-a-poll\"");

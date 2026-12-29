@@ -359,7 +359,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - One threshold for all bills, with a moderator's override; objections reach moderators by email, not through the
   product (8.12.2, 2026-11-14).
 - Hiding a record closes taking part on the bill; a bill once sent stays eligible (2026-11-14).
-- A bill's row in every list is short: the readable title alone, both sides, the number of arguments and the bar on one line and
+- A bill's row in every list is short: the readable title alone, both sides, the number of arguments (also when nobody has a side, 2026-12-29) and the bar on one line and
   the buttons; how many took part, the threshold and the summary's day are on the bill's page (8.7, 8.12.2, 8.12.5,
   2026-12-28). The bill's page names a bill reached only through an
   earlier summary sent, its participants now under the threshold: "Projektas jau buvo suvestinėje Seimo nariams –
@@ -383,8 +383,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   2026-11-14 and 2026-11-17).
 - The bill's page (8.12.1): MPs' responses, then organisations' statements (each only when there is something to show, or a form
   for who may write), then the arguments, always, at the page's full width below the two columns (8.5.6, 8.14.3, 2026-11-17).
-- The voting stands beside the description, first in the right column, and once more after the arguments, on a wide screen and
-  on a phone; the stages follow it. The Seimas's latest result stands under the participants' numbers, without a switch; the
+- The voting stands beside the description, alone in the right column, and once more after the arguments, on a wide screen and
+  on a phone. On a wide screen it stays in view while the left column goes on, which is why the stages and the moderators' panels
+  are in the left one (2026-12-29); on a phone the stages follow it. The Seimas's latest result stands under the participants' numbers, without a switch; the
   seat map is on the vote's page, one link away. How far the bill is from the summaries is one sentence, with no ruler. What was
   said in the sittings stands under the description; the summaries after the votes. The official title is one press away
   (8.12.1, 8.12.2, 8.13.1, 8.29.5, owner, 2026-12-28).
