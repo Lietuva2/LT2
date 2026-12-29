@@ -211,6 +211,9 @@
     /// <summary>The form says "Nieko neišsaugota" itself (design 8.28.5).</summary>
     protected override bool NoteForFieldErrors => false;
 
+    /// <summary>The refusal of a typed name over one confirmed since the page opened.</summary>
+    private const string NameConfirmedMeanwhile = "name.confirmed";
+
     /// <summary>The mark after "#" on the visit that follows a registration (design 8.28.5).</summary>
     private static readonly string AfterRegistrationMark = AccountScreens.AfterRegistration[AccountScreens.Profile.Length..];
 
@@ -274,6 +277,21 @@
         _supporter = mine?.SupporterShown ?? false;
     }
 
+    /// <summary>The state read again while the form is being filled: a part nobody touched shows what holds now, the rest stays as typed.</summary>
+    private void TakeUntouched(MyProfileResponse was, MyProfileResponse now)
+    {
+        _name = TypedName == was.DisplayName ? now.DisplayName : _name;
+        _about = (_about ?? "") == (was.About ?? "") ? now.About : _about;
+        _public = _public == was.ProfileId is not null ? now.ProfileId is not null : _public;
+        _show = _show == was.PartyPublic ? now.PartyPublic : _show;
+        _supporter = _supporter == was.SupporterShown ? now.SupporterShown : _supporter;
+        if (_party == (was.Party ?? ""))
+        {
+            _party = now.Party ?? "";
+            _partyConsent = false;
+        }
+    }
+
     private void CloseConsent()
     {
         _readConsent = false;
@@ -325,11 +343,20 @@
             PartyPublic = show,
             PartyPublicConsentVersion = show ? PartyPublicLimits.ConsentVersion : null,
             SupporterShown = was.Supporter && _supporter,
+            Start = new ProfileFormStart(was.DisplayName, was.NameConfirmed, was.About, was.ProfileId is not null, was.Party, was.PartyPublic, was.SupporterShown),
         };
 
         var saved = await Profiles.SaveAsync(request);
         if (!Succeeded(saved, "displayName", "about", "public", "party", "partyConsent", "partyPublic", "supporterShown"))
         {
+            // Confirmed elsewhere since the page opened (design 6.2): the question the page could not ask before is asked now.
+            if (saved.Problem?.Code == NameConfirmedMeanwhile && (await Profiles.GetMineAsync()).Value is { } now)
+            {
+                Mine = now;
+                TakeUntouched(was, now);
+                _askName = ChangesConfirmedName;
+            }
+
             // Nothing was saved: the form stays as typed, each refused field says why (design 8.28.5).
             if (Errors.Count > 0)
             {

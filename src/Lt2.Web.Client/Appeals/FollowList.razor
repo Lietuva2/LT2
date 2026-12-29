@@ -108,15 +108,15 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @NoticeRow("planned", L["Follows.Email.planned"], notices.Planned, on => notices with { Planned = on }, notices.Phone?.Planned, on => Phone(notices, p => p with { Planned = on }))
-                    @NoticeRow("voted", L["Follows.Email.voted"], notices.Voted, on => notices with { Voted = on }, notices.Phone?.Voted, on => Phone(notices, p => p with { Voted = on }))
-                    @NoticeRow("new-proposals", L["Follows.Email.new-proposals"], notices.NewProposals, on => notices with { NewProposals = on }, notices.Phone?.NewProposals, on => Phone(notices, p => p with { NewProposals = on }))
-                    @NoticeRow("responses", L["Follows.Email.responses"], notices.Responses, on => notices with { Responses = on }, notices.Phone?.Responses, on => Phone(notices, p => p with { Responses = on }))
-                    @NoticeRow("statements", L["Follows.Email.statements"], notices.Statements, on => notices with { Statements = on }, notices.Phone?.Statements, on => Phone(notices, p => p with { Statements = on }))
-                    @NoticeRow("members", L["Follows.Email.members"], notices.Members, on => notices with { Members = on }, notices.Phone?.Members, on => Phone(notices, p => p with { Members = on }))
+                    @NoticeRow("planned", L["Follows.Email.planned"], notices.Planned, on => new() { Planned = on }, notices.Phone?.Planned, on => new(Planned: on))
+                    @NoticeRow("voted", L["Follows.Email.voted"], notices.Voted, on => new() { Voted = on }, notices.Phone?.Voted, on => new(Voted: on))
+                    @NoticeRow("new-proposals", L["Follows.Email.new-proposals"], notices.NewProposals, on => new() { NewProposals = on }, notices.Phone?.NewProposals, on => new(NewProposals: on))
+                    @NoticeRow("responses", L["Follows.Email.responses"], notices.Responses, on => new() { Responses = on }, notices.Phone?.Responses, on => new(Responses: on))
+                    @NoticeRow("statements", L["Follows.Email.statements"], notices.Statements, on => new() { Statements = on }, notices.Phone?.Statements, on => new(Statements: on))
+                    @NoticeRow("members", L["Follows.Email.members"], notices.Members, on => new() { Members = on }, notices.Phone?.Members, on => new(Members: on))
                     @* Design 8.23.9: the last two, about the person's own arguments and proposals rather than what they follow. *@
-                    @NoticeRow("comments", L["Follows.Email.comments"], notices.Comments, on => notices with { Comments = on }, notices.Phone?.Comments, on => Phone(notices, p => p with { Comments = on }))
-                    @NoticeRow("proposals", L["Follows.Email.proposals"], notices.Proposals, on => notices with { Proposals = on }, notices.Phone?.Proposals, on => Phone(notices, p => p with { Proposals = on }))
+                    @NoticeRow("comments", L["Follows.Email.comments"], notices.Comments, on => new() { Comments = on }, notices.Phone?.Comments, on => new(Comments: on))
+                    @NoticeRow("proposals", L["Follows.Email.proposals"], notices.Proposals, on => new() { Proposals = on }, notices.Phone?.Proposals, on => new(Proposals: on))
                 </tbody>
             </table>
             @if (notices.Phone is not null)
@@ -238,30 +238,24 @@
         await AfterAsync(result);
     });
 
-    private static NoticeSettingsResponse Phone(NoticeSettingsResponse notices, Func<PhoneNoticeKinds, PhoneNoticeKinds> change) =>
-        notices with { Phone = change(notices.Phone ?? new PhoneNoticeKinds()) };
-
     /// <summary>One kind: its tick for emails, and its tick for phones where the site offers those (<paramref name="phone"/> not null).</summary>
     private RenderFragment NoticeRow(
-        string kind, string what, bool email, Func<bool, NoticeSettingsResponse> setEmail, bool? phone, Func<bool, NoticeSettingsResponse> setPhone) => __builder =>
+        string kind, string what, bool email, Func<bool, NoticeSettingsRequest> setEmail, bool? phone, Func<bool, PhoneNoticesChange> setPhone) => __builder =>
     {
         <tr>
             <th scope="row">@what</th>
             <td><label class="notice-table__tick"><input type="checkbox" id="notice-@kind" aria-label="@(L["Follows.Notices.email"] + ": " + what)" checked="@email" disabled="@Locked" @onchange="e => SetAsync(setEmail(e.Value is true))" /></label></td>
             @if (phone is { } shown)
             {
-                <td><label class="notice-table__tick"><input type="checkbox" id="phone-notice-@kind" aria-label="@(L["Follows.Notices.phone"] + ": " + what)" checked="@shown" disabled="@Locked" @onchange="e => SetAsync(setPhone(e.Value is true))" /></label></td>
+                <td><label class="notice-table__tick"><input type="checkbox" id="phone-notice-@kind" aria-label="@(L["Follows.Notices.phone"] + ": " + what)" checked="@shown" disabled="@Locked" @onchange="e => SetAsync(new NoticeSettingsRequest { Phone = setPhone(e.Value is true) })" /></label></td>
             }
         </tr>
     };
 
-    private Task SetAsync(NoticeSettingsResponse wanted) => RunAsync(async () =>
+    /// <summary>One tick pressed: that alone is sent, and the list then shows what holds now, also what was changed elsewhere since the page opened.</summary>
+    private Task SetAsync(NoticeSettingsRequest change) => RunAsync(async () =>
     {
-        var result = await Follows.SetNoticesAsync(new NoticeSettingsRequest
-        {
-            Planned = wanted.Planned, Voted = wanted.Voted, Statements = wanted.Statements, Responses = wanted.Responses, Members = wanted.Members,
-            Comments = wanted.Comments, Proposals = wanted.Proposals, NewProposals = wanted.NewProposals, Phone = wanted.Phone,
-        });
+        var result = await Follows.SetNoticesAsync(change);
         if (!result.IsSuccess)
         {
             // The box the person clicked shows the saved state again: rebuilt, since the values themselves did not change.
@@ -270,7 +264,8 @@
             return;
         }
 
-        Notices = wanted;
+        // Without an answer now, at least what was saved.
+        Notices = (await Follows.GetNoticesAsync()).Value ?? Notices?.With(change);
         Info = L["Follows.Saved"];
     });
 }

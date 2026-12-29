@@ -29,7 +29,7 @@
    the description's beside it, the rest in "Moderuoti" in the header; there a form opens in a dialog (8.16.8), the description's
    over the whole screen of a phone, with the bill's official text one press away in a new tab. A form closed there with something
    typed keeps it (ModerationDrafts) and says so beside the buttons, with "Tęsti" and "Atmesti"; the browser asks before the tab is
-   closed or reloaded. *@
+   closed or reloaded, also from the site's other pages. *@
 <div class="stack stack--tight" id="actions-@Key">
     @if (!Finished)
     {
@@ -48,7 +48,6 @@
                     <button type="button" class="linkish" id="draft-discard-@action-@Key" disabled="@Locked" @onclick="() => Drafts.Drop(Number!, action)">@L["Mod.Draft.Discard"]</button>
                 </p>
             }
-            <NavigationLock ConfirmExternalNavigation="@(Typed || Kept.Count > 0)" />
             @if (OpenAction is { } opened)
             {
                 <ModalDialog @ref="_dialog" Id="@($"action-dialog-{Key}")" LabelledBy="@($"action-title-{Key}")" Class="@(opened == "describe" ? "dialog--long" : null)" Busy="Busy" OnClose="ClosedAsync">
@@ -511,7 +510,17 @@
     }
 
     /// <summary>The page went away with the form open (a phone's "back"): what was typed waits for the bill's page to be opened again.</summary>
-    public void Dispose() => KeepTyped();
+    public void Dispose()
+    {
+        KeepTyped();
+        Drafts.Editing(this, false);
+    }
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        base.OnAfterRender(firstRender);
+        Drafts.Editing(this, Typed);
+    }
 
     private string? GroupOf(string action) => Kind != ReportTargets.Record ? null : action switch
     {

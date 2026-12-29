@@ -9,9 +9,9 @@ namespace Lt2.Notifications.Follows;
 /// Proposals to change a followed bill were registered (design 8.33.9; kind <c>proposed</c>, key: the moment of the import
 /// that found them), by the switch <c>new_proposals</c>, and on phones (design 8.34): how many there are, never one email a proposal. Under
 /// "Iš karto", and on a phone, at most one a bill a Vilnius day, with all that came meanwhile. Told to those who followed the bill before the site had them;
-/// a proposal withdrawn, gone or no longer considered by the time the email is made is not counted.
+/// a proposal withdrawn, gone or no longer considered by the time the email is made is not counted, nor any of a bill whose record is closed.
 /// </summary>
-internal sealed class NewProposalNotices(IDbContextFactory<NotificationsDb> contexts, IBillCatalogue bills, IReadableTitles titles, IBillProposals proposals)
+internal sealed class NewProposalNotices(IDbContextFactory<NotificationsDb> contexts, IBillCatalogue bills, IReadableTitles titles, IBillProposals proposals, IRecordClosureFeed records)
     : FollowNoticeKind(bills, titles)
 {
     protected override string Kind => BillEventKinds.NewProposals;
@@ -49,7 +49,12 @@ internal sealed class NewProposalNotices(IDbContextFactory<NotificationsDb> cont
         var listed = (await ListedAsync(pass.Run, cancellationToken)).Where(p => keys.Contains((p.BillNumber, FollowRules.ProposalsKey(p.ListedAt)))).ToList();
         var facts = await pass.Run.ManyAsync<Guid, ProposalFacts>("proposals", listed.Select(p => p.Id).ToList(), async missing =>
             (await proposals.OfIdsAsync(missing, cancellationToken)).ToDictionary(p => p.Id));
-        var considered = listed.Where(p => facts.GetValueOrDefault(p.Id) is { Open: true }).ToLookup(p => (p.BillNumber, FollowRules.ProposalsKey(p.ListedAt)));
+        var open = listed.Where(p => facts.GetValueOrDefault(p.Id) is { Open: true }).ToList();
+
+        // As the bill's page reads it (design 8.33.1): on a closed record nothing is considered any more, also when a moderator closed it
+        // before the open data says how the bill ended.
+        var closed = await records.ClosedNowAsync(open.Select(p => p.BillNumber).Distinct().ToList(), cancellationToken);
+        var considered = open.Where(p => !closed.Contains(p.BillNumber)).ToLookup(p => (p.BillNumber, FollowRules.ProposalsKey(p.ListedAt)));
         var named = await BillsAsync(pass, considered.Select(p => p.Key.BillNumber), cancellationToken);
         var due = new List<DueNotice>();
         foreach (var of in events.GroupBy(e => e.BillNumber))

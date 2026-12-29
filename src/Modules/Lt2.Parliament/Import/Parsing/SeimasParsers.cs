@@ -456,7 +456,8 @@ internal static partial class SeimasParsers
     /// The Seimas bills among the day's TAIS projects (design 7.2): each <c>Document</c> whose <c>projectRegistrationNo</c> is
     /// a bill's number (<see cref="BillNumbers.Whole"/>); other institutions' projects are skipped. One per bill, in the
     /// answer's order: when the answer holds several revisions of a bill, the highest revision's document wins (its text,
-    /// and so its title and link, is the current one), and of documents with the same revision the first. A missing title
+    /// and so its title and link, is the current one), and of documents with the same revision the first; the day of
+    /// registration is the earliest any of them names, since a revision's own chronology may hold only its own. A missing title
     /// is null; a link is kept only when it is an absolute https address.
     /// </summary>
     public static IReadOnlyList<ParsedProject> Projects(byte[] body) =>
@@ -464,12 +465,13 @@ internal static partial class SeimasParsers
             .Select((e, order) => (Row: e, Order: order, Bill: BillNumbers.Whole(e.Optional(N.ProjectNumber) ?? "")))
             .Where(d => d.Bill is not null)
             .GroupBy(d => d.Bill!.Value.Number, StringComparer.Ordinal)
-            .Select(g => g.OrderByDescending(d => d.Bill!.Value.Revision).ThenBy(d => d.Order).First())
-            .OrderBy(d => d.Order)
-            .Select(d => (d.Row, d.Bill!.Value.Number, Chronology: Chronology(d.Row)))
-            .Select(d => new ParsedProject(d.Number, d.Row.Optional(N.ProjectTitle), HttpsLink(d.Row.Optional(N.ProjectUrl)), BillOutcomeRules.Of(d.Chronology))
+            .Select(g => (Latest: g.OrderByDescending(d => d.Bill!.Value.Revision).ThenBy(d => d.Order).First(),
+                RegisteredOn: g.Select(d => BillOutcomeRules.RegisteredOn(Chronology(d.Row))).Min()))
+            .OrderBy(d => d.Latest.Order)
+            .Select(d => new ParsedProject(
+                d.Latest.Bill!.Value.Number, d.Latest.Row.Optional(N.ProjectTitle), HttpsLink(d.Latest.Row.Optional(N.ProjectUrl)), BillOutcomeRules.Of(Chronology(d.Latest.Row)))
             {
-                RegisteredOn = BillOutcomeRules.RegisteredOn(d.Chronology),
+                RegisteredOn = d.RegisteredOn,
             })
             .ToList();
 

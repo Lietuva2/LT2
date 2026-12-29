@@ -165,6 +165,31 @@ public sealed class BillModerationTests : BunitContext
         again.Find($"#statement-{key}").GetAttribute("value").ShouldBeNullOrEmpty();
     }
 
+    /// <summary>The browser asks before the tab is closed or reloaded (design 8.12.3) for as long as a typed text waits, not for as long as the bill's page is open.</summary>
+    [Fact]
+    public void The_browser_is_told_of_a_typed_text_until_it_is_sent_or_discarded_also_after_the_page_is_left()
+    {
+        List<bool> Told() => [.. JSInterop.Invocations["lt2Unsaved.keep"].Select(i => (bool)i.Arguments[0]!)];
+        var key = "description-" + Item;
+        var beside = OnDescription();
+        beside.Find("button[data-action=describe]").Click();
+        Told().ShouldBeEmpty("nothing typed, nothing to lose");
+        beside.Find($"#statement-{key}").Input("Pradėta.");
+        beside.WaitForAssertion(() => Told().ShouldBe([true], "typed and not closed yet"));
+        beside.FindComponent<ModerationActions>().Instance.Dispose();
+        Told().ShouldBe([true], "the page is left: the text waits in the tab");
+
+        var again = OnDescription();
+        again.Find($"#draft-discard-describe-{key}").Click();
+        again.WaitForAssertion(() => Told().ShouldBe([true, false]));
+
+        again.Find("button[data-action=describe]").Click();
+        again.Find($"#statement-{key}").Input("Kita.");
+        again.WaitForAssertion(() => Told().ShouldBe([true, false, true]));
+        again.Find($"#statement-{key}").Input("");
+        again.WaitForAssertion(() => Told().ShouldBe([true, false, true, false], "emptied again"));
+    }
+
     [Fact]
     public void A_refusal_is_said_in_the_dialog_which_stays_open()
     {

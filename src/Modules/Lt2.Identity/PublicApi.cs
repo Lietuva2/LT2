@@ -631,7 +631,10 @@ public sealed record MyProfileState(
 /// </summary>
 public sealed record ProfileForm(
     string? DisplayName, string? About, bool Public, string? PublicConsentVersion, string? Party, bool PartyConsent, bool PartyPublic, string? PartyPublicConsentVersion,
-    bool SupporterShown = false);
+    bool SupporterShown = false, ProfileFormOpened? Opened = null);
+
+/// <summary>What the form was filled with when its page opened (design 8.28.5): a part sent as it was then was not touched.</summary>
+public sealed record ProfileFormOpened(string? DisplayName, bool NameConfirmed, string? About, bool Public, string? Party, bool PartyPublic, bool SupporterShown);
 
 /// <summary>A report of a profile as the moderators see it: never who reported.</summary>
 public sealed record ProfileReportInfo(Guid Id, string Ground, string? Text, DateTimeOffset CreatedAt);

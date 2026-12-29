@@ -31,9 +31,15 @@ public sealed class FollowNoticesTests : BunitContext
 
     private IRenderedComponent<FollowList> List(PhoneNoticeKinds? phone)
     {
-        _api.On("GetNoticesAsync", ApiResult<NoticeSettingsResponse>.Ok(new NoticeSettingsResponse(true, true, Phone: phone)));
+        Holds(new NoticeSettingsResponse(true, true, Phone: phone));
         return Render<FollowList>();
     }
+
+    /// <summary>What the server holds from now on.</summary>
+    private void Holds(NoticeSettingsResponse now) => _api.On("GetNoticesAsync", ApiResult<NoticeSettingsResponse>.Ok(now));
+
+    /// <summary>The change the list sent last.</summary>
+    private NoticeSettingsRequest Sent() => (NoticeSettingsRequest)_api.Arguments[_api.Calls.LastIndexOf("SetNoticesAsync")][0]!;
 
     [Fact]
     public void Each_kind_has_a_tick_for_emails_and_one_for_the_phone()
@@ -49,24 +55,33 @@ public sealed class FollowNoticesTests : BunitContext
         list.Find("#notice-phones a").GetAttribute("href").ShouldBe("/paskyra/sekimas#phone-notices");
     }
 
+    /// <summary>The tick pressed is all that is sent, and the list then shows what the server holds, also what changed elsewhere meanwhile.</summary>
     [Fact]
-    public void A_phones_tick_leaves_the_emails_one_as_it_is_and_the_other_way_round()
+    public void One_tick_sends_itself_alone_and_the_list_shows_what_holds_after_it()
     {
         var list = List(new PhoneNoticeKinds());
+
+        // The emails were stopped by their link while this page was open (design 8.24.1).
+        Holds(new NoticeSettingsResponse(false, false, false, false, false, false, false, NewProposals: false, Phone: new PhoneNoticeKinds(Voted: false)));
         list.Find("#phone-notice-voted").Change(false);
-        var sent = (NoticeSettingsRequest)_api.Arguments[^1][0]!;
-        sent.Voted.ShouldBeTrue();
-        sent.Phone.ShouldBe(new PhoneNoticeKinds(Voted: false));
+        Sent().ShouldBe(new NoticeSettingsRequest { Phone = new PhoneNoticesChange(Voted: false) });
+        list.WaitForAssertion(() => list.FindAll("#follow-notices input[id^=notice-]").ShouldAllBe(i => !i.HasAttribute("checked")));
+        list.Find("#phone-notice-voted").HasAttribute("checked").ShouldBeFalse();
+        list.Find("#phone-notice-planned").HasAttribute("checked").ShouldBeTrue();
 
+        list.Find("#notice-planned").Change(true);
+        Sent().ShouldBe(new NoticeSettingsRequest { Planned = true });
+    }
+
+    [Fact]
+    public void Where_what_holds_cannot_be_read_again_the_list_shows_the_tick_as_saved()
+    {
+        var list = List(new PhoneNoticeKinds());
+        _api.On("GetNoticesAsync", ApiResult<NoticeSettingsResponse>.Fail(new ApiProblem { Status = 503 }));
         list.Find("#phone-notice-comments").Change(false);
-        sent = (NoticeSettingsRequest)_api.Arguments[^1][0]!;
-        sent.Comments.ShouldBeTrue();
-        sent.Phone.ShouldBe(new PhoneNoticeKinds(Voted: false, Comments: false));
-
-        list.Find("#notice-planned").Change(false);
-        sent = (NoticeSettingsRequest)_api.Arguments[^1][0]!;
-        sent.Planned.ShouldBeFalse();
-        sent.Phone.ShouldBe(new PhoneNoticeKinds(Voted: false, Comments: false), "the phone's own ticks stay");
+        list.WaitForAssertion(() => list.Find("#phone-notice-comments").HasAttribute("checked").ShouldBeFalse());
+        list.Find("#notice-comments").HasAttribute("checked").ShouldBeTrue();
+        list.Find("#phone-notice-voted").HasAttribute("checked").ShouldBeTrue();
     }
 
     [Fact]
@@ -76,6 +91,6 @@ public sealed class FollowNoticesTests : BunitContext
         list.FindAll("#follow-notices thead th").Count.ShouldBe(2);
         list.FindAll("[id^=phone-notice-], #notice-phones").ShouldBeEmpty();
         list.Find("#notice-voted").Change(false);
-        ((NoticeSettingsRequest)_api.Arguments[^1][0]!).Phone.ShouldBeNull("the choices are left as they are");
+        Sent().Phone.ShouldBeNull("the choices are left as they are");
     }
 }

@@ -110,7 +110,7 @@ src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parli
                            gives the organisations' statements for a summary's line; Digests.cs holds its pure rule,
                            DigestOrganisationRules, design 8.14.4),
                            IOrganisationDirectory, IOrganisationCodeSwitch, IMpLinks, IMpResponseFeed,
-                           IRecordClosureFeed (moderators' closes of rejected or withdrawn bills, for the follow emails),
+                           IRecordClosureFeed (moderators' closes of rejected or withdrawn bills, and which records are closed now, for the follow emails),
                            ICommitteeAgenda (each bill's next day on its main committee's agenda, for the follow
                            emails; Parliament's CommitteeAgenda, which IMpDirectory.CommitteePlansAsync shares),
                            IBillCheckpoints (each bill's latest Svarstymas result and published adopted act, for

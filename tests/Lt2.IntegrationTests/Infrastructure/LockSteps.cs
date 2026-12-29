@@ -38,6 +38,13 @@ public static class LockSteps
             () => database.ScalarAsync<long>("SELECT count(*) FROM pg_locks WHERE locktype = 'relation' AND NOT granted AND relation = CAST(@t AS regclass)", ("t", table)),
             request, count);
 
+    /// <summary>
+    /// Waits until <paramref name="count"/> of the database's sessions wait for a lock of any kind, or <paramref name="request"/> is
+    /// answered: for a check that must see the two meet whichever lock keeps them apart.
+    /// </summary>
+    public static Task WaitingForAnyLockAsync(this DatabaseFixture database, Task request, int count = 1) =>
+        WaitingAsync(() => database.ScalarAsync<long>("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'"), request, count);
+
     private static async Task WaitingAsync(Func<Task<long>> waiting, Task request, int count)
     {
         for (var waited = 0; waited < 200 && !request.IsCompleted; waited++)

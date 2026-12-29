@@ -25,4 +25,17 @@ internal sealed class RecordClosureFeed(IDbContextFactory<AppealsDb> contexts) :
             .ToListAsync(cancellationToken);
         return closed.Select(r => new RecordClosureFacts(r.BillNumber, r.ClosedReason!, r.ClosedDecidedOn!.Value, r.ClosedSourceUrl!, r.ClosedAt!.Value)).ToList();
     }
+
+    public async Task<IReadOnlySet<string>> ClosedNowAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken)
+    {
+        var numbers = billNumbers.Select(AppealReads.NormaliseBillNumber).Distinct().ToList();
+        if (numbers.Count == 0)
+        {
+            return new HashSet<string>(StringComparer.Ordinal);
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return (await db.BillRecords.AsNoTracking().Where(r => numbers.Contains(r.BillNumber) && r.Status == BillRecordStatuses.Closed)
+            .Select(r => r.BillNumber).ToListAsync(cancellationToken)).ToHashSet(StringComparer.Ordinal);
+    }
 }

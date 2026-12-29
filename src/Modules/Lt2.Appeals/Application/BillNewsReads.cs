@@ -58,7 +58,7 @@ internal sealed class BillNewsReads(IDbContextFactory<AppealsDb> contexts, IMpLi
                 from r in db.Reasons.AsNoTracking()
                 join a in db.BillRecords.AsNoTracking().Shown() on r.RecordId equals a.Id
                 where r.Status == ReasonStatuses.Published && numbers.Contains(a.BillNumber)
-                      && (r.FirstPublicAt ?? r.CreatedAt) > since && (r.FirstPublicAt ?? r.CreatedAt) < until
+                      && (r.FirstPublicAt ?? r.CreatedAt) > since && (r.FirstPublicAt ?? r.CreatedAt) <= until
                 select new PublishedArgument(a.BillNumber, r.FirstPublicAt ?? r.CreatedAt, r.AuthorUserId))
             .ToListAsync(cancellationToken);
     }

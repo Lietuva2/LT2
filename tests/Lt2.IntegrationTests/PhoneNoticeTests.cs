@@ -292,7 +292,7 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
             (await NowAsync()).Phone.ShouldBe(new PhoneNoticeKinds(), "all on at first");
 
             var chosen = new PhoneNoticeKinds(Voted: false);
-            await SetAsync(new NoticeSettingsRequest { Planned = false, Phone = chosen });
+            await SetAsync(new NoticeSettingsRequest { Planned = false, Phone = new PhoneNoticesChange(Voted: false) });
             (await NowAsync()).ShouldSatisfyAllConditions(n => n.Phone.ShouldBe(chosen), n => n.Voted.ShouldBeTrue(), n => n.Planned.ShouldBeFalse());
             await SetAsync(new NoticeSettingsRequest { Planned = false });
             (await NowAsync()).Phone.ShouldBe(chosen, "not named, not changed");
@@ -424,7 +424,7 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
             told.Count.ShouldBe(2);
             told[1].GetProperty("navigate").GetString().ShouldBe(PushFactory.Address + Lt2.Vocabulary.BillTextLinks.ToComment(AppealSteps.ThirdBill, second));
 
-            (await author.SendAsync(HttpMethod.Put, FollowRoutes.Notices, new NoticeSettingsRequest { Phone = new PhoneNoticeKinds(Comments: false) })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await author.SendAsync(HttpMethod.Put, FollowRoutes.Notices, new NoticeSettingsRequest { Phone = new PhoneNoticesChange(Comments: false) })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             await CommentAsync(At(9, day: 3));
             await RunAtAsync(At(10, day: 3));
             (await WaitingAsync(authors)).Count.ShouldBe(2, "switched off on the phone");
@@ -1010,6 +1010,54 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
         removed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.push_device WHERE user_id = @u", ("u", user))).ShouldBe(0);
         (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.push_message WHERE device_id IN (@a, @b)", ("a", was.Id), ("b", now.Id))).ShouldBe(0);
+    }
+
+    /// <summary>
+    /// Design 8.34.4: the browser tells its new address by itself, also at the moment the member withdraws the consent. What is being moved to
+    /// the new address is taken back like the rest, and what is not about it goes on.
+    /// </summary>
+    [Fact]
+    public async Task A_consent_withdrawn_while_the_address_changes_takes_back_what_is_being_moved()
+    {
+        var (member, _) = await Site.MemberAsync();
+        using var _m = member;
+        Phone was = new(), now = new();
+        await TurnOnAsync(member, was);
+        await Database.ExecuteAsync("DELETE FROM notify.push_message WHERE device_id = @d", ("d", was.Id));
+        async Task<Guid> WaitsAsync(string title, params string[] kinds)
+        {
+            var id = Guid.CreateVersion7();
+            await Database.ExecuteAsync(
+                """
+                INSERT INTO notify.push_message (id, device_id, payload, kinds, about_members, welcome, created_at, due_at, expires_at, attempts)
+                VALUES (@i, @d, json_build_object('notification', json_build_object('title', @t::text))::text, @k, ARRAY[]::text[], false, now(), now() + interval '1 hour', now() + interval '1 day', 0)
+                """, ("i", id), ("d", was.Id), ("t", title), ("k", kinds));
+            return id;
+        }
+
+        await WaitsAsync("Pasiūlymas", MessageKinds.ProposalNewsEmail);
+        await WaitsAsync("Kartu", MessageKinds.FollowPlannedEmail, MessageKinds.ProposalNewsEmail);
+        var planned = await WaitsAsync("Planuojama", MessageKinds.FollowPlannedEmail);
+
+        // The change of address has moved the first two and stops at the third, held here; the withdrawal comes in between.
+        Task renewed;
+        Task<HttpResponseMessage> withdrawn;
+        await using (var held = await Database.HoldAsync("SELECT 1 FROM notify.push_message WHERE id = @i FOR UPDATE", ("i", planned)))
+        {
+            renewed = RenewAsync(member, was, now);
+            await Database.WaitingForAnyLockAsync(renewed);
+            withdrawn = member.SendAsync(HttpMethod.Delete, ApiRoutes.Me.PositionConsent);
+            await Database.WaitingForAnyLockAsync(withdrawn, count: 2);
+            renewed.IsCompleted.ShouldBeFalse();
+            withdrawn.IsCompleted.ShouldBeFalse("both are under way at once");
+            await held.ReleaseAsync();
+        }
+
+        await renewed;
+        using var done = await withdrawn;
+        done.StatusCode.ShouldBe(HttpStatusCode.NoContent, await done.Content.ReadAsStringAsync());
+        (await MineAsync(member)).Devices.ShouldHaveSingleItem().Id.ShouldBe(now.Id);
+        (await WaitingAsync(now)).ShouldHaveSingleItem("the proposal's news is taken back, the bill's own stays").GetProperty("title").GetString().ShouldBe("Planuojama");
     }
 
     private static async Task RenewAsync(TestBrowser browser, Phone was, Phone now)

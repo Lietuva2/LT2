@@ -349,9 +349,9 @@ answers the whole form (`MyProfileResponse`: the name, "Apie mane" and its hidin
 versions in force, `Texts:MaxLength`, the party, the parties to choose from, whether it is shown, `Digest:PartyGroupMinimum`;
 composed by the host's `MyProfileForms` from `IMemberProfiles.MineAsync`, `IMpDirectory.PartiesAsync` and the setting).
 `PUT /me/profile` takes the whole form (`ProfileRequest`: `displayName`, `about`, `public` + `publicConsentVersion`, `party` +
-`partyConsent`, `partyPublic` + `partyPublicConsentVersion`) and saves it whole or not at all (`ProfileHandlers.SaveAsync`):
+`partyConsent`, `partyPublic` + `partyPublicConsentVersion`; `start`, what the page opened with) and saves it whole or not at all (`ProfileHandlers.SaveAsync`):
 `ProfileFormRules.Check` (Identity `Domain`, pure, `ProfileFormRuleTests`) finds every refusal first, each with the request's
-field; an unchanged part is not checked, written or audited (`ProfileFormRules.Changes`), so a writing restriction refuses only a
+field; an unchanged part is not checked, written or audited (`ProfileFormRules.Changes`), nor one the page did not touch (`ProfileRequest.Start`, `ProfileFormRules.Untouched`), so a writing restriction refuses only a
 changed name or a written text. One refusal answers with its own status and code; several answer 400 `validation`; either way
 `errors` names every refused field (`Error.Refusals`, `Error.All`; `ErrorMapper` keeps a field's own status). What changes is
 written in one transaction with each part's consent and audit entry (`profile.display-name-changed`, `profile.about-changed`,
@@ -1140,7 +1140,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   `ModerationActions` with `Part` (`ModerationPart`), which splits the offered actions and opens the form in a `ModalDialog`
   (`#action-dialog-{Key}`; `{Key}` starts `bill-` or `description-`); without `Part` (the queue, an argument's "Moderuoti") the
   form opens in place. The moderators' answer is read once and carried by `MyBillState.CarriedModeration`. Typed text of a closed
-  form: `ModerationDrafts` (scoped, so for the tab), lines `#draft-{action}-{Key}`, and a `NavigationLock` for leaving the site.
+  form: `ModerationDrafts` (scoped, so for the tab), lines `#draft-{action}-{Key}`, which also tells `js/lt2-unsaved.js` (`lt2Unsaved.keep`) whether anything typed waits, so the browser asks before the tab is closed or
+  reloaded on every page of the site, and `js/lt2-navigation.js` puts off its load in full after a deploy (`lt2Unsaved.pending`).
   Tests: `BillModerationTests` (unit), `ModerationApiTests` (integration), `AppealFlowTests` (E2E).
 - **Who reads a moderator's explanation (design 8.3, owner 2026-11-22).** Each statement field's label says it:
   `AppealUi` `Mod.Statement.Author` (emailed to the author: an argument's hide, merge and restore, a comment's, "Apie
@@ -1426,13 +1427,13 @@ The line of what the approval changed, on the agenda page and the front page (de
   `PushNotes` (the texts, `Push.*` in `EmailTemplates.resx`), `PushService` (devices), `PushDispatcher` (sending, run by
   `PushDispatchLoop` in the worker, not Hangfire). `NoticeDelivery` makes them in the follow job as `Pass.Phone`; an event is marked
   `bill_event.pushed_at`, and a kind joins by naming its phone switch (`FollowNoticeKind.Switch`, a `NoticeSwitch` with the email's choice and the phone's; every
-  kind does, and needs words in `PushNotes`; `notice_setting.phone_*`, `NoticeSettingsRequest.Phone`, the table in `FollowList.razor`, `#phone-notice-*`); one that puts several events into
+  kind does, and needs words in `PushNotes`; `notice_setting.phone_*`, `NoticeSettingsRequest.Phone`, the table in `FollowList.razor`, `#phone-notice-*`; a request names only what changes, null stays, `IFollows.ChangeNoticesAsync`); one that puts several events into
   one notice makes it per device (`NoticePass.ReadersOf`, `DueNotice.DeviceId`). `push_message.kinds` and `about_members` let `ForgetKindAsync` and `ForgetAboutMemberAsync` take a waiting one back. `PushDispatcher.TryAsync` looks at the device, the account and
   the hour before each send. `GET /me/phone-notices`,
   `PUT|DELETE /me/phone-notices/devices` (`IPhoneNoticesApi`), the island `PhoneNotices` on the follows screen, the browser's
   side in `PhoneBrowser` and `js/lt2-push.js`; `wwwroot/push-worker.js`, `manifest.webmanifest`. A browser's new address comes from the worker's
   `pushsubscriptionchange` (`PhoneDeviceRequest.Replaces`, the old device's id; not the person's any more: nothing changes; it stays in `PushDevice.EarlierIds`, by which `RemoveAsync` finds the device too);
-  adding, renewing, removing and the account's deletion take the person's lock (`PushService.PersonLock`); its three own API paths are pinned by `PushScriptTests`. Every way of signing out in the
+  adding, renewing, removing and the account's deletion take the person's lock (`PushService.PersonLock`), and renewing then the delivery lock (`OutboxWriter.DeliveryLockSql`), as whatever takes waiting ones back does; its three own API paths are pinned by `PushScriptTests`. Every way of signing out in the
   browser calls `PhoneBrowser.DisableAsync` (or `lt2-account.js` for the menu's form). Tests: `PushTests` (with the RFC's own
   example), `PhoneNoticesTests` (unit), `PushScriptTests` (architecture), `PhoneNoticeTests` (integration, with stand-in push services).
 - **The stop link (design 8.24.1, owner 2026-11-17; what one press stops is the designer's proposal awaiting the owner).**

@@ -115,7 +115,10 @@ public sealed partial class MemberStopLinkTests(DatabaseFixture database) : ApiT
             (await Database.EmailsAsync("email.follow-planned", email)).ShouldBe(1);
 
             // Turned on again on the account page, the emails come again; the same link stops them again.
-            (await member.SendAsync(HttpMethod.Put, FollowRoutes.Notices, new NoticeSettingsRequest())).Dispose();
+            (await member.SendAsync(HttpMethod.Put, FollowRoutes.Notices, new NoticeSettingsRequest
+            {
+                Planned = true, Voted = true, Statements = true, Responses = true, Members = true, Comments = true, Proposals = true, NewProposals = true,
+            })).Dispose();
             (await member.GetJsonAsync<NoticeSettingsResponse>(FollowRoutes.Notices)).ShouldBe(AllOn);
             (await mailProgram.PostAsync(NoticeStopRoutes.StopOf(token), null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             (await member.GetJsonAsync<NoticeSettingsResponse>(FollowRoutes.Notices)).ShouldBe(AllOff);
@@ -269,6 +272,39 @@ public sealed partial class MemberStopLinkTests(DatabaseFixture database) : ApiT
         stopped.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await stopped.Content.ReadAsStringAsync()).ShouldBeEmpty();
         (await member.GetJsonAsync<NoticeSettingsResponse>(FollowRoutes.Notices)).ShouldBe(AllOff, "the valid one did, with the same answer");
+    }
+
+    /// <summary>
+    /// Design 8.34.1: one tick changes that choice alone. A page opened before the link was used sends the tick pressed on it, and brings no
+    /// email back; the other way round, an email's tick leaves a phone's choice made elsewhere.
+    /// </summary>
+    [Fact]
+    public async Task A_tick_on_a_page_opened_before_brings_back_nothing_the_link_stopped()
+    {
+        var (member, email) = await Factory.MemberAsync();
+        using var _m = member;
+        var token = await LinkAsync(email);
+        using (var stop = await member.SendAsync(HttpMethod.Post, NoticeStopRoutes.StopOf(token), antiforgery: false))
+        {
+            stop.StatusCode.ShouldBe(HttpStatusCode.NoContent, await stop.Content.ReadAsStringAsync());
+        }
+
+        async Task PressAsync(NoticeSettingsRequest tick) =>
+            (await member.SendAsync(HttpMethod.Put, FollowRoutes.Notices, tick)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        async Task<string> ChoicesAsync() => (await Database.ScalarAsync<string>(
+            """
+            SELECT concat_ws(' ', planned, voted, new_proposals, responses, statements, members, comments, proposals, '|',
+                phone_planned, phone_voted, phone_new_proposals, phone_responses, phone_statements, phone_members, phone_comments, phone_proposals)
+            FROM notify.notice_setting WHERE user_id = @u
+            """, ("u", await Database.UserIdAsync(email))))!;
+
+        await PressAsync(new NoticeSettingsRequest { Phone = new PhoneNoticesChange(Comments: false) });
+        (await member.GetJsonAsync<NoticeSettingsResponse>(FollowRoutes.Notices)).ShouldBe(AllOff, "the emails stay stopped");
+        (await ChoicesAsync()).ShouldBe("f f f f f f f f | t t t t t t f t");
+        await PressAsync(new NoticeSettingsRequest { Voted = true });
+        (await ChoicesAsync()).ShouldBe("f t f f f f f f | t t t t t t f t");
+        await PressAsync(new NoticeSettingsRequest());
+        (await ChoicesAsync()).ShouldBe("f t f f f f f f | t t t t t t f t", "nothing named, nothing changed");
     }
 
     [Fact]

@@ -48,4 +48,18 @@ public sealed class ArgumentCountRulesTests
         FollowRules.ProposalsAreSendable(Now.AddDays(-3), Now).ShouldBeTrue();
         FollowRules.ProposalsAreSendable(Now.AddDays(-3).AddMinutes(-1), Now).ShouldBeFalse();
     }
+
+    /// <summary>The 14 days are days of the calendar: a night with an hour less or more before them moves none.</summary>
+    [Theory]
+    [InlineData("2026-03-30T00:30:00+03:00", "2026-03-16")]
+    [InlineData("2026-03-30T23:30:00+03:00", "2026-03-16")]
+    [InlineData("2026-10-26T00:30:00+02:00", "2026-10-12")]
+    [InlineData("2026-10-26T23:30:00+02:00", "2026-10-12")]
+    public void The_14_days_hold_after_the_clocks_change_too(string listedAt, string oldest)
+    {
+        var listed = DateTimeOffset.Parse(listedAt, System.Globalization.CultureInfo.InvariantCulture);
+        var day = DateOnly.ParseExact(oldest, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        FollowRules.ProposalIsNews(day, listed).ShouldBeTrue();
+        FollowRules.ProposalIsNews(day.AddDays(-1), listed).ShouldBeFalse();
+    }
 }

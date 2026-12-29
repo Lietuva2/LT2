@@ -43,7 +43,7 @@ public interface IBillNews
     Task<IReadOnlyDictionary<string, BillNewsCounts>> CountsAsync(Guid userId, IReadOnlyDictionary<string, DateTimeOffset> since, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The shown arguments on the given bills made public after <paramref name="since"/> and before <paramref name="until"/>, for the
+    /// The shown arguments on the given bills made public after <paramref name="since"/> and up to <paramref name="until"/>, that moment included, for the
     /// counts in the emails of everyone who follows them (design 8.24.2): one read for all of them, whoever is told.
     /// </summary>
     Task<IReadOnlyList<PublishedArgument>> ArgumentsAsync(

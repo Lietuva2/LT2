@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Lt2.Notifications.Infrastructure;
+using Lt2.Notifications.Outbox;
 using Lt2.SharedKernel;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -65,6 +66,11 @@ internal sealed class PushService(
         PushDevice? was = null;
         if (replaces is not null)
         {
+            // What waits is moved to the new address, so in turn with whoever takes waiting notifications back (a withdrawn consent):
+            // they find a person's by the device it waits for, and would miss one moved while they look. Taken after the person's
+            // lock, as the account's deletion takes them.
+            await db.Database.ExecuteSqlRawAsync(OutboxWriter.DeliveryLockSql, cancellationToken);
+
             // A browser telling its new address by itself, not a person turning notifications on: only for a device that is theirs
             // still. One removed meanwhile (a lost phone) stays removed. The row's lock holds off a run writing to it, and a removal.
             was = (await db.PushDevices.FromSqlRaw("SELECT * FROM notify.push_device WHERE id = {0} AND user_id = {1} FOR UPDATE", replaces, userId)
