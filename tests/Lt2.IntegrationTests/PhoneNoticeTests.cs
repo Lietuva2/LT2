@@ -598,8 +598,10 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
     }
 
     /// <summary>Each message is looked at just before it goes: a browser turned on for another account meanwhile gets none of the first one's, and stays on.</summary>
-    [Fact]
-    public async Task A_browser_that_changed_hands_during_a_batch_gets_nothing_more_and_is_not_forgotten_for_the_old_ones_answer()
+    [Theory]
+    [InlineData(HttpStatusCode.Gone)]
+    [InlineData(HttpStatusCode.Forbidden)]
+    public async Task A_browser_that_changed_hands_during_a_batch_gets_nothing_more_and_the_old_ones_answer_says_nothing_of_it(HttpStatusCode answer)
     {
         await Database.ExecuteAsync("DELETE FROM notify.push_device");
         var (member, _) = await Site.MemberAsync(consent: false);
@@ -608,13 +610,15 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
         using var _o = other;
         var phone = new Phone();
         await TurnOnAsync(member, phone);
+        await Database.ExecuteAsync("UPDATE notify.push_device SET refused_since = @t", ("t", At(12).AddDays(-8).UtcDateTime));
         await ElevenNewsAsync(phone, At(12));
-        var service = AtTheTenth(() => TurnOnAsync(other, phone), HttpStatusCode.Gone);
+        var service = AtTheTenth(() => TurnOnAsync(other, phone), answer);
         await using var worker = Worker(service, PrivateKey, new Clock { Now = At(12) });
         await worker.GetRequiredService<IPushDispatcher>().DispatchDueAsync(TestContext.Current.CancellationToken);
 
         service.Sent.Count.ShouldBe(10);
         (await MineAsync(other)).Devices.ShouldHaveSingleItem().Id.ShouldBe(phone.Id);
+        (await Database.ScalarAsync<bool>("SELECT bool_and(refused_since IS NULL) FROM notify.push_device")).ShouldBeTrue("nothing was refused to the new owner");
         (await Database.ScalarAsync<bool>("SELECT bool_and(welcome) FROM notify.push_message")).ShouldBeTrue();
         await Database.ExecuteAsync("DELETE FROM notify.push_device");
     }
@@ -710,6 +714,73 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
 
         (await MineAsync(other)).Devices.ShouldHaveSingleItem().Id.ShouldBe(theirs.Id, "another account's device stays");
         (await MineAsync(member)).Devices.ShouldHaveSingleItem().Id.ShouldBe(now.Id);
+    }
+
+    /// <summary>Design 8.34.3: a list opened before the browser's address changed, however often, still removes that device; nobody else's list does.</summary>
+    [Fact]
+    public async Task A_device_is_removed_by_a_list_opened_before_its_address_changed()
+    {
+        var (member, _) = await Site.MemberAsync(consent: false);
+        using var _m = member;
+        var (other, _) = await Site.MemberAsync(consent: false);
+        using var _o = other;
+        Phone first = new(), second = new(), third = new(), stays = new();
+        await TurnOnAsync(member, stays);
+        await TurnOnAsync(member, first);
+        await TurnOnAsync(member, third);
+        await RenewAsync(member, first, second);
+        await RenewAsync(member, second, third);
+
+        await RemoveAsync(other, first.Id);
+        (await MineAsync(member)).Devices.Count.ShouldBe(2);
+        await RemoveAsync(member, first.Id);
+        (await MineAsync(member)).Devices.ShouldHaveSingleItem().Id.ShouldBe(stays.Id);
+    }
+
+    /// <summary>
+    /// A lost phone removed, or its account deleted, while the phone tells its new address: the renewal is stopped where
+    /// it moves the news to the new one, and the other waits for it and ends the device it became.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_removal_or_a_deletion_during_a_change_of_address_leaves_neither_the_device_nor_its_news(bool deletesTheAccount)
+    {
+        var (member, email) = await Site.MemberAsync(consent: false);
+        using var _m = member;
+        using var phones = await Site.CodeSessionAsync(email);
+        var user = await Database.UserIdAsync(email);
+        Phone was = new(), now = new();
+        await TurnOnAsync(phones, was);
+
+        Task renewing;
+        Task<HttpResponseMessage> removing;
+        await using (var run = await Database.HoldAsync("LOCK TABLE notify.push_message IN SHARE MODE"))
+        {
+            renewing = RenewAsync(phones, was, now);
+            await Database.WaitingForTableAsync("notify.push_message", renewing);
+            removing = member.SendAsync(HttpMethod.Delete, deletesTheAccount ? ApiRoutes.Me.Root : PhoneNoticeRoutes.DeviceOf(was.Id));
+            await Database.WaitingForLockAsync("lt2.push:" + user.ToString("N"), removing);
+            await run.ReleaseAsync();
+        }
+
+        await renewing;
+        using var removed = await removing;
+        removed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.push_device WHERE user_id = @u", ("u", user))).ShouldBe(0);
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.push_message WHERE device_id IN (@a, @b)", ("a", was.Id), ("b", now.Id))).ShouldBe(0);
+    }
+
+    private static async Task RenewAsync(TestBrowser browser, Phone was, Phone now)
+    {
+        using var renewed = await browser.SendAsync(HttpMethod.Put, PhoneNoticeRoutes.Devices, now.Request with { Replaces = was.Id });
+        renewed.StatusCode.ShouldBe(HttpStatusCode.NoContent, await renewed.Content.ReadAsStringAsync());
+    }
+
+    private static async Task RemoveAsync(TestBrowser browser, string id)
+    {
+        using var removed = await browser.SendAsync(HttpMethod.Delete, PhoneNoticeRoutes.DeviceOf(id));
+        removed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }
 
     [Fact]

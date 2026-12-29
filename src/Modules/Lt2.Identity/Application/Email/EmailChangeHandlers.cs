@@ -319,6 +319,7 @@ internal sealed class EmailChangeHandlers(
         int sessionsEnded;
         await using (var transaction = await db.Database.BeginTransactionAsync(cancellationToken))
         {
+            await IdentityLocks.EmailChangeCodesAsync(db, restore.UserId, cancellationToken);
             await IdentityLocks.EmailAddressAsync(db, restore.NormalizedEmail, cancellationToken);
             var used = await db.EmailRestores
                 .Where(r => r.Id == restore.Id && r.UsedAt == null && r.ExpiresAt > now)

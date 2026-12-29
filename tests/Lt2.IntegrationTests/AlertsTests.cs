@@ -187,6 +187,77 @@ public sealed class AlertsTests(DatabaseFixture database) : ApiTest(database), I
         }
     }
 
+    /// <summary>
+    /// Design 6.8: the role is asked for a moment after the address was read. An address changed in between is no longer staff's, but
+    /// the email has moved with it: it goes, once, to the new one.
+    /// </summary>
+    [Fact]
+    public async Task A_staff_email_whose_address_changes_while_the_role_is_asked_goes_to_the_new_one()
+    {
+        var moderator = await ModeratorAsync();
+        var user = await Database.UserIdAsync(moderator.Email);
+        var next = TestData.Email();
+        await StatusAsync(moderator.Browser, HttpMethod.Post, AlertRoutes.Test, new { });
+        var parked = await Database.ScalarAsync<Guid[]>(
+            "WITH moved AS (UPDATE notify.outbox SET due_at = due_at + interval '30 days' WHERE failed_at IS NULL AND kind NOT LIKE 'email.alert%' RETURNING id) SELECT coalesce(array_agg(id), ARRAY[]::uuid[]) FROM moved") ?? [];
+        try
+        {
+            var sent = new Mail();
+            var changed = false;
+            await using var worker = Worker(new Clock(), services =>
+            {
+                var real = services.Last(s => s.ServiceType == typeof(IStaffAddresses));
+                services.AddScoped<IStaffAddresses>(s => new ChangedBefore(
+                    (IStaffAddresses)(real.ImplementationFactory?.Invoke(s) ?? ActivatorUtilities.CreateInstance(s, real.ImplementationType!)),
+                    async () =>
+                    {
+                        if (!changed)
+                        {
+                            changed = true;
+                            await MoveAsync(user, moderator.Email, next);
+                        }
+                    }));
+                services.AddSingleton<IEmailTransport>(sent);
+            });
+
+            await worker.GetRequiredService<INotificationsDispatcher>().DispatchDueAsync(TestContext.Current.CancellationToken);
+            sent.To.ShouldBe([next]);
+            (await EmailsAsync()).ShouldBeEmpty();
+        }
+        finally
+        {
+            await MoveAsync(user, next, moderator.Email);
+            await Database.ExecuteAsync("UPDATE notify.outbox SET due_at = due_at - interval '30 days' WHERE id = ANY(@ids)", ("ids", parked));
+        }
+    }
+
+    /// <summary>The account's address and what waits for it, moved in one transaction as a change does.</summary>
+    private async Task MoveAsync(Guid user, string from, string to)
+    {
+        await using var connection = new NpgsqlConnection(Database.AdminConnectionString);
+        await connection.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        await using (var change = new NpgsqlCommand("UPDATE identity.\"user\" SET email = @to WHERE id = @u", connection, transaction))
+        {
+            change.Parameters.AddWithValue("to", to);
+            change.Parameters.AddWithValue("u", user);
+            await change.ExecuteNonQueryAsync();
+        }
+
+        await using var scope = Factory.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<IOutbox>().MoveNoticesAsync(from, to, transaction);
+        await transaction.CommitAsync();
+    }
+
+    private sealed class ChangedBefore(IStaffAddresses real, Func<Task> change) : IStaffAddresses
+    {
+        public async Task<IReadOnlyDictionary<Guid, string>> AddressesByAccountAsync(CancellationToken cancellationToken)
+        {
+            await change();
+            return await real.AddressesByAccountAsync(cancellationToken);
+        }
+    }
+
     private sealed class Mail : IEmailTransport
     {
         public System.Collections.Concurrent.ConcurrentQueue<string> To { get; } = [];

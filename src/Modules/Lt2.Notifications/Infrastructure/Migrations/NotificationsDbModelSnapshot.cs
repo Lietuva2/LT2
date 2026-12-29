@@ -989,6 +989,11 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                         .HasColumnType("bytea")
                         .HasColumnName("auth");
 
+                    b.PrimitiveCollection<string[]>("EarlierIds")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("earlier_ids");
+
                     b.Property<string>("Endpoint")
                         .IsRequired()
                         .HasMaxLength(1000)

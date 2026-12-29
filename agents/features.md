@@ -40,7 +40,7 @@ Voting with delegation is not designed; do not build towards it.
   An emailed code sets `OutboxMessage.ReplaceKey` (`replace_key`), and whoever replaces it calls `IOutbox.WithdrawAsync` with the key
   before writing the new one (design 6.8); one that was due is emptied instead of deleted (`OutboxWriter.Replaced`), for the alert on codes.
   The dispatcher reads every row again just before it starts it (`CurrentAsync`) and sends what it holds then; the `StaffKinds`
-  only to an address of `IStaffAddresses` (or a demonstration address where `Email:Caught`). Whoever takes notices out or moves them holds `OutboxWriter.DeliveryLockSql`, as
+  only to an address of `IStaffAddresses`, and deleted only while still addressed to the one it asked about (or a demonstration address where `Email:Caught`). Whoever takes notices out or moves them holds `OutboxWriter.DeliveryLockSql`, as
   `NoticeDelivery` does while it writes. A changed address takes the kinds of `OutboxWriter.KindsFollowingTheAddress` with it
   (`IOutbox.MoveNoticesAsync`; a unit test compares the list with the notice parts). A code also sets
   `OutboxMessage.UsefulUntil` (`useful_until`): past it the dispatcher gives the row up (`GiveUpUselessAsync`, error `Expired`),
@@ -232,7 +232,8 @@ the address (`email.invalid`, `email.disposable`, `email.same` by `EmailAddress.
 (`email.proof-required` without it, `auth.code-invalid` on `proofCode` for a wrong one, used up by `SignInCodeUse`, shared with
 the code sign-in); a staff account only its staff-passkey session freshly confirmed (`passkey.staff-required`,
 `passkey.confirmation-required`), the MP's own account only a passkey session (`mp.passkey-required`). Then, under
-`IdentityLocks.EmailChangeCodesAsync` (the account) and, after it, `EmailAddressAsync` (the new normalised address), the sign-in code's two settings count every row of
+`IdentityLocks.EmailChangeCodesAsync` (the account; confirming, putting back and deleting the account take it first too, so a deletion
+reads the address the waiting emails are at) and, after it, `EmailAddressAsync` (the new normalised address), the sign-in code's two settings count every row of
 `identity.email_change` to that address (beyond them nothing is sent, same answer); the account's earlier rows are replaced; a
 code goes to the address (`email.email-change-code`, `EmailChangeCodeEmail`), or, when a member's account holds it, that
 account's own address is told and no code is made (`email.email-change-taken`, a row without a hash still counted).
@@ -249,7 +250,7 @@ page and the code to type). After the commit the session is signed in again unde
 removes passkeys, below); the MP offer
 reads the current address (`PoliticianHandlers.MineAsync`). `POST /me/email/restore` (`EmailRestoreRequest`, 204;
 `AllowAnonymous`, the group's antiforgery and Origin filter, `RateLimitPolicies.OneTimeCode`, on `TermsExemptions.Routes`)
-puts the old address back under its lock, refuses with one answer (`email.restore-invalid`) an unknown, malformed, used or
+puts the old address back under the account's lock and then the address's, refuses with one answer (`email.restore-invalid`) an unknown, malformed, used or
 expired link and an old address a member's account holds by then (an account only pending on it goes), ends the account's
 other links back, its codes and every session (and signs the asking browser out if it was that account), removes the passkeys
 added since the change was asked for (`email_restore.change_started_at`, `EmailChangeRules.RestoreRemoves`; a staff passkey
@@ -1399,7 +1400,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   the hour before each send. `GET /me/phone-notices`,
   `PUT|DELETE /me/phone-notices/devices` (`IPhoneNoticesApi`), the island `PhoneNotices` on the follows screen, the browser's
   side in `PhoneBrowser` and `js/lt2-push.js`; `wwwroot/push-worker.js`, `manifest.webmanifest`. A browser's new address comes from the worker's
-  `pushsubscriptionchange` (`PhoneDeviceRequest.Replaces`, the old device's id; not the person's any more: nothing changes); its three own API paths are pinned by `PushScriptTests`. Every way of signing out in the
+  `pushsubscriptionchange` (`PhoneDeviceRequest.Replaces`, the old device's id; not the person's any more: nothing changes; it stays in `PushDevice.EarlierIds`, by which `RemoveAsync` finds the device too);
+  adding, renewing, removing and the account's deletion take the person's lock (`PushService.PersonLock`); its three own API paths are pinned by `PushScriptTests`. Every way of signing out in the
   browser calls `PhoneBrowser.DisableAsync` (or `lt2-account.js` for the menu's form). Tests: `PushTests` (with the RFC's own
   example), `PhoneNoticesTests` (unit), `PushScriptTests` (architecture), `PhoneNoticeTests` (integration, with stand-in push services).
 - **The stop link (design 8.24.1, owner 2026-11-17; what one press stops is the designer's proposal awaiting the owner).**
