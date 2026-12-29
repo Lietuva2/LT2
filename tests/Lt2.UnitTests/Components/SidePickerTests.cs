@@ -479,6 +479,67 @@ public sealed class SidePickerTests : BunitContext
     }
 
     /// <summary>
+    /// Design 8.11.5 (owner, 2026-12-29): on a phone inviting opens its share sheet, as "Dalintis" does, with the invitation link;
+    /// the line opens only when the sheet was not on the screen, or to say why a link has no code.
+    /// </summary>
+    [Theory]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    public void On_a_phone_inviting_opens_the_share_sheet_with_the_invitation_link(bool usable, bool shown, bool line)
+    {
+        _appeals.On("GetMineAsync", Mine("for"));
+        _me.On("GetInvitationAsync", ApiResult<MyInvitationResponse>.Ok(new MyInvitationResponse("ABCD-EFGH", "/prisijungti#kodas=ABCD-EFGH", 0, usable, null, usable)));
+        JSInterop.Setup<bool>("lt2Share.ready").SetResult(true);
+        var sheet = JSInterop.Setup<bool>("lt2Share.sheet", _ => true).SetResult(shown);
+
+        var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
+        picker.Find("#side-invite").Click();
+
+        picker.WaitForAssertion(() => picker.FindAll("#share-line").Count.ShouldBe(line ? 1 : 0));
+        sheet.VerifyInvoke("lt2Share.sheet").Arguments.ShouldHaveSingleItem().ShouldBe(usable ? "/seimas/XVP-0412#kodas=ABCD-EFGH" : "/seimas/XVP-0412");
+        picker.FindAll("#share-no-link").Count.ShouldBe(usable ? 0 : 1);
+    }
+
+    /// <summary>Before the island runs a press on either link would be lost, so both wait disabled, as every island control does.</summary>
+    [Fact]
+    public void The_two_links_wait_disabled_until_the_page_can_answer_them()
+    {
+        SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+        _appeals.On("GetMineAsync", Mine("for"));
+
+        var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
+
+        picker.Find("#side-write").HasAttribute("disabled").ShouldBeTrue();
+        picker.Find("#side-invite").HasAttribute("disabled").ShouldBeTrue();
+    }
+
+    /// <summary>A window whose page has no share script, or a link that cannot be read: the line opens instead, never nothing.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void An_invitation_that_cannot_open_the_sheet_opens_the_line(bool scripted)
+    {
+        _appeals.On("GetMineAsync", Mine("for"));
+        _me.On("GetInvitationAsync", ApiResult<MyInvitationResponse>.Fail(new ApiProblem { Status = 503, Code = "unavailable", Detail = "Bandykite vėliau." }));
+        var ready = JSInterop.Setup<bool>("lt2Share.ready");
+        if (scripted)
+        {
+            ready.SetResult(true);
+        }
+        else
+        {
+            ready.SetException(new Microsoft.JSInterop.JSException("lt2Share is undefined"));
+        }
+
+        var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
+        picker.Find("#side-invite").Click();
+
+        picker.WaitForAssertion(() => picker.Markup.ShouldContain("Bandykite vėliau."));
+        picker.Find("#side-invite").GetAttribute("aria-expanded").ShouldBe("true");
+    }
+
+    /// <summary>
     /// Design 6.2, 8.12.1 (owner, 2026-12-29): right after a side is taken one line invites whoever can confirm their identity and has not; a
     /// later visit has none, and taking the side back takes the line away.
     /// </summary>
