@@ -263,7 +263,7 @@ public sealed class RecordReasonsTests : BunitContext
     /// about one stands above its actions, behind its own "Moderuoti".
     /// </summary>
     [Fact]
-    public void The_bills_panel_lists_no_arguments_and_the_reports_on_one_stand_behind_its_Moderuoti()
+    public void The_bills_own_Moderuoti_lists_no_arguments_and_the_reports_on_one_stand_behind_its_own()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         var reported = Queued(First) with { Reports = [new QueueReportResponse(Guid.NewGuid(), "other", "Klaidina.", DateTimeOffset.UnixEpoch)] };
@@ -273,11 +273,11 @@ public sealed class RecordReasonsTests : BunitContext
         ((ApiFake)(object)Services.GetRequiredService<Lt2.Api.Contracts.Comments.ICommentModerationApi>())
             .On("GetOnBillAsync", ApiResult<IReadOnlyList<Lt2.Api.Contracts.Comments.QueueCommentResponse>>.Ok([]));
 
-        var panel = Render<RecordModerationPanel>(p => p.Add(c => c.Number, Bill));
+        var onBill = Render<BillModeration>(p => p.Add(c => c.Number, Bill));
         var reasons = Render<RecordReasons>(p => p.Add(c => c.Number, Bill).Add(c => c.Moderator, true));
 
-        panel.Find("#moderation-panel").TextContent.ShouldNotContain("Laukiantis tekstas");
-        panel.FindAll("article").ShouldBeEmpty();
+        onBill.Find("#moderate-bill").TextContent.ShouldNotContain("Laukiantis tekstas");
+        onBill.FindAll("article").ShouldBeEmpty();
         reasons.Markup.ShouldNotContain("Laukiantis tekstas");
         reasons.Find($"#moderate-{First}").Click();
         reasons.Find($"#moderation-{First}").TextContent.ShouldContain("Klaidina.");

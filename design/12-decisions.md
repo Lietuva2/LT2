@@ -379,6 +379,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   earlier summary sent, its participants now under the threshold: "Projektas jau buvo suvestinėje Seimo nariams –
   balsuoti prašo {n} dalyvių." (8.12.2, 2026-11-21).
 - Arguments are moderated on the bill's page too, with the queue's actions (8.12.3, 2026-11-14).
+- Moderators have no section on a bill's page: the actions on the description stand beside it, the others in "Moderuoti" in the
+  line under the title, and their forms open in a dialog (8.12.3, 2026-12-29).
 - A bill's page lists the bills the Seimas considers together with it, found only in the Seimas's own grouping (the
   agenda's sub-items of one item and votes on a group of items); alternatives are not linked by hand (7.2, 8.12.1,
   2026-12-07).
@@ -400,7 +402,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - The voting stands beside the description, alone in the right column, and once more after the arguments, on a wide screen and
   on a phone. On a wide screen it stays in view while the left column goes on, which is why the stages
   are in the left one (2026-12-29); the row after the arguments stays at the top once scrolled there, and the opened speeches or
-  proposals take the full width, below the voting's column (2026-12-29); the moderators' panel stands last on the page, after the summaries (2026-12-29); on a phone the stages follow it. The Seimas's latest result stands under the participants' numbers, without a switch; the
+  proposals take the full width, below the voting's column (2026-12-29); on a phone the stages follow it. The Seimas's latest result stands under the participants' numbers, without a switch; the
   seat map is on the vote's page, one link away. How far the bill is from the summaries is one sentence, with no ruler. What was
   said in the sittings stands under the description; the summaries after the votes. The official title is one press away
   (8.12.1, 8.12.2, 8.13.1, 8.29.5, owner, 2026-12-28).
@@ -429,8 +431,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 
 - A bill's AI summary may be shown on its page without a person reading it first, labelled as not reviewed by people
   (2026-11-14).
-- The summary job has its own public prompt; the bill page's "Moderavimas" panel shows the reports about the
-  description; a moderator may record the official text's address for a description they write or correct (2026-11-14).
+- The summary job has its own public prompt; the bill's page shows moderators the reports about the
+  description beside it; a moderator may record the official text's address for a description they write or correct (2026-11-14).
 - A bill may carry a readable title, made and moderated with its description (8.13.1). Lists show it as the link, alone in the rows of coming
   and listed bills (2026-12-28), with the official title in fine print under it in the others, the tags keeping their line above in every list (the number beside the
   title was tried and dropped: it fits only where the number is the row's one tag); an `ai` title is shown on the site too;

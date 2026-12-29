@@ -71,7 +71,7 @@ public sealed class LayoutTests(LayoutTests.ModeratorFixture moderator) : E2ETes
         await page.ScreenshotAsync(new() { Path = Path.Combine(Shots, "account-moderator-1280.png") });
         await page.Keyboard.PressAsync("Escape");
         await page.GotoAsync($"{Base}/seimas/XVP-0533");
-        await Assertions.Expect(page.Locator("#moderation-panel")).ToBeVisibleAsync(new() { Timeout = 60_000 });
+        await Assertions.Expect(page.Locator("#moderate-bill")).ToBeVisibleAsync(new() { Timeout = 60_000 });
     }
 
     /// <summary>

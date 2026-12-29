@@ -921,7 +921,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   `.stack--snug` (16px apart, owner 2026-11-18). Then one `.bill-grid` whose parts stand in a phone's order (owner, 2026-12-28):
   `.bill-grid__about`, `.bill-grid__result`, `.bill-grid__sides` (round `#sides`, sticky), `.bill-grid__stages` (`#stages` with
   `#planned-source` and `DateFlagForm`), `.bill-grid__debates`, `.bill-grid__proposals`,
-  `WhatsNew`, `BillResponses`, `OrganisationPositions`, `RecordReasons`, `BillSidesAgain`, the votes and `#digests` (side by side in `#bill-lists`), `#moderation-panel` (staff), `SourceLine`; lt2.css places the first ones in two columns.
+  `WhatsNew`, `BillResponses`, `OrganisationPositions`, `RecordReasons`, `BillSidesAgain`, the votes and `#digests` (side by side in `#bill-lists`), `SourceLine`; lt2.css places the first ones in two columns.
   `#sides` is one island, `Lt2.Web.Client/Appeals/BillSides`: `SidePicker` (after a side `#side-write`, which raises
   `MyBillState.WriteAsked` for `RecordReasons`, and `#side-invite`, which opens the share sheet, `lt2Share.sheet` of `js/lt2-share.js`, or `ShareLine`), `SideCounts` (`#count-for`,
   `#count-against`; the Seimas's too, `#seimas-numbers`, from `SeimasVoteView`), `SidesNote`, `SideProposalLine`, `ThresholdLine` in
@@ -970,11 +970,11 @@ The line of what the approval changed, on the agenda page and the front page (de
   `#describe-by-ai-{Key}` (`name=writtenByAi`, `tabindex=-1`) inside `.visually-hidden` `#describe-by-ai-box-{Key}`, label
   `AppealUi` `Mod.WrittenByAi`; it sends `ModeratorDescriptionRequest.WrittenByAi`, and
   `RecordRules.SourceOfModeratorText(fromDraft, writtenByAi, current)` makes a changed text or title `ai`. Two browser
-  skills drive this form on the bill page's panel, finding fields by their labels (`{Key}` is the record's id once one
+  skills drive this form on the bill's page (a dialog, design 8.12.3), finding fields by their labels (`{Key}` is the record's id once one
   exists, else the number): `.claude/skills/seimas-project-description` fills it and leaves the box unticked for the
   moderator to save; `.claude/skills/seimas-describe-queue` works through the "Be aprašymo" tab (`#undescribed`,
   `#undescribed-ai-{Number}`), ticks the box and saves, and recognises its own earlier saves by the statement's fixed
-  first sentence in `/seimas/{Number}/istorija`. They rely on the labels and messages they quote (the fields, "Veiksmai",
+  first sentence in `/seimas/{Number}/istorija`. They rely on the labels and messages they quote (the fields, "Kiti veiksmai",
   "Rašyti/Taisyti aprašymą", `Mod.WrittenByAi`, `Mod.Done.describe`, the source labels); keep them in step.
 - **The readable title** ("Trumpas pavadinimas", design 8.13.1, built; owner, 2026-11-24): `bill_record.plain_title`, at most
   90 characters and one line, kept with the description (same source, label, day and history; a history entry holds both,
@@ -1054,7 +1054,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   the asked finished bills' facts through `IBillCatalogue.FindManyAsync`. At most 100 rows with the total (`<QueueCut>`);
   each row `#undescribed-{number}`: the number, "Baigtas" (`#undescribed-finished-{number}`),
   `<BillTitleLink>`, "Aprašymo paprašė: n" (`#undescribed-asks-{number}`, when any), "Dalyviai: n · Argumentai: n ·
-  Sekėjai: n", the planned date; the links lead to the bill's page, whose "Moderavimas" panel writes the description.
+  Sekėjai: n", the planned date; the links lead to the bill's page, where the description is written.
   Tests: `UndescribedBillsTests`, `DescriptionAskTests` (integration).
 - **"Tikrintini aprašymai" (design 8.13.3, owner 2026-12-16).** The tab `tikrinti` (`Appeals/DescriptionCheckList.razor`),
   from `GET /moderation/description-checks` (`GetDescriptionChecksEndpoint`, moderators only;
@@ -1072,7 +1072,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   `#description-check-{number}`: number, `ai` label (not on an unread row, whose reason says it), "Baigtas", `<BillTitleLink>`, "Parengta … · Patikrinta …"
   (`#description-check-made-{number}`), and `#description-check-why-{number}` ("Po svarstymo {date}", "Paskelbta TAR
   {date} · {kind} Nr. {number}" linking the act, or "DI tekstas neperžiūrėtas", with `#description-check-asks-{number}` and
-  `#description-check-counts-{number}`). The panel's action `check` ("Patikrinta, netikslumų nėra",
+  `#description-check-counts-{number}`). The bill page's action `check` ("Patikrinta, netikslumų nėra",
   `POST …/description/check`, `DescriptionCheckRequest` with the required statement and the hidden `writtenByAi` box,
   `ModerationService.CheckDescriptionAsync`) sets `bill_record.description_checked_at` and adds the revisions
   `description_check` (`DescriptionCheckers`: `person`/`ai`) and `statement`; audited `moderation.record.check`, answers no
@@ -1091,7 +1091,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   the statement and the findings. `DescriptionCheckRules.MayCorrect` (`ai` only) decides between correcting and telling
   moderators; `MayTry`/`RetryAfter` when a bill is taken again. The last try per bill is `appeals.description_check_attempt`
   (`DescriptionCheckOutcomes`); its word (`DescriptionCheckNotes`) and findings show through `Appeals/CheckNote.razor` on the row
-  (`#description-check-note-{number}`) and in the panel (`#panel-description-check-note`). Audited `description.check.made`.
+  (`#description-check-note-{number}`) and on the bill's page (`#moderate-description-check-note`). Audited `description.check.made`.
   Tests: `DescriptionCheckRuleTests`, `DescriptionCheckAnswerTests` (unit), `DescriptionCheckRunTests`,
   `NewestBillTextTests` (integration).
 - **"Aktualus" (design 8.13.4, owner 2026-12-22).** `DescriptionSummaryJob` calls `IBroadInterestRun`
@@ -1109,7 +1109,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   promises everything uses `AgendaPaging.Whole` or `VoteList.Whole`. The rows' tag is `Components/Appeals/BroadInterestTag.razor` (`data-broad-interest`), from
   `BroadInterest` of `BillListItemResponse`, `AgendaItemResponse`, `AgendaVoteResponse` and, in the lists of votes, `BillLink`
   (`ParliamentReads.RowWordsAsync`); the bill page's line
-  `#broad-interest` under `#description-source` (`BillRecordResponse.BroadInterest`). The panel's actions `interest` and `uninterest`
+  `#broad-interest` under `#description-source` (`BillRecordResponse.BroadInterest`). The bill page's actions `interest` and `uninterest`
   (`PUT …/broad-interest`, `ModerationService.SetBroadInterestAsync`) are offered only where the host passes `BroadInterest`, not in
   the queue. Tests: `BroadInterestRuleTests`, `ModerationActionsTests` (unit), `BroadInterestTests` (integration).
 - **"Prašau aprašymo" (design 8.13.2, owner 2026-11-27).** The island `Appeals/DescriptionAsk.razor` under
@@ -1133,7 +1133,15 @@ The line of what the approval changed, on the agenda page and the front page (de
   urgent summaries, merging, publishing a waiting argument, confirming a description) stays refused; the rules live in
   `RecordRules.CheckRecordAction` / `CheckReasonAction`, and the queue offers exactly them. The bill's page asks
   whether the caller is a moderator on an open and on a closed record (`BillPage.razor`; owner, 2026-11-19), so a closed
-  record's page shows the "Moderavimas" panel and "Moderuoti" with only those actions (design 8.3).
+  record's page shows only those actions (design 8.3).
+- **A bill's actions on its page (design 8.12.3; owner, 2026-12-29).** Two islands on `BillModerationBase`: `BillModeration`
+  (`#moderate-bill`, "Moderuoti" in `.follow-line`, with the links `#moderate-comment-{id}`) and `DescriptionModeration`
+  (`#moderate-description` in `#about`, with `#moderate-description-reports` and `#moderate-description-check-note`). Both use
+  `ModerationActions` with `Part` (`ModerationPart`), which splits the offered actions and opens the form in a `ModalDialog`
+  (`#action-dialog-{Key}`; `{Key}` starts `bill-` or `description-`); without `Part` (the queue, an argument's "Moderuoti") the
+  form opens in place. The moderators' answer is read once and carried by `MyBillState.CarriedModeration`. Typed text of a closed
+  form: `ModerationDrafts` (scoped, so for the tab), lines `#draft-{action}-{Key}`, and a `NavigationLock` for leaving the site.
+  Tests: `BillModerationTests` (unit), `ModerationApiTests` (integration), `AppealFlowTests` (E2E).
 - **Who reads a moderator's explanation (design 8.3, owner 2026-11-22).** Each statement field's label says it:
   `AppealUi` `Mod.Statement.Author` (emailed to the author: an argument's hide, merge and restore, a comment's, "Apie
   mane", restoring an MP's response), `Mod.Statement.Public` with `Mod.Statement.Public.Hint.bill|response|organisation`

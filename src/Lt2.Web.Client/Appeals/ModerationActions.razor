@@ -2,6 +2,8 @@
 @using Lt2.Api.Contracts.Appeals
 @using Lt2.Api.Contracts.Parliament
 @inherits ModerationHostBase
+@implements IDisposable
+@inject ModerationDrafts Drafts
 @inject IModerationApi Moderation
 @inject FluentValidation.IValidator<ModeratorDescriptionRequest> DescriptionValidator
 @inject FluentValidation.IValidator<CloseRecordRequest> CloseValidator
@@ -23,13 +25,55 @@
    "Atšaukti uždarymą" (design 8.1 step 6, owner 2026-11-19). Approving an urgent summary needs the staff passkey
    confirmed in the last ten minutes (design 6.2): when the server asks for it, the browser's passkey prompt opens on the
    same press, then the action is sent again, the form and its statement kept. Every element id carries IdPrefix, so the
-   same item's actions in the panel and in the list beside it never share an id. *@
+   same item's actions in two places never share an id. On the bill's page (owner, 2026-12-29) the actions stand in two parts (Part):
+   the description's beside it, the rest in "Moderuoti" in the header; there a form opens in a dialog (8.16.8), the description's
+   over the whole screen of a phone, with the bill's official text one press away in a new tab. A form closed there with something
+   typed keeps it (ModerationDrafts) and says so beside the buttons, with "Tęsti" and "Atmesti"; the browser asks before the tab is
+   closed or reloaded. *@
 <div class="stack stack--tight" id="actions-@Key">
     @if (!Finished)
     {
-        @if (OpenAction is null)
+        @if (OpenAction is null || InDialog)
         {
-            <ModerationMenu Id="@($"mod-more-{Key}")" Choices="Choices" Primary="@Primary" Locked="Locked" OnChoose="OpenAsync" />
+            <ModerationMenu Id="@($"mod-more-{Key}")" Choices="Choices" Primary="@Primary" Second="@(Part == ModerationPart.Description ? "describe" : null)" Locked="Locked" OnChoose="OpenAsync"
+                            Compact="InDialog" Trigger="@Trigger" Links="Links" />
+        }
+        @if (InDialog)
+        {
+            @foreach (var action in Kept)
+            {
+                <p class="small" id="draft-@action-@Key">
+                    @L.Format("Mod.Draft.Kept", L[ActionLabel(action)])
+                    <button type="button" class="linkish" id="draft-continue-@action-@Key" disabled="@Locked" @onclick="() => OpenAsync(action)">@L["Mod.Draft.Continue"]</button>
+                    <button type="button" class="linkish" id="draft-discard-@action-@Key" disabled="@Locked" @onclick="() => Drafts.Drop(Number!, action)">@L["Mod.Draft.Discard"]</button>
+                </p>
+            }
+            <NavigationLock ConfirmExternalNavigation="@(Typed || Kept.Count > 0)" />
+            @if (OpenAction is { } opened)
+            {
+                <ModalDialog @ref="_dialog" Id="@($"action-dialog-{Key}")" LabelledBy="@($"action-title-{Key}")" Class="@(opened == "describe" ? "dialog--long" : null)" Busy="Busy" OnClose="ClosedAsync">
+                    <form class="dialog__form" @onsubmit="SubmitAsync" novalidate aria-labelledby="action-title-@Key" id="action-form-@Key">
+                        <div class="dialog__head stack stack--tight">
+                            <h2 id="action-title-@Key" tabindex="-1" autofocus>@L[ActionLabel(opened)]</h2>
+                            @if (IsDescriptionAction(opened) && OfficialText is { } official)
+                            {
+                                <p class="small" id="action-official-@Key"><OfficialLink Href="@official">@L["Mod.OfficialText"]</OfficialLink></p>
+                            }
+                        </div>
+                        <div class="dialog__text stack stack--tight">
+                            @Sentence
+                            @Fields
+                        </div>
+                        <div class="dialog__act stack stack--tight">
+                            <Messages Inline="true" Message="@Message" Info="@Info" />
+                            <div class="row">
+                                <button type="submit" class="btn" id="action-submit-@Key" disabled="@Locked">@L[ActionLabel(opened)]</button>
+                                <button type="button" class="btn btn--plain" id="action-close-form-@Key" disabled="@Locked" @onclick="() => _dialog!.CancelAsync()">@L["Mod.Dialog.Close"]</button>
+                            </div>
+                        </div>
+                    </form>
+                </ModalDialog>
+            }
         }
         else if (OpenAction == "restrict" && Id is { } reasonId)
         {
@@ -39,189 +83,12 @@
         {
             <LockAuthor Kind="@LockTargets.Reason" Id="lockId" IdPrefix="@IdPrefix" OnCancel="Close" OnDone="LockedAsync" />
         }
-        else
+        else if (OpenAction is not null)
         {
             <form class="sheet sheet--quiet stack stack--tight" @onsubmit="SubmitAsync" novalidate aria-labelledby="action-title-@Key" id="action-form-@Key">
                 <ActionHeading Id="@($"action-title-{Key}")">@L[ActionLabel(OpenAction)]</ActionHeading>
-                <p class="small" id="action-sentence-@Key">@L["Mod.Sentence." + SentenceKind + "." + OpenAction]@if (OpenAction == "merge" && Comments > 0) {@(" ")@L.Format("Mod.Sentence.reason.merge.Comments", Display.Number(Comments))}</p>
-
-                @if (OpenAction == "describe")
-                {
-                    @if (_ai is { DraftAvailable: true })
-                    {
-                        <div class="field @ErrorClass("sourceText")">
-                            <label for="describe-source-@Key">@L["ModOpen.Source"]</label>
-                            <p class="field__hint" id="describe-source-hint-@Key">
-                                @L["ModOpen.SourceHint"]
-                                @if (_ai.ReadsOfficialTexts)
-                                {
-                                    @(" ")@L["ModOpen.SourceHintReader"]
-                                }
-                                @if (ESeimasUrl is { } link)
-                                {
-                                    @(" ")<OfficialLink Href="@link">@L["ModOpen.ESeimas"]</OfficialLink>
-                                }
-                            </p>
-                            @* No maxlength: the browser would cut a long paste silently; the length is checked and said instead. *@
-                            <textarea class="textarea" id="describe-source-@Key" aria-describedby="@DescribedBy("sourceText", $"describe-source-{Key}", $"describe-source-hint-{Key}")"
-                                      aria-invalid="@Invalid("sourceText")" @bind="_source" @bind:event="oninput" disabled="@Locked"></textarea>
-                            <p class="small num @(_source.Length > AppealLimits.DraftSourceMaxLength ? "field__error" : "")">@L.Format("ModOpen.SourceLength", Display.Number(_source.Length), Display.Number(AppealLimits.DraftSourceMaxLength))</p>
-                            <FieldError Errors="Errors" Field="sourceText" For="@($"describe-source-{Key}")" />
-                        </div>
-                        <p><button type="button" class="btn btn--plain" id="describe-draft-@Key" disabled="@(Locked || (string.IsNullOrWhiteSpace(_source) && !_ai.ReadsOfficialTexts))" @onclick="DraftAsync">@L["ModOpen.Draft"]</button></p>
-                    }
-                    @* Design 8.13.1: the readable title, kept with the description under the same source and label. *@
-                    <div class="field @ErrorClass("plainTitle")">
-                        <label for="describe-title-@Key">@L["Mod.PlainTitle"]</label>
-                        <p class="field__hint" id="describe-title-hint-@Key">
-                            @L["Mod.PlainTitleHint"]
-                            @if (_fromDraft)
-                            {
-                                @(" ")<span class="tag" id="describe-title-from-draft-@Key">@L["ModOpen.FromDraft"]</span>
-                            }
-                        </p>
-                        <input class="input" type="text" maxlength="@AppealLimits.PlainTitleMaxLength" autocomplete="off" id="describe-title-@Key"
-                               aria-describedby="@DescribedBy("plainTitle", $"describe-title-{Key}", $"describe-title-hint-{Key}")" aria-invalid="@Invalid("plainTitle")"
-                               @bind="_plainTitle" @bind:event="oninput" disabled="@Locked" />
-                        <p class="small num">@L.Format("ModOpen.SourceLength", Display.Number(_plainTitle.Length), Display.Number(AppealLimits.PlainTitleMaxLength))</p>
-                        <FieldError Errors="Errors" Field="plainTitle" For="@($"describe-title-{Key}")" />
-                    </div>
-                    <div class="field @ErrorClass("description")">
-                        <label for="describe-@Key">@L["Mod.Description"]</label>
-                        <p class="field__hint" id="describe-hint-@Key">
-                            @L["Mod.DescriptionHint"]
-                            @if (_fromDraft)
-                            {
-                                @(" ")<span class="tag" id="describe-from-draft-@Key">@L["ModOpen.FromDraft"]</span>
-                            }
-                        </p>
-                        <textarea class="textarea" id="describe-@Key" rows="10" maxlength="@AppealLimits.DescriptionMaxLength" aria-describedby="@DescribedBy("description", $"describe-{Key}", $"describe-hint-{Key}", $"describe-layout-{Key}")"
-                                  aria-invalid="@Invalid("description")" @bind="_description" @bind:event="oninput" disabled="@Locked"></textarea>
-                        <TextLayoutHint Id="@($"describe-layout-{Key}")" />
-                        <FieldError Errors="Errors" Field="description" For="@($"describe-{Key}")" />
-                    </div>
-                    @* Design 8.13 (decided 2026-11-14): filled in advance with the record's address, so leaving it keeps it;
-                       empty clears it. The same rule here and on the server (OfficialTextAddress). *@
-                    <div class="field @ErrorClass("descriptionUrl")">
-                        <label for="describe-url-@Key">@L["Mod.DescriptionUrl"]</label>
-                        <p class="field__hint" id="describe-url-hint-@Key">@L["Mod.DescriptionUrlHint"]</p>
-                        <input class="input" type="url" inputmode="url" autocomplete="off" spellcheck="false" id="describe-url-@Key"
-                               aria-describedby="@DescribedBy("descriptionUrl", $"describe-url-{Key}", $"describe-url-hint-{Key}")" aria-invalid="@Invalid("descriptionUrl")"
-                               maxlength="@AppealLimits.DescriptionUrlMaxLength" @bind="_descriptionUrl" @bind:event="oninput" disabled="@Locked" />
-                        <FieldError Errors="Errors" Field="descriptionUrl" For="@($"describe-url-{Key}")" />
-                    </div>
-                }
-                @if (OpenAction == "threshold")
-                {
-                    <div class="field @ErrorClass("threshold")">
-                        <label for="threshold-@Key">@L["Mod.Threshold"]</label>
-                        <input class="input num" type="number" inputmode="numeric" id="threshold-@Key" min="1" step="1" @bind="_threshold" disabled="@Locked"
-                               aria-invalid="@Invalid("threshold")" aria-describedby="@DescribedBy("threshold", $"threshold-{Key}")" />
-                        <FieldError Errors="Errors" Field="threshold" For="@($"threshold-{Key}")" />
-                    </div>
-                }
-                @if (OpenAction == "planned")
-                {
-                    <div class="pair">
-                        <div class="field @ErrorClass("date")">
-                            <label for="planned-@Key">@L["Mod.PlannedDate"]</label>
-                            <div class="date-row">
-                                <input class="input num" type="text" inputmode="numeric" autocomplete="off" pattern="@Display.DatePattern" placeholder="@Display.DateExample"
-                                       id="planned-@Key" aria-describedby="@DescribedBy("date", $"planned-{Key}")" aria-invalid="@Invalid("date")" @bind="_planned" disabled="@Locked" />
-                                <DatePick InputId="@($"planned-{Key}")" Disabled="Locked" />
-                            </div>
-                            <FieldError Errors="Errors" Field="date" For="@($"planned-{Key}")" />
-                        </div>
-                        <div class="field">
-                            <label for="stage-@Key">@L["Mod.PlannedStage"]</label>
-                            <select class="input" id="stage-@Key" @bind="_stage" disabled="@Locked">
-                                <option value="@BillStages.Presentation">@L["Mod.Stage.presentation"]</option>
-                                <option value="@BillStages.Consideration">@L["Mod.Stage.consideration"]</option>
-                                <option value="@BillStages.Adoption">@L["Mod.Stage.adoption"]</option>
-                            </select>
-                        </div>
-                    </div>
-                }
-                @if (OpenAction == "close")
-                {
-                    @* Design 8.1 step 6 (owner, 2026-11-19): what happened, the day of that decision (a typed date with a
-                       calendar button, the field itself never the browser's control) and the source on lrs.lt, with the statement below. *@
-                    <fieldset class="stack stack--tight @ErrorClass("reason")" id="close-reason-@Key">
-                        <legend class="label">@L["Mod.Close.Reason"]</legend>
-                        @foreach (var reason in ClosingReasons.ByModerator)
-                        {
-                            <label class="check">
-                                <input type="radio" name="close-reason-@Key" id="close-reason-@reason-@Key" value="@reason" checked="@(_closeReason == reason)"
-                                       @onchange="() => _closeReason = reason" disabled="@Locked" />
-                                <span>@L["Mod.Close.Reason." + reason]</span>
-                            </label>
-                        }
-                        <FieldError Errors="Errors" Field="reason" For="@($"close-reason-{Key}")" />
-                    </fieldset>
-                    <div class="field @ErrorClass("decidedOn")">
-                        <label for="close-date-@Key">@L["Mod.Close.Date"]</label>
-                        <div class="date-row">
-                            <input class="input num" type="text" inputmode="numeric" autocomplete="off" pattern="@Display.DatePattern" placeholder="@Display.DateExample"
-                                   id="close-date-@Key" aria-describedby="@DescribedBy("decidedOn", $"close-date-{Key}")" aria-invalid="@Invalid("decidedOn")"
-                                   @bind="_decidedOn" disabled="@Locked" />
-                            <DatePick InputId="@($"close-date-{Key}")" Disabled="Locked" />
-                        </div>
-                        <FieldError Errors="Errors" Field="decidedOn" For="@($"close-date-{Key}")" />
-                    </div>
-                    <div class="field @ErrorClass("sourceUrl")">
-                        <label for="close-url-@Key">@L["Mod.Close.Url"]</label>
-                        <p class="field__hint" id="close-url-hint-@Key">@L["Mod.Close.UrlHint"]</p>
-                        <input class="input" type="url" inputmode="url" autocomplete="off" spellcheck="false" id="close-url-@Key"
-                               aria-describedby="@DescribedBy("sourceUrl", $"close-url-{Key}", $"close-url-hint-{Key}")" aria-invalid="@Invalid("sourceUrl")"
-                               maxlength="@AppealLimits.DescriptionUrlMaxLength" @bind="_sourceUrl" @bind:event="oninput" disabled="@Locked" />
-                        <FieldError Errors="Errors" Field="sourceUrl" For="@($"close-url-{Key}")" />
-                    </div>
-                }
-                @if (OpenAction == "merge" && MergeCandidates is { Count: > 0 })
-                {
-                    <fieldset class="stack stack--tight @ErrorClass("into")">
-                        <legend class="label">@L["Mod.MergeInto"]</legend>
-                        @foreach (var candidate in MergeCandidates)
-                        {
-                            <label class="check">
-                                <input type="radio" name="merge-@Key" value="@candidate.Id" checked="@(_mergeInto == candidate.Id)" @onchange="() => _mergeInto = candidate.Id" disabled="@Locked" />
-                                <span>@candidate.Text <span class="small num">(@Display.Number(candidate.Endorsements))</span></span>
-                            </label>
-                        }
-                        <FieldError Errors="Errors" Field="into" For="@($"merge-{Key}")" />
-                    </fieldset>
-                }
-
-                @* Design 8.3 (owner, 2026-11-22): the explanation says who reads it, the author by email, everyone on the
-                   bill's page, or staff only; the note of "Palikti" goes to the members who reported, by email (2026-11-17). *@
-                @* A description's statement is public in its history and laid out as typed (design 8.13, owner 2026-11-25). *@
-                @{ var hint = StatementHint(OpenAction); var typed = IsDescriptionAction(OpenAction); }
-                <div class="field @ErrorClass("statement")">
-                    <label for="statement-@Key">@StatementLabel(OpenAction)</label>
-                    @if (hint is not null)
-                    {
-                        <p class="field__hint" id="statement-hint-@Key">@hint</p>
-                    }
-                    <textarea class="textarea" id="statement-@Key" rows="@(typed ? "5" : null)" maxlength="@AppealLimits.StatementMaxLength" @bind="StatementText" @bind:event="oninput" disabled="@Locked"
-                              aria-invalid="@Invalid("statement")" aria-describedby="@DescribedBy("statement", $"statement-{Key}", hint is null ? "" : $"statement-hint-{Key}", typed ? $"statement-layout-{Key}" : "")"></textarea>
-                    @if (typed)
-                    {
-                        <TextLayoutHint Id="@($"statement-layout-{Key}")" />
-                    }
-                    <FieldError Errors="Errors" Field="statement" For="@($"statement-{Key}")" />
-                </div>
-                @if (OpenAction is "describe" or "check")
-                {
-                    @* Design 8.13 (owner, 2026-11-25): for an AI agent filling the form in the moderator's session, out of sight
-                       and out of the tab order but in the page's text and accessibility tree, where agents read; ticked, the
-                       description is "ai", "Sukurta DI · žmonių neperžiūrėta". *@
-                    <div class="visually-hidden" id="describe-by-ai-box-@Key">
-                        <label class="check">
-                            <input type="checkbox" id="describe-by-ai-@Key" name="writtenByAi" tabindex="-1" @bind="_writtenByAi" disabled="@Locked" />
-                            <span>@L["Mod.WrittenByAi"]</span>
-                        </label>
-                    </div>
-                }
+                @Sentence
+                @Fields
                 <div class="row">
                     <button type="submit" class="btn" id="action-submit-@Key" disabled="@Locked">@L[ActionLabel(OpenAction)]</button>
                     <button type="button" class="btn btn--plain" disabled="@Locked" @onclick="Close">@L["Cancel"]</button>
@@ -230,7 +97,7 @@
         }
     }
     @* Outside the form, so the confirmation stays after it closes. *@
-    <Messages Inline="true" Message="@Message" Info="@(Info ?? Done)" />
+    <Messages Inline="@(Part != ModerationPart.Bill)" Message="@(DialogOpen ? null : Message)" Info="@(DialogOpen ? null : Info ?? Done)" />
 </div>
 
 @code {
@@ -255,6 +122,199 @@
     private string? _closeReason;
     private string? _decidedOn;
     private string? _sourceUrl;
+    private ModalDialog? _dialog;
+
+    /// <summary>What the open form started from: anything else in it is typed (<see cref="Typed"/>).</summary>
+    private ModerationDraft? _start;
+
+    /// <summary>The one sentence on what the open action does.</summary>
+    private RenderFragment Sentence => __builder =>
+    {
+        <p class="small" id="action-sentence-@Key">@L["Mod.Sentence." + SentenceKind + "." + OpenAction]@if (OpenAction == "merge" && Comments > 0) {@(" ")@L.Format("Mod.Sentence.reason.merge.Comments", Display.Number(Comments))}</p>
+    };
+
+    /// <summary>The open action's own fields and its statement, the same in the form in place and in the dialog.</summary>
+    private RenderFragment Fields => __builder =>
+    {
+        @if (OpenAction == "describe")
+        {
+            @if (_ai is { DraftAvailable: true })
+            {
+                <div class="field @ErrorClass("sourceText")">
+                    <label for="describe-source-@Key">@L["ModOpen.Source"]</label>
+                    <p class="field__hint" id="describe-source-hint-@Key">
+                        @L["ModOpen.SourceHint"]
+                        @if (_ai.ReadsOfficialTexts)
+                        {
+                            @(" ")@L["ModOpen.SourceHintReader"]
+                        }
+                        @if (ESeimasUrl is { } link)
+                        {
+                            @(" ")<OfficialLink Href="@link">@L["ModOpen.ESeimas"]</OfficialLink>
+                        }
+                    </p>
+                    @* No maxlength: the browser would cut a long paste silently; the length is checked and said instead. *@
+                    <textarea class="textarea" id="describe-source-@Key" aria-describedby="@DescribedBy("sourceText", $"describe-source-{Key}", $"describe-source-hint-{Key}")"
+                              aria-invalid="@Invalid("sourceText")" @bind="_source" @bind:event="oninput" disabled="@Locked"></textarea>
+                    <p class="small num @(_source.Length > AppealLimits.DraftSourceMaxLength ? "field__error" : "")">@L.Format("ModOpen.SourceLength", Display.Number(_source.Length), Display.Number(AppealLimits.DraftSourceMaxLength))</p>
+                    <FieldError Errors="Errors" Field="sourceText" For="@($"describe-source-{Key}")" />
+                </div>
+                <p><button type="button" class="btn btn--plain" id="describe-draft-@Key" disabled="@(Locked || (string.IsNullOrWhiteSpace(_source) && !_ai.ReadsOfficialTexts))" @onclick="DraftAsync">@L["ModOpen.Draft"]</button></p>
+            }
+            @* Design 8.13.1: the readable title, kept with the description under the same source and label. *@
+            <div class="field @ErrorClass("plainTitle")">
+                <label for="describe-title-@Key">@L["Mod.PlainTitle"]</label>
+                <p class="field__hint" id="describe-title-hint-@Key">
+                    @L["Mod.PlainTitleHint"]
+                    @if (_fromDraft)
+                    {
+                        @(" ")<span class="tag" id="describe-title-from-draft-@Key">@L["ModOpen.FromDraft"]</span>
+                    }
+                </p>
+                <input class="input" type="text" maxlength="@AppealLimits.PlainTitleMaxLength" autocomplete="off" id="describe-title-@Key"
+                       aria-describedby="@DescribedBy("plainTitle", $"describe-title-{Key}", $"describe-title-hint-{Key}")" aria-invalid="@Invalid("plainTitle")"
+                       @bind="_plainTitle" @bind:event="oninput" disabled="@Locked" />
+                <p class="small num">@L.Format("ModOpen.SourceLength", Display.Number(_plainTitle.Length), Display.Number(AppealLimits.PlainTitleMaxLength))</p>
+                <FieldError Errors="Errors" Field="plainTitle" For="@($"describe-title-{Key}")" />
+            </div>
+            <div class="field @ErrorClass("description")">
+                <label for="describe-@Key">@L["Mod.Description"]</label>
+                <p class="field__hint" id="describe-hint-@Key">
+                    @L["Mod.DescriptionHint"]
+                    @if (_fromDraft)
+                    {
+                        @(" ")<span class="tag" id="describe-from-draft-@Key">@L["ModOpen.FromDraft"]</span>
+                    }
+                </p>
+                <textarea class="textarea" id="describe-@Key" rows="10" maxlength="@AppealLimits.DescriptionMaxLength" aria-describedby="@DescribedBy("description", $"describe-{Key}", $"describe-hint-{Key}", $"describe-layout-{Key}")"
+                          aria-invalid="@Invalid("description")" @bind="_description" @bind:event="oninput" disabled="@Locked"></textarea>
+                <TextLayoutHint Id="@($"describe-layout-{Key}")" />
+                <FieldError Errors="Errors" Field="description" For="@($"describe-{Key}")" />
+            </div>
+            @* Design 8.13 (decided 2026-11-14): filled in advance with the record's address, so leaving it keeps it;
+               empty clears it. The same rule here and on the server (OfficialTextAddress). *@
+            <div class="field @ErrorClass("descriptionUrl")">
+                <label for="describe-url-@Key">@L["Mod.DescriptionUrl"]</label>
+                <p class="field__hint" id="describe-url-hint-@Key">@L["Mod.DescriptionUrlHint"]</p>
+                <input class="input" type="url" inputmode="url" autocomplete="off" spellcheck="false" id="describe-url-@Key"
+                       aria-describedby="@DescribedBy("descriptionUrl", $"describe-url-{Key}", $"describe-url-hint-{Key}")" aria-invalid="@Invalid("descriptionUrl")"
+                       maxlength="@AppealLimits.DescriptionUrlMaxLength" @bind="_descriptionUrl" @bind:event="oninput" disabled="@Locked" />
+                <FieldError Errors="Errors" Field="descriptionUrl" For="@($"describe-url-{Key}")" />
+            </div>
+        }
+        @if (OpenAction == "threshold")
+        {
+            <div class="field @ErrorClass("threshold")">
+                <label for="threshold-@Key">@L["Mod.Threshold"]</label>
+                <input class="input num" type="number" inputmode="numeric" id="threshold-@Key" min="1" step="1" @bind="_threshold" disabled="@Locked"
+                       aria-invalid="@Invalid("threshold")" aria-describedby="@DescribedBy("threshold", $"threshold-{Key}")" />
+                <FieldError Errors="Errors" Field="threshold" For="@($"threshold-{Key}")" />
+            </div>
+        }
+        @if (OpenAction == "planned")
+        {
+            <div class="pair">
+                <div class="field @ErrorClass("date")">
+                    <label for="planned-@Key">@L["Mod.PlannedDate"]</label>
+                    <div class="date-row">
+                        <input class="input num" type="text" inputmode="numeric" autocomplete="off" pattern="@Display.DatePattern" placeholder="@Display.DateExample"
+                               id="planned-@Key" aria-describedby="@DescribedBy("date", $"planned-{Key}")" aria-invalid="@Invalid("date")" @bind="_planned" disabled="@Locked" />
+                        <DatePick InputId="@($"planned-{Key}")" Disabled="Locked" />
+                    </div>
+                    <FieldError Errors="Errors" Field="date" For="@($"planned-{Key}")" />
+                </div>
+                <div class="field">
+                    <label for="stage-@Key">@L["Mod.PlannedStage"]</label>
+                    <select class="input" id="stage-@Key" @bind="_stage" disabled="@Locked">
+                        <option value="@BillStages.Presentation">@L["Mod.Stage.presentation"]</option>
+                        <option value="@BillStages.Consideration">@L["Mod.Stage.consideration"]</option>
+                        <option value="@BillStages.Adoption">@L["Mod.Stage.adoption"]</option>
+                    </select>
+                </div>
+            </div>
+        }
+        @if (OpenAction == "close")
+        {
+            @* Design 8.1 step 6 (owner, 2026-11-19): what happened, the day of that decision (a typed date with a
+               calendar button, the field itself never the browser's control) and the source on lrs.lt, with the statement below. *@
+            <fieldset class="stack stack--tight @ErrorClass("reason")" id="close-reason-@Key">
+                <legend class="label">@L["Mod.Close.Reason"]</legend>
+                @foreach (var reason in ClosingReasons.ByModerator)
+                {
+                    <label class="check">
+                        <input type="radio" name="close-reason-@Key" id="close-reason-@reason-@Key" value="@reason" checked="@(_closeReason == reason)"
+                               @onchange="() => _closeReason = reason" disabled="@Locked" />
+                        <span>@L["Mod.Close.Reason." + reason]</span>
+                    </label>
+                }
+                <FieldError Errors="Errors" Field="reason" For="@($"close-reason-{Key}")" />
+            </fieldset>
+            <div class="field @ErrorClass("decidedOn")">
+                <label for="close-date-@Key">@L["Mod.Close.Date"]</label>
+                <div class="date-row">
+                    <input class="input num" type="text" inputmode="numeric" autocomplete="off" pattern="@Display.DatePattern" placeholder="@Display.DateExample"
+                           id="close-date-@Key" aria-describedby="@DescribedBy("decidedOn", $"close-date-{Key}")" aria-invalid="@Invalid("decidedOn")"
+                           @bind="_decidedOn" disabled="@Locked" />
+                    <DatePick InputId="@($"close-date-{Key}")" Disabled="Locked" />
+                </div>
+                <FieldError Errors="Errors" Field="decidedOn" For="@($"close-date-{Key}")" />
+            </div>
+            <div class="field @ErrorClass("sourceUrl")">
+                <label for="close-url-@Key">@L["Mod.Close.Url"]</label>
+                <p class="field__hint" id="close-url-hint-@Key">@L["Mod.Close.UrlHint"]</p>
+                <input class="input" type="url" inputmode="url" autocomplete="off" spellcheck="false" id="close-url-@Key"
+                       aria-describedby="@DescribedBy("sourceUrl", $"close-url-{Key}", $"close-url-hint-{Key}")" aria-invalid="@Invalid("sourceUrl")"
+                       maxlength="@AppealLimits.DescriptionUrlMaxLength" @bind="_sourceUrl" @bind:event="oninput" disabled="@Locked" />
+                <FieldError Errors="Errors" Field="sourceUrl" For="@($"close-url-{Key}")" />
+            </div>
+        }
+        @if (OpenAction == "merge" && MergeCandidates is { Count: > 0 })
+        {
+            <fieldset class="stack stack--tight @ErrorClass("into")">
+                <legend class="label">@L["Mod.MergeInto"]</legend>
+                @foreach (var candidate in MergeCandidates)
+                {
+                    <label class="check">
+                        <input type="radio" name="merge-@Key" value="@candidate.Id" checked="@(_mergeInto == candidate.Id)" @onchange="() => _mergeInto = candidate.Id" disabled="@Locked" />
+                        <span>@candidate.Text <span class="small num">(@Display.Number(candidate.Endorsements))</span></span>
+                    </label>
+                }
+                <FieldError Errors="Errors" Field="into" For="@($"merge-{Key}")" />
+            </fieldset>
+        }
+
+        @* Design 8.3 (owner, 2026-11-22): the explanation says who reads it, the author by email, everyone on the
+           bill's page, or staff only; the note of "Palikti" goes to the members who reported, by email (2026-11-17). *@
+        @* A description's statement is public in its history and laid out as typed (design 8.13, owner 2026-11-25). *@
+        var hint = StatementHint(OpenAction!);
+        var typed = IsDescriptionAction(OpenAction);
+        <div class="field @ErrorClass("statement")">
+            <label for="statement-@Key">@StatementLabel(OpenAction!)</label>
+            @if (hint is not null)
+            {
+                <p class="field__hint" id="statement-hint-@Key">@hint</p>
+            }
+            <textarea class="textarea" id="statement-@Key" rows="@(typed ? "5" : null)" maxlength="@AppealLimits.StatementMaxLength" @bind="StatementText" @bind:event="oninput" disabled="@Locked"
+                      aria-invalid="@Invalid("statement")" aria-describedby="@DescribedBy("statement", $"statement-{Key}", hint is null ? "" : $"statement-hint-{Key}", typed ? $"statement-layout-{Key}" : "")"></textarea>
+            @if (typed)
+            {
+                <TextLayoutHint Id="@($"statement-layout-{Key}")" />
+            }
+            <FieldError Errors="Errors" Field="statement" For="@($"statement-{Key}")" />
+        </div>
+        @if (OpenAction is "describe" or "check")
+        {
+            @* Design 8.13 (owner, 2026-11-25): for an AI agent filling the form in the moderator's session, out of sight
+               and out of the tab order but in the page's text and accessibility tree, where agents read; ticked, the
+               description is "ai", "Sukurta DI · žmonių neperžiūrėta". *@
+            <div class="visually-hidden" id="describe-by-ai-box-@Key">
+                <label class="check">
+                    <input type="checkbox" id="describe-by-ai-@Key" name="writtenByAi" tabindex="-1" @bind="_writtenByAi" disabled="@Locked" />
+                    <span>@L["Mod.WrittenByAi"]</span>
+                </label>
+            </div>
+        }
+    };
 
     /// <summary>The argument, or the bill's record; null for a bill without a record (an action creates it).</summary>
     [Parameter] public Guid? Id { get; set; }
@@ -329,6 +389,15 @@
     /// <summary>The start of every element id here (<c>panel-</c> in the panel on the bill's page), so ids stay unique.</summary>
     [Parameter] public string IdPrefix { get; set; } = "";
 
+    /// <summary>On the bill's page: which of its actions stand here; their form then opens in a dialog.</summary>
+    [Parameter] public ModerationPart Part { get; set; }
+
+    /// <summary>In the bill's "Moderuoti": links after the actions (<c>a.menu__item</c>); null for none.</summary>
+    [Parameter] public RenderFragment? Links { get; set; }
+
+    /// <summary>In the bill's "Moderuoti": how many reported texts the links lead to, counted on the button with "Palikti".</summary>
+    [Parameter] public int Linked { get; set; }
+
     /// <summary>After an action: the item's queue may change (the page decides whether to reload).</summary>
     [Parameter] public EventCallback<string> OnDone { get; set; }
 
@@ -346,7 +415,15 @@
     /// The actions that apply to the item's state, in the order they are shown (design 8.3, 8.12.3): the main one first, a
     /// bill's by kind (the description, the Seimas's timing, the summaries), hiding last.
     /// </summary>
-    private IReadOnlyList<string> Offered => (Kind, Status) switch
+    private IReadOnlyList<string> Offered => Part switch
+    {
+        ModerationPart.Description => [.. Applying.Where(a => a == "keep" || OnDescription(a))],
+        ModerationPart.Bill => [.. Applying.Where(a => !OnDescription(a))],
+        _ => Applying,
+    };
+
+    /// <summary>Every action that applies to the item's state.</summary>
+    private IReadOnlyList<string> Applying => (Kind, Status) switch
     {
         (ReportTargets.Record, BillRecordStatuses.Open) => [.. (HasOpenItems ? new[] { "keep" } : []), .. DescriptionActions, "planned", "threshold", "close", IsHeld ? "release" : "hold", .. (IsHeld ? Array.Empty<string>() : ["urgent"]), "hide"],
         // A finished bill nobody took part in has no record: only its description can be written (owner, 2026-11-26).
@@ -366,7 +443,8 @@
     /// </summary>
     private string? Primary => Offered.FirstOrDefault() switch
     {
-        "keep" => "keep",
+        // In the bill's header "Palikti" alone would not say what is kept: it is in the menu, whose button counts it.
+        "keep" when Part != ModerationPart.Bill => "keep",
         _ when Offered.Contains("release") => "release",
         var first when first is "confirm" or "publish" => first,
         _ => null,
@@ -382,9 +460,63 @@
     /// </summary>
     private bool OffersLock => Administrator && Offered.Contains("restrict");
 
+    /// <summary>The actions beside a bill's description on its page: on its text, its check and its "Aktualus" mark.</summary>
+    private static bool OnDescription(string action) => action is "confirm" or "describe" or "check" or "interest" or "uninterest" or "undescribe";
+
+    private bool InDialog => Part != ModerationPart.All;
+
+    private bool DialogOpen => InDialog && OpenAction is not null;
+
+    /// <summary>"Moderuoti" in the bill's header, with how many things wait there: "Palikti" (something reported or flagged) and the reported comments.</summary>
+    private string? Trigger
+    {
+        get
+        {
+            if (Part != ModerationPart.Bill)
+            {
+                return null;
+            }
+
+            var waiting = Linked + (Offered.Contains("keep") ? 1 : 0);
+            return waiting == 0 ? L["ModReason.Open"].Value : $"{L["ModReason.Open"].Value} ({Display.Number(waiting)})";
+        }
+    }
+
+    /// <summary>The official text to read beside a description: the one it was made from, else the bill's on e-seimas.</summary>
+    private string? OfficialText => CurrentUrl ?? ESeimasUrl;
+
+    /// <summary>The offered actions whose form was closed with something typed.</summary>
+    private List<string> Kept => Number is null ? [] : [.. Offered.Where(a => a != OpenAction && Drafts.Of(Number, a) is not null)];
+
+    /// <summary>The open form holds something its action did not start from.</summary>
+    private bool Typed => DialogOpen && _start is not null && Written() != _start;
+
+    private ModerationDraft Written() => new(
+        _description, _plainTitle, _descriptionUrl, _source, _fromDraft, _writtenByAi, StatementText, _threshold, _planned, _stage, _closeReason, _decidedOn, _sourceUrl);
+
+    /// <summary>The dialog was closed without sending: what was typed is kept.</summary>
+    private void ClosedAsync()
+    {
+        KeepTyped();
+        ClearMessages();
+        Close();
+    }
+
+    private void KeepTyped()
+    {
+        if (Number is { } number && OpenAction is { } action && Typed)
+        {
+            Drafts.Keep(number, action, Written());
+        }
+    }
+
+    /// <summary>The page went away with the form open (a phone's "back"): what was typed waits for the bill's page to be opened again.</summary>
+    public void Dispose() => KeepTyped();
+
     private string? GroupOf(string action) => Kind != ReportTargets.Record ? null : action switch
     {
-        "confirm" or "describe" or "check" or "interest" or "uninterest" or "undescribe" => L["Mod.Group.description"].Value,
+        _ when Part == ModerationPart.Description => null,
+        _ when OnDescription(action) => L["Mod.Group.description"].Value,
         "planned" or "threshold" or "close" or "reopen" => L["Mod.Group.seimas"].Value,
         "hold" or "release" or "urgent" => L["Mod.Group.digests"].Value,
         _ => null,
@@ -482,6 +614,13 @@
         _closeReason = null;
         _decidedOn = null;
         _sourceUrl = null;
+        _start = Written();
+        if (InDialog && Drafts.Of(Number!, action) is { } kept)
+        {
+            (_description, _plainTitle, _descriptionUrl, _source, _fromDraft, _writtenByAi, StatementText, _threshold, _planned, _stage, _closeReason, _decidedOn, _sourceUrl) = kept;
+            Drafts.Drop(Number!, action);
+        }
+
         if (action == "describe" && _ai is null)
         {
             // Without an answer the form works as without a provider: nothing mentions a draft.
@@ -570,7 +709,14 @@
             _ => (_descriptionNow, _sourceNow, _urlNow),
         };
         var done = L["Mod.Done." + action].Value;
-        await ActedAsync(done, Finishes(action), () => OnDone.InvokeAsync(done));
+        _start = null;
+        if (_dialog is not null && InDialog)
+        {
+            await _dialog.ShutAsync();
+        }
+
+        // On the bill's page the state read again decides what is offered next, "Palikti" included.
+        await ActedAsync(done, !InDialog && Finishes(action), () => OnDone.InvokeAsync(done));
     });
 
     /// <summary>The server's answer when the staff passkey must be confirmed again (design 6.2).</summary>

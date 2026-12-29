@@ -1148,6 +1148,19 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
 }
 .dialog__act { flex: none; padding: var(--sp-3) var(--sp-5) var(--sp-5); }
 .dialog :is(h2, h3) { font-size: var(--fs-4); line-height: 1.05; }
+/* A form in a dialog (design 8.12.3): its heading, with the link to the official text, and its buttons stay in sight while the
+   fields scroll. The longest one, a bill's description, is wider and takes the whole screen of a phone. */
+.dialog__form { display: flex; flex-direction: column; flex: 1 1 auto; min-block-size: 0; }
+.dialog__head { flex: none; padding: var(--sp-5) var(--sp-5) var(--sp-3); border-block-end: 1px solid var(--rule); }
+.dialog__head + .dialog__text { padding-block-start: var(--sp-4); }
+.dialog h2:focus { outline: none; }
+.dialog--long { inline-size: min(52rem, calc(100vw - 2 * var(--sp-3))); }
+@media (max-width: 47.99rem) {
+  .dialog--long { inline-size: 100vw; block-size: 100dvh; max-block-size: none; margin: 0; border: 0; }
+  .dialog--long .dialog__head { padding: var(--sp-4) var(--sp-4) var(--sp-3); }
+  .dialog--long .dialog__text { padding-inline: var(--sp-4); }
+  .dialog--long .dialog__act { padding: var(--sp-3) var(--sp-4) var(--sp-4); }
+}
 @media (prefers-reduced-motion: no-preference) {
   .dialog { animation: feedback-slide 0.18s ease-out; }
 }
@@ -1190,7 +1203,7 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
 .actions { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-3); align-items: center; }
 @media (max-width: 36rem) {
   .actions:has(> .btn + .btn) { column-gap: var(--sp-2); }
-  .actions:has(> .btn + .btn) > .btn { flex: 1 1 auto; padding-inline: var(--sp-2); }
+  .actions:has(> .btn + .btn) > .btn:not(.btn--compact) { flex: 1 1 auto; padding-inline: var(--sp-2); }
 }
 
 /* The settings screen (design 5.6): the value field is short, its unit beside it. */
@@ -1323,6 +1336,9 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
   font: 600 var(--fs-1)/1.2 var(--font-text); color: var(--ink); text-align: start; cursor: pointer;
 }
 .menu__item:hover:not(:disabled) { background: var(--slate-tint); }
+/* A link in a menu (a bill's reported comments): the start of the text on one line, then the number of reports. */
+a.menu__item { gap: var(--sp-2); text-decoration: none; }
+.menu__text { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .menu__item:disabled { opacity: 0.6; cursor: not-allowed; }
 /* A moderator's "Kiti veiksmai" (design 8.3, owner 2026-11-17; component ModerationMenu): the same popover, opened under its
    trigger from the trigger's left edge; small headings over a bill's kinds of action, the ones set apart after a rule. */

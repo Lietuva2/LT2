@@ -11,7 +11,7 @@ namespace Lt2.Web.Endpoints.Organisations;
 /// <summary>
 /// Moderation of organisations and statements (design 8.14.9, 8.14.14), moderators in a staff-passkey session only:
 /// <c>GET /api/v1/moderation/organisations</c> (the queue's part), <c>…/hidden</c> (blocked organisations and hidden
-/// statements), <c>GET /moderation/bills/{number}/statements</c> (the "Moderavimas" panel on the bill's page), and the actions:
+/// statements), <c>GET /moderation/bills/{number}/statements</c> ("Moderuoti" on the bill's page), and the actions:
 /// keep, block, unblock, confirm, unconfirm an organisation, keep it out of summaries to MPs and take it back in; publish, hide, restore a statement; the writer's screen and
 /// restricting the writer, as for an argument. Each action is audited and emailed to the organisation's representatives.
 /// </summary>

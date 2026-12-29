@@ -36,7 +36,7 @@ internal sealed record SessionFacts(
 
 /// <summary>
 /// Reads <see cref="SessionFacts"/> from the database, once per request: the
-/// authorization handler, the moderators' panels, the fresh-confirmation check and the account all ask, often at the same
+/// authorization handler, the moderators' actions, the fresh-confirmation check and the account all ask, often at the same
 /// time while a page's components render, and share one read through <see cref="SessionStateMemo"/>. Each read takes a
 /// context of its own, so no two callers share one. Any write to the Identity schema in the request forgets the memo
 /// (<see cref="SessionStateWrites"/>), so a read after a sign-in, a confirmation, an activation, a sign-out, a lock or a

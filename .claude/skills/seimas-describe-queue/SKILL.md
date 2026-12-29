@@ -21,7 +21,7 @@ open, so with no address given, ask for it (the full address: the site varies). 
 - **The queue:** `https://<site>/moderavimas?skiltis=be-aprasymo` ("Projektai be aprašymo"). It lists bills without a
   description that members asked a description for ("Prašau aprašymo", finished
   bills too, tagged "Baigtas"), the most asks first, and the active ones people already pay attention to, most attention
-  first. A finished bill is described the same way (its "Moderavimas" panel has only "Rašyti aprašymą"). The site's own
+  first. A finished bill is described the same way (under "Apie ką projektas" it has only "Rašyti aprašymą"). The site's own
   summary job takes the same list every few minutes (design 8.13), so what is there is usually what it could not
   describe: e-seimas not readable, a text too long, or a description a person removed (leave that one: see its history).
 - **The agenda:** `https://<site>/darbotvarke` (the tab "Darbotvarkė"), or the staff page `/moderavimas/darbotvarke` right
@@ -34,7 +34,7 @@ open, so with no address given, ask for it (the full address: the site varies). 
   date) or dates, take only those; otherwise every committee day on the sheet.
 - **The latest votes:** `https://<site>/` (the start page), its sheet "Paskutiniai balsavimai": the last two days the
   Seimas voted on a bill's stage, however long ago. It holds bills the Seimas has just finished too (adopted or
-  rejected); those can be described as well (a finished bill nobody took part in shows the "Moderavimas" panel with
+  rejected); those can be described as well (a finished bill nobody took part in shows "Apie ką projektas" with
   only "Rašyti aprašymą"). If the user names days, take only those of the two; for older days use the agenda's way
   with the vote history instead, as step 1 says.
 
@@ -141,13 +141,14 @@ the changes below.
 5. **Fill the form** as that skill says (open it, find each field by its label, set it with `form_input`), and then,
    unlike that skill, **tick the checkbox labelled "Tik DI agentams: …"** (`input[name=writtenByAi]`). It is invisible
    on screen: get its ref with `find` / `read_page` and set it with `form_input` (`true`), never by clicking
-   coordinates. If it is missing, skip the bill and report it: never save an AI description without the AI label
+   coordinates. If it is missing, skip the bill (press "Uždaryti", then "Atmesti" under the buttons: with typed text left the browser
+   asks before the page is left, and that question blocks the tab) and report it: never save an AI description without the AI label
    (without the box the site labels it "Parašė moderatorius").
 6. **Check before saving:** read the values back; each is within its limit (title 90, description 3 000, address 500,
    statement 1 000; an over-long value is refused) and the checkbox is ticked.
 7. **Save:** press the form's own submit button ("Rašyti aprašymą" / "Taisyti aprašymą", below the statement) by ref.
    Press it once only.
-8. **Confirm:** the panel shows "Atlikta: aprašymas įrašytas." If not, read the error under each field, fix what it says
+8. **Confirm:** the dialog closes and "Atlikta: aprašymas įrašytas." stands under the buttons beside the description. If not, read the error under each field, fix what it says
    (for example shorten), and save again only if it clearly was not saved. If "Įvyko klaida. Perkrauti" appears, read
    the browser console (`read_console_messages` with a pattern like `error|exception`) and put the error text in the
    report; then reload and check whether the description was stored before doing anything else.
@@ -213,7 +214,7 @@ patikrinkite patys." (compare it yourself), or the places that look wrong in a t
    deadline, who does what, or what is covered that differs; something the text no longer contains; a major change the
    description does not mention. Wording you would merely put differently is not wrong. After publication the
    description says what the law does, in the present tense ("įsigalioja", "taikoma"), not "įsigaliotų".
-5. **Nothing wrong:** in the "Moderavimas" panel choose **"Patikrinta, netikslumų nėra"**, tick the invisible box
+5. **Nothing wrong:** under "Apie ką projektas" open "Kiti veiksmai" and choose **"Patikrinta, netikslumų nėra"**, tick the invisible box
    "Tik DI agentams: …" (`input[name=writtenByAi]`, by ref with `form_input`, as in step 2.5; missing box: skip and
    report), write this **Viešas paaiškinimas** and press the form's own submit button once:
 
@@ -223,7 +224,7 @@ patikrinkite patys." (compare it yourself), or the places that look wrong in a t
    Netikslumų nerasta.
    ```
 
-   Confirm the panel says "Aprašymas pažymėtas kaip patikrintas." and, after a reload, the page shows "Patikrinta <date>"
+   Confirm that under the buttons stands "Aprašymas pažymėtas kaip patikrintas." and, after a reload, the page shows "Patikrinta <date>"
    beside "Parengta".
 6. **Something wrong:**
    - On a description labelled **"Sukurta DI · žmonių neperžiūrėta"**: choose "Taisyti aprašymą", change **only** the

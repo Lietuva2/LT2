@@ -135,7 +135,7 @@ public sealed class OrganisationFlowTests(AppealFlowTests.ModeratorFixture moder
             await moderate.ClickAsync();
             await Assertions.Expect(moderated.Locator("[id^='moderation-statement-']")).ToContainTextAsync("Apsimeta kita organizacija");
             await Assertions.Expect(moderated.Locator("button[id^='org-action-seen-']")).ToBeVisibleAsync();
-            await Assertions.Expect(mod.Locator("#moderation-panel")).Not.ToContainTextAsync(name);
+            await Assertions.Expect(mod.Locator("#moderate-bill")).Not.ToContainTextAsync(name);
             await E2ESteps.ShootBothAsync(mod, Shots, "bill-organisations-moderator", mod.Locator("#organisations"));
             await mod.SetViewportSizeAsync(1280, 900);
             // Design 8.3: the statements and the organisations are tabs of their own ("Pozicijos", "Organizacijos").

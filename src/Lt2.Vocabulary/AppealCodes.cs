@@ -85,8 +85,8 @@ public static class DescriptionCheckpoints
 }
 
 /// <summary>
-/// What the server's AI said of a description that may be out of date (design 8.13.3), on "Tikrintini aprašymai" and in the
-/// bill's "Moderavimas" panel: it found places that look wrong in a text a person wrote, or it could not compare it.
+/// What the server's AI said of a description that may be out of date (design 8.13.3), on "Tikrintini aprašymai" and on the
+/// bill's page: it found places that look wrong in a text a person wrote, or it could not compare it.
 /// </summary>
 public static class DescriptionCheckNotes
 {

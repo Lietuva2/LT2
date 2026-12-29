@@ -1,0 +1,46 @@
+@using Lt2.Api.Contracts.Appeals
+@using Lt2.Api.Contracts.Comments
+@inherits BillModerationBase
+@inject ICommentModerationApi CommentModeration
+
+@* "Moderuoti" in the header line of a bill's page, for moderators (design 8.12.3; owner, 2026-12-29): every action on the bill that
+   is not about its description, by the Seimas's timing and the summaries, hiding set apart, each opening its form in a dialog;
+   then a link to each of the bill's reported comments, whose own actions are on the comment (8.23.8). What waits for a decision
+   is counted on the button. On a closed record only what the rules leave there (6.9), "Atšaukti uždarymą" among it. The arguments
+   to look at are listed on the "Moderavimas" page only. *@
+@if (Shown is { } state)
+{
+    var reported = Comments?.Where(c => c.Reports.Count > 0).ToList() ?? [];
+    <div id="moderate-bill">
+        <ModerationActions Part="ModerationPart.Bill" Id="state.Id" Number="@state.Number" Kind="@ReportTargets.Record" Status="@state.Status" Held="state.Held" Threshold="state.Threshold" Planned="state.Planned"
+                           HasOpenItems="@(state.HasOpenItems && state.DescriptionReports.Count == 0)" ClosedReason="@state.ClosedReason" IdPrefix="bill-" OnDone="ActedAsync"
+                           Linked="reported.Count" Links="@(reported.Count == 0 ? null : ReportedLinks(reported))" />
+    </div>
+}
+
+@code {
+    /// <summary>The bill's comments as the moderators see them (design 8.23.8): read while the server prerenders, and again after an action.</summary>
+    [PersistentState(AllowUpdates = true)] public List<QueueCommentResponse>? Comments { get; set; }
+
+    private bool _started;
+
+    protected override async Task ReadAsync()
+    {
+        await base.ReadAsync();
+        if (Shown is not null && (_started || Comments is null))
+        {
+            Comments = (await StartReadAsync(() => CommentModeration.GetOnBillAsync(Number))).Value?.ToList() ?? Comments;
+        }
+
+        _started = true;
+    }
+
+    private RenderFragment ReportedLinks(List<QueueCommentResponse> reported) =>
+        @<text><hr class="menu__rule" /><div class="menu__group" role="group" aria-labelledby="moderate-comments">
+            <p class="menu__heading" id="moderate-comments">@L["Comments.Panel.Reported"]</p>
+            @foreach (var c in reported)
+            {
+                <a class="menu__item" @key="c.Id" id="moderate-comment-@c.Id" href="@Lt2.Vocabulary.BillTextLinks.ToComment(Number, c.Id)"><span class="menu__text">@c.Text</span><span class="num">(@Display.Number(c.Reports.Count))</span></a>
+            }
+        </div></text>;
+}

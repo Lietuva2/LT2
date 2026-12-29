@@ -417,7 +417,7 @@ public sealed class ModerationApiTests(DatabaseFixture database) : ApiTest(datab
         (report.Ground, report.Text).ShouldBe(("inaccurate", Said));
         report.CreatedAt.ShouldBeGreaterThan(DateTimeOffset.UtcNow.AddMinutes(-5));
         var moderatorsPage = WebUtility.HtmlDecode(await moderator.Client.GetStringAsync("/seimas/" + AppealSteps.ThirdBill));
-        moderatorsPage.ShouldContain("id=\"panel-description-reports\"");
+        moderatorsPage.ShouldContain("id=\"moderate-description-reports\"");
         moderatorsPage.ShouldContain(Said);
 
         // Nobody else: not a visitor, a member, the reporter, nor the moderator in a code session.
@@ -441,12 +441,11 @@ public sealed class ModerationApiTests(DatabaseFixture database) : ApiTest(datab
         foreach (var (who, browser) in new[] { ("visitor", stranger), ("member", member), ("reporter", reporter), ("moderator's code session", codeSession) })
         {
             var page = WebUtility.HtmlDecode(await browser.Client.GetStringAsync("/seimas/" + AppealSteps.ThirdBill));
-            page.ShouldNotContain("panel-description-reports", customMessage: who);
             page.ShouldNotContain("pranešimo bandymas", customMessage: who);
-            page.ShouldNotContain("id=\"moderation-panel\"", customMessage: who);
+            page.ShouldNotContain("id=\"moderate-", customMessage: who);
         }
 
-        // Correcting the description from the panel closes its reports, as from the queue.
+        // Correcting the description on the page closes its reports, as from the queue.
         (await moderator.SendAsync(HttpMethod.Put, AppealRoutes.BillDescriptionOf(AppealSteps.ThirdBill),
             new ModeratorDescriptionRequest { Description = AppealSteps.Description + " Taikoma nuo 2027 metų.", Statement = "Pataisyta pagal pranešimą." }))
             .StatusCode.ShouldBe(HttpStatusCode.NoContent);
@@ -709,7 +708,6 @@ public sealed class ModerationApiTests(DatabaseFixture database) : ApiTest(datab
         foreach (var (who, browser) in new[] { ("visitor", stranger), ("member", member), ("author", author) })
         {
             var page = WebUtility.HtmlDecode(await browser.Client.GetStringAsync("/seimas/" + AppealSteps.ThirdBill));
-            page.ShouldNotContain("id=\"moderation-panel\"", customMessage: who);
             page.ShouldNotContain("id=\"moderate-", customMessage: who);
             page.ShouldNotContain("autore@pavyzdys.test", customMessage: who + ": a waiting argument is not shown to others");
         }
@@ -722,9 +720,10 @@ public sealed class ModerationApiTests(DatabaseFixture database) : ApiTest(datab
         state.Reasons.Single(r => r.Id == waiting.Id).Flags.ShouldBe(["email"]);
         state.Reasons.ShouldAllBe(r => r.Status == "pending" || r.Status == "published");
         var moderatorsPage = WebUtility.HtmlDecode(await moderator.Client.GetStringAsync("/seimas/" + AppealSteps.ThirdBill));
-        var panelAt = moderatorsPage.IndexOf("id=\"moderation-panel\"", StringComparison.Ordinal);
-        panelAt.ShouldBeGreaterThan(moderatorsPage.IndexOf("id=\"digests\"", StringComparison.Ordinal), "the panel stands below everything readers have (owner, 2026-12-29)");
-        moderatorsPage.IndexOf("id=\"digests\"", StringComparison.Ordinal).ShouldBePositive();
+        // Owner, 2026-12-29: no section of their own: "Moderuoti" in the header line, the description's actions beside it.
+        var parts = new[] { "id=\"moderate-bill\"", "id=\"about\"", "id=\"moderate-description\"", "id=\"sides\"" }.Select(p => moderatorsPage.IndexOf(p, StringComparison.Ordinal)).ToList();
+        parts.ShouldAllBe(at => at > 0);
+        parts.ShouldBeInOrder();
         moderatorsPage.ShouldNotContain("autore@pavyzdys.test");
         (await moderator.GetJsonAsync<ModerationQueueResponse>(AppealRoutes.ModerationQueue)).Reasons.ShouldContain(r => r.Id == waiting.Id);
 

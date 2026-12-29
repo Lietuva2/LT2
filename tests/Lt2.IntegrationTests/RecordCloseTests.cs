@@ -484,7 +484,7 @@ public sealed class RecordCloseTests(DatabaseFixture database) : ApiTest(databas
             decision.ShouldNotContain("class=\"seatmap\"");
             html.ShouldNotContain("class=\"seatmap\"");
             html.ShouldNotContain("id=\"side-for\"", customMessage: "no side can be taken any more");
-            html.ShouldNotContain("id=\"moderation-panel\"", customMessage: "a visitor sees no moderators' panel");
+            html.ShouldNotContain("id=\"moderate-", customMessage: "a visitor sees no moderators' actions");
 
             // The closed tab of /projektai lists it.
             var tab = WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/projektai/uzdaryti"));
@@ -494,16 +494,16 @@ public sealed class RecordCloseTests(DatabaseFixture database) : ApiTest(databas
             tab[tab.IndexOf($"id=\"ended-{Bill}\"", StringComparison.Ordinal)..][..300].ShouldContain($"<span class=\"tag\">Atsiimtas</span> <span class=\"small num\">{day}</span>");
             (await stranger.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(Bill, false, true, null, limit: 1))).Items.Single().End.ShouldBe(new BillEndResponse("withdrawn", DecidedOn));
 
-            // A moderator sees the panel on the closed record, with "Atšaukti uždarymą" and no close.
+            // A moderator sees "Moderuoti" on the closed record, with "Atšaukti uždarymą" and no close.
             var own = WebUtility.HtmlDecode(await moderator.Client.GetStringAsync("/seimas/" + Bill));
-            own.ShouldContain("id=\"moderation-panel\"", Case.Sensitive);
-            own.ShouldContain($"id=\"action-reopen-panel-{record.Id}\"");
-            own.ShouldNotContain($"id=\"action-close-panel-{record.Id}\"");
+            own.ShouldContain("id=\"moderate-bill\"", Case.Sensitive);
+            own.ShouldContain($"id=\"action-reopen-bill-{record.Id}\"");
+            own.ShouldNotContain($"id=\"action-close-bill-{record.Id}\"");
 
             // Rejected reads so too.
             (await ReopenAsync(moderator, record.Id)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             var open = WebUtility.HtmlDecode(await moderator.Client.GetStringAsync("/seimas/" + Bill));
-            open.ShouldContain($"id=\"action-close-panel-{record.Id}\"", customMessage: "an open record offers the close");
+            open.ShouldContain($"id=\"action-close-bill-{record.Id}\"", customMessage: "an open record offers the close");
             (await CloseAsync(moderator, record.Id, Closing("rejected"))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/seimas/" + Bill)).ShouldContain($"Seimas projektą atmetė {day}.");
         }
