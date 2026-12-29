@@ -926,6 +926,38 @@ public sealed class SignInComponentTests : BunitContext
         page.Find("#profile-form").TextContent.ShouldContain(Text("Name.MarkGone"));
     }
 
+    /// <summary>
+    /// The name was confirmed in another tab after this page opened: the server refuses the typed one, and the page asks the question it could
+    /// not ask before, with everything typed still there and what was not touched as it holds now.
+    /// </summary>
+    [Fact]
+    public void A_name_typed_over_one_confirmed_meanwhile_is_asked_about_after_the_refusal()
+    {
+        const string said = "Šis vardas buvo patvirtintas po to, kai atidarėte šį puslapį.";
+        SignedIn(FakeMeApi.Member with { DisplayName = "Rūta M.", VerificationLevel = "person" });
+        Profile(Form with { DisplayName = "Rūta M." });
+        var page = Render<Hello>();
+        page.Find("#display-name").Input("Rūta");
+        page.Find("#about-text").Input("Mokytoja.");
+
+        Profile(Form with { DisplayName = "Rūta Mockutė", NameConfirmed = true });
+        _profiles.On("SaveAsync", ApiResult<MyProfileResponse>.Fail(new ApiProblem
+        {
+            Status = 409, Code = "name.confirmed", Detail = said, Errors = new Dictionary<string, string[]> { ["displayName"] = [said] },
+        }));
+        page.Find("#profile-form").Submit();
+        page.WaitForAssertion(() => page.Find("#name-change-warning").TextContent.ShouldBe(Text("Name.ChangeWarning")));
+        page.Find("#name .field--error").TextContent.ShouldContain(said);
+        page.Find("#display-name").GetAttribute("value").ShouldBe("Rūta");
+        page.Find("#about-text").GetAttribute("value").ShouldBe("Mokytoja.");
+        Sent().Start.ShouldBe(new ProfileFormStart("Rūta M.", false, Form.About, false, null, false, false));
+
+        _profiles.On("SaveAsync", ApiResult<MyProfileResponse>.Ok(Form with { DisplayName = "Rūta", About = "Mokytoja." }));
+        page.Find("#name-change-confirm").Click();
+        page.WaitForAssertion(() => _profiles.Calls.CountOf("SaveAsync").ShouldBe(2));
+        (Sent().DisplayName, Sent().About, Sent().Start!.DisplayName, Sent().Start!.NameConfirmed).ShouldBe(("Rūta", "Mokytoja.", "Rūta Mockutė", true));
+    }
+
     /// <summary>What does not change the confirmed name is saved without a question.</summary>
     [Fact]
     public void Saving_the_rest_of_the_form_asks_nothing_about_the_confirmed_name()
@@ -1219,7 +1251,7 @@ public sealed class SignInComponentTests : BunitContext
         page.FindAll("#profile-optional a, #profile-save ~ a").Select(a => (a.TextContent, a.GetAttribute("href"))).ShouldBe([("Praleisti", "/"), ("Praleisti", "/")]);
         page.Find("#profile-form").Submit();
         page.WaitForAssertion(() => navigation.Uri.ShouldBe(navigation.BaseUri + AccountScreens.ProfileSavedHome.TrimStart('/')));
-        Sent().ShouldBe(new ProfileRequest(), "nothing filled is a valid form");
+        Sent().ShouldBe(new ProfileRequest { Start = new ProfileFormStart(null, false, null, false, null, false, false) }, "nothing filled is a valid form");
 
         // Refused: nothing leads on.
         navigation.NavigateTo(AccountScreens.AfterRegistration);

@@ -6,8 +6,9 @@ namespace Lt2.Identity.Domain;
 /// <param name="PartyShown">The consent <c>party-public</c> is in force (only with a party and a public profile).</param>
 /// <param name="Supporter">Money came in against one of the member's pledges (design 8.25.10).</param>
 /// <param name="SupporterShown">"Rodyti „Rėmėjas“" is ticked.</param>
+/// <param name="NameConfirmed">The display name is the member's confirmed one (design 6.2).</param>
 internal sealed record ProfileFormBefore(
-    string? DisplayName, string? About, bool Public, string? Party, bool PartyShown, bool Supporter = false, bool SupporterShown = false);
+    string? DisplayName, string? About, bool Public, string? Party, bool PartyShown, bool Supporter = false, bool SupporterShown = false, bool NameConfirmed = false);
 
 /// <summary>
 /// What a save is checked against besides the form: a writing restriction, whether the account is an MP's own,
@@ -36,6 +37,33 @@ internal static class ProfileFormRules
 {
     /// <summary>The party as stored: null when none is chosen.</summary>
     public static string? Party(string? chosen) => string.IsNullOrWhiteSpace(chosen) ? null : chosen;
+
+    /// <summary>
+    /// The form with every part its page did not touch as it is held now (<see cref="ProfileForm.Opened"/>; without it, the form as
+    /// sent). So a page opened earlier neither takes a confirmed name away nor gives again a consent withdrawn elsewhere meanwhile.
+    /// The party's box goes with the party: beside a party chosen here it counts only when it is ticked here too.
+    /// </summary>
+    public static ProfileForm Untouched(ProfileFormBefore before, ProfileForm form)
+    {
+        ArgumentNullException.ThrowIfNull(before);
+        ArgumentNullException.ThrowIfNull(form);
+        if (form.Opened is not { } opened)
+        {
+            return form;
+        }
+
+        var isPublic = form.Public == opened.Public ? before.Public : form.Public;
+        var partyTouched = !string.Equals(Party(form.Party), Party(opened.Party), StringComparison.Ordinal);
+        return form with
+        {
+            DisplayName = ProfileRules.IsChange(opened.DisplayName, form.DisplayName) ? form.DisplayName : before.DisplayName,
+            About = ProfileRules.IsAboutChange(opened.About, form.About) ? form.About : before.About,
+            Public = isPublic,
+            Party = partyTouched ? form.Party : before.Party,
+            PartyPublic = form.PartyPublic == opened.PartyPublic ? before.PartyShown && isPublic && (!partyTouched || form.PartyPublic) : form.PartyPublic,
+            SupporterShown = form.SupporterShown == opened.SupporterShown ? before.SupporterShown : form.SupporterShown,
+        };
+    }
 
     /// <summary>What the form changes against what is held.</summary>
     public static ProfileFormChanges Changes(ProfileFormBefore before, ProfileForm form)
@@ -81,6 +109,12 @@ internal static class ProfileFormRules
             else if (ProfileRules.CheckNameWhilePublic(form.Public, name) is { } required)
             {
                 refusals.Add(Error.Validation(required, Fields.DisplayName));
+            }
+            else if (before.NameConfirmed && form.Opened is { } opened
+                && (!opened.NameConfirmed || ProfileRules.IsChange(opened.DisplayName, before.DisplayName)))
+            {
+                // Confirmed since the page opened (design 6.2): the person was not asked about losing the mark.
+                refusals.Add(Error.Conflict("name.confirmed") with { Field = Fields.DisplayName });
             }
         }
 

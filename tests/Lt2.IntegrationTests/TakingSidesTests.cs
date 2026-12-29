@@ -187,7 +187,7 @@ public sealed class TakingSidesTests(DatabaseFixture database) : ApiTest(databas
 
         public Task<NoticeSettings> NoticesAsync(Guid userId, CancellationToken cancellationToken) => throw Broken();
 
-        public Task<Result<Unit>> SetNoticesAsync(Guid userId, NoticeSettings settings, CancellationToken cancellationToken) => throw Broken();
+        public Task<Result<Unit>> ChangeNoticesAsync(Guid userId, NoticeChange change, CancellationToken cancellationToken) => throw Broken();
 
         public Task<string> FrequencyAsync(Guid userId, CancellationToken cancellationToken) => throw Broken();
 

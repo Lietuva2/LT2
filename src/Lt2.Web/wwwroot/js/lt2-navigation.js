@@ -177,8 +177,8 @@
   }
 
   window.Blazor.addEventListener('enhancedload', function () {
-    // Not under a feedback being written: the next page then does it.
-    if (fromAnotherVersion() && !document.querySelector('details.feedback[open]')) {
+    // Not under a feedback being written, nor while a typed text would go with it (lt2-unsaved.js): a later page then does it.
+    if (fromAnotherVersion() && !document.querySelector('details.feedback[open]') && !(window.lt2Unsaved && window.lt2Unsaved.pending())) {
       window.location.reload();
       return;
     }

@@ -500,6 +500,18 @@ public sealed record NoticeSettings(bool Planned, bool Voted, bool Statements = 
 /// <summary>Which of the same kinds the person's phones show (design 8.34.1), apart from the emails' switches.</summary>
 public sealed record PhoneKinds(bool Planned, bool Voted, bool NewProposals, bool Responses, bool Statements, bool Members, bool Comments, bool Proposals);
 
+/// <summary>
+/// A change of the choices (design 8.34.1): only what is named changes, null stays as it is now. So a page opened earlier never
+/// brings back what the person turned off elsewhere meanwhile (another tab, the emails' stop link).
+/// </summary>
+public sealed record NoticeChange(
+    bool? Planned = null, bool? Voted = null, bool? Statements = null, bool? Responses = null, bool? Members = null, bool? Comments = null, bool? Proposals = null, bool? NewProposals = null,
+    PhoneChange? Phone = null);
+
+/// <summary>The same for what the phones show.</summary>
+public sealed record PhoneChange(
+    bool? Planned = null, bool? Voted = null, bool? NewProposals = null, bool? Responses = null, bool? Statements = null, bool? Members = null, bool? Comments = null, bool? Proposals = null);
+
 /// <summary>What one run of the follow job did: events recorded, events sent, emails written to the outbox.</summary>
 public sealed record FollowRunOutcome(int Recorded, int Sent, int Emails);
 
@@ -569,7 +581,7 @@ public interface IFollows
 
     Task<NoticeSettings> NoticesAsync(Guid userId, CancellationToken cancellationToken);
 
-    Task<Lt2.SharedKernel.Result<Lt2.SharedKernel.Unit>> SetNoticesAsync(Guid userId, NoticeSettings settings, CancellationToken cancellationToken);
+    Task<Lt2.SharedKernel.Result<Lt2.SharedKernel.Unit>> ChangeNoticesAsync(Guid userId, NoticeChange change, CancellationToken cancellationToken);
 
     /// <summary>How often the person's emails come (design 8.24): <c>immediate</c> (also with no choice made), <c>daily</c> or <c>weekly</c>.</summary>
     Task<string> FrequencyAsync(Guid userId, CancellationToken cancellationToken);

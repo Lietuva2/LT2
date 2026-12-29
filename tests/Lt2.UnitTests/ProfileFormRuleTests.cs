@@ -62,6 +62,50 @@ public sealed class ProfileFormRuleTests
             .ShouldBe([("displayName", "writing.restricted"), ("about", "writing.restricted")]);
     }
 
+    /// <summary>The form of a page opened while <paramref name="opened"/> held, with nothing touched on it.</summary>
+    private static ProfileForm OpenedWith(ProfileFormBefore opened) => Unchanged(opened) with
+    {
+        Opened = new ProfileFormOpened(opened.DisplayName, opened.NameConfirmed, opened.About, opened.Public, opened.Party, opened.PartyShown, opened.SupporterShown),
+    };
+
+    /// <summary>A page opened earlier (design 8.28.5): what was not touched on it stays as it is now, what was is saved.</summary>
+    [Fact]
+    public void A_part_the_page_did_not_touch_stays_as_it_became_meanwhile()
+    {
+        var opened = Held with { Public = true, Party = Party, PartyShown = true, Supporter = true };
+        var now = opened with { DisplayName = "Rūta Mockutė", NameConfirmed = true, Public = false, PartyShown = false, SupporterShown = true };
+
+        ProfileFormRules.Changes(now, ProfileFormRules.Untouched(now, OpenedWith(opened))).Any.ShouldBeFalse("neither the name nor a withdrawn consent comes back");
+        var about = ProfileFormRules.Untouched(now, OpenedWith(opened) with { About = "Kitas tekstas." });
+        var changes = ProfileFormRules.Changes(now, about);
+        (changes.Name, changes.About, changes.SwitchOn, changes.Party, changes.GiveShown).ShouldBe((false, true, false, false, false));
+        Refusals(now, about).ShouldBeEmpty();
+
+        // The consent's box beside a party that is no longer the one it was given for.
+        var other = opened with { Party = "Pilietinė sąjunga", PartyShown = false };
+        ProfileFormRules.Untouched(other, OpenedWith(opened)).ShouldSatisfyAllConditions(f => f.Party.ShouldBe("Pilietinė sąjunga"), f => f.PartyPublic.ShouldBeFalse());
+
+        // A new party is shown only when its own box is ticked with it.
+        var chosen = OpenedWith(opened) with { Party = "Pilietinė sąjunga", PartyConsent = true };
+        ProfileFormRules.Untouched(opened, chosen with { PartyPublic = false }).PartyPublic.ShouldBeFalse();
+        ProfileFormRules.Untouched(opened, chosen).PartyPublic.ShouldBeTrue("ticked again, and sent as it stood");
+
+        var plain = Unchanged(opened) with { DisplayName = "Rūta M." };
+        ProfileFormRules.Untouched(now, plain).ShouldBe(plain, "a form that does not say what it was opened with is meant as sent");
+    }
+
+    [Fact]
+    public void A_name_typed_over_one_confirmed_since_the_page_opened_is_refused_until_the_page_knows_of_it()
+    {
+        var now = Held with { DisplayName = "Rūta Mockutė", NameConfirmed = true };
+        var typed = OpenedWith(Held) with { DisplayName = "Rūta" };
+        Refusals(now, typed).ShouldBe([("displayName", "name.confirmed")]);
+        Refusals(now, OpenedWith(Held with { DisplayName = "Rūta Kita", NameConfirmed = true }) with { DisplayName = "Rūta" }).ShouldBe([("displayName", "name.confirmed")]);
+        Refusals(now, OpenedWith(now) with { DisplayName = "Rūta" }).ShouldBeEmpty("the page asked about it");
+        Refusals(now, typed with { DisplayName = "Rūta Mockutė" }).ShouldBeEmpty("the confirmed name itself");
+        Refusals(now with { NameConfirmed = false }, typed).ShouldBeEmpty();
+    }
+
     [Fact]
     public void Every_refused_field_is_named_at_once()
     {

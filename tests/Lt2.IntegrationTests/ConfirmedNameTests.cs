@@ -105,6 +105,47 @@ public sealed class ConfirmedNameTests(DatabaseFixture database) : ApiTest(datab
         (await member.MyIdentityAsync()).ShouldSatisfyAllConditions(m => m.ConfirmedAt.ShouldNotBeNull("the identity stays confirmed"), m => m.NameShown.ShouldBeFalse());
     }
 
+    /// <summary>
+    /// Two tabs (design 6.2, 8.28.5): "Profilis" stands open while the name is confirmed in the other one. Saving something else there keeps the
+    /// name and its mark, a name typed there is refused until the page knows of the confirmed one, and a profile switched off stays off.
+    /// </summary>
+    [Fact]
+    public async Task A_profile_page_opened_before_the_name_was_confirmed_does_not_take_it_away()
+    {
+        var (member, _, reason) = await WriterAsync();
+        using var _m = member;
+        static ProfileFormStart StartOf(MyProfileResponse m) => new(m.DisplayName, m.NameConfirmed, m.About, m.ProfileId is not null, m.Party, m.PartyPublic, m.SupporterShown);
+        await member.SavedProfileAsync(about: null, isPublic: true);
+        var opened = await member.MyProfileAsync();
+        var stale = ProfileSteps.FormOf(opened) with { Start = StartOf(opened) };
+        var name = "Išgalvotas Asmuo " + (await member.ConfirmWithNameAsync()).Person;
+        await member.SavedProfileAsync(about: null, isPublic: false);
+
+        using (var saved = await member.SendAsync(HttpMethod.Put, ProfileRoutes.Mine, stale with { About = "Mokytoja iš Kauno." }))
+        {
+            saved.StatusCode.ShouldBe(HttpStatusCode.OK, await saved.Content.ReadAsStringAsync());
+        }
+
+        (await member.MyProfileAsync()).ShouldSatisfyAllConditions(
+            m => m.DisplayName.ShouldBe(name), m => m.NameConfirmed.ShouldBeTrue(), m => m.About.ShouldBe("Mokytoja iš Kauno."),
+            m => m.ProfileId.ShouldBeNull("switched off in the other tab, and not switched on here"));
+        (await ShownAsync(reason)).ShouldBe(((name, true), (name, true)));
+
+        using (var refused = await member.SendAsync(HttpMethod.Put, ProfileRoutes.Mine, stale with { DisplayName = "Rūta Mockutė", About = "Kitas tekstas." }))
+        {
+            await refused.ShouldBeProblemAsync(HttpStatusCode.Conflict, "name.confirmed");
+        }
+
+        var now = await member.MyProfileAsync();
+        (now.DisplayName, now.About).ShouldBe((name, "Mokytoja iš Kauno."), "nothing of a refused form is saved");
+        using (var meant = await member.SendAsync(HttpMethod.Put, ProfileRoutes.Mine, ProfileSteps.FormOf(now) with { DisplayName = "Rūta Mockutė", Start = StartOf(now) }))
+        {
+            meant.StatusCode.ShouldBe(HttpStatusCode.OK, await meant.Content.ReadAsStringAsync());
+        }
+
+        (await ShownAsync(reason)).ShouldBe((("Rūta Mockutė", false), ("Rūta Mockutė", false)));
+    }
+
     [Fact]
     public async Task The_public_profile_and_the_account_say_that_the_name_is_confirmed_until_it_is_changed()
     {

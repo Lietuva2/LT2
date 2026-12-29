@@ -80,7 +80,19 @@ public sealed record ProfileRequest
 
     /// <summary>"Rodyti „Rėmėjas“" (design 8.25.10): refused (<c>supporter.none</c>) for a member who has not supported.</summary>
     public bool SupporterShown { get; init; }
+
+    /// <summary>
+    /// What the form was filled with when it was opened (design 8.28.5): a part sent as it was then was not touched, and stays as it is
+    /// now, whatever it became meanwhile. Null: every part is meant as sent.
+    /// </summary>
+    public ProfileFormStart? Start { get; init; }
 }
+
+/// <summary>
+/// The "Profilis" form's parts as its page opened with them. A typed name replaces a confirmed one only when
+/// <c>NameConfirmed</c> and <c>DisplayName</c> say that the page knew of it, and so asked first; otherwise <c>name.confirmed</c>.
+/// </summary>
+public sealed record ProfileFormStart(string? DisplayName, bool NameConfirmed, string? About, bool Public, string? Party, bool PartyPublic, bool SupporterShown);
 
 /// <summary>
 /// A member's public page (design 8.25.2): the display name, "Apie mane" and the number of followers; <c>Party</c> only while
@@ -228,6 +240,7 @@ public sealed class ProfileRequestValidator : AbstractValidator<ProfileRequest>
             .WithMessage(l["About.TooLong", MemberTextLimits.Number(MemberTextLimits.Ceiling)]);
         RuleFor(x => x.DisplayName).MaximumLength(MemberTextLimits.Ceiling).WithMessage(l["DisplayName.TooLong"]);
         RuleFor(x => x.Party).MaximumLength(200);
+        RuleFor(x => x.Start).Must(s => s is null || ((s.DisplayName?.Length ?? 0) <= MemberTextLimits.Ceiling && (s.About?.Trim().Length ?? 0) <= MemberTextLimits.Ceiling && (s.Party?.Length ?? 0) <= 200));
         RuleFor(x => x.PublicConsentVersion).MaximumLength(50).WithMessage(l["Consent.Required"]);
         RuleFor(x => x.PartyPublicConsentVersion).MaximumLength(50).WithMessage(l["Consent.Required"]);
     }

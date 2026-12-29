@@ -198,6 +198,23 @@ public sealed class ParserTests
         ]);
     }
 
+    /// <summary>A later revision's own chronology may name only its own registration: the bill's is the earliest any row names, in whichever order they come.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_bills_registration_is_the_earliest_of_its_revisions_and_its_title_the_latests(bool latestFirst)
+    {
+        static string Row(string number, string title, string day) => $"""
+            <Document title="{title}" projectRegistrationNo="{number}"><chronology><statusChronology>
+              <entry><dateFrom>{day} 00:00:00</dateFrom><operation clsValue="Projektas užregistruotas registre"/><notes>{number}</notes></entry>
+            </statusChronology></chronology></Document>
+            """;
+        string[] rows = [Row("XVP-0746", "Pirmas variantas", "2026-09-04"), Row("XVP-0746(2)", "Antras variantas", "2026-11-12")];
+        var parsed = SeimasParsers.Projects(Xml(
+            $"<TAISProjEvents eventsDate=\"2026-11-12\"><Events/><Documents>{string.Concat(latestFirst ? rows.Reverse() : rows)}</Documents></TAISProjEvents>")).ShouldHaveSingleItem();
+        (parsed.Title, parsed.RegisteredOn).ShouldBe(("Antras variantas", new DateOnly(2026, 9, 4)));
+    }
+
     [Fact]
     public void The_stand_ins_tais_projects_hold_two_known_bills_and_one_ministrys_project()
     {

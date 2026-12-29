@@ -947,6 +947,38 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
             .ShouldBe(0, "TAIS links no agenda item");
     }
 
+    /// <summary>
+    /// Design 7.2: the first answer about a bill may hold a later revision alone. The first registration in a later answer corrects the day
+    /// kept until then, and nothing moves it later again.
+    /// </summary>
+    [Fact]
+    public async Task An_earlier_registration_corrects_the_day_a_later_revision_gave()
+    {
+        var responses = StandInFixture.Responses();
+        await using var import = new ImportHarness(database, responses);
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        static string Tais(string time, params (string Number, string Title, string Day)[] rows) => $"""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <TAISProjEvents eventsDate="2026-11-12" creationDate="2026-11-12 {time}:00"><Events/><Documents>{string.Concat(rows.Select(r => $"""
+              <Document title="{r.Title}" projectRegistrationNo="{r.Number}" url="https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/SINTETINIS-XVP-0745"><chronology><statusChronology>
+                <entry><dateFrom>{r.Day} 00:00:00</dateFrom><operation clsValue="Projektas užregistruotas registre"/><notes>{r.Number}</notes></entry>
+              </statusChronology></chronology></Document>
+            """))}</Documents></TAISProjEvents>
+            """;
+        async Task<string> AfterAsync(string body)
+        {
+            responses.Replace("p2b.tais_docs", body);
+            import.Clock.Advance(TimeSpan.FromHours(1));
+            (await import.RunAsync()).Status.ShouldBe("succeeded");
+            return (await database.RowsAsync("SELECT title, registered_on::text FROM parliament.bill WHERE number = 'XVP-0745'")).Single();
+        }
+
+        var second = ("XVP-0745(2)", "Antras variantas", "2026-11-12");
+        (await AfterAsync(Tais("16:00", second))).ShouldBe("Antras variantas | 2026-11-12", "all that is known yet");
+        (await AfterAsync(Tais("17:00", second, ("XVP-0745", "Pirmas variantas", "2026-09-04")))).ShouldBe("Antras variantas | 2026-09-04");
+        (await AfterAsync(Tais("18:00", second))).ShouldBe("Antras variantas | 2026-09-04", "a later day changes nothing");
+    }
+
     [Fact]
     public async Task A_main_committees_conclusion_tais_links_to_a_known_bill_is_noted_once_for_the_conclusions_reader()
     {

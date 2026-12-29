@@ -15,6 +15,9 @@ internal static class FollowRules
     /// </summary>
     public static readonly TimeSpan EventLookBack = TimeSpan.FromDays(14);
 
+    /// <summary>How many calendar days before the site had it a proposal may have been registered to be news (<see cref="ProposalIsNews"/>).</summary>
+    public const int ProposalNewsDays = 14;
+
     /// <summary>
     /// How long the follow job's records are kept (design 8.24, the designer's proposal: 30 days): past the 14-day look-back,
     /// a weekly email's week and the three-day rule, so no pass can still need an older one.
@@ -139,10 +142,10 @@ internal static class FollowRules
     public static string ProposalsKey(DateTimeOffset listedAt) => listedAt.UtcTicks.ToString(CultureInfo.InvariantCulture);
 
     /// <summary>
-    /// Whether a proposal the site first had at <paramref name="listedAt"/> is news (design 8.33.9): registered at most 14 days before,
-    /// as data.gov.lt gives some days later; an older one came with a first import or a bill known late.
+    /// Whether a proposal the site first had at <paramref name="listedAt"/> is news (design 8.33.9): registered at most 14 calendar days before
+    /// that day in Vilnius, as data.gov.lt gives some days later; an older one came with a first import or a bill known late.
     /// </summary>
-    public static bool ProposalIsNews(DateOnly registeredOn, DateTimeOffset listedAt) => registeredOn >= VilniusTime.DateOf(listedAt - EventLookBack);
+    public static bool ProposalIsNews(DateOnly registeredOn, DateTimeOffset listedAt) => registeredOn >= VilniusTime.DateOf(listedAt).AddDays(-ProposalNewsDays);
 
     /// <summary>Proposals the job first sees more than three days after the site had them are recorded and never sent, as a vote.</summary>
     public static bool ProposalsAreSendable(DateTimeOffset listedAt, DateTimeOffset firstSeen) => firstSeen - listedAt <= VoteSendWindow;

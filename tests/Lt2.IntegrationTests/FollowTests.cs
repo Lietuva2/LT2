@@ -217,7 +217,7 @@ public sealed class FollowTests(DatabaseFixture database) : ApiTest(database)
             {
                 await using var scope = Factory.Services.CreateAsyncScope();
                 return await scope.ServiceProvider.GetRequiredService<IFollows>()
-                    .SetNoticesAsync(userId, new NoticeSettings(i % 2 == 0, true), TestContext.Current.CancellationToken);
+                    .ChangeNoticesAsync(userId, new NoticeChange(i % 2 == 0, true), TestContext.Current.CancellationToken);
             });
             (await Task.WhenAll(saves)).ShouldAllBe(r => r.IsSuccess, $"round {round + 1}");
             (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.notice_setting WHERE user_id = @u", ("u", userId))).ShouldBe(1);
@@ -336,7 +336,7 @@ public sealed class FollowTests(DatabaseFixture database) : ApiTest(database)
             await using (var scope = Factory.Services.CreateAsyncScope())
             {
                 var userId = await Database.UserIdAsync(email);
-                (await scope.ServiceProvider.GetRequiredService<IFollows>().SetNoticesAsync(userId, new NoticeSettings(false, true), TestContext.Current.CancellationToken)).IsSuccess.ShouldBeTrue();
+                (await scope.ServiceProvider.GetRequiredService<IFollows>().ChangeNoticesAsync(userId, new NoticeChange(false, true), TestContext.Current.CancellationToken)).IsSuccess.ShouldBeTrue();
             }
 
             await RunJobAsync();

@@ -163,7 +163,7 @@ internal sealed class FollowService(
                 row?.PhoneStatements ?? true, row?.PhoneMembers ?? true, row?.PhoneComments ?? true, row?.PhoneProposals ?? true));
     }
 
-    public async Task<Result<Unit>> SetNoticesAsync(Guid userId, NoticeSettings settings, CancellationToken cancellationToken)
+    public async Task<Result<Unit>> ChangeNoticesAsync(Guid userId, NoticeChange change, CancellationToken cancellationToken)
     {
         if (await participants.FindAsync(userId, cancellationToken) is null)
         {
@@ -180,24 +180,24 @@ internal sealed class FollowService(
             db.NoticeSettings.Add(row);
         }
 
-        row.Planned = settings.Planned;
-        row.Voted = settings.Voted;
-        row.Statements = settings.Statements;
-        row.Responses = settings.Responses;
-        row.Members = settings.Members;
-        row.Comments = settings.Comments;
-        row.Proposals = settings.Proposals;
-        row.NewProposals = settings.NewProposals;
-        if (settings.Phone is { } phone)
+        row.Planned = change.Planned ?? row.Planned;
+        row.Voted = change.Voted ?? row.Voted;
+        row.Statements = change.Statements ?? row.Statements;
+        row.Responses = change.Responses ?? row.Responses;
+        row.Members = change.Members ?? row.Members;
+        row.Comments = change.Comments ?? row.Comments;
+        row.Proposals = change.Proposals ?? row.Proposals;
+        row.NewProposals = change.NewProposals ?? row.NewProposals;
+        if (change.Phone is { } phone)
         {
-            row.PhonePlanned = phone.Planned;
-            row.PhoneVoted = phone.Voted;
-            row.PhoneNewProposals = phone.NewProposals;
-            row.PhoneResponses = phone.Responses;
-            row.PhoneStatements = phone.Statements;
-            row.PhoneMembers = phone.Members;
-            row.PhoneComments = phone.Comments;
-            row.PhoneProposals = phone.Proposals;
+            row.PhonePlanned = phone.Planned ?? row.PhonePlanned;
+            row.PhoneVoted = phone.Voted ?? row.PhoneVoted;
+            row.PhoneNewProposals = phone.NewProposals ?? row.PhoneNewProposals;
+            row.PhoneResponses = phone.Responses ?? row.PhoneResponses;
+            row.PhoneStatements = phone.Statements ?? row.PhoneStatements;
+            row.PhoneMembers = phone.Members ?? row.PhoneMembers;
+            row.PhoneComments = phone.Comments ?? row.PhoneComments;
+            row.PhoneProposals = phone.Proposals ?? row.PhoneProposals;
         }
 
         row.ChangedAt = clock.GetUtcNow();

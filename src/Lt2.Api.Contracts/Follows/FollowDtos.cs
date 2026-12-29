@@ -61,7 +61,24 @@ public sealed record NoticeSettingsResponse(
     bool Proposals = true,
     string Frequency = NoticeFrequencies.Immediate,
     bool NewProposals = true,
-    PhoneNoticeKinds? Phone = null);
+    PhoneNoticeKinds? Phone = null)
+{
+    /// <summary>These choices with <paramref name="change"/> made to them.</summary>
+    public NoticeSettingsResponse With(NoticeSettingsRequest change)
+    {
+        ArgumentNullException.ThrowIfNull(change);
+        return this with
+        {
+            Planned = change.Planned ?? Planned, Voted = change.Voted ?? Voted, Statements = change.Statements ?? Statements, Responses = change.Responses ?? Responses,
+            Members = change.Members ?? Members, Comments = change.Comments ?? Comments, Proposals = change.Proposals ?? Proposals, NewProposals = change.NewProposals ?? NewProposals,
+            Phone = change.Phone is { } p && Phone is { } now
+                ? new PhoneNoticeKinds(
+                    p.Planned ?? now.Planned, p.Voted ?? now.Voted, p.NewProposals ?? now.NewProposals, p.Responses ?? now.Responses,
+                    p.Statements ?? now.Statements, p.Members ?? now.Members, p.Comments ?? now.Comments, p.Proposals ?? now.Proposals)
+                : Phone,
+        };
+    }
+}
 
 /// <summary>
 /// Which of the same kinds come to the person's phones (design 8.34.1), apart from the emails.
@@ -70,31 +87,40 @@ public sealed record PhoneNoticeKinds(
     bool Planned = true, bool Voted = true, bool NewProposals = true, bool Responses = true,
     bool Statements = true, bool Members = true, bool Comments = true, bool Proposals = true);
 
+/// <summary>
+/// A change of the choices: only what is named changes, and everything else stays as it is on the server now. A page sends the one
+/// tick that was pressed, so one opened earlier never brings back what was turned off elsewhere (another tab, the emails' stop link).
+/// </summary>
 public sealed record NoticeSettingsRequest
 {
-    public bool Planned { get; init; } = true;
+    public bool? Planned { get; init; }
 
-    public bool Voted { get; init; } = true;
+    public bool? Voted { get; init; }
 
-    public bool Statements { get; init; } = true;
+    public bool? Statements { get; init; }
 
-    public bool Responses { get; init; } = true;
+    public bool? Responses { get; init; }
 
     /// <summary>A followed member published an argument (design 8.25.5).</summary>
-    public bool Members { get; init; } = true;
+    public bool? Members { get; init; }
 
     /// <summary>"Kai mano argumentą pakomentuoja" (design 8.23.9).</summary>
-    public bool Comments { get; init; } = true;
+    public bool? Comments { get; init; }
 
     /// <summary>It became known what happened to a proposal the person supports (design 8.33.8).</summary>
-    public bool Proposals { get; init; } = true;
+    public bool? Proposals { get; init; }
 
     /// <summary>"Kai užregistruojami pasiūlymai, kaip keisti sekamą projektą" (design 8.33.9).</summary>
-    public bool NewProposals { get; init; } = true;
+    public bool? NewProposals { get; init; }
 
-    /// <summary>What the person's phones show (design 8.34.1); not given, it stays as it was.</summary>
-    public PhoneNoticeKinds? Phone { get; init; }
+    /// <summary>What the person's phones show (design 8.34.1).</summary>
+    public PhoneNoticesChange? Phone { get; init; }
 }
+
+/// <summary>The same for the person's phones: only what is named changes.</summary>
+public sealed record PhoneNoticesChange(
+    bool? Planned = null, bool? Voted = null, bool? NewProposals = null, bool? Responses = null,
+    bool? Statements = null, bool? Members = null, bool? Comments = null, bool? Proposals = null);
 
 public static class FollowRoutes
 {

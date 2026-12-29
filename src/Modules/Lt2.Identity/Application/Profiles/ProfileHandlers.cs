@@ -46,7 +46,8 @@ internal sealed class ProfileHandlers(
 
     /// <summary>
     /// Saves the whole form (design 8.28.5): nothing is written unless every changed part may be (the answer then names every
-    /// refused field); an unchanged part is not checked, written or audited; what changes is written in one transaction with
+    /// refused field); an unchanged part is not checked, written or audited, nor one the form's page did not touch
+    /// (<see cref="ProfileFormRules.Untouched"/>); what changes is written in one transaction with
     /// each consent given or withdrawn and the audit entries each part has. <paramref name="choices"/> are the parties to
     /// choose from.
     /// </summary>
@@ -90,7 +91,9 @@ internal sealed class ProfileHandlers(
             partyBefore,
             partyBefore is not null && isPublic && await PartySupportHandlers.ShownAsync(db, userId, cancellationToken),
             profile.SupporterSince is not null,
-            profile.SupporterShown);
+            profile.SupporterShown,
+            profile.NameConfirmed);
+        form = ProfileFormRules.Untouched(before, form);
         if (ProfileFormRules.Check(before, form, facts) is { Count: > 0 } refusals)
         {
             return Error.All(refusals);

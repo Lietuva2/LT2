@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using Lt2.Api.Contracts;
+using Lt2.Api.Contracts.Appeals;
 using Lt2.Api.Contracts.Follows;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Notifications;
@@ -145,6 +147,72 @@ public sealed class NewProposalNoticeTests(DatabaseFixture database) : ApiTest(d
         await RunAtAsync(_noon.AddMinutes(30));
         (await CountsAsync(email)).ShouldBe([3], "the Seimas no longer considers them");
         (await Database.EmailsAsync(MessageKinds.FollowVotedEmail, email)).ShouldBe(1, "the run had something to tell");
+    }
+
+    /// <summary>
+    /// A moderator closed the record before the open data says that the bill ended (design 8.33.9): the bill's page says the proposals are no
+    /// longer considered, so nobody is told of them, in any rhythm; the day's one email is not used up by them.
+    /// </summary>
+    [Fact]
+    public async Task Proposals_of_a_bill_whose_record_a_moderator_closed_are_not_told()
+    {
+        var (member, email) = await FollowerAsync();
+        using var _m = member;
+        var (daily, dailyEmail) = await FollowerAsync(NoticeFrequencies.Daily);
+        using var _d = daily;
+        var moderator = (await StaffMembers.SharedAsync(Factory, Database, "moderator")).Browser;
+        var record = await moderator.RecordIdAsync(Bill);
+        await ListAsync(3, _noon.AddMinutes(-20));
+        using (var closed = await moderator.PostAsync(AppealRoutes.With(AppealRoutes.CloseRecord, record), new CloseRecordRequest
+        {
+            Reason = "withdrawn", DecidedOn = ReasonsToComeSteps.VilniusToday(), SourceUrl = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/bandymas", Statement = "Iniciatoriai atsiėmė.",
+        }))
+        {
+            closed.StatusCode.ShouldBe(HttpStatusCode.NoContent, await closed.Content.ReadAsStringAsync());
+        }
+
+        await RunAtAsync(_noon);
+        (await CountsAsync(email)).ShouldBeEmpty();
+
+        using (var reopened = await moderator.PostAsync(AppealRoutes.With(AppealRoutes.ReopenRecord, record), new StatementRequest { Statement = "Uždaryta per klaidą." }))
+        {
+            reopened.StatusCode.ShouldBe(HttpStatusCode.NoContent, await reopened.Content.ReadAsStringAsync());
+        }
+
+        await ListAsync(1, _noon.AddMinutes(20));
+        await RunAtAsync(_noon.AddMinutes(30));
+        (await CountsAsync(email)).ShouldBe([1], "the same day: the closed record's used up nothing");
+        await Database.ExecuteAsync("UPDATE appeals.bill_record SET status = 'closed', closed_at = now() WHERE bill_number = @b", ("b", Bill));
+        await RunAtAsync(_noon.AddHours(20).AddMinutes(30));
+        (await CountsAsync(dailyEmail)).ShouldBeEmpty("closed again by the time the morning's email is made");
+    }
+
+    /// <summary>An email counts to two minutes before its run, that moment included, and the next one from after it: each argument once.</summary>
+    [Fact]
+    public async Task An_argument_of_the_very_moment_an_email_counts_to_is_counted_once()
+    {
+        var (member, email) = await FollowerAsync();
+        using var _m = member;
+        var (first, firstEmail) = await Factory.MemberAsync();
+        using var _f = first;
+        await WriteAsync(first, "Slaptas pirmas argumentas apie šią pataisą.");
+        var (second, secondEmail) = await Factory.MemberAsync();
+        using var _s = second;
+        await WriteAsync(second, "Slaptas antras argumentas apie šią pataisą.");
+        async Task PublishedAtAsync(string author, DateTimeOffset at) => await Database.ExecuteAsync(
+            "UPDATE appeals.reason SET first_public_at = @at WHERE author_user_id = @u", ("at", at.UtcDateTime), ("u", await Database.UserIdAsync(author)));
+        var run = _noon.AddMinutes(15);
+        await PublishedAtAsync(firstEmail, run.AddMinutes(-2).AddSeconds(-1));
+        await PublishedAtAsync(secondEmail, run.AddMinutes(-2));
+
+        await VoteAsync(_noon.AddMinutes(5));
+        await RunAtAsync(run);
+        Arguments((await Database.InboxAsync(email))[^1].Payload).ShouldBe([(Bill, 2)]);
+
+        await PublishedAtAsync(firstEmail, run.AddMinutes(-2).AddSeconds(1));
+        await ListAsync(1, run.AddMinutes(5));
+        await RunAtAsync(run.AddMinutes(15));
+        Arguments((await Database.InboxAsync(email))[^1].Payload).ShouldBe([(Bill, 1)], "a second later is the next email's, and the moment itself is not told twice");
     }
 
     [Fact]

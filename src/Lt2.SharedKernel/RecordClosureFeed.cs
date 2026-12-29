@@ -15,4 +15,10 @@ public interface IRecordClosureFeed
     /// <paramref name="to"/>). A record reopened meanwhile, closed by an adoption vote or hidden by the moderators is left out.
     /// </summary>
     Task<IReadOnlyList<RecordClosureFacts>> ClosedAsync(DateTimeOffset from, DateTimeOffset to, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Of the given bills, those whose record is closed now, whoever closed it and why: none of their proposals is considered any more,
+    /// also where the open data does not say so yet (design 8.33.1). A bill without a record is not among them.
+    /// </summary>
+    Task<IReadOnlySet<string>> ClosedNowAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
 }

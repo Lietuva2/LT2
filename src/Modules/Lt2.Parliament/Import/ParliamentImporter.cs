@@ -38,7 +38,7 @@ internal sealed class ParliamentImporter(
     ILogger<ParliamentImporter> logger) : IParliamentImport
 {
     /// <summary>Raise when a parser or an upsert changes, so stored responses are applied again.</summary>
-    internal const int ParserVersion = 17;
+    internal const int ParserVersion = 18;
 
     /// <summary>Only one import at a time, across worker instances.</summary>
     internal const long LockKey = 0x4C54_3250_4152_4C;
@@ -1207,7 +1207,11 @@ internal sealed class ParliamentImporter(
                 bill.ESeimasUrl = p.Url;
             }
 
-            bill.RegisteredOn ??= p.RegisteredOn;
+            // Every revision is registered again, so an earlier day is the bill's own and corrects a later one kept before.
+            if (p.RegisteredOn is { } registered && (bill.RegisteredOn is not { } kept || registered < kept))
+            {
+                bill.RegisteredOn = registered;
+            }
         }
 
         // Design 7.2, "How a bill ended": the outcomes the projects' status names.

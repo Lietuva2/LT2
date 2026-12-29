@@ -89,6 +89,7 @@ Read before touching the Parliament module's client or import. The design is [07
 - `BillCatalogue.RejectionsAsync` recognises six whole wordings of an approved motion to reject the bill
   (`ApprovedRejections`; for example vote -60862), and a rejection e-seimas's status names (`bill_outcome`, design 7.2, "How a
   bill ended"). A later vote on that bill supersedes either for automatic closure.
+- A bill's registration day is the earliest any of its revisions' rows names: a later revision's chronology may hold only its own.
 - A bill's end is a field on e-seimas: `statusChronology` in `p2b.tais_docs` (register D13-D19; `SeimasParsers.Projects`) and
   "Būsena" with the chronology on the bill's page (`BillStatusPage`). Take the last event only: a new revision after it means
   the bill goes on. The status lags the vote by hours to days, and an old revision's page says
