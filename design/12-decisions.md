@@ -501,6 +501,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   confirmation too, and one by domain unless the new host is the confirmed domain. A summary names an organisation only
   once a moderator has looked at it since it last came into the queue (its `seen_at`, emptied by a new name or website)
   (8.14.2, 8.14.4, 8.14.14, 8.4; owner, 2026-12-14).
+- A moderator acts on a statement from its "⋯" on the bill's page, as on a member's argument; the statements to look at
+  are listed only on the "Moderavimas" page, not with the bill, and so are members' arguments (8.12.3, 8.14.14; owner,
+  2026-12-29).
 
 ## 8.15 Explanatory text and wording
 

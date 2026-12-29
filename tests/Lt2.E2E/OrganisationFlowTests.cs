@@ -124,7 +124,19 @@ public sealed class OrganisationFlowTests(AppealFlowTests.ModeratorFixture moder
             await rp.Locator("#organisations").GetByRole(AriaRole.Button, new() { Name = "Pranešti moderatoriams" }).ClickAsync();
             await Assertions.Expect(rp.GetByText("Ačiū. Moderatoriai peržiūrės jūsų pranešimą.")).ToBeVisibleAsync();
 
-            // 6. The moderator's queue: the new organisation and the reported statement; blocks the organisation.
+            // 6. The moderator: "Moderuoti" in the statement's "⋯" on the bill's page (design 8.14.14), with no list of statements
+            //    there; then the queue, with the new organisation and the reported statement; blocks the organisation.
+            await mod.SetViewportSizeAsync(1280, 900);
+            await mod.GotoAsync($"{Base}/seimas/XVP-0412");
+            var moderated = mod.Locator("#organisations article.statement").Filter(new() { HasText = name });
+            var moderate = moderated.Locator("button.menu__item[id^='moderate-statement-']");
+            await Assertions.Expect(moderate).ToBeEnabledAsync(new() { Timeout = 60_000 });
+            await moderated.Locator(".act__more").ClickAsync();
+            await moderate.ClickAsync();
+            await Assertions.Expect(moderated.Locator("[id^='moderation-statement-']")).ToContainTextAsync("Apsimeta kita organizacija");
+            await Assertions.Expect(moderated.Locator("button[id^='org-action-seen-']")).ToBeVisibleAsync();
+            await Assertions.Expect(mod.Locator("#moderation-panel")).Not.ToContainTextAsync(name);
+            await E2ESteps.ShootBothAsync(mod, Shots, "bill-organisations-moderator", mod.Locator("#organisations"));
             await mod.SetViewportSizeAsync(1280, 900);
             // Design 8.3: the statements and the organisations are tabs of their own ("Pozicijos", "Organizacijos").
             await mod.GotoAsync($"{Base}/moderavimas?skiltis=pozicijos");

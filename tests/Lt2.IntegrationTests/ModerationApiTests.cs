@@ -711,18 +711,20 @@ public sealed class ModerationApiTests(DatabaseFixture database) : ApiTest(datab
             var page = WebUtility.HtmlDecode(await browser.Client.GetStringAsync("/seimas/" + AppealSteps.ThirdBill));
             page.ShouldNotContain("id=\"moderation-panel\"", customMessage: who);
             page.ShouldNotContain("id=\"moderate-", customMessage: who);
-            page.ShouldNotContain("panel-reason-", customMessage: who);
             page.ShouldNotContain("autore@pavyzdys.test", customMessage: who + ": a waiting argument is not shown to others");
         }
 
-        // The moderator's answer carries the bill's arguments as the queue shows them; the panel lists the waiting one.
+        // The moderator's answer carries the bill's arguments as the queue shows them; the page lists none of them for the
+        // moderator (owner, 2026-12-29): the waiting one is in the queue only.
         var state = await moderator.ModerationBillAsync(AppealSteps.ThirdBill);
         var shownState = state.Reasons.Single(r => r.Id == shown.Id);
         shownState.MergeCandidates.ShouldContain(r => r.Text == AppealSteps.AgainstReason);
         state.Reasons.Single(r => r.Id == waiting.Id).Flags.ShouldBe(["email"]);
         state.Reasons.ShouldAllBe(r => r.Status == "pending" || r.Status == "published");
         var moderatorsPage = WebUtility.HtmlDecode(await moderator.Client.GetStringAsync("/seimas/" + AppealSteps.ThirdBill));
-        moderatorsPage.ShouldContain("id=\"panel-reason-" + waiting.Id + "\"");
+        moderatorsPage.ShouldContain("id=\"moderation-panel\"");
+        moderatorsPage.ShouldNotContain("autore@pavyzdys.test");
+        (await moderator.GetJsonAsync<ModerationQueueResponse>(AppealRoutes.ModerationQueue)).Reasons.ShouldContain(r => r.Id == waiting.Id);
 
         // Hiding from the page is the queue's action: recorded, audited and told to the author.
         (await moderator.PostAsync(AppealRoutes.With(AppealRoutes.HideReason, shown.Id), new StatementRequest { Statement = "Kartoja jau esamą argumentą įžeidžiamai." }))

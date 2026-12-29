@@ -161,7 +161,7 @@ public sealed class SharedComponentTests : BunitContext
     }
 
     [Fact]
-    public void A_queued_argument_in_the_panel_never_repeats_the_ids_of_the_public_list()
+    public void A_queued_argument_names_its_bill_and_says_it_is_not_yet_seen()
     {
         var reason = new QueueReasonResponse(Item, Guid.NewGuid(), new BillRefResponse("XVP-0412", "Pataisa"), "against", "Argumentas.", "Rūta Mockutė",
             "published", false, ["link"], [], [], DateTimeOffset.UnixEpoch);
@@ -171,12 +171,6 @@ public sealed class SharedComponentTests : BunitContext
         queue.Find($"#actions-{Item}").ShouldNotBeNull();
         queue.Find(".tag--ink").TextContent.ShouldBe("XVP-0412");
         queue.FindAll(".tag").Select(t => t.TextContent).ShouldContain(Text("Mod.NotSeen"));
-
-        var panel = Render<QueueReasonItem>(p => p.Add(c => c.Reason, reason).Add(c => c.Panel, true));
-        panel.Find($"#panel-reason-{Item}").ShouldNotBeNull();
-        panel.FindAll($"#actions-{Item}").ShouldBeEmpty("the argument in the public list beside it has those ids");
-        panel.Find($"#actions-panel-{Item}").ShouldNotBeNull();
-        panel.FindAll(".tag--ink").ShouldBeEmpty("the panel is on the bill's own page");
     }
 
     [Fact]

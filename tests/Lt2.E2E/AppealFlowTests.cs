@@ -8,7 +8,7 @@ namespace Lt2.E2E;
 /// The main path on a bill through real browsers against the stack (design 8.12, 10), at 1280 px and 390 px: every active
 /// bill is open at once, so a member writes an argument before taking any side (choosing its side), then takes a side
 /// (giving the consent first) and marks it "Man svarbu"; another takes the other side and writes one for the first side.
-/// A moderator moderates on the bill's page: writes the description, publishes a waiting argument, hides one, hides and
+/// A moderator moderates on the bill's page: writes the description, publishes a waiting argument from the queue, hides one, hides and
 /// restores the bill. And the public bill page once with JavaScript off. Each test takes back what it did through the
 /// API (sides cleared, arguments withdrawn), so the bills stay as they were.
 /// </summary>
@@ -194,7 +194,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
 
     /// <summary>
     /// Design 8.12.3 (arguments moderated on the bill's page too, decided by the owner on 2026-11-14): a moderator writes
-    /// the description of a bill on its page, publishes a waiting argument from the "Moderavimas" panel and hides another
+    /// the description of a bill on its page, publishes a waiting argument from the queue and hides another
     /// from "Moderuoti" under it; the author is emailed with the bill's link; a member sees none of the controls. Then the
     /// bill is hidden (taking part closes, with the statement on the page) and restored from the list of hidden items.
     /// </summary>
@@ -232,9 +232,8 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await Assertions.Expect(w.Locator("#add-reason")).ToBeEnabledAsync(new() { Timeout = 60_000 });
         await Assertions.Expect(w.Locator("#moderation-panel")).ToHaveCountAsync(0);
         await Assertions.Expect(w.Locator("[id^='moderate-']")).ToHaveCountAsync(0, new() { Timeout = 5_000 });
-        (await w.ContentAsync()).ShouldNotContain("panel-reason-");
 
-        // The moderator's page: the panel, the waiting argument in it, "Moderuoti" under the shown one.
+        // The moderator's page: the panel, with no list of arguments (owner, 2026-12-29), and "Moderuoti" under the shown one.
         await mod.GotoAsync($"{Base}/seimas/{Bill}");
         var panel = mod.Locator("#moderation-panel");
         await Assertions.Expect(panel).ToBeVisibleAsync(new() { Timeout = 60_000 });
@@ -249,11 +248,14 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await Assertions.Expect(mod.Locator("#about")).ToContainTextAsync(description, new() { Timeout = 30_000 });
         await Assertions.Expect(mod.Locator("#description-source")).ToContainTextAsync("Parašė moderatorius");
 
-        // Publish the waiting argument from the panel.
-        var waiting = mod.Locator("article[id^='panel-reason-']").Filter(new() { HasText = waitingText });
+        // The waiting argument is not on the page; it is published from the queue.
+        await Assertions.Expect(mod.Locator("main")).Not.ToContainTextAsync(waitingText);
+        await mod.GotoAsync($"{Base}/moderavimas?skiltis=argumentai");
+        var waiting = mod.Locator("article[id^='queue-reason-']").Filter(new() { HasText = waitingText });
         await Assertions.Expect(waiting).ToBeVisibleAsync(new() { Timeout = 60_000 });
-        await mod.ScreenshotAsync(new() { Path = Shot("panel-waiting-argument-1280.png"), FullPage = true });
         await ActAsync(waiting, "publish");
+        await Assertions.Expect(waiting.Locator("[role=status]")).ToContainTextAsync("paskelbta");
+        await mod.GotoAsync($"{Base}/seimas/{Bill}");
         await ShowAllReasonsAsync(mod);
         await Assertions.Expect(mod.Locator("#reasons-against .said").Filter(new() { HasText = waitingText })).ToBeVisibleAsync(new() { Timeout = 30_000 });
 

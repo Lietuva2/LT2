@@ -259,6 +259,32 @@ public sealed class RecordReasonsTests : BunitContext
     }
 
     /// <summary>
+    /// Owner, 2026-12-29: the arguments to look at are listed only on the "Moderavimas" page, not with the bill; what was reported
+    /// about one stands above its actions, behind its own "Moderuoti".
+    /// </summary>
+    [Fact]
+    public void The_bills_panel_lists_no_arguments_and_the_reports_on_one_stand_behind_its_Moderuoti()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        var reported = Queued(First) with { Reports = [new QueueReportResponse(Guid.NewGuid(), "other", "Klaidina.", DateTimeOffset.UnixEpoch)] };
+        var waiting = Queued(Guid.Parse("0193a1b2-0000-7000-8000-0000000000ff")) with { Status = "pending", Seen = false, Text = "Laukiantis tekstas" };
+        ((ApiFake)(object)Services.GetRequiredService<IModerationApi>()).On("GetBillAsync", ApiResult<ModerationBillResponse>.Ok(new ModerationBillResponse(
+            Guid.NewGuid(), Bill, "open", "", null, 100, "default", false, null, false, [reported, waiting], null, [])));
+        ((ApiFake)(object)Services.GetRequiredService<Lt2.Api.Contracts.Comments.ICommentModerationApi>())
+            .On("GetOnBillAsync", ApiResult<IReadOnlyList<Lt2.Api.Contracts.Comments.QueueCommentResponse>>.Ok([]));
+
+        var panel = Render<RecordModerationPanel>(p => p.Add(c => c.Number, Bill));
+        var reasons = Render<RecordReasons>(p => p.Add(c => c.Number, Bill).Add(c => c.Moderator, true));
+
+        panel.Find("#moderation-panel").TextContent.ShouldNotContain("Laukiantis tekstas");
+        panel.FindAll("article").ShouldBeEmpty();
+        reasons.Markup.ShouldNotContain("Laukiantis tekstas");
+        reasons.Find($"#moderate-{First}").Click();
+        reasons.Find($"#moderation-{First}").TextContent.ShouldContain("Klaidina.");
+        reasons.Find($"#action-keep-{First}").ShouldNotBeNull();
+    }
+
+    /// <summary>
     /// Owner, 2026-11-17: "when writing an argument with the argument list closed, it doesn't show up after posting". A published
     /// argument has no "Man svarbu" yet and the answer lists it last, beyond the two shown; it stands first in its side's column on
     /// top of the two already shown, marked and given the focus (which brings it into view), the list stays collapsed and its

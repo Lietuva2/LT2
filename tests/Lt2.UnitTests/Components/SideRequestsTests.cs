@@ -42,6 +42,7 @@ public sealed class SideRequestsTests : BunitContext
         _follows = Add<IFollowsApi>();
         _organisations = Add<IOrganisationsApi>();
         Add<IModerationApi>();
+        Add<IOrganisationModerationApi>();
         Add<IMyBillsApi>();
         Add<Lt2.Api.Contracts.Me.IProfilesApi>();
         Add<Lt2.Api.Contracts.Auth.IAuthApi>();

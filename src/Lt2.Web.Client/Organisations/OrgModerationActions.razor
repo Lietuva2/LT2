@@ -59,6 +59,12 @@
     /// <summary>The organisation's status (<c>active</c>, <c>blocked</c>), or the statement's (<c>pending</c>, <c>published</c>).</summary>
     [Parameter, EditorRequired] public string Status { get; set; } = "";
 
+    /// <summary>For a statement: a moderator has looked at it. "Palikti" is offered on one not yet seen or reported, as on an argument.</summary>
+    [Parameter] public bool Seen { get; set; }
+
+    /// <summary>For a statement: a report on it is open.</summary>
+    [Parameter] public bool Reported { get; set; }
+
     /// <summary>For a statement: the bill's final vote is recorded. A statement still waiting then is never published (design 6.9).</summary>
     [Parameter] public bool BillFinished { get; set; }
 
@@ -84,7 +90,7 @@
         {
             StatementStatuses.Pending when BillFinished => ["leave", "hide"],
             StatementStatuses.Pending => ["publish", "restrict", "hide"],
-            StatementStatuses.Published => ["seen", "restrict", "hide"],
+            StatementStatuses.Published => Reported || !Seen ? ["seen", "restrict", "hide"] : ["restrict", "hide"],
             _ => [],
         };
 
