@@ -18,7 +18,8 @@ Read before changing a page, a component or an island. The rules behind it are d
   shows them, with no CSS `order`, and named classes place the first ones in two columns on a wide screen (explicit rows; margins,
   not a row gap); the right one holds only `.bill-grid__sides`, sticky by its foot with a least height, so it works in any window without script. The speeches and the
   proposals are full-width while opened (`:has(> .props[open])`), and the voting's cell then ends above them. The repeated voting and all after it share one
-  `.stack`, in which `.ask-again` is sticky on a wide screen. A new part of the page is full-width unless it gets such a class. The vote's page keeps `.bill-body`
+  `.stack`, in which `.ask-again` is sticky on a wide screen. The votes and the summaries, short lists both, stand side by side in `#bill-lists.lists.lists--two`, the
+  front page's lists' own classes. A new part of the page is full-width unless it gets such a class. The vote's page keeps `.bill-body`
   (`.bill-body__main` and `aside.bill-body__aside` in the first row).
 - **A server page's reads stop with its request.** The server's clients (`Server*Api`) are registered with `AddServerApi`
   (`Services/RequestCancellation`): a call that passes no token reads with the GET's `RequestAborted`, and a read stopped

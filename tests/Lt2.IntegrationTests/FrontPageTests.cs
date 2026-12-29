@@ -241,7 +241,7 @@ public sealed partial class FrontPageTests(DatabaseFixture database) : ApiTest(d
 
     /// <summary>Design 8.7 (owner, 2026-12-29): two columns, unless one list has no day; the other then keeps the whole width.</summary>
     private static void ShouldPairTheListsOnlyWhenBothHaveADay(string html) =>
-        html.Contains("class=\"home-lists home-lists--two\"", StringComparison.Ordinal)
+        html.Contains("class=\"lists home-lists lists--two\"", StringComparison.Ordinal)
             .ShouldBe(html.Contains("id=\"home-day-", StringComparison.Ordinal) && html.Contains("id=\"home-voted-", StringComparison.Ordinal));
 
     [Fact]
