@@ -16,7 +16,8 @@ namespace Lt2.Identity.Application.Account;
 /// </summary>
 internal sealed class AccountHandlers(
     IDbContextFactory<IdentityDb> contexts, SessionFactsReader sessionFacts, Politicians.PoliticianHandlers politicians,
-    Representatives.RepresentativeAccess representatives, ISettings settings, IMpDirectory mps, TimeProvider clock)
+    Representatives.RepresentativeAccess representatives, Confirmation.IPersonProvider provider, PersonKeys personKeys,
+    ISettings settings, IMpDirectory mps, TimeProvider clock)
 {
     /// <summary>
     /// The account for <c>GET /me</c>: one statement for the account and one for this session's staff and MP state (shared with
@@ -85,7 +86,11 @@ internal sealed class AccountHandlers(
             profile is { IsPending: true, InvitationCode: null }
                 && await settings.GetAsync(SettingKeys.RegistrationRequiresInvitation, cancellationToken)
                 && !await Register.OfficialAddressGate.LetsThroughAsync(settings, mps, account.Email, cancellationToken),
-            profile.NameConfirmed && await settings.ConfirmedNamesAsync(cancellationToken));
+            profile.NameConfirmed && await settings.ConfirmedNamesAsync(cancellationToken),
+
+            // Design 6.2: "Profilis" invites who can confirm at the provider now and has not; an MP's own account takes no side, so it is not asked.
+            !account.PersonConfirmed && !profile.IsPending && politician?.IsMp != true && provider.IsConfigured
+                && await Confirmation.PersonConfirmationHandlers.IsPossibleAsync(personKeys, settings, cancellationToken));
     }
 
     private sealed record AccountRow(

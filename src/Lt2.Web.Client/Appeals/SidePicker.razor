@@ -1,4 +1,5 @@
 @using Lt2.Api.Contracts.Appeals
+@using Lt2.Api.Contracts.Me
 @inherits InteractiveBase<AppealUi>
 @implements IDisposable
 @inject NavigationManager Navigation
@@ -8,7 +9,8 @@
 @* Taking a side (design 8.12.1): the two buttons under the counts, on any active bill, the first side creating the bill's
    record. A visitor gets links to sign in, which also work without JavaScript. The side shown is only ever the visitor's
    own. Once a side is taken two quiet links offer what can follow (owner, 2026-12-28): writing an argument, whose form the
-   arguments' island opens, and inviting others, whose link opens in place (8.11.5). It stands twice on the page, in the
+   arguments' island opens, and inviting others, whose link opens in place (8.11.5). Right after the press, until the page is left, one
+   line under them invites whoever can confirm their identity and has not (6.2; owner, 2026-12-29). It stands twice on the page, in the
    voting sheet and again after the arguments (Short, without the lines), told apart by IdPrefix. The MP's own account takes no
    side (design 8.5.4, owner 2026-11-17): once the island runs it shows one line pointing to the MP's response instead. *@
 <div class="stack stack--tight" id="@(IdPrefix)side-picker">
@@ -45,6 +47,10 @@
             {
                 <ShareLine Path="@($"/seimas/{Uri.EscapeDataString(Number)}")" IdPrefix="@IdPrefix" />
             }
+            @if (_inviteIdentity)
+            {
+                <p class="small" id="@(IdPrefix)side-identity">@L["Side.Identity"] <a href="@IdentityRoutes.AccountPart">@L["Side.IdentityLink"]</a></p>
+            }
         }
         else if (!Short)
         {
@@ -60,6 +66,9 @@
     private bool _signedIn;
     private bool _mpAccount;
     private bool _inviting;
+
+    /// <summary>A side was just taken with this pair by someone who can confirm their identity and has not: never on a later visit, so it is said once a press.</summary>
+    private bool _inviteIdentity;
 
     /// <summary>Until the island knows the person's own answer and whether this is an MP's own account, which takes no side.</summary>
     private bool _reading = true;
@@ -140,5 +149,6 @@
     {
         State.Announce(Number, this);
         Mine = await State.MineAsync(Number) ?? Mine;
+        _inviteIdentity = Mine?.Side is not null && (await Account.MeAsync())?.IdentityInvited == true;
     }
 }

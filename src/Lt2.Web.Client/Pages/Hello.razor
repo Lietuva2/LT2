@@ -27,6 +27,16 @@ else
             }
         </p>
 
+        @* Design 6.2 (owner, 2026-12-29): the invitation to confirm one's identity, beside the level it would change; the choice of the name,
+           what is kept and the button that leaves the site are where it leads. In the page the server renders too, so nothing moves. *@
+        @if (Me.IdentityInvited)
+        {
+            <div class="note note--quiet note--act" id="identity-invite">
+                <p>@L["Identity.Invite"]</p>
+                <a class="btn btn--plain" href="@IdentityRoutes.AccountPart" id="identity-invite-link">@L["Identity.InviteLink"]</a>
+            </div>
+        }
+
         @* Design 8.5.1, 8.5.4 (owner, 2026-11-17): the MP whose official address this is, filled in the browser only. *@
         <MyMpLine />
 

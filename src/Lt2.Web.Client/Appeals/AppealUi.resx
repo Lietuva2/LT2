@@ -1652,6 +1652,8 @@
   <data name="Side.Short.for" xml:space="preserve"><value>Už</value></data>
   <data name="Side.Short.against" xml:space="preserve"><value>Prieš</value></data>
   <data name="Side.Invite" xml:space="preserve"><value>Pakviesti kitus</value></data>
+  <data name="Side.Identity" xml:space="preserve"><value>Patvirtinus tapatybę, jūsų pasirinkimą skaičiuosime ir prie patvirtintų asmenų.</value></data>
+  <data name="Side.IdentityLink" xml:space="preserve"><value>Patvirtinti tapatybę</value></data>
   <data name="Side.Early" xml:space="preserve"><value>Palaukite, puslapis dar kraunamas.</value></data>
   <data name="Sides.Ask" xml:space="preserve"><value>Ko prašote Seimo narių?</value></data>
   <data name="Sides.Participants" xml:space="preserve"><value>Dalyviai</value></data>

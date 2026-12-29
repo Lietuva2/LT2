@@ -461,7 +461,11 @@ internal sealed class PersonConfirmationHandlers(
     }
 
     /// <summary>The setting is on and the key of the hashes is there: an administrator can confirm, and a provider where one is configured.</summary>
-    private async Task<bool> IsPossibleAsync(CancellationToken ct) => keys.Configured && await settings.GetAsync(SettingKeys.IdentityEnabled, ct);
+    private Task<bool> IsPossibleAsync(CancellationToken ct) => IsPossibleAsync(keys, settings, ct);
+
+    /// <summary>Confirming is on and the site has the key for it, at a provider or by an administrator.</summary>
+    internal static async Task<bool> IsPossibleAsync(PersonKeys keys, ISettings settings, CancellationToken ct) =>
+        keys.Configured && await settings.GetAsync(SettingKeys.IdentityEnabled, ct);
 
     private static Guid? SessionOf(ClaimsPrincipal user) =>
         Guid.TryParse(user.FindFirstValue(SessionTicketStore.SessionIdClaim), out var id) ? id : null;

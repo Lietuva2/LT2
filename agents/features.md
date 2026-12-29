@@ -201,6 +201,9 @@ transaction; `ConfirmedPersons`, `ConfirmedCounts` and `ConfirmedRules` count at
 Locally: `deploy/standin.env` has the invented provider and `--identity-confirmation` switches the setting on; `--demo-appeal` marks three in ten of
 XVP-0412's invented people (`DemoConfirmed`). The one note under a side's number, confirmed persons or older accounts: `SideNotes.OfConfirmed` (Vocabulary), `SideNote.razor`, `SurgeNote.razor`, the MP email's `SideNote`. Tests: `IdentityConfirmationTests`, `ConfirmedRuleTests`, `PersonConfirmationTests`, `MyIdentityTests`.
 
+**Invitation to confirm** (design 6.2, 8.12.1): `MeResponse.IdentityInvited` (decided in `AccountHandlers`), shown by `Hello` (`#identity-invite`) and, after a press, by `SidePicker`
+(`#side-identity`).
+
 **Confirmed name** (design 6.2; owner, 2026-12-29; off: `Identity:ConfirmedName`, and only with `Identity:Enabled`: `SettingRules.ConfirmedNamesAsync`). The box
 `#identity-show-name` in `MyIdentity` sends `IdentityStartRequest.ShowName`; the attempt keeps `with_name`, the provider is asked for `given_name family_name` only then,
 `ProfileRules.ConfirmedName` writes it as a name, and `PersonConfirmationHandlers.TakeNameAsync` sets `profile.display_name` with `name_confirmed`. The mark is cleared by

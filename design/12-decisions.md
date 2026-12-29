@@ -45,6 +45,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   at least 10 joined or left (6.6, 2026-12-24).
 - Speaking for an organisation needs a confirmed identity and a passkey, both; a setting switches it on from a day and off at once
   (6.2, 2026-12-24). MPs, their offices, staff and members acting in their own name keep their rules.
+- Confirming one's identity is encouraged in two places (6.2, 8.12.1, 2026-12-29): at the top of "Profilis" and, right after a side is taken, on the bill's page.
 - A member may show their confirmed name (6.2, 2026-12-29): by a tick while confirming their identity the display name comes from the provider and
   carries its mark: a small tick on arguments and comments, the tag "Patvirtintas vardas" on the public profile, and the account's own level says it; changing it by
   hand is asked about first and takes the mark away; without the tick the site does not receive the

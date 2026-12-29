@@ -384,6 +384,8 @@
   <data name="Pledge.Bar.StepsNote" xml:space="preserve"><value>Sumos skaičiuojamos nuo pradžios: kiek iš viso reikia surinkti iki kiekvieno etapo. Mokėjimo rekvizitus siunčiame tik pasiekus tikslą.</value></data>
   <data name="Identity.Title" xml:space="preserve"><value>Tapatybės patvirtinimas</value></data>
   <data name="Identity.Text" xml:space="preserve"><value>Prie skaičių Seimo nariai matys, kiek dalyvių yra patvirtinti asmenys: skirtingi, tikri žmonės. Patvirtinti tapatybę neprivaloma.</value></data>
+  <data name="Identity.Invite" xml:space="preserve"><value>Patvirtinus tapatybę, jūsų pozicijas skaičiuosime ir prie patvirtintų asmenų. Seimo nariai matys, kiek jų yra.</value></data>
+  <data name="Identity.InviteLink" xml:space="preserve"><value>Patvirtinti tapatybę</value></data>
   <data name="Identity.Kept" xml:space="preserve"><value>Ką apie mane saugosite?</value></data>
   <data name="Identity.KeptAnswer" xml:space="preserve"><value>Kad tapatybė patvirtinta, kada ir ar tai padarė administratorius, ir iš asmens kodo apskaičiuotą reikšmę, pagal kurią atpažįstame, kad tas pats žmogus jau patvirtino kitą paskyrą. Asmens kodo nesaugome, vardo neįrašome. Kitiems nerodome, kad patvirtinote.</value></data>
   <data name="Identity.KeptAnswerName" xml:space="preserve"><value>Kad tapatybė patvirtinta, kada ir ar tai padarė administratorius, ir iš asmens kodo apskaičiuotą reikšmę, pagal kurią atpažįstame, kad tas pats žmogus jau patvirtino kitą paskyrą. Asmens kodo nesaugome. Vardą ir pavardę gauname tik tada, kai pažymite, kad juos rodytume: tada jie tampa jūsų vardu svetainėje. Nepažymėjus kitiems nerodome, kad patvirtinote.</value></data>

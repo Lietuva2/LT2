@@ -475,6 +475,32 @@ public sealed class SidePickerTests : BunitContext
         asked.ShouldBe(Bill);
     }
 
+    /// <summary>
+    /// Design 6.2, 8.12.1 (owner, 2026-12-29): right after a side is taken one line invites whoever can confirm their identity and has not; a
+    /// later visit has none, and taking the side back takes the line away.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Right_after_a_side_is_taken_who_can_confirm_their_identity_is_invited_to(bool invited)
+    {
+        _me.On("GetAsync", ApiResult<MeResponse>.Ok(new MeResponse { RegistrationComplete = true, IdentityInvited = invited }));
+        _appeals.On("GetMineAsync", Mine("for"));
+        Render<SidePicker>(p => p.Add(c => c.Number, Bill)).FindAll("#side-identity").ShouldBeEmpty("the side was taken on an earlier visit");
+
+        _appeals.OnEach("GetMineAsync", Mine("against"), Mine(null));
+        _appeals.On("TakePositionAsync", ApiResult.Ok());
+        _appeals.On("ClearPositionAsync", ApiResult.Ok());
+        var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
+        picker.FindAll(".sides button")[1].Click();
+        picker.WaitForAssertion(() => picker.FindAll(".sides button")[1].GetAttribute("aria-pressed").ShouldBe("true"));
+        picker.FindAll("#side-identity a").Select(a => a.GetAttribute("href")).ShouldBe(invited ? ["/paskyra/saugumas#identity"] : []);
+
+        picker.FindAll(".sides button")[1].Click();
+        picker.WaitForAssertion(() => picker.FindAll(".side-next").ShouldBeEmpty());
+        picker.FindAll("#side-identity").ShouldBeEmpty();
+    }
+
     [Fact]
     public void Without_a_side_there_is_nothing_to_follow_it_with()
     {

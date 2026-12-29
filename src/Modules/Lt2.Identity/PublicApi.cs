@@ -30,6 +30,7 @@ public sealed record RegistrationCompletion(string? DisplayName, bool ConfirmsAd
 /// <paramref name="EmailProven"/>: a code or a link sent to the address came back, whatever <paramref name="VerificationLevel"/> says.
 /// <paramref name="InvitationNeeded"/>: a pending account that holds no invitation while registering needs one, so the
 /// registration's completion asks for it (design 6.2). <paramref name="NameConfirmed"/>: the display name is a confirmed one and marked now.
+/// <paramref name="IdentityInvited"/>: the person can confirm their identity at the provider now and has not; never for an MP's own account.
 /// </summary>
 public sealed record AccountSummary(
     Guid Id,
@@ -54,7 +55,8 @@ public sealed record AccountSummary(
     bool PasskeyProvesEmailChange = false,
     string? PasskeyChange = null,
     bool InvitationNeeded = false,
-    bool NameConfirmed = false);
+    bool NameConfirmed = false,
+    bool IdentityInvited = false);
 
 /// <summary>
 /// A sign-in's outcome: <paramref name="AccountChanged"/> when the browser was signed in to another account, whose session
