@@ -392,8 +392,11 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   (8.12.5, 8.16.1, 2026-12-04); the lists of votes have "Komitetas" too (8.18), the MPs' and the organisations'
   lists have a box "Tik mano" (7, 8.14.14), and the statistics' closed bills "Komitetas" (8.26). Applying a list's filters keeps the
   reader's place, and the filters beyond the search fold under "Filtrai", closed until one is set (8.12.5, 8.18, 2026-12-04).
-  One layout for every list's form (2026-12-05): the search with "Ieškoti" beside it; "Filtrai" with the closed control "Rikiuoti" (2026-12-28) or the list's links
+  One layout for every list's form (2026-12-05): the search with "Ieškoti" as a magnifier at its end; beside it "Filtrai" with the closed control "Rikiuoti" (2026-12-28) or the list's links
   ("Pagal balsą") on the same line, acting on press; the panel with its own "Rodyti" (8.18 "A list's filter form", 8.26).
+- The views of "Projektai" are tabs on the list's white sheet, and "Aktualūs · Mano · Visi" a white tab at its other end that opens downwards, not a second row of
+  tabs, which would show two chosen at once; on a phone it is a row of buttons under the views. The search is a short field, not the sheet's width, and what
+  "Aktualūs" and "Mano" are is behind the page's "i" (8.12.5, 8.18, 8.21, 2026-12-29).
 - `/projektai` orders by activity (the default; a plain sum of participants, published arguments and, since
   2026-11-25, followers, which also picks the front page's cards), by planned date, or by the latest activity: the last side, argument, comment, organisation's
   statement or MP's response, each row then showing "Paskutinė veikla …"; nothing per person is kept; the same side

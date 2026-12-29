@@ -171,12 +171,10 @@
 <data name="List.Found" xml:space="preserve"><value>Rasta projektų: {0}</value></data>
 <data name="List.Planned" xml:space="preserve"><value>Planuojami per 14 dienų</value></data>
 <data name="List.BroadInterest" xml:space="preserve"><value>Aktualūs</value></data>
-<data name="List.BroadInterest.Hint" xml:space="preserve"><value>Kas yra aktualūs daugeliui?</value></data>
 <data name="List.BroadInterest.Answer" xml:space="preserve"><value>Projektai, kurie tikriausiai rūpės daugeliui: jie keičia daugelio žmonių išlaidas, pajamas ar teises arba yra apie tai, dėl ko plačiai diskutuojama. DI tai įvertina pagal projekto pavadinimą ir aprašymą, o moderatorius gali šį vertinimą pataisyti. Projektai be aprašymo į šį sąrašą nepatenka.</value></data>
 <data name="Interest.Switch" xml:space="preserve"><value>Kurie projektai rodomi</value></data>
 <data name="Interest.All" xml:space="preserve"><value>Visi</value></data>
 <data name="Interest.Mine" xml:space="preserve"><value>Mano</value></data>
-<data name="Interest.Mine.Hint" xml:space="preserve"><value>Kas yra „Mano“?</value></data>
 <data name="Interest.MineNone" xml:space="preserve"><value>Čia dar nėra jūsų sekamų projektų.</value></data>
 <data name="Interest.MineNone.Votes" xml:space="preserve"><value>Balsavimų dėl jūsų sekamų projektų čia dar nėra.</value></data>
 <data name="Interest.Switch.Votes" xml:space="preserve"><value>Kurie balsavimai rodomi</value></data>

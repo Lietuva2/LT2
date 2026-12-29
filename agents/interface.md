@@ -192,19 +192,21 @@ Read before changing a page, a component or an island. The rules behind it are d
   rule; a label or crumbs above it stay outside, and the lead and the filters follow in `div.stack.page-head__rest`. Its
   margins assume `main`'s `.stack--loose` gap. `--page-head` (one line of title, through
   `main:has`) places the dates and the `scroll-margin-top` of every element with an id after it. **The menu's five lists** (owner, 2026-12-28) have
-  `<PageHeading Title Hint>` instead, which scrolls away: what the page is goes into `Hint` (the "i"), not a lead, and the views, the
-  search and the filters follow in `div.stack.list-top`. **What is fixed at the bottom of the window** counts in `var(--bar)`, the phone's bar. Under 54rem the head's h1 is `--fs-4`. **A list whose h2 stands on the ground above its
+  `<PageHeading Title Hint>` instead, which scrolls away: what the page is goes into `Hint` (the "i"), not a lead, and the
+  search and the filters follow in `div.stack.list-top`; the lists with views or `<ListSwitch>` have `div.list-tabs` round the heading, `<ProjectViews>` and the
+  switch instead, right before the `.sheet` they stand on, whose first row is the form (`.sheet > .list-filters`). **What is fixed at the bottom of the window** counts in `var(--bar)`, the phone's bar. Under 54rem the head's h1 is `--fs-4`. **A list whose h2 stands on the ground above its
   filters and sheet, in one container with them** (the statistics' comparison), gives that h2 `class="ground-head"`:
   sticky within that container on the ground's colour, `--ground-head` its height for the landings after it.
 - **A list's filter form (owner, 2026-12-04, 2026-12-05; design 8.18 "A list's filter form"):** one GET
   `form.list-filters` with `data-enhance` (applying keeps the reader's place; links to another page keep it only inside
-  `data-keep-place`, as `ProjectViews` does, `js/lt2-navigation.js`): `<SearchBar>` (field, "Ieškoti", "Išvalyti"
-  when `ClearHref` is set), then `<FilterBox Id Active Tools>` (`Components/Appeals`): one `.list-tools` line with the
+  `data-keep-place`, as `ProjectViews` does, `js/lt2-navigation.js`): `<SearchBar>` (field, "Ieškoti" as a magnifier, "Išvalyti"
+  when `ClearHref` is set), then `<FilterBox Id Active Tools>` (`Components/Appeals`): one `.list-tools` line, from 60rem beside the search, with the
   orders or links (`Tools`: `<SortBox Label Current Options>`, the closed "Rikiuoti: …", or "Pagal balsą", on the right) and the closed
   `details.more.filters__more` whose panel holds the other filters and its own "Rodyti" (`#{Id}-apply`), open with
   "Filtrai (n)" once one is set. The committee is `<CommitteeSelect>`, "Aktualūs" no box but the switch over the
   list, `<ListSwitch>` (`ListPart`: `aktualus=taip|visi`, `BroadInterestOnly`; a member's "Mano", `mano=taip`, `MineOnly`, its number only
-  while shown), which stands on the ground above the list's sheet, never in it; on the MPs' and organisations' lists, without the switch, "Tik mano" is a box, `<MineOnlyBox>`. No `ChildContent` gives
+  while shown), a closed `details.part-box` at the sheet's edge and, under 48rem, the same links as `nav.part-line` (ids end in `-phone`; CSS shows one of the two); what the part is comes from
+  `ListPartWords.Explained` into the heading's `Hint`; on the MPs' and organisations' lists, without the switch, "Tik mano" is a box, `<MineOnlyBox>`. No `ChildContent` gives
   the line alone.
 - **Lists of bills show one number a side and nothing under them (owner, 2026-11-21):** no count for accounts older than
   30 days in brackets, no note, no hint, no "not a representative poll"; those stay on the bill's page, the summaries,

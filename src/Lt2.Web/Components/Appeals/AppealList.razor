@@ -8,6 +8,7 @@
 @inject IAppealsApi Appeals
 @inject Lt2.Api.Contracts.Parliament.IParliamentApi Parliament
 @inject IStringLocalizer<AppealText> T
+@inject IStringLocalizer<AppealUi> U
 @inject Formats F
 @inject NavigationManager Navigation
 
@@ -27,9 +28,16 @@
 
 @* Design 8.21, 8.16.5: the page's name with what the view shows behind an "i", then the views of "Projektai", the search and
    the order, close together, so the first bill is in sight. All of it scrolls away. *@
-<PageHeading Title="@T["List.Title"]" Hint="@(Closed ? T["List.Lead.Closed"] : T["List.Lead.Active"])" />
-<div class="stack list-top">
+<div class="list-tabs">
+    <PageHeading Title="@T["List.Title"]" Hint="@ListPartWords.Explained(Closed ? T["List.Lead.Closed"] : T["List.Lead.Active"], Part, votes: false, T, U)" />
     <ProjectViews Current="@(Closed ? ProjectView.Closed : ProjectView.Active)" />
+    @if (_page is { } shown)
+    {
+        <ListSwitch Shown="Part" Marked="_marked" Mine="shown.Total" All="_all" Href="part => Link(null, Sort, Planned, part: part)" />
+    }
+</div>
+
+<div class="sheet stack" id="appeal-results">
     <AuthorizeView>
         <Authorized>
             <Lt2.Web.Client.Components.NeedsScript />
@@ -58,15 +66,8 @@
             }
         </FilterBox>
     </form>
-    @if (_page is { } shown)
+    @if (_page is { } page)
     {
-        <ListSwitch Shown="Part" Marked="_marked" Mine="shown.Total" All="_all" Href="part => Link(null, Sort, Planned, part: part)" />
-    }
-</div>
-
-@if (_page is { } page)
-{
-    <div class="sheet stack" id="appeal-results">
         @* The switch says how many bills there are; without it, and for a screen reader, this line does. *@
         <p class="small num @(_marked > 0 ? "visually-hidden" : null)" role="status" id="found">@T.Format("List.Found", Display.Number(page.Total))</p>
         @if (_other > 0)
@@ -107,8 +108,8 @@
             @* The end of the marked bills, or of the member's own, is not the end of the list (owner, 2026-12-22: "a clear way to see all"). *@
             <p class="num"><a href="@Link(null, Sort, Planned, part: ListPart.All)" id="to-all">@T.Format(Closed ? "Interest.ToAll.Closed" : "Interest.ToAll", Display.Number(_all))</a></p>
         }
-    </div>
-}
+    }
+</div>
 
 
 @code {

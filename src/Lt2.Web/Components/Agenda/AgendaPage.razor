@@ -8,6 +8,7 @@
 @inject Formats F
 @inject Lt2.Api.Contracts.Follows.IFollowsApi Follows
 @inject IStringLocalizer<Lt2.Web.Components.Appeals.AppealText> A
+@inject IStringLocalizer<Lt2.Web.Client.Appeals.AppealUi> U
 
 @* The agenda (design 8.11.1): public, server-rendered, readable without JavaScript. What the Seimas plans to consider, by
    day, earliest first, from the lrs.lt agenda (10–12 days ahead, changes often: "Planuojama …", never a countdown); the
@@ -21,23 +22,12 @@
 <LinkPreview Title="@T["Agenda.Title"]" Description="@T["Preview.Agenda"]" />
 
 @* Design 8.21, 8.16.5: the page's name with what the view shows behind an "i", then the views of "Projektai" and the order. *@
-<PageHeading Title="@A["List.Title"]" Hint="@T["Agenda.Lead"]" />
-<div class="stack list-top">
+<div class="list-tabs">
+    <PageHeading Title="@A["List.Title"]" Hint="@Lt2.Web.Components.Appeals.ListPartWords.Explained(T["Agenda.Lead"], _part, votes: false, A, U)" />
     <ProjectViews Current="ProjectView.Agenda" />
-    <AuthorizeView>
-        <Authorized>
-            <Lt2.Web.Client.Components.NeedsScript />
-        </Authorized>
-    </AuthorizeView>
-
-@* Design 8.11.1 (owner, 2026-12-04): two orders for the whole page as plain links, the days grown staying grown. *@
-@if (_agenda is { Days.Count: > 0 })
-{
-    <FilterBox Id="agenda-orders" Tools="Orders" />
-}
-@* Design 8.11.1, 8.12.5 (owner, 2026-12-22): the page opens with the marked bills; the switch is for both sheets, so it stands
-   over them. With "Mano" the server renders that member's page (design 8.16.1, the one exception). *@
-<ListSwitch Shown="_part" Marked="_marked" Mine="_mine" All="_all" Href="part => List(part)" />
+    @* Design 8.11.1, 8.12.5 (owner, 2026-12-22): the page opens with the marked bills; the switch is for both sheets, so it stands
+       over them. With "Mano" the server renders that member's page (design 8.16.1, the one exception). *@
+    <ListSwitch Shown="_part" Marked="_marked" Mine="_mine" All="_all" Href="part => List(part)" />
 </div>
 
 @* The list of what is coming on its sheet. Its heading row "Seimo posėdžiai" stays at the top of the screen while the sheet scrolls past,
@@ -45,19 +35,31 @@
    Nothing stands under it: what the numbers are is said on the bill's page and the methodology (owner, 2026-11-21). *@
 <section class="sheet stack" aria-labelledby="h-coming" id="agenda-coming">
     <div class="row list-head"><h2 id="h-coming">@T["Agenda.SeimasDays"]</h2></div>
-    <p class="small" id="agenda-source">
-        @* An explicit space: Razor drops the white space between the sentences. *@
-        @T["Agenda.Source"]@(" ")
-        @if (_agenda?.AgendaReadAt is { } readAt)
+    <AuthorizeView>
+        <Authorized>
+            <Lt2.Web.Client.Components.NeedsScript />
+        </Authorized>
+    </AuthorizeView>
+    @* The two orders (owner, 2026-12-04) are for the whole page, as links, the days grown staying grown. *@
+    <div class="agenda-line">
+        <p class="small" id="agenda-source">
+            @* An explicit space: Razor drops the white space between the sentences. *@
+            @T["Agenda.Source"]@(" ")
+            @if (_agenda?.AgendaReadAt is { } readAt)
+            {
+                @T.Format("Agenda.ReadAt", Display.DayTime(readAt))
+            }
+            else
+            {
+                @T["Agenda.NeverRead"]
+            }
+            @* Each day links its own agenda document beside its date (PlannedDay; owner, 2026-12-04). *@
+        </p>
+        @if (_agenda is { Days.Count: > 0 })
         {
-            @T.Format("Agenda.ReadAt", Display.DayTime(readAt))
+            @Orders
         }
-        else
-        {
-            @T["Agenda.NeverRead"]
-        }
-        @* Each day links its own agenda document beside its date (PlannedDay; owner, 2026-12-04). *@
-    </p>
+    </div>
     @if (_agenda is null || _agenda.Days.Count == 0)
     {
         <p id="agenda-none">@T["Agenda.NonePlanned"]</p>

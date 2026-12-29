@@ -2,7 +2,7 @@
    it. Opened, the orders stand in a small panel under it as plain links that act on press. The browser's own disclosure, no
    script needed; js/lt2-account.js closes it on Escape, on a press outside and when focus leaves (data-nav-menu). *@
 <details class="sort-box" id="@Id" data-nav-menu>
-    <summary class="filters__toggle" id="@(Id + "-toggle")">@Label @Options.First(o => o.Key == Current).Name</summary>
+    <summary class="filters__toggle" id="@(Id + "-toggle")"><span><span class="sort-box__label">@(Label + " ")</span>@Options.First(o => o.Key == Current).Name</span></summary>
     <ul class="sort-box__list">
         @foreach (var option in Options)
         {

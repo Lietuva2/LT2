@@ -114,7 +114,7 @@ without a name or a line. The menu has one level (owner, 2026-12-28): `a.top__li
 `details#bar-more`, closed by `js/lt2-account.js` like the account item through `data-nav-menu`). `--bar` in `lt2.css` is the bar's
 height, 0 on a wide screen: whatever is fixed at the bottom of the window stands above it. `MenuSections.CurrentMark` says
 `page` on an item's own address and `true` under it (a vote, a bill, a profile, a summary's date page). The five lists are headed by
-`Layout/PageHeading` (their own name and the "i" `#page-what`) with the views, search and filters in `div.stack.list-top`; "Projektai" has the views
+`Layout/PageHeading` (their own name and the "i" `#page-what`) with the views and the switch in `div.list-tabs` on the list's sheet, or the search and filters in `div.stack.list-top`; "Projektai" has the views
 "Artimiausi", "Svarstomi", "Pasiūlymai", "Baigti" (`<ProjectViews>`). The
 account item (`Layout/AccountMenu`) is a `<details>` with "Mano paskyra" and "Atsijungti" (the server-rendered sign-out form);
 `js/lt2-account.js` fills the name and the account's links (staff screens, an MP's projects, accepting changed terms; for a
@@ -1102,7 +1102,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   `BillListQuery.BroadInterestOnly` (`broadInterest=true`). Both views of `/projektai`, `/darbotvarke`, `/seimas/balsavimai` and
   `/p/{slug}/balsavimai` open with the marked bills (`OpensMarked` of `AppealList`, `AgendaPage`, `VoteListState`:
   no search, no filter; `aktualus=visi` is everything, `BroadInterestOnly`) and have `<ListSwitch>`
-  (`#interest-marked`, `#interest-mine` for a member, `#interest-all`; `#to-all` after the last row, `#committees-to-all` on the agenda's second sheet) from
+  (`#interest-toggle` opens it; `#interest-marked`, `#interest-mine` for a member, `#interest-all`; `#to-all` after the last row, `#committees-to-all` on the agenda's second sheet) from
   `allTotal` and `broadInterestTotal`; the votes and an MP's votes count and narrow by the numbers of
   `IAppealsModule.BroadInterestBillsAsync` (`VoteHistoryFilter.Marked`, `MpVoteFilter.Marked`), the agenda page by
   `AgendaItemResponse.BroadInterest`, a planned day's head saying "3 iš 24 projektų" (`AgendaWords.BillsOf`). A link that

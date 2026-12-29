@@ -50,6 +50,7 @@ public sealed partial class ReasonsToComeTests : E2ETest
         marked.ShouldBeGreaterThan(0);
         (await page.Locator("#agenda-coming li.tl-item:has([data-broad-interest])").CountAsync()).ShouldBe(marked, "every row is of a marked bill");
 
+        await page.Locator("#interest-toggle").ClickAsync();
         await page.Locator("#interest-all").ClickAsync();
         await page.WaitForURLAsync(Base + "/darbotvarke?aktualus=visi", new() { Timeout = E2ESteps.Slow });
         await Assertions.Expect(page.Locator("#interest-all[aria-current=page]")).ToHaveCountAsync(1);

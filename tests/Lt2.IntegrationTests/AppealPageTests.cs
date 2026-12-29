@@ -395,7 +395,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         head.ShouldNotContain("Lietuva 2.0");
         head.ShouldNotContain("id=\"tab-active\"");
         html.ShouldNotContain("<p class=\"label\">Lietuva 2.0</p>");
-        html.ShouldMatch("<div class=\"stack list-top\">\\s*<nav class=\"views\" aria-label=\"Projektų sąrašai\" data-keep-place>");
+        html.ShouldMatch("</div>\\s*<nav class=\"views\" aria-label=\"Projektų sąrašai\" data-keep-place>", "the views stand under the name, on the sheet");
         html.ShouldMatch("<p class=\"small num[^\"]*\" role=\"status\" id=\"found\">Rasta projektų: ");
 
         // Owner, 2026-11-23: the row is the agenda's: the sides' numbers stand in the side column with the bar (one number a
@@ -423,7 +423,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         form = form[..form.IndexOf("</form>", StringComparison.Ordinal)];
         form.ShouldContain("<label class=\"check small\"><input type=\"checkbox\" id=\"planned-only\" name=\"planuojami\" value=\"taip\" /><span>Planuojami per 14 dienų</span></label>");
         form.IndexOf("id=\"planned-only\"", StringComparison.Ordinal).ShouldBeLessThan(form.IndexOf("id=\"bill-filters-apply\"", StringComparison.Ordinal), "above the panel's button");
-        form.ShouldContain("id=\"q-search\">Ieškoti</button>", customMessage: "\"Ieškoti\" beside the search");
+        form.ShouldMatch("(?s)id=\"q-search\"><svg [^>]*>.*?</svg><span class=\"visually-hidden\">Ieškoti</span></button>", "\"Ieškoti\" is the magnifier at the field's end");
         html.ShouldNotContain("id=\"planned\"");
         var (_, oldSort) = await PageAsync(stranger, "/projektai?rikiuoti=argumentai");
         oldSort.ShouldContain("<b aria-current=\"true\" id=\"sort-aktyvumas\">", customMessage: "an old order falls back to the default");

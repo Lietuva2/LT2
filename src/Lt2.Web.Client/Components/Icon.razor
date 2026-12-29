@@ -26,6 +26,10 @@
         case "down":
             <path d="M6 9.5l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
             break;
+        case "search":
+            <circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4" />
+            <path d="M15.5 15.5l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+            break;
         case "info":
             <circle cx="12" cy="12" r="9.25" fill="none" stroke="currentColor" stroke-width="1.8" />
             <path d="M12 11v5.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
@@ -43,6 +47,6 @@
 </svg>
 
 @code {
-    /// <summary><c>heart</c> ("Man svarbu"), <c>agree</c> ("Sutinku"), <c>chat</c> ("Komentarai"), <c>dots</c> (more actions), <c>plus</c> ("Parašyti argumentą"), <c>down</c> (a moderator's "Kiti veiksmai"), <c>info</c> (the hint's small circled "i"), <c>confirmed</c> (the filled tick beside a confirmed name), <c>calendar</c> (the button beside a typed date field).</summary>
+    /// <summary><c>heart</c> ("Man svarbu"), <c>agree</c> ("Sutinku"), <c>chat</c> ("Komentarai"), <c>dots</c> (more actions), <c>plus</c> ("Parašyti argumentą"), <c>down</c> (a moderator's "Kiti veiksmai"), <c>info</c> (the hint's small circled "i"), <c>confirmed</c> (the filled tick beside a confirmed name), <c>calendar</c> (the button beside a typed date field), <c>search</c> (the button in a list's search field).</summary>
     [Parameter, EditorRequired] public string Name { get; set; } = "";
 }
