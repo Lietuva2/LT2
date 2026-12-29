@@ -76,6 +76,7 @@ public static class MigrationRunner
         {
             // Before the first change, so a database this version refuses keeps its passwords, grants and schemas, and the
             // version still running on it goes on.
+            await RefuseTablesWithoutHistoryAsync(held, cancellationToken);
             await SquashedMigrations.CheckAsync(held, cancellationToken);
             await RunLockedAsync(configuration, args, cancellationToken);
         }
@@ -84,6 +85,47 @@ public static class MigrationRunner
             await using var unlock = new NpgsqlCommand("SELECT pg_advisory_unlock(@key)", held);
             unlock.Parameters.AddWithValue("key", LockKey);
             await unlock.ExecuteNonQueryAsync(CancellationToken.None);
+        }
+    }
+
+    /// <summary>
+    /// Refuses a database where a module has tables but its migration history is missing or empty (a partial restore): it would
+    /// pass for a new module and fail on its first <c>CREATE TABLE</c>, after other changes. A module without tables is new.
+    /// </summary>
+    private static async Task RefuseTablesWithoutHistoryAsync(NpgsqlConnection connection, CancellationToken cancellationToken)
+    {
+        foreach (var schemas in Databases().Select(d => d.Schemas))
+        {
+            // A module's history table lives in its first schema (audit's covers config too).
+            var history = $"{schemas[0]}.{Lt2Npgsql.MigrationsHistoryTable}";
+            await using var tables = new NpgsqlCommand(
+                "SELECT to_regclass(@history) IS NOT NULL, EXISTS (SELECT FROM pg_tables WHERE schemaname = ANY(@schemas) AND tablename <> @name)", connection);
+            tables.Parameters.AddWithValue("history", history);
+            tables.Parameters.AddWithValue("schemas", schemas.ToArray());
+            tables.Parameters.AddWithValue("name", Lt2Npgsql.MigrationsHistoryTable);
+            bool hasHistory, hasTables;
+            await using (var row = await tables.ExecuteReaderAsync(cancellationToken))
+            {
+                await row.ReadAsync(cancellationToken);
+                (hasHistory, hasTables) = (row.GetBoolean(0), row.GetBoolean(1));
+            }
+
+            if (!hasTables)
+            {
+                continue;
+            }
+
+            if (hasHistory)
+            {
+                await using var any = new NpgsqlCommand($"SELECT EXISTS (SELECT FROM {history})", connection);
+                if (await any.ExecuteScalarAsync(cancellationToken) is true)
+                {
+                    continue;
+                }
+            }
+
+            throw new InvalidOperationException(
+                $"The {schemas[0]} module has tables, but its migration history ({history}) is missing or empty. Nothing was changed. Restore the whole database from a backup, that table included, or start with an empty database.");
         }
     }
 
