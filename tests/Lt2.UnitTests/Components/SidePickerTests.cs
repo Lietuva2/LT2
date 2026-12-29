@@ -15,7 +15,7 @@ namespace Lt2.UnitTests.Components;
 /// <summary>
 /// Design 8.7 and 8.12.1: the bill page's side buttons read like the front page's row. With
 /// a side the chosen one carries a decorative check mark (the state is <c>aria-pressed</c>), and two quiet links offer what can
-/// follow. The voting sheet round them (<see cref="BillSides"/>) and its repeat after the arguments show the bill's live numbers.
+/// follow. The voting sheet round them (<see cref="BillSides"/>) and its repeat by the arguments show the bill's live numbers.
 /// </summary>
 public sealed class SidePickerTests : BunitContext
 {
@@ -63,7 +63,7 @@ public sealed class SidePickerTests : BunitContext
 
     /// <summary>
     /// Owner, 2026-11-17: taking a side does not reload the page. The counts, the surge note (design 6.6), how far the threshold is,
-    /// the pairs before and after the arguments and the follow button (a first side follows the bill, design 8.11.2) read the bill's live answer in place.
+    /// the pair by the arguments and the follow button (a first side follows the bill, design 8.11.2) read the bill's live answer in place.
     /// </summary>
     [Fact]
     public void A_first_side_shows_in_the_counts_the_threshold_and_the_follow_button_without_reloading_the_page()
@@ -77,7 +77,6 @@ public sealed class SidePickerTests : BunitContext
 
         var figures = Sheet(Threshold(0));
         var again = Render<BillSidesAgain>(p => p.Add(c => c.Number, Bill).Add(c => c.Counts, new SideCountsResponse(0, 0, 0, 0)));
-        var before = Render<BillSidesAgain>(p => p.Add(c => c.Number, Bill).Add(c => c.Counts, new SideCountsResponse(0, 0, 0, 0)).Add(c => c.Before, true));
         var follow = Render<FollowButton>(p => p.Add(c => c.Kind, "bill").Add(c => c.Key, Bill).Add(c => c.Followers, 2));
         figures.Find("#nobody-yet").ShouldNotBeNull();
         figures.FindAll("#surge-note").ShouldBeEmpty();
@@ -87,8 +86,6 @@ public sealed class SidePickerTests : BunitContext
         figures.WaitForAssertion(() => figures.Find("#side-for").GetAttribute("aria-pressed").ShouldBe("true"));
         again.WaitForAssertion(() => again.Find("#again-side-for").GetAttribute("aria-pressed").ShouldBe("true"));
         again.Find(".side-counts__for").TextContent.ShouldBe("1");
-        before.WaitForAssertion(() => before.Find("#before-side-for").GetAttribute("aria-pressed").ShouldBe("true"));
-        before.Find("#sides-before .side-counts__for").TextContent.ShouldBe("1");
         figures.Markup.ShouldNotContain("Jūs prašote", customMessage: "no line says how one voted or how to take it back");
         figures.Find("#side-for").GetAttribute("title").ShouldBe("Dar kartą spustelėję tą patį mygtuką atšauksite pasirinkimą.");
         figures.WaitForAssertion(() => figures.Find("#count-for").TextContent.ShouldBe("1"));
@@ -460,7 +457,7 @@ public sealed class SidePickerTests : BunitContext
     private string Text(string key) => Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<AppealUi>>()[key];
 
     /// <summary>
-    /// Owner, 2026-12-28: once a side is taken two quiet links offer what can follow, in the pair after the arguments too. Inviting
+    /// Owner, 2026-12-28: once a side is taken two quiet links offer what can follow, in the pair by the arguments too. Inviting
     /// opens the link in place; writing asks the arguments' island for its form.
     /// </summary>
     [Fact]
@@ -589,7 +586,7 @@ public sealed class SidePickerTests : BunitContext
         sheet.FindAll("#side-numbers .splitbar").Count.ShouldBe(2);
     }
 
-    /// <summary>The MP's own account takes no side (design 8.5.4): no second pair after the arguments.</summary>
+    /// <summary>The MP's own account takes no side (design 8.5.4): no second pair by the arguments.</summary>
     [Fact]
     public void The_mps_own_account_is_not_asked_again()
     {
