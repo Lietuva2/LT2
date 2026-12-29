@@ -354,6 +354,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   empty; only the responses shown are marked; each part carries its own "nauj-" ("3 nauji argumentai · 5 nauji
   komentarai"), statements reading "organizacijos pozicija" (2026-11-17; the timeline's rows 2026-11-19).
 - "Jūsų projektai" has no share line; the bill's page keeps it (8.11.5, 2026-11-19).
+- A bill's link can be shared from its page without taking a side first (8.11.5, 2026-12-29).
 
 ## 8.12 One object: every bill is open
 

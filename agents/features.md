@@ -1446,7 +1446,10 @@ The line of what the approval changed, on the agenda page and the front page (de
   an argument share `RateLimits:WriteReason` (20 an hour).
 - Links in emails: a message carries the site path, and the template makes it a full address with
   `SiteLinks.Absolute` from `Site:Address` (design 5.6). That is deployment configuration, never a runtime setting.
-- The share line (owner, 2026-11-17: "Facebook only shows the 'Prisijungti' page"): the bill's own address with the
+- "Dalintis" under a bill's title (owner, 2026-12-29): `Components/Parliament/ShareBill.razor` (`#share-bill`, server-rendered, for
+  everyone) with `js/lt2-share.js`: `navigator.share` on a touch screen, else the clipboard, else the address shown. It shares
+  `data-share`, the bill's plain path, never the address bar's. `ShareBillTests` (E2E).
+- The share line, "Pakviesti kitus" (owner, 2026-11-17: "Facebook only shows the 'Prisijungti' page"): the bill's own address with the
   member's code after the `#` (`LandingPath.ShareLink(code, path)`: `/seimas/XVP-0412#kodas=…`; the plain address when the
   code is off or used up, with `Share.NoLink`); the same link whichever side. The front page's "Jūsų projektai" and an
   organisation's per-bill links (`OrganisationBillLinkResponse.Link`, its own code) are made the same way.

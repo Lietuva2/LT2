@@ -153,6 +153,8 @@ without the hint.
    (`SecurityHeaders.IsPrivatePage`); the image is served `Cross-Origin-Resource-Policy: cross-origin`.
 7. Without `Site:Address` (a development machine) `og:url` and `og:image` are left out rather than taken from the
    request's host.
+8. "Dalintis" under a bill's title shares the plain address, without the member's invitation code; the code goes only with
+   "Pakviesti kitus". A computer copies the link instead of opening the system's share window. If no: the member's code in both.
 
 **8.11.8 What is new since the last visit.** Built as proposed; "no" names what changes:
 1. A visit is the page's island running in the browser; a page read without script keeps nothing. If no: a server-side
@@ -478,7 +480,8 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.18: the vote's majority words "Dauguma už", "Dauguma prieš", "Nėra daugumos" and the hint "Kas yra balsavusiųjų
   dauguma?" (`ParliamentText`, `AnalyticsText`).
 - 8.21: the footer heading "Naršyti" (`PageText` `Footer.Browse`). If no: "Puslapiai", "Skyriai" or "Lietuva 2.0".
-- 8.22.5, 8.11.5: the link-preview and share-link texts.
+- 8.22.5, 8.11.5: the link-preview and share-link texts, "Dalintis", "Nuoroda nukopijuota." and "Nepavyko nukopijuoti. Nuoroda:"
+  (`AppealText` `Share.*`) among them.
 - 8.23.1: the terms "Komentarai" and "komentaras".
 - 8.4, 8.24, 8.19.4 (looking at every email in Mailpit, 2026-11-20): wording moved, none added. The gathered email's
   parts (`Gathered.*.Line`) no longer end a line with a bare address: the address goes on its own indented line under

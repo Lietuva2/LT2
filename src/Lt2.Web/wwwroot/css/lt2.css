@@ -1899,6 +1899,9 @@ a.said__name { color: inherit; font-weight: 700; }
 /* Owner, 2026-11-17: one compact line under a followed thing's title: its tags, "Sekti", "Sekėjai: n" and the hint. */
 .follow-line { gap: var(--sp-2) var(--sp-5); }
 .follow { gap: var(--sp-2) var(--sp-3); }
+/* "Dalintis" (js/lt2-share.js): nothing to press without script; a link that could not be copied wraps on a phone. */
+.share-bill { gap: var(--sp-2) var(--sp-3); overflow-wrap: anywhere; }
+@media (scripting: none) { .share-bill { display: none; } }
 /* Design 8.23.6: "Komentarai" lies on its target's sheet, below it and set in; the list is not a sheet, the writing box a quiet one.
    Owner, 2026-11-30: a comment answers the argument above it, so it reads quieter: the interface's own font at body size in a
    smaller bubble (the arguments, statements and responses keep the voice's serif); one rule runs down the whole thread, on to

@@ -26,7 +26,7 @@
 
 @* The bill and the record are one page (design 8.12.1), server-rendered and readable without JavaScript. The header: the
    way back ("Projektai / Įstatymo projektas XVP-0412"), the title and one line with the stage tags, "Planuojama …", "Sekti",
-   "Sekėjai: n" and the official title one press away. Then, in the order of the markup and of a phone (owner, 2026-12-28):
+   "Sekėjai: n", "Dalintis" (8.11.5) and the official title one press away. Then, in the order of the markup and of a phone (owner, 2026-12-28):
    what the bill is about (8.13); the decision of a bill closed as rejected or withdrawn; the voting (BillSides); the stages;
    what was said in the sittings; the proposals; the moderators' panels; MPs' responses and organisations' statements, each
    only when there is one; the arguments; the voting once more, when something to read stands between; the Seimas votes; the
@@ -78,6 +78,7 @@
                     }
                 </p>
                 <FollowButton Kind="@FollowButton.Bill" Key="@b.Number" Followers="_followers" @rendermode="Islands.Mode" />
+                <ShareBill Number="@b.Number" Title="@($"{b.Number} · {preview.Title}")" />
                 @if (PlainTitle is not null)
                 {
                     @* Design 8.13.1: the readable title is the heading; the official one is one press away (owner, 2026-12-28).
