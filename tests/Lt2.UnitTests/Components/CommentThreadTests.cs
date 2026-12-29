@@ -142,7 +142,7 @@ public sealed class CommentThreadTests : BunitContext
         var plain = Thread();
         var marked = plain with { Items = [plain.Items[0] with { Author = plain.Items[0].Author with { NameConfirmed = true } }, .. plain.Items.Skip(1)] };
         var thread = Render<CommentThread>(p => p.Add(c => c.Kind, "reason").Add(c => c.TargetId, Target).Add(c => c.Number, Bill).Add(c => c.Thread, marked));
-        thread.FindAll(".comment__who .tag").Select(t => t.TextContent).ShouldBe(["Patvirtintas vardas"]);
+        thread.FindAll(".comment__who .name-mark button").Select(t => t.TextContent.Trim()).ShouldBe(["Patvirtintas vardas"]);
         thread.Find($"#{CommentLimits.ElementId(PersonComment)} .comment__who").TextContent.ShouldContain("Rūta Mockutė");
     }
 

@@ -593,8 +593,9 @@ public sealed class RecordReasonsTests : BunitContext
         Arguments(Reason(First, 3) with { NameConfirmed = true }, Reason(Second, 0));
         var reasons = Render<RecordReasons>(p => p.Add(c => c.Number, Bill));
 
-        reasons.Find($"#reason-{First} .said__by .tag").TextContent.ShouldBe("Patvirtintas vardas");
-        reasons.FindAll($"#reason-{Second} .said__by .tag").ShouldBeEmpty();
+        reasons.Find($"#reason-{First} .said__by .name-mark button").TextContent.Trim().ShouldBe("Patvirtintas vardas");
+        reasons.Find($"#reason-{First} .name-mark .hint__answer").TextContent.ShouldBe("Šis vardas patvirtintas su Smart-ID arba Mobile-ID.");
+        reasons.FindAll($"#reason-{Second} .name-mark").ShouldBeEmpty();
     }
 
     /// <summary>

@@ -16,7 +16,7 @@ namespace Lt2.Web.Services;
 /// <see cref="ServerProfilesApi"/> call it); the list applies the moderators' policy to the current request itself
 /// (<c>forbidden</c>), and over HTTP the endpoint's <c>RequireAuthorization</c> answers first.
 /// </summary>
-internal sealed class MemberReads(IPublicProfiles profiles, IMemberProfiles members, IFollowerCounts followers, IMemberTexts texts, IHttpContextAccessor accessor)
+internal sealed class MemberReads(IPublicProfiles profiles, IMemberProfiles members, IFollowerCounts followers, IMemberTexts texts, ISettings settings, IHttpContextAccessor accessor)
 {
     /// <summary>The public page's head: <c>member.not-found</c> (404) for an id never issued, <c>member.gone</c> (410) for a retired one.</summary>
     public async Task<Result<MemberProfileResponse>> MemberAsync(string id, CancellationToken ct)
@@ -32,7 +32,8 @@ internal sealed class MemberReads(IPublicProfiles profiles, IMemberProfiles memb
                     await followers.MemberAsync(profile.ProfileId, ct),
                     ProfileRoutes.Page(profile.ProfileId, profile.DisplayName),
                     await profiles.ShownPartyAsync(profile.ProfileId, ct),
-                    profile.Supporter),
+                    profile.Supporter,
+                    profile.NameConfirmed && await settings.ConfirmedNamesAsync(ct)),
             ProfileIdState.Retired => Error.Gone("member.gone"),
             _ => Error.NotFound("member.not-found"),
         };

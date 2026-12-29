@@ -747,7 +747,6 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
         services.AddSingleton(_ => NpgsqlDataSource.Create(Database.WorkerConnectionString));
         services.AddNotificationsModule(configuration);
         services.AddNotificationsDispatcher(configuration);
-        services.AddAuditModule();
         services.AddIdentityDirectory();
         services.AddOutboundAllowlist(configuration);
         services.AddHttpClient("push").ConfigurePrimaryHttpMessageHandler(() => service);

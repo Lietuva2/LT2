@@ -204,8 +204,10 @@ XVP-0412's invented people (`DemoConfirmed`). The one note under a side's number
 **Confirmed name** (design 6.2; owner, 2026-12-29; off: `Identity:ConfirmedName`, and only with `Identity:Enabled`: `SettingRules.ConfirmedNamesAsync`). The box
 `#identity-show-name` in `MyIdentity` sends `IdentityStartRequest.ShowName`; the attempt keeps `with_name`, the provider is asked for `given_name family_name` only then,
 `ProfileRules.ConfirmedName` writes it as a name, and `PersonConfirmationHandlers.TakeNameAsync` sets `profile.display_name` with `name_confirmed`. The mark is cleared by
-`ProfileHandlers.SaveAsync` (a changed name) and `EraseAsync` (a removed confirmation). Shown by `<NameMark>` from `ReasonResponse.NameConfirmed` and
-`CommentAuthorResponse.NameConfirmed`, read through `IParticipants.WithConfirmedNameAsync` (nobody while switched off). Tests: `ConfirmedNameTests`,
+`ProfileHandlers.SaveAsync` (a changed name) and `EraseAsync` (a removed confirmation). Shown by `<NameMark>` (a `Hint` with the icon `confirmed`) from `ReasonResponse.NameConfirmed` and
+`CommentAuthorResponse.NameConfirmed`, read with the name in one row through `IParticipants.ShownNamesAsync` (no mark while switched off), by `MemberPage` (`#member-name-confirmed`)
+and `Hello` (`MeResponse.NameConfirmed`). `MyProfile` asks before it changes such a name (`#name-change-warning`). `IdentityConfirmationResponse.NameTaken` is the stored fact, whatever the
+switch. The write checks under the locks that the attempt still has its session (`EraseAsync` ends all of them) and that the name may be shown. Tests: `ConfirmedNameTests`,
 `PersonConfirmationTests`, `ProfileRuleTests`, `MyIdentityTests`.
 
 **Speaking for an organisation** (design 6.2, 8.14.14; owner, 2026-12-24; `Identity:RepresentativesFrom`, "off" or a day; kept together with

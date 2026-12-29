@@ -46,7 +46,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - Speaking for an organisation needs a confirmed identity and a passkey, both; a setting switches it on from a day and off at once
   (6.2, 2026-12-24). MPs, their offices, staff and members acting in their own name keep their rules.
 - A member may show their confirmed name (6.2, 2026-12-29): by a tick while confirming their identity the display name comes from the provider and
-  carries the mark "Patvirtintas vardas" on arguments and comments; changing it by hand takes the mark away; without the tick the site does not receive the
+  carries its mark: a small tick on arguments and comments, the tag "Patvirtintas vardas" on the public profile, and the account's own level says it; changing it by
+  hand is asked about first and takes the mark away; without the tick the site does not receive the
   name. Never required, and switched off until the owner switches it on.
 - Nobody under 18 is confirmed, and nothing is kept about someone refused (6.2, 2026-12-24).
 - An administrator can confirm a person by hand, from their identity document (6.2, 2026-12-24).

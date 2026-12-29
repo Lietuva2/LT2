@@ -13,7 +13,7 @@ internal sealed class PublicProfileDirectory(NpgsqlDataSource dataSource) : IPub
 {
     // Design 8.25.10: "Rėmėjas" only for a member who has supported and ticked it.
     private const string Columns =
-        "p.user_id, p.public_profile_id, p.display_name, p.about, p.about_hidden_at, p.public_since, (p.supporter_shown AND p.supporter_since IS NOT NULL)";
+        "p.user_id, p.public_profile_id, p.display_name, p.about, p.about_hidden_at, p.public_since, (p.supporter_shown AND p.supporter_since IS NOT NULL), p.name_confirmed";
 
     public async Task<IReadOnlyDictionary<Guid, PublicProfileFacts>> ForAccountsAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken)
     {
@@ -112,7 +112,8 @@ internal sealed class PublicProfileDirectory(NpgsqlDataSource dataSource) : IPub
             reader.GetString(2),
             ProfileRules.ShownAbout(reader.IsDBNull(3) ? null : reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetFieldValue<DateTimeOffset>(4)),
             reader.GetFieldValue<DateTimeOffset>(5),
-            reader.GetBoolean(6));
+            reader.GetBoolean(6),
+            reader.GetBoolean(7));
 }
 
 /// <summary><see cref="IMemberProfiles"/>: the person's own form and the moderators' side, in one place for the host.</summary>

@@ -200,7 +200,7 @@
                                 {
                                     <b class="said__name">@(reason.AuthorName ?? L["Reasons.Anonymous"])</b>
                                 }
-                                <NameMark Confirmed="reason.NameConfirmed" />
+                                <NameMark Confirmed="reason.NameConfirmed" Id="@($"reason-name-{reason.Id}")" />
                                 <NewMark Number="@Number" Id="reason.Id" />
                             </div>
                             <LongText Text="@reason.Text" BubbleClass="@($"bubble bubble--{side} voice")" Id="@($"reason-more-{reason.Id}")" />

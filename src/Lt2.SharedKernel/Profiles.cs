@@ -34,8 +34,9 @@ public static class PartyPublicConsent
 /// <param name="UserId">The account, for the module that asked; never in a public answer.</param>
 /// <param name="ProfileId">The public id of <c>/nariai/{id}</c>.</param>
 /// <param name="DisplayName">The display name (a public profile always has one).</param>
+/// <param name="NameConfirmed"><paramref name="DisplayName"/> is the one the member confirmed and chose to show (design 6.2); who shows it asks first whether the site marks such names now.</param>
 /// <param name="About">"Apie mane", or null when there is none or a moderator hid it.</param>
-public sealed record PublicProfileFacts(Guid UserId, string ProfileId, string DisplayName, string? About, DateTimeOffset PublicSince, bool Supporter = false);
+public sealed record PublicProfileFacts(Guid UserId, string ProfileId, string DisplayName, string? About, DateTimeOffset PublicSince, bool Supporter = false, bool NameConfirmed = false);
 
 /// <summary>What an id under <c>/nariai/</c> is (design 8.25.1): public, retired for good (410), or never issued (404).</summary>
 public enum ProfileIdState

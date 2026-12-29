@@ -55,6 +55,7 @@
                            the bubble. *@
                         <p class="row comment__who" id="@CommentPaging.PositionAnchor(TargetId, position)">
                             @Name(c.Author)
+                            <NameMark Confirmed="c.Author.NameConfirmed" Id="@($"{id}-name")" />
                             <NewMark Number="@Number" Id="c.Id" />
                         </p>
                         <LongText Text="@c.Text" BubbleClass="bubble bubble--people comment__text" Links="true" Id="@($"{id}-more")" />
@@ -561,7 +562,6 @@
                     <b class="comment__name">@PersonName(a.Name)</b>
                 }
 
-                <NameMark Confirmed="a.NameConfirmed" />
                 break;
         }
     };

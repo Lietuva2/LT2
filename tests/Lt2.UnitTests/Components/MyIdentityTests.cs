@@ -82,7 +82,7 @@ public sealed class MyIdentityTests : BunitContext
     }
 
     [Theory]
-    [InlineData(true, "Prie jūsų argumentų ir komentarų rodysime patvirtintą vardą ir pavardę. Į „Profilis“")]
+    [InlineData(true, "Prie jūsų argumentų ir komentarų ir viešame profilyje, jei jis įjungtas, rodysime patvirtintą vardą. Į „Profilis“")]
     [InlineData(false, "Vardo paimti nepavyko, todėl jis liko toks, koks buvo. Į „Profilis“")]
     [InlineData(null, null)]
     public void The_return_page_says_what_became_of_the_name_when_it_was_asked_for(bool? taken, string? text)
@@ -94,14 +94,19 @@ public sealed class MyIdentityTests : BunitContext
         Render<IdentityReturn>().FindAll("#identity-name").SingleOrDefault()?.TextContent.ShouldBe(text);
     }
 
-    [Fact]
-    public void Removing_the_confirmation_says_what_becomes_of_a_shown_name()
+    /// <summary>The name stays public after the confirmation is removed: said also while the site marks no confirmed name.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Removing_the_confirmation_says_that_the_confirmed_name_stays(bool marked)
     {
-        _identity.On("GetAsync", ApiResult<IdentityConfirmationResponse>.Ok(new IdentityConfirmationResponse(true, ConfirmedAt, false) { NameOffered = true, NameShown = true }));
+        _identity.On("GetAsync", ApiResult<IdentityConfirmationResponse>.Ok(
+            new IdentityConfirmationResponse(true, ConfirmedAt, false) { NameOffered = marked, NameShown = marked, NameTaken = true }));
         var part = Render<MyIdentity>();
-        part.Find("#identity-name-shown").TextContent.ShouldBe("Prie jūsų argumentų ir komentarų rodome patvirtintą vardą.");
+        part.FindAll("#identity-name-shown").Count.ShouldBe(marked ? 1 : 0);
+        part.Markup.ShouldNotContain("Vardo neįrašome", Case.Insensitive);
         part.Find("#identity-remove").Click();
-        part.Find("#identity-remove-warning").TextContent.ShouldEndWith("Vardas liks, bet be ženklo „Patvirtintas vardas“.");
+        part.Find("#identity-remove-warning").TextContent.ShouldEndWith("Jūsų patvirtintas vardas liks matomas, tik be ženklo. Rodomą vardą pakeisite dalyje „Profilis“.");
     }
 
     [Fact]

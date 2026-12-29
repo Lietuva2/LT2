@@ -65,6 +65,12 @@ public sealed class ConfirmedNameTests(DatabaseFixture database) : ApiTest(datab
         return ((argument.AuthorName, argument.NameConfirmed), (comment.Name, comment.NameConfirmed));
     }
 
+    private async Task<string> PublicPageAsync(TestBrowser member)
+    {
+        using var visitor = Host.NewBrowser();
+        return await visitor.Client.GetStringAsync((await member.MyProfileAsync()).Address);
+    }
+
     private async Task<long> AuditsAsync(string email, string action) => await Database.ScalarAsync<long>(
         "SELECT count(*) FROM audit.event WHERE action = @a AND target = @u AND coalesce(details::text, '') NOT ILIKE '%asmuo%'",
         ("a", action), ("u", (await Database.UserIdAsync(email)).ToString()));
@@ -97,6 +103,109 @@ public sealed class ConfirmedNameTests(DatabaseFixture database) : ApiTest(datab
         (await ShownAsync(reason)).ShouldBe((("Rūta Mockutė", false), ("Rūta Mockutė", false)));
         (await member.SavedFormAsync(f => f with { DisplayName = name })).NameConfirmed.ShouldBeFalse("typed by hand, also the same name");
         (await member.MyIdentityAsync()).ShouldSatisfyAllConditions(m => m.ConfirmedAt.ShouldNotBeNull("the identity stays confirmed"), m => m.NameShown.ShouldBeFalse());
+    }
+
+    [Fact]
+    public async Task The_public_profile_and_the_account_say_that_the_name_is_confirmed_until_it_is_changed()
+    {
+        var (member, _) = await Host.MemberAsync("Rūta M.");
+        using var _m = member;
+        await member.SavedProfileAsync(about: null, isPublic: true);
+        await member.ConfirmWithNameAsync();
+        (await member.GetJsonAsync<MeResponse>(ApiRoutes.Me.Root)).NameConfirmed.ShouldBeTrue();
+        (await PublicPageAsync(member)).ShouldContain("id=\"member-name-confirmed\"");
+
+        await using (await _admin.WithSettingAsync(Setting, false))
+        {
+            (await PublicPageAsync(member)).ShouldNotContain("member-name-confirmed");
+            (await member.GetJsonAsync<MeResponse>(ApiRoutes.Me.Root)).NameConfirmed.ShouldBeFalse();
+        }
+
+        await member.SavedFormAsync(f => f with { DisplayName = "Rūta Mockutė" });
+        (await PublicPageAsync(member)).ShouldNotContain("member-name-confirmed");
+        (await member.GetJsonAsync<MeResponse>(ApiRoutes.Me.Root)).ShouldSatisfyAllConditions(
+            m => m.NameConfirmed.ShouldBeFalse(), m => m.VerificationLevel.ShouldBe("person", "the identity stays confirmed"));
+    }
+
+    /// <summary>
+    /// Two tabs: one asks for the name and its answer is late, the other confirms without it, and the confirmation is removed. The late
+    /// answer brings neither the confirmation nor the name back, whether the provider was being asked already or not.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_answer_that_comes_after_the_confirmation_was_removed_brings_nothing_back(bool beingAsked)
+    {
+        var (member, email, reason) = await WriterAsync();
+        using var _m = member;
+        var late = await member.StartIdentityAsync(showName: true);
+        var other = await member.StartIdentityAsync();
+        var person = IdentitySteps.NextPerson();
+        var slow = beingAsked ? IdentitySteps.HoldAnswer(person) : null;
+        var completing = slow is null ? null : member.CompleteIdentityAsync(late, person);
+        if (slow is not null)
+        {
+            await slow.Asked;
+        }
+
+        using (var confirmed = await member.CompleteIdentityAsync(other, person))
+        {
+            confirmed.StatusCode.ShouldBe(HttpStatusCode.OK, await confirmed.Content.ReadAsStringAsync());
+        }
+
+        using (var removed = await member.SendAsync(HttpMethod.Delete, IdentityRoutes.Mine))
+        {
+            removed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        slow?.Release();
+        using (var answered = await (completing ?? member.CompleteIdentityAsync(late, person)))
+        {
+            answered.IsSuccessStatusCode.ShouldBeFalse();
+            (await answered.Content.ReadAsStringAsync()).ShouldContain("identity.attempt-invalid");
+        }
+
+        (await member.MyIdentityAsync()).ConfirmedAt.ShouldBeNull();
+        (await ShownAsync(reason)).ShouldBe((("Rūta M.", false), ("Rūta M.", false)));
+        (await AuditsAsync(email, "profile.name-confirmed")).ShouldBe(0);
+        (await AuditsAsync(email, "profile.display-name-changed")).ShouldBe(0);
+    }
+
+    /// <summary>Whether the name may be shown is asked when it is written: what changed while the answer waited for the profile counts.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_name_is_not_taken_when_it_is_switched_off_or_the_member_restricted_while_it_waits_to_be_written(bool switchedOff)
+    {
+        var (member, email, reason) = await WriterAsync();
+        using var _m = member;
+        var state = await member.StartIdentityAsync(showName: true);
+        var profile = "lt2.profile:" + (await Database.UserIdAsync(email)).ToString("N");
+        await using var held = await Database.HoldLockAsync(profile);
+        var completing = member.CompleteIdentityAsync(state, IdentitySteps.NextPerson());
+        await Database.WaitingForLockAsync(profile, completing);
+        completing.IsCompleted.ShouldBeFalse("the answer waits for the profile");
+        if (switchedOff)
+        {
+            await SetAsync(Setting, false);
+        }
+        else
+        {
+            using var restricted = await _moderator.PostAsync(
+                AppealRoutes.With(AppealRoutes.RestrictReasonAuthor, reason), new RestrictionRequest { Statement = "Įžeidžiantys argumentai." });
+            restricted.StatusCode.ShouldBe(HttpStatusCode.Created, await restricted.Content.ReadAsStringAsync());
+        }
+
+        await held.ReleaseAsync();
+        using (var completed = await completing)
+        {
+            (await completed.ReadAsync<IdentityCompleteResponse>()).NameConfirmed.ShouldBe(false, "confirmed, and the name dropped");
+        }
+
+        (await member.MyIdentityAsync()).ShouldSatisfyAllConditions(m => m.ConfirmedAt.ShouldNotBeNull(), m => m.NameTaken.ShouldBeFalse());
+        (await ShownAsync(reason)).ShouldBe((("Rūta M.", false), ("Rūta M.", false)));
+        (await AuditsAsync(email, "profile.name-confirmed")).ShouldBe(0);
+        (await AuditsAsync(email, "profile.display-name-changed")).ShouldBe(0);
     }
 
     [Fact]
@@ -156,7 +265,8 @@ public sealed class ConfirmedNameTests(DatabaseFixture database) : ApiTest(datab
             }
 
             (await other.GetJsonAsync<MeResponse>(ApiRoutes.Me.Root)).DisplayName.ShouldBe("Rūta Mockutė");
-            (await member.MyIdentityAsync()).NameShown.ShouldBeFalse();
+            (await member.MyIdentityAsync()).ShouldSatisfyAllConditions(
+                m => m.NameShown.ShouldBeFalse(), m => m.NameTaken.ShouldBeTrue("the person is told that the name stays public"));
             (await ShownAsync(reason)).ShouldSatisfyAllConditions(s => s.Argument.Confirmed.ShouldBeFalse(), s => s.Comment.Confirmed.ShouldBeFalse());
             (await visitor.Client.GetStringAsync("/privatumas")).ShouldNotContain("id=\"confirmedname\"");
             (await visitor.Client.GetStringAsync("/metodika")).ShouldNotContain("id=\"confirmed-names\"");
@@ -165,6 +275,7 @@ public sealed class ConfirmedNameTests(DatabaseFixture database) : ApiTest(datab
         await using (await _admin.WithSettingAsync("Identity:Enabled", false))
         {
             (await ShownAsync(reason)).Argument.Confirmed.ShouldBeFalse("confirming itself is off");
+            (await member.MyIdentityAsync()).ShouldSatisfyAllConditions(m => m.NameShown.ShouldBeFalse(), m => m.NameTaken.ShouldBeTrue());
         }
 
         (await ShownAsync(reason)).Argument.Confirmed.ShouldBeTrue("on again");

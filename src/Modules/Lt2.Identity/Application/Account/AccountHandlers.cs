@@ -84,7 +84,8 @@ internal sealed class AccountHandlers(
             },
             profile is { IsPending: true, InvitationCode: null }
                 && await settings.GetAsync(SettingKeys.RegistrationRequiresInvitation, cancellationToken)
-                && !await Register.OfficialAddressGate.LetsThroughAsync(settings, mps, account.Email, cancellationToken));
+                && !await Register.OfficialAddressGate.LetsThroughAsync(settings, mps, account.Email, cancellationToken),
+            profile.NameConfirmed && await settings.ConfirmedNamesAsync(cancellationToken));
     }
 
     private sealed record AccountRow(

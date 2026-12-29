@@ -39,11 +39,13 @@ internal sealed class PersonConfirmationHandlers(
         var mine = await db.PersonConfirmations.AsNoTracking().FirstOrDefaultAsync(c => c.UserId == userId, cancellationToken);
         var possible = await IsPossibleAsync(cancellationToken);
         var names = await settings.ConfirmedNamesAsync(cancellationToken);
+        var named = await db.Profiles.AnyAsync(p => p.UserId == userId && p.NameConfirmed, cancellationToken);
         return new IdentityConfirmation(
             possible && provider.IsConfigured, mine?.ConfirmedAt, provider.IsInvented, mine?.ByAdministrator ?? false, possible && !provider.IsConfigured,
             await settings.GetAsync(SettingKeys.IdentityEnabled, cancellationToken),
             names && possible && provider.IsConfigured,
-            names && await db.Profiles.AnyAsync(p => p.UserId == userId && p.NameConfirmed, cancellationToken));
+            names && named,
+            named);
     }
 
     public async Task<Result<Uri>> StartAsync(ClaimsPrincipal user, string purpose, bool withName, string returnAddress, CancellationToken cancellationToken)
@@ -185,14 +187,7 @@ internal sealed class PersonConfirmationHandlers(
             return refused;
         }
 
-        // The name asked for is dropped when showing it was switched off, or the member restricted, while they were at the provider.
-        var proven = person.Value;
-        if (proven.Name is not null && (!await settings.ConfirmedNamesAsync(cancellationToken) || await restrictions.IsRestrictedAsync(userId, cancellationToken)))
-        {
-            proven = proven with { Name = null };
-        }
-
-        var written = await WriteAsync(db, userId, proven, new Actor(userId, Roles.Member, ipHash), byHand: false, now, cancellationToken);
+        var written = await WriteAsync(db, userId, person.Value, new Actor(userId, Roles.Member, ipHash), (attempt.Id, sessionId), now, cancellationToken);
         return written.IsSuccess ? new IdentityProof(attempt.Purpose, attempt.WithName ? written.Value : null) : written.Error!;
     }
 
@@ -323,18 +318,21 @@ internal sealed class PersonConfirmationHandlers(
         }
 
         var written = await WriteAsync(
-            db, account.UserId, person, new Actor(administrator.UserId, administrator.Role, administrator.IpHash), byHand: true, now, cancellationToken);
+            db, account.UserId, person, new Actor(administrator.UserId, administrator.Role, administrator.IpHash), attempt: null, now, cancellationToken);
         return written.IsSuccess ? Result.Ok() : written.Error!;
     }
 
     /// <summary>
     /// The confirmation, for either way of confirming; the person is told by email of both. An account deleted meanwhile is not confirmed:
-    /// the deletion holds the same lock, and the counts' own list of the confirmed (Appeals) has no key to the account. Answers whether
-    /// the person's name, when it came with them, became the account's.
+    /// the deletion holds the same lock, and the counts' own list of the confirmed (Appeals) has no key to the account. Nor is one whose
+    /// <paramref name="attempt"/> (null: confirmed by hand) was ended while the provider was asked: a confirmation was removed since
+    /// (<see cref="EraseAsync"/>), and a late answer does not bring it back. Answers whether the person's name, when it came with them,
+    /// became the account's.
     /// </summary>
     private async Task<Result<bool>> WriteAsync(
-        IdentityDb db, Guid userId, ProvenPerson person, Actor actor, bool byHand, DateTimeOffset now, CancellationToken cancellationToken)
+        IdentityDb db, Guid userId, ProvenPerson person, Actor actor, (Guid Id, Guid SessionId)? attempt, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        var byHand = attempt is null;
         if (!person.Adult)
         {
             return PersonErrors.Underage;
@@ -346,6 +344,11 @@ internal sealed class PersonConfirmationHandlers(
         if (await db.Users.Where(u => u.Id == userId).Select(u => u.Email).FirstOrDefaultAsync(cancellationToken) is not { } address)
         {
             return byHand ? AccountNotFound : Unauthorized;
+        }
+
+        if (attempt is { } started && !await db.PersonConfirmationAttempts.AnyAsync(a => a.Id == started.Id && a.SessionId == started.SessionId, cancellationToken))
+        {
+            return PersonErrors.AttemptInvalid;
         }
 
         if (await db.PersonConfirmations.AsNoTracking().Where(c => c.PersonHash == hash).Select(c => (Guid?)c.UserId).FirstOrDefaultAsync(cancellationToken) is { } holder)
@@ -361,25 +364,28 @@ internal sealed class PersonConfirmationHandlers(
         db.PersonConfirmations.Add(new PersonConfirmation { UserId = userId, PersonHash = hash, ConfirmedAt = now, ByAdministrator = byHand });
         await db.SaveChangesAsync(cancellationToken);
         await counts.AddAsync(userId, transaction.GetDbTransaction(), cancellationToken);
-        if (person.Name is { } name)
-        {
-            await TakeNameAsync(db, userId, name, actor, transaction.GetDbTransaction(), cancellationToken);
-        }
+        var named = person.Name is { } name && await TakeNameAsync(db, userId, name, actor, transaction.GetDbTransaction(), cancellationToken);
 
         var notice = new AccountNoticeEmail(address, byHand ? AccountNotices.IdentityConfirmed : AccountNotices.IdentityConfirmedSelf);
         await events.RecordAsync(transaction.GetDbTransaction(), "identity.confirmed", userId, actor, null, notice, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return person.Name is not null;
+        return named;
     }
 
     /// <summary>
     /// The confirmed name becomes the display name (design 6.2, "Confirmed name"), as a change by hand is written: under the profile's lock,
-    /// and audited without the names.
+    /// and audited without the names. False, and nothing is written, when showing names was switched off or the member restricted since they
+    /// asked for it: asked here, under the lock, so a change that was made while this waited counts.
     /// </summary>
-    private async Task TakeNameAsync(
+    private async Task<bool> TakeNameAsync(
         IdentityDb db, Guid userId, string name, Actor actor, System.Data.Common.DbTransaction transaction, CancellationToken cancellationToken)
     {
         await IdentityLocks.ProfileAsync(db, userId, cancellationToken);
+        if (!await settings.CommittedConfirmedNamesAsync(cancellationToken) || await restrictions.IsRestrictedAsync(userId, cancellationToken))
+        {
+            return false;
+        }
+
         var profile = await db.Profiles.FirstAsync(p => p.UserId == userId, cancellationToken);
         var changes = ProfileRules.IsChange(profile.DisplayName, name);
         profile.DisplayName = name;
@@ -391,6 +397,7 @@ internal sealed class PersonConfirmationHandlers(
         }
 
         await events.RecordAsync(transaction, "profile.name-confirmed", userId, actor, null, null, cancellationToken);
+        return true;
     }
 
     public async Task<Result<Unit>> RemoveAsync(ClaimsPrincipal user, string? ipHash, CancellationToken cancellationToken)
@@ -422,8 +429,8 @@ internal sealed class PersonConfirmationHandlers(
 
     /// <summary>
     /// Deletes the account's confirmation with all that follows from it; false when there was none to delete. What was started, handed
-    /// out or proven for replacing a passkey goes too (design 6.2, "Lost passkey"): it was about the person confirmed until now, and
-    /// another may be confirmed next. The rows stay, being counted towards the day's starts, but without a session: so an answer the
+    /// out or proven goes too: a confirmation started in another tab must not bring back what was removed, and a proof for replacing a
+    /// passkey (design 6.2, "Lost passkey") was about the person confirmed until now, and another may be confirmed next. The rows stay, being counted towards the day's starts, but without a session: so an answer the
     /// provider is still giving finds its attempt ended, not only used.
     /// </summary>
     private async Task<bool> EraseAsync(
@@ -437,7 +444,7 @@ internal sealed class PersonConfirmationHandlers(
         }
 
         var now = clock.GetUtcNow();
-        await db.PersonConfirmationAttempts.Where(a => a.UserId == userId && a.Purpose != IdentityPurposes.Confirm)
+        await db.PersonConfirmationAttempts.Where(a => a.UserId == userId)
             .ExecuteUpdateAsync(
                 s => s.SetProperty(a => a.UsedAt, a => a.UsedAt ?? now).SetProperty(a => a.ProvenAt, (DateTimeOffset?)null)
                     .SetProperty(a => a.SessionId, (Guid?)null).SetProperty(a => a.Nonce, "").SetProperty(a => a.CodeVerifier, ""),

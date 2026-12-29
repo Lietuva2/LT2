@@ -184,13 +184,25 @@
             }
 
             <Messages Message="@Message" Info="@Info" />
-            <div class="row">
-                <button class="btn" type="submit" id="profile-save" disabled="@Locked">@L["Profile.Save"]</button>
-                @if (_afterRegistration)
-                {
-                    <a class="btn btn--plain" href="/" id="profile-skip">@L["Profile.Skip"]</a>
-                }
-            </div>
+            @if (_askName && ChangesConfirmedName)
+            {
+                @* Design 6.2, "Confirmed name": the mark cannot be brought back by typing the name again, so the change is asked about before it is saved. *@
+                <p class="note" role="alert" id="name-change-warning">@L["Name.ChangeWarning"]</p>
+                <div class="row">
+                    <button type="button" class="btn" id="name-change-confirm" disabled="@Locked" @onclick="SaveNowAsync">@L["Name.ChangeConfirm"]</button>
+                    <button type="button" class="btn btn--plain" id="name-change-cancel" disabled="@Locked" @onclick="KeepName">@L["Name.ChangeCancel"]</button>
+                </div>
+            }
+            else
+            {
+                <div class="row">
+                    <button class="btn" type="submit" id="profile-save" disabled="@Locked">@L["Profile.Save"]</button>
+                    @if (_afterRegistration)
+                    {
+                        <a class="btn btn--plain" href="/" id="profile-skip">@L["Profile.Skip"]</a>
+                    }
+                </div>
+            }
         </form>
     }
 </div>
@@ -214,9 +226,10 @@
     private bool _readConsent;
     private bool _consentChecked;
     private bool _consentSettled;
+    private bool _askName;
 
-    /// <summary>Told the stored display name after a save, so the page's greeting follows.</summary>
-    [Parameter] public EventCallback<string?> NameChanged { get; set; }
+    /// <summary>Told what is stored after a save that changed the display name, so the page's greeting and level follow.</summary>
+    [Parameter] public EventCallback<MyProfileResponse> NameChanged { get; set; }
 
     /// <summary>
     /// Design 8.25.1 (owner, 2026-11-19): the profile is on under an earlier consent text (the person's own <c>GET /me</c>); the form
@@ -231,6 +244,11 @@
 
     /// <summary>The line shows while the account says so and a save of this form has not switched the profile on or off since.</summary>
     private bool Outdated => ConsentOutdated && !_consentSettled;
+
+    private string? TypedName => string.IsNullOrWhiteSpace(_name) ? null : _name.Trim();
+
+    /// <summary>What is typed would replace a confirmed name, and with it its mark (design 6.2).</summary>
+    private bool ChangesConfirmedName => Mine is { NameConfirmed: true } mine && TypedName != mine.DisplayName;
 
     private bool PartyChosen => !string.IsNullOrEmpty(_party);
 
@@ -276,14 +294,29 @@
         await ConsentAccepted.InvokeAsync();
     });
 
-    private Task SaveAsync() => RunAsync(async () =>
+    /// <summary>"Išsaugoti": a confirmed name is asked about first (design 6.2), and everything typed waits with it.</summary>
+    private Task SaveAsync()
     {
+        _askName = ChangesConfirmedName;
+        return _askName ? Task.CompletedTask : SaveNowAsync();
+    }
+
+    /// <summary>The confirmed name back in its field; the rest stays as typed.</summary>
+    private void KeepName()
+    {
+        _name = Mine!.DisplayName;
+        _askName = false;
+    }
+
+    private Task SaveNowAsync() => RunAsync(async () =>
+    {
+        _askName = false;
         var was = Mine!;
         var party = PartyChosen ? _party : null;
         var show = party is not null && _public && _show && !_mpAccount;
         var request = new ProfileRequest
         {
-            DisplayName = string.IsNullOrWhiteSpace(_name) ? null : _name.Trim(),
+            DisplayName = TypedName,
             About = _about,
             Public = _public,
             PublicConsentVersion = _public ? ProfileLimits.ConsentVersion : null,
@@ -318,7 +351,7 @@
 
         if (Mine.DisplayName != was.DisplayName)
         {
-            await NameChanged.InvokeAsync(Mine.DisplayName);
+            await NameChanged.InvokeAsync(Mine);
         }
 
         // The visit after the registration leads on to the front page, also when nothing was filled (design 8.28.5).
@@ -340,6 +373,11 @@
         if (was.DisplayName is not null && Mine.DisplayName is null)
         {
             said.Add(L["Name.Removed"]);
+        }
+
+        if (was.NameConfirmed && !Mine.NameConfirmed)
+        {
+            said.Add(L["Name.MarkGone"]);
         }
 
         if (was.Party is not null && Mine.Party is null)
