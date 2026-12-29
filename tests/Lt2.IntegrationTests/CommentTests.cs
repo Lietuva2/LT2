@@ -28,7 +28,7 @@ public sealed class CommentTests(DatabaseFixture database) : ApiTest(database)
 
     private static readonly string[] ThreadFields = ["billNumber", "billOpen", "cards", "count", "items", "kind", "nextCursor", "open", "targetId"];
     private static readonly string[] CommentFields = ["agreedBy", "author", "createdAt", "id", "proposals", "text"];
-    private static readonly string[] AuthorFields = ["label", "mp", "name", "organisationSlug", "profileId", "voice"];
+    private static readonly string[] AuthorFields = ["label", "mp", "name", "nameConfirmed", "organisationSlug", "profileId", "voice"];
 
     [Fact]
     public async Task A_member_comments_under_an_argument_a_statement_and_a_response_and_each_is_public_at_once_under_the_display_name()

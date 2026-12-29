@@ -180,6 +180,12 @@ public static class SettingKeys
     /// </summary>
     public static readonly SettingKey<bool> IdentityEnabled = new("Identity:Enabled", false);
 
+    /// <summary>
+    /// A member may take their display name from the provider while confirming their identity, shown as confirmed beside their arguments
+    /// and comments (design 6.2, "Confirmed name"). Holds only while <see cref="IdentityEnabled"/> is on; off, the marks are not shown.
+    /// </summary>
+    public static readonly SettingKey<bool> IdentityConfirmedName = new("Identity:ConfirmedName", false);
+
     /// <summary>How many times one account may start confirming in a day (design 6.2): the provider charges for them.</summary>
     public static readonly SettingKey<int> IdentityStartsPerAccount = new("Identity:StartsPerAccount", 5, v => v is >= 1 and <= 100);
 
@@ -365,6 +371,7 @@ public static class SettingKeys
         DigestReviewHours,
         DigestPartyGroupMinimum,
         IdentityEnabled,
+        IdentityConfirmedName,
         IdentityStartsPerAccount,
         IdentityStartsPerDay,
         IdentityGroupMinimum,
@@ -427,6 +434,14 @@ public static class SettingRules
         return await settings.GetAsync(SettingKeys.IdentityEnabled, cancellationToken)
             ? await settings.GetAsync(SettingKeys.IdentityGroupMinimum, cancellationToken)
             : null;
+    }
+
+    /// <summary>Whether confirmed names are offered and marked now (design 6.2): their own setting, and confirming itself.</summary>
+    public static async Task<bool> ConfirmedNamesAsync(this ISettings settings, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        return await settings.GetAsync(SettingKeys.IdentityEnabled, cancellationToken)
+            && await settings.GetAsync(SettingKeys.IdentityConfirmedName, cancellationToken);
     }
 
     /// <summary><see cref="ConfirmedMinimumAsync"/> as committed now: for the night's count and the summaries.</summary>

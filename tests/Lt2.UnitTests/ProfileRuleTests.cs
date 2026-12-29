@@ -12,6 +12,23 @@ public sealed class ProfileRuleTests
     // An invented personal code with a valid birth date (1990-01-01) and check digit.
     private const string PersonalCode = "39001010000";
 
+    /// <summary>Design 6.2, "Confirmed name": a certificate's capitals become a name; mixed letters are the person's own and stay.</summary>
+    [Theory]
+    [InlineData("RŪTA", "MOCKUTĖ", "Rūta Mockutė")]
+    [InlineData(" ONA  MARIJA ", "JONAITIENĖ-PETRAITĖ", "Ona Marija Jonaitienė-Petraitė")]
+    [InlineData("Alexandria", "Vanderbilt-Hart", "Alexandria Vanderbilt-Hart")]
+    [InlineData("JONAS", "D'ARC", "Jonas D'Arc")]
+    [InlineData("ŽYGIMANTĖ", null, "Žygimantė")]
+    [InlineData(null, "  ", null)]
+    public void A_confirmed_name_is_written_as_a_name(string? given, string? family, string? name) => ProfileRules.ConfirmedName(given, family).ShouldBe(name);
+
+    [Fact]
+    public void A_confirmed_name_may_be_longer_than_a_typed_one_but_is_never_cut()
+    {
+        ProfileRules.ConfirmedName("Alexandria Evangeline Anastasia Wilhelmina", "Montgomery Fitzgerald Vanderbilt-Hart")!.Length.ShouldBeGreaterThan(ProfileRules.DisplayNameMaxLength);
+        ProfileRules.ConfirmedName(new string('a', 60), new string('b', 40)).ShouldBeNull();
+    }
+
     [Fact]
     public void The_invented_personal_code_of_these_tests_is_a_valid_one() => PersonalCodes.Is(PersonalCode).ShouldBeTrue();
 

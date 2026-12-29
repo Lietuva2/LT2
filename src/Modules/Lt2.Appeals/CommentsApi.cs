@@ -19,7 +19,11 @@ public sealed record CommentSpeaker(long SeimasPersonId, bool PasskeySession, bo
 /// mark "Seimo narys arba jo biuras". Never the person behind an organisation's or an MP's comment. <paramref name="ProfileId"/>:
 /// a person's public profile id when they have one (design 8.25.4), never for the other voices.
 /// </summary>
-public sealed record CommentAuthor(string Voice, string? DisplayName, string? OrganisationName, string? OrganisationSlug, OrganisationLabel? Label, long? SeimasPersonId, string? ProfileId = null);
+public sealed record CommentAuthor(string Voice, string? DisplayName, string? OrganisationName, string? OrganisationSlug, OrganisationLabel? Label, long? SeimasPersonId, string? ProfileId = null)
+{
+    /// <summary>The name is the one the person confirmed (design 6.2, "Confirmed name"): shown with its mark.</summary>
+    public bool NameConfirmed { get; init; }
+}
 
 /// <summary>One who agreed with a comment (design 8.23.10): the display name (null: none given) and the public profile id when they have one (8.25.4).</summary>
 public sealed record CommentAgreer(string? Name, string? ProfileId);

@@ -50,6 +50,9 @@ public sealed record ReasonInfo(Guid Id, string Side, string Text, string? Autho
     /// <summary>How many comments it shows (design 8.23.6); set only in the bill's public answer.</summary>
     public int Comments { get; init; }
 
+    /// <summary>The name is the one the author confirmed (design 6.2, "Confirmed name"): shown with its mark; set only in the bill's public answer.</summary>
+    public bool NameConfirmed { get; init; }
+
     /// <summary>The proposals it is about (design 8.33.7), those that can be shown.</summary>
     public IReadOnlyList<ProposalTitle> Proposals { get; init; } = [];
 }

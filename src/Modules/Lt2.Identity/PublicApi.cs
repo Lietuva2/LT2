@@ -426,9 +426,17 @@ public interface IIdentityModule
 /// <paramref name="Invented"/>: the site's provider is the invented one of a trial site; <paramref name="ByAdministrator"/>: an
 /// administrator confirmed it by hand; <paramref name="OnlyByAdministrator"/>: confirming is on without a provider, so an
 /// administrator who sees the person's document is the one way; <paramref name="Counting"/>: confirming is switched on, so confirmed
-/// persons are counted at night (design 6.6).
+/// persons are counted at night (design 6.6); <paramref name="NameOffered"/>: who confirms at the provider may take their name from it
+/// (design 6.2, "Confirmed name"); <paramref name="NameShown"/>: the caller's name is such a one and is marked now.
 /// </summary>
-public sealed record IdentityConfirmation(bool Offered, DateTimeOffset? ConfirmedAt, bool Invented, bool ByAdministrator, bool OnlyByAdministrator, bool Counting);
+public sealed record IdentityConfirmation(
+    bool Offered, DateTimeOffset? ConfirmedAt, bool Invented, bool ByAdministrator, bool OnlyByAdministrator, bool Counting, bool NameOffered, bool NameShown);
+
+/// <summary>
+/// What the provider's answer proved: the purpose it was started for (<see cref="Lt2.Vocabulary.IdentityPurposes"/>), and whether the confirmed name became
+/// the display name; null when the person had not asked for that.
+/// </summary>
+public sealed record IdentityProof(string Purpose, bool? NameConfirmed = null);
 
 /// <summary>
 /// Whether the session may speak for an organisation (design 6.2): <paramref name="Refusal"/> is one of
@@ -460,15 +468,17 @@ public interface IIdentityConfirmation
     /// The provider's page to send the person to; it returns them to <paramref name="returnAddress"/>. <paramref name="purpose"/>:
     /// <c>confirm</c>, or <c>passkey</c> to show that the confirmed person is here and replace a representative's lost passkey
     /// (<c>identity.nothing-to-prove</c> where the passkeys are not locked, <c>identity.confirm-first</c> without a confirmation).
+    /// <paramref name="withName"/>: the person asked that their name be taken from the provider and shown (<c>confirm</c> only; <c>identity.name-unavailable</c>
+    /// while the site does not offer it, <c>writing.restricted</c> to a restricted member); without it the provider is not asked for the name.
     /// </summary>
-    Task<Result<Uri>> StartAsync(ClaimsPrincipal user, string purpose, string returnAddress, CancellationToken cancellationToken);
+    Task<Result<Uri>> StartAsync(ClaimsPrincipal user, string purpose, bool withName, string returnAddress, CancellationToken cancellationToken);
 
     /// <summary>
     /// What the provider returned with, in the session that started: the person is confirmed. The personal code is read, hashed and
     /// dropped here; it is stored and logged nowhere. Answers what the attempt was for (<see cref="Lt2.Vocabulary.IdentityPurposes"/>);
     /// for a passkey, somebody else than the account's confirmed person is refused (<c>identity.other-person</c>).
     /// </summary>
-    Task<Result<string>> CompleteAsync(ClaimsPrincipal user, string state, string code, string returnAddress, string? ipHash, CancellationToken cancellationToken);
+    Task<Result<IdentityProof>> CompleteAsync(ClaimsPrincipal user, string state, string code, string returnAddress, string? ipHash, CancellationToken cancellationToken);
 
     /// <summary>Removes the confirmation and its hash; nothing to remove is no refusal.</summary>
     Task<Result<Unit>> RemoveAsync(ClaimsPrincipal user, string? ipHash, CancellationToken cancellationToken);
@@ -604,11 +614,11 @@ public interface IOrganisationInvitations
 /// the public id while "Viešas profilis" is on and the consent text's version in force; <c>Texts:MaxLength</c>; the party
 /// supported (private, design 5.2) and whether it is shown on the public profile (design 8.25.9: the consent
 /// <c>party-public</c> in force while the profile is public); whether the member has supported and ticked "Rodyti „Rėmėjas“"
-/// (design 8.25.10).
+/// (design 8.25.10); whether the display name is a confirmed one and marked now (design 6.2).
 /// </summary>
 public sealed record MyProfileState(
     string? DisplayName, string? About, bool AboutHidden, string? AboutHiddenStatement, string? ProfileId, DateTimeOffset? PublicSince, string ConsentVersion,
-    int TextMaxLength, string? Address, string? Party, bool PartyPublic, bool Supporter = false, bool SupporterShown = false);
+    int TextMaxLength, string? Address, string? Party, bool PartyPublic, bool Supporter = false, bool SupporterShown = false, bool NameConfirmed = false);
 
 /// <summary>
 /// The whole "Profilis" form (design 8.28.5), saved whole or not at all: the display name, "Apie mane", "Viešas profilis" with

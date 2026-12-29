@@ -121,7 +121,11 @@ public sealed record CommentPlaceResponse(Guid CommentId, string Kind, Guid Targ
 /// the person behind an organisation's or an MP's comment. <c>ProfileId</c>: for a person with a public profile (design
 /// 8.25.4), the name links to <c>/nariai/{id}</c> with its card; null for everyone else and for the other voices.
 /// </summary>
-public sealed record CommentAuthorResponse(string Voice, string? Name, string? OrganisationSlug, OrganisationLabelResponse? Label, MpResponderResponse? Mp, string? ProfileId = null);
+public sealed record CommentAuthorResponse(string Voice, string? Name, string? OrganisationSlug, OrganisationLabelResponse? Label, MpResponderResponse? Mp, string? ProfileId = null)
+{
+    /// <summary>The name is the one the person confirmed (design 6.2, "Confirmed name"): shown with its mark.</summary>
+    public bool NameConfirmed { get; init; }
+}
 
 /// <summary>One who agreed (design 8.23.10): the display name (null: "Lietuva 2.0 dalyvis") and the public profile id when they have one.</summary>
 public sealed record CommentAgreerResponse(string? Name, string? ProfileId = null);

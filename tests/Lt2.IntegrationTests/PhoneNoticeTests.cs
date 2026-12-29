@@ -6,6 +6,7 @@ using System.Text.Json;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Follows;
 using Lt2.IntegrationTests.Infrastructure;
+using Lt2.Audit;
 using Lt2.Identity;
 using Lt2.Notifications;
 using Lt2.SharedKernel;
@@ -746,6 +747,7 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
         services.AddSingleton(_ => NpgsqlDataSource.Create(Database.WorkerConnectionString));
         services.AddNotificationsModule(configuration);
         services.AddNotificationsDispatcher(configuration);
+        services.AddAuditModule();
         services.AddIdentityDirectory();
         services.AddOutboundAllowlist(configuration);
         services.AddHttpClient("push").ConfigurePrimaryHttpMessageHandler(() => service);

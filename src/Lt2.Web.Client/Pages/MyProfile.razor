@@ -29,7 +29,7 @@
                     <input class="input" id="display-name" autocomplete="nickname" placeholder="@L["DisplayName.Placeholder"]"
                            @bind="_name" @bind:event="oninput" disabled="@Locked"
                            aria-invalid="@Invalid("displayName")" aria-describedby="@DescribedBy("displayName", "display-name", "display-name-hint")" />
-                    <p class="field__hint" id="display-name-hint">@L["Name.Hint"]</p>
+                    <p class="field__hint" id="display-name-hint">@L["Name.Hint"]@(mine.NameConfirmed ? " " + L["Name.ConfirmedHint"] : "")</p>
                     <FieldError Errors="Errors" Field="displayName" For="display-name" />
                 </div>
             </div>

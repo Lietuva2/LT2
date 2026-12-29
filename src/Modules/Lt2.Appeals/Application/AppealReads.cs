@@ -195,6 +195,10 @@ internal sealed class AppealReads(
         return ids.Count == 0 ? new Dictionary<Guid, string?>() : await participants.DisplayNamesAsync(ids, ct);
     }
 
+    /// <summary>Those of the given authors whose name stands with the mark "Patvirtintas vardas" (design 6.2, "Confirmed name").</summary>
+    public async Task<IReadOnlySet<Guid>> WithConfirmedNameAsync(IEnumerable<Guid> userIds, CancellationToken ct) =>
+        await participants.WithConfirmedNameAsync(userIds.Distinct().ToList(), ct);
+
     /// <summary>The public profiles among the given authors (design 8.25.4): the link and the card beside their names.</summary>
     public async Task<IReadOnlyDictionary<Guid, PublicProfileFacts>> ProfilesAsync(IEnumerable<Guid> userIds, CancellationToken ct)
     {

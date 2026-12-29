@@ -121,7 +121,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   control is `.btn--compact` (drawn 24px tall, a 44px press target from its `::after`; only there). A followed thing's
   page wraps its header and body in `.stack--snug` (header 16px above the first part, the body a `.stack--loose`). A `.bubble` is
   a straight box with radius `--cut-s` and a tail pointing up to the name above it: the element right before a bubble
-  is always the author's name line (only `NewMark` beside the name), a stance goes above the name (`.said__side`), marks,
+  is always the author's name line (only `NameMark` and `NewMark` beside the name), a stance goes above the name (`.said__side`), marks,
   an MP's faction and dates under the bubble; a bubble with no name above it takes `bubble--nameless` (no tail);
   an argument's or a statement's takes its side's class (`bubble--for`, `--against`, `--remarks`: an edge, on one grey, `--said`).
   Figures in a row (`.pair--keep`, `.totals`, `.analytics-figures`) are a subgrid of five lines at most, top-aligned: a

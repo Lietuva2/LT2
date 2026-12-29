@@ -181,7 +181,7 @@ internal sealed class CommentReads(IComments comments, ICommentModeration modera
     {
         CommentVoices.Organisation => new CommentAuthorResponse(a.Voice, a.OrganisationName, a.OrganisationSlug, a.Label is { } l ? new OrganisationLabelResponse(l.ConfirmedBy, l.Domain) : null, null),
         CommentVoices.Mp => new CommentAuthorResponse(a.Voice, null, null, null, Mp(a.SeimasPersonId, names)),
-        _ => new CommentAuthorResponse(a.Voice, a.DisplayName, null, null, null, a.ProfileId),
+        _ => new CommentAuthorResponse(a.Voice, a.DisplayName, null, null, null, a.ProfileId) { NameConfirmed = a.NameConfirmed },
     };
 
     private static MpResponderResponse? Mp(long? person, IReadOnlyDictionary<long, MpFacts> names) =>

@@ -18,6 +18,12 @@ internal sealed class Profile
 
     public string? DisplayName { get; set; }
 
+    /// <summary>
+    /// <see cref="DisplayName"/> is the name the provider gave when the member confirmed their identity and asked to show it (design 6.2,
+    /// "Confirmed name"). False again once the name is changed by hand or the confirmation is removed.
+    /// </summary>
+    public bool NameConfirmed { get; set; }
+
     /// <summary>Key for the one-account-per-address rule; see <see cref="EmailAddress.Normalize"/>.</summary>
     public string NormalizedEmail { get; set; } = "";
 
@@ -344,6 +350,9 @@ internal sealed class PersonConfirmationAttempt
 
     /// <summary>One of <see cref="Lt2.Vocabulary.IdentityPurposes"/>.</summary>
     public string Purpose { get; set; } = "";
+
+    /// <summary>The member ticked that their confirmed name be shown (design 6.2): only then is the provider asked for it.</summary>
+    public bool WithName { get; set; }
 
     /// <summary>The session that asked: only it may bring the answer back. Null for an administrator's code until a session of the account uses it, and once the confirmation the attempt was about is removed.</summary>
     public Guid? SessionId { get; set; }

@@ -1632,6 +1632,9 @@
   <data name="Admin.Setting.Identity:Enabled" xml:space="preserve"><value>Dalyviai gali patvirtinti tapatybę</value></data>
   <data name="Admin.Help.Identity:Enabled" xml:space="preserve"><value>Paskyroje rodoma dalis „Tapatybės patvirtinimas“, jei serveryje nustatytas ryšys su tapatybės tvirtinimo paslauga. Administratorius puslapyje „Paskyros“ gali tvirtinti pagal asmens dokumentą ir be jos. Išjungus esami patvirtinimai lieka.</value></data>
   <data name="Admin.Unit.Identity:Enabled" xml:space="preserve"><value>taip / ne</value></data>
+  <data name="Admin.Setting.Identity:ConfirmedName" xml:space="preserve"><value>Dalyviai gali rodyti patvirtintą vardą</value></data>
+  <data name="Admin.Help.Identity:ConfirmedName" xml:space="preserve"><value>Tvirtindamas tapatybę su Smart-ID ar Mobile-ID dalyvis gali pažymėti, kad prie jo argumentų ir komentarų būtų rodomas patvirtintas vardas su ženklu „Patvirtintas vardas“. Veikia tik kartu su nustatymu „Dalyviai gali patvirtinti tapatybę“. Išjungus ženklai nerodomi, vardai lieka.</value></data>
+  <data name="Admin.Unit.Identity:ConfirmedName" xml:space="preserve"><value>taip / ne</value></data>
   <data name="Admin.Setting.Identity:RepresentativesFrom" xml:space="preserve"><value>Organizacijų atstovams reikia patvirtintos tapatybės ir prieigos rakto</value></data>
   <data name="Admin.Help.Identity:RepresentativesFrom" xml:space="preserve"><value>Data, nuo kurios organizacijos vardu gali veikti tik patvirtinę tapatybę ir prieigos raktu prisijungę atstovai, arba „off“, jei nereikia. Įrašius datą, visi atstovai gauna laišką, todėl palikite jiems laiko. „off“ galioja iš karto. Paskelbtos pozicijos lieka; atsiimti poziciją ar pasitraukti atstovai gali visada.</value></data>
   <data name="Admin.Unit.Identity:RepresentativesFrom" xml:space="preserve"><value>data (pvz., 2027-02-01) arba off</value></data>

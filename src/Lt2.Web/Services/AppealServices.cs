@@ -21,7 +21,7 @@ internal static class AppealMapping
 
     public static BillRefResponse Map(BillFacts b) => new(b.Number, b.Title);
 
-    public static ReasonResponse Map(ReasonInfo r) => new(r.Id, r.Side, r.Text, r.AuthorName, r.Endorsements, r.Status, r.CreatedAt, r.AuthorProfileId) { Comments = r.Comments, Proposals = Map(r.Proposals) };
+    public static ReasonResponse Map(ReasonInfo r) => new(r.Id, r.Side, r.Text, r.AuthorName, r.Endorsements, r.Status, r.CreatedAt, r.AuthorProfileId) { Comments = r.Comments, NameConfirmed = r.NameConfirmed, Proposals = Map(r.Proposals) };
 
     /// <summary>The proposals a text is about (design 8.33.7).</summary>
     public static IReadOnlyList<NamedProposalResponse> Map(IReadOnlyList<ProposalTitle> named) =>

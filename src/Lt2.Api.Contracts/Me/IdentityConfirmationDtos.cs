@@ -48,12 +48,24 @@ public sealed record IdentityConfirmationResponse(bool Offered, DateTimeOffset? 
 
     /// <summary>What this session lacks for speaking for an organisation now: <c>representative.identity-required</c>, <c>representative.passkey-required</c> or null.</summary>
     public string? RepresentativeRefusal { get; init; }
+
+    /// <summary>Who confirms at the provider may ask that their name be taken from it and shown as confirmed (<see cref="IdentityStartRequest.ShowName"/>).</summary>
+    public bool NameOffered { get; init; }
+
+    /// <summary>The caller's display name is their confirmed one, marked beside their arguments and comments now.</summary>
+    public bool NameShown { get; init; }
 }
 
 /// <summary>What proving one's identity is for: <c>confirm</c> (the account's person), or <c>passkey</c> (they are here again and replace a lost passkey).</summary>
 public sealed record IdentityStartRequest
 {
     public string Purpose { get; init; } = IdentityPurposes.Confirm;
+
+    /// <summary>
+    /// "Rodyti mano patvirtintą vardą": the provider is asked for the name too, and it becomes the display name. Without it the
+    /// provider is not asked and the site does not receive the name. For <c>confirm</c> only.
+    /// </summary>
+    public bool ShowName { get; init; }
 }
 
 public sealed class IdentityStartRequestValidator : AbstractValidator<IdentityStartRequest>
@@ -62,8 +74,9 @@ public sealed class IdentityStartRequestValidator : AbstractValidator<IdentitySt
         RuleFor(x => x.Purpose).Must(p => p is IdentityPurposes.Confirm or IdentityPurposes.Passkey).WithMessage(l["Identity.Answer"]);
 }
 
-/// <summary>What was proved: the <see cref="IdentityStartRequest.Purpose"/> it was started for.</summary>
-public sealed record IdentityCompleteResponse(string Purpose);
+/// <summary>What was proved: the <see cref="IdentityStartRequest.Purpose"/> it was started for. <paramref name="NameConfirmed"/>: whether the
+/// confirmed name became the display name, null when it was not asked for.</summary>
+public sealed record IdentityCompleteResponse(string Purpose, bool? NameConfirmed = null);
 
 /// <summary>An administrator's one-time code for replacing a lost passkey.</summary>
 public sealed record IdentityPasskeyCodeRequest
@@ -115,7 +128,8 @@ public interface IIdentityConfirmationApi
 
     /// <summary>
     /// The provider's page to go to; refused with <c>identity.unavailable</c>, <c>identity.confirmed-already</c>, <c>identity.limit</c>, and
-    /// for a passkey with <c>identity.nothing-to-prove</c> or <c>identity.confirm-first</c>.
+    /// for a passkey with <c>identity.nothing-to-prove</c> or <c>identity.confirm-first</c>. Asking for the name:
+    /// <c>identity.name-unavailable</c>, and <c>writing.restricted</c> to a restricted member.
     /// </summary>
     Task<ApiResult<IdentityStartResponse>> StartAsync(IdentityStartRequest request, CancellationToken cancellationToken = default) =>
         throw BrowserOnly.Write<IIdentityConfirmationApi>();

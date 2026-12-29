@@ -2,11 +2,11 @@ using Lt2.SharedKernel;
 
 namespace Lt2.Identity.Application.Confirmation;
 
-/// <summary>What the person is sent to the provider with; <paramref name="CodeChallenge"/> is the public half of the code exchange (PKCE, S256).</summary>
-internal sealed record PersonRequest(string ReturnAddress, string State, string Nonce, string CodeChallenge);
+/// <summary>What the person is sent to the provider with; <paramref name="CodeChallenge"/> is the public half of the code exchange (PKCE, S256). The name is asked for only <paramref name="WithName"/>.</summary>
+internal sealed record PersonRequest(string ReturnAddress, string State, string Nonce, string CodeChallenge, bool WithName = false);
 
 /// <summary>What the person came back with, and what the attempt kept to check it by.</summary>
-internal sealed record PersonAnswer(string ReturnAddress, string Code, string Nonce, string CodeVerifier)
+internal sealed record PersonAnswer(string ReturnAddress, string Code, string Nonce, string CodeVerifier, bool WithName = false)
 {
     public override string ToString() => nameof(PersonAnswer);
 }
@@ -17,6 +17,9 @@ internal sealed record PersonAnswer(string ReturnAddress, string Code, string No
 /// </summary>
 internal sealed record ProvenPerson(string Country, string PersonalCode, bool Adult)
 {
+    /// <summary>The person's name as a display name (<see cref="Domain.ProfileRules.ConfirmedName"/>); null when it was not asked for or cannot be shown.</summary>
+    public string? Name { get; init; }
+
     public override string ToString() => nameof(ProvenPerson);
 }
 
@@ -42,6 +45,9 @@ internal interface IPersonProvider
 internal static class PersonErrors
 {
     public static readonly Error Unavailable = Error.Conflict("identity.unavailable");
+
+    /// <summary>The site does not offer to show a confirmed name (it was switched off while the page was open).</summary>
+    public static readonly Error NameUnavailable = Error.Conflict("identity.name-unavailable");
     public static readonly Error ConfirmedAlready = Error.Conflict("identity.confirmed-already");
     public static readonly Error Limit = new(ErrorKind.TooManyRequests, "identity.limit");
     public static readonly Error AttemptInvalid = Error.Validation("identity.attempt-invalid");

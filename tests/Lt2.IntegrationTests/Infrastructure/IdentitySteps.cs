@@ -32,9 +32,9 @@ public static class IdentitySteps
     public static string NextPerson() => Interlocked.Increment(ref _person).ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>Starts at the provider for <paramref name="purpose"/>; the attempt's state.</summary>
-    public static async Task<string> StartIdentityAsync(this TestBrowser browser, string purpose = "confirm")
+    public static async Task<string> StartIdentityAsync(this TestBrowser browser, string purpose = "confirm", bool showName = false)
     {
-        using var response = await browser.PostAsync(IdentityRoutes.Start, new IdentityStartRequest { Purpose = purpose });
+        using var response = await browser.PostAsync(IdentityRoutes.Start, new IdentityStartRequest { Purpose = purpose, ShowName = showName });
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         var url = new Uri((await response.ReadAsync<IdentityStartResponse>()).Url);
         url.GetLeftPart(UriPartial.Path).ShouldBe(Lt2Factory.Origin + "/paskyra/tapatybe/bandymas");
@@ -52,6 +52,15 @@ public static class IdentitySteps
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         (await response.ReadAsync<IdentityCompleteResponse>()).Purpose.ShouldBe("confirm");
         return person;
+    }
+
+    /// <summary>Confirms a new person with "Rodyti mano patvirtintą vardą" ticked or not; what the site answered of the name, and the person.</summary>
+    public static async Task<(bool? NameConfirmed, string Person)> ConfirmWithNameAsync(this TestBrowser browser, bool showName = true)
+    {
+        var person = NextPerson();
+        using var response = await browser.CompleteIdentityAsync(await browser.StartIdentityAsync(showName: showName), person);
+        response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
+        return ((await response.ReadAsync<IdentityCompleteResponse>()).NameConfirmed, person);
     }
 
     public static Task<IdentityConfirmationResponse> MyIdentityAsync(this TestBrowser browser) => browser.GetJsonAsync<IdentityConfirmationResponse>(IdentityRoutes.Mine);

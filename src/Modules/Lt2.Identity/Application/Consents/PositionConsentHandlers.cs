@@ -205,7 +205,7 @@ internal sealed class PartySupportHandlers(IDbContextFactory<IdentityDb> context
 /// <see cref="IParticipants"/> for the Appeals module. Plain SQL on its own connection per call, so it can be asked
 /// from several components rendering at once.
 /// </summary>
-internal sealed class ParticipantDirectory(NpgsqlDataSource dataSource) : IParticipants
+internal sealed class ParticipantDirectory(NpgsqlDataSource dataSource, ISettings settings) : IParticipants
 {
     public async Task<ParticipantFacts?> FindAsync(Guid userId, CancellationToken cancellationToken)
     {
@@ -266,6 +266,25 @@ internal sealed class ParticipantDirectory(NpgsqlDataSource dataSource) : IParti
         while (await reader.ReadAsync(cancellationToken))
         {
             result[reader.GetGuid(0)] = reader.IsDBNull(1) ? null : reader.GetString(1);
+        }
+
+        return result;
+    }
+
+    public async Task<IReadOnlySet<Guid>> WithConfirmedNameAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken)
+    {
+        var result = new HashSet<Guid>();
+        if (userIds.Count == 0 || !await settings.ConfirmedNamesAsync(cancellationToken))
+        {
+            return result;
+        }
+
+        await using var command = dataSource.CreateCommand("SELECT user_id FROM identity.profile WHERE user_id = ANY(@ids) AND name_confirmed");
+        command.Parameters.AddWithValue("ids", userIds.ToArray());
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            result.Add(reader.GetGuid(0));
         }
 
         return result;

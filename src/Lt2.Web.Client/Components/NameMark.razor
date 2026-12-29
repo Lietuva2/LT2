@@ -1,0 +1,12 @@
+@inject IStringLocalizer<UiText> L
+
+@* Design 6.2, "Confirmed name": the mark beside the name of an argument's or a comment's author whose display name is the one they
+   confirmed and asked to show. Nothing beside any other name: it does not say that somebody has not confirmed. *@
+@if (Confirmed)
+{
+    <span class="tag tag--outline" title="@L["Name.ConfirmedTitle"]">@L["Name.Confirmed"]</span>
+}
+
+@code {
+    [Parameter, EditorRequired] public bool Confirmed { get; set; }
+}

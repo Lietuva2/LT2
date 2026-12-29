@@ -154,6 +154,27 @@ public sealed class PersonConfirmationTests
         query.ShouldNotContain("birth");
     }
 
+    /// <summary>Design 6.2, "Confirmed name": the name is asked for only when the person ticked it, and used only then whatever the answer holds.</summary>
+    [Theory]
+    [InlineData(false, null)]
+    [InlineData(true, "Rūta Mockutė")]
+    public async Task The_name_is_asked_for_and_taken_only_when_the_person_wants_it_shown(bool withName, string? name)
+    {
+        using var sk = new FakeAuthentigate { Names = ("RŪTA", "MOCKUTĖ") };
+        var address = (await sk.Provider.AddressAsync(new PersonRequest(Return, "st", "no", "ch", withName), TestContext.Current.CancellationToken)).Value;
+
+        Uri.UnescapeDataString(address.Query).Contains("age_over given_name family_name&", StringComparison.Ordinal).ShouldBe(withName);
+        (await sk.AnswerAsync(withName)).Value.Name.ShouldBe(name);
+    }
+
+    [Fact]
+    public async Task An_answer_without_the_name_still_confirms_the_person()
+    {
+        using var sk = new FakeAuthentigate();
+        var person = (await sk.AnswerAsync(withName: true)).Value;
+        (person.PersonalCode, person.Name).ShouldBe(("39912310000", null));
+    }
+
     [Fact]
     public async Task A_signed_answer_to_this_request_confirms_the_person()
     {
@@ -203,12 +224,14 @@ public sealed class PersonConfirmationTests
 
         public string Fault { get; init; } = "";
 
+        public (string Given, string Family)? Names { get; init; }
+
         public string LastForm { get; private set; } = "";
 
         public HttpClient CreateClient(string name) => new(this, disposeHandler: false);
 
-        public Task<Lt2.SharedKernel.Result<ProvenPerson>> AnswerAsync() =>
-            Provider.PersonAsync(new PersonAnswer(Return, "kodas", "no", "ver"), TestContext.Current.CancellationToken);
+        public Task<Lt2.SharedKernel.Result<ProvenPerson>> AnswerAsync(bool withName = false) =>
+            Provider.PersonAsync(new PersonAnswer(Return, "kodas", "no", "ver", withName), TestContext.Current.CancellationToken);
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
@@ -247,6 +270,12 @@ public sealed class PersonConfirmationTests
             if (Fault != "no-code")
             {
                 attributes["https://id.authentigate.eu/claims/personal_code"] = "39912310000";
+            }
+
+            if (Names is { } names)
+            {
+                attributes["given_name"] = names.Given;
+                attributes["family_name"] = names.Family;
             }
 
             var issued = DateTime.UtcNow.AddHours(Fault == "expired" ? -2 : 0);

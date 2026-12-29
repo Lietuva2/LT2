@@ -105,6 +105,7 @@ internal sealed class ProfileHandlers(
         if (changes.Name)
         {
             profile.DisplayName = ProfileRules.DisplayName(form.DisplayName);
+            profile.NameConfirmed = false;
             await db.SaveChangesAsync(cancellationToken);
             await events.RecordAsync(dbTransaction, "profile.display-name-changed", userId, actor, null, null, cancellationToken);
         }
@@ -296,6 +297,7 @@ internal sealed class ProfileHandlers(
             party,
             shown,
             profile.SupporterSince is not null,
-            profile.SupporterShown);
+            profile.SupporterShown,
+            profile.NameConfirmed && await settings.ConfirmedNamesAsync(cancellationToken));
     }
 }

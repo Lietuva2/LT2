@@ -6,7 +6,7 @@
 @* Design 8.22.3: "Privatumo pranešimas", a static page. It informs; nobody accepts it. Its part "Slapukai ir naršyklės atmintis"
    is built from BrowserStorage.Inventory, each row naming its cookie or key in data-storage, which the end-to-end storage test
    reads: what the notice lists and what the browser holds cannot drift apart. The part on confirming one's identity stands
-   only while the site offers it (6.2). *@
+   only while the site offers it (6.2), and so does the one on the confirmed name. *@
 <LegalDocument Prefix="Privacy" Parts="_parts" Version="@LegalVersions.Privacy">
     <After Context="part">
         @if (part == "Rights")
@@ -48,9 +48,10 @@
 
     protected override async Task OnInitializedAsync()
     {
-        if ((await Digests.GetRulesAsync()).Value?.ConfirmedMinimum is not null)
+        if ((await Digests.GetRulesAsync()).Value is { ConfirmedMinimum: not null } rules)
         {
-            _parts = [.. Parts.SelectMany(p => p == "Positions" ? new[] { p, "Identity" } : [p])];
+            string[] confirming = rules.ConfirmedNames ? ["Positions", "Identity", "ConfirmedName"] : ["Positions", "Identity"];
+            _parts = [.. Parts.SelectMany(p => p == "Positions" ? confirming : [p])];
         }
     }
 }

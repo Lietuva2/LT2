@@ -62,6 +62,7 @@ internal sealed class AccountDataHandlers(
             {
                 email = user.Email,
                 displayName = profile.DisplayName,
+                displayNameConfirmed = profile.NameConfirmed,
                 verificationLevel = PersonConfirmationRules.LevelOf(confirmation is not null, user.EmailConfirmed),
                 createdAt = profile.CreatedAt,
                 registeredAt = profile.RegisteredAt,

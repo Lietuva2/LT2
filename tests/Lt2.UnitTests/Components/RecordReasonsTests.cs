@@ -586,6 +586,17 @@ public sealed class RecordReasonsTests : BunitContext
         Render<RecordReasons>(p => p.Add(c => c.Number, Bill)).Markup.ShouldNotContain("Paslėptas tekstas.");
     }
 
+    /// <summary>Design 6.2, "Confirmed name": the mark stands beside the author's name, and beside no other.</summary>
+    [Fact]
+    public void A_confirmed_name_carries_its_mark_beside_the_argument()
+    {
+        Arguments(Reason(First, 3) with { NameConfirmed = true }, Reason(Second, 0));
+        var reasons = Render<RecordReasons>(p => p.Add(c => c.Number, Bill));
+
+        reasons.Find($"#reason-{First} .said__by .tag").TextContent.ShouldBe("Patvirtintas vardas");
+        reasons.FindAll($"#reason-{Second} .said__by .tag").ShouldBeEmpty();
+    }
+
     /// <summary>
     /// Owner, 2026-11-18: "Man svarbu" on either side, with or without a side of one's own; the person's own mark that does not
     /// count now stays pressed with a short note, which the button is described by: without a side it says when it will count,
