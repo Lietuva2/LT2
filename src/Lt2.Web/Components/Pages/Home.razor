@@ -65,10 +65,12 @@
 
 @* The agenda is the page's content (design 8.16), in two lists, each on a sheet of its own (owner, 2026-11-21): the planned
    days run forward and the voted days back, so each has its heading, with its long form linked beside it. The heading row
-   stays at the top of the screen while its sheet scrolls past (.list-head, design 8.16.5). Nothing stands under the lists:
+   stays at the top of the screen while its sheet scrolls past (.list-head, design 8.16.5). On a wide screen the two stand side
+   by side (.home-lists--two; owner, 2026-12-29), unless one of them has no day: the other then keeps the whole width. Nothing stands under the lists:
    what the numbers are is said on the bill's page and the methodology. The page has no block of its own about
    organisations (owner, 2026-11-16): the footer links to them and a member registers one from the account page. *@
-<section class="sheet stack home-agenda" aria-labelledby="h-home-coming" id="home-coming">
+<div class="home-lists @(_coming.Count > 0 && _voted.Count > 0 ? "home-lists--two" : "")" id="home-lists">
+<section class="sheet stack" aria-labelledby="h-home-coming" id="home-coming">
     <div class="row list-head">
         <h2 id="h-home-coming">@T["Home.Coming"]</h2>
         <a href="@AgendaPaging.Whole" id="home-agenda-all">@T["Agenda.All"]</a>
@@ -101,6 +103,7 @@
         <NotAuthorized>@Recent(false)</NotAuthorized>
     </AuthorizeView>
 </section>
+</div>
 
 @if (_sending == "off")
 {
