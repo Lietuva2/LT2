@@ -296,7 +296,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   email), the statistics page and the methodology, and the counts for accounts older than 30 days (or confirmed persons, 6.6) on the bill's page,
   the summaries, the moderators' summary screen and the statistics (8.7, 8.11.1, 8.12.5, 8.16.5; owner, 2026-11-21).
 - Those two sheets stand side by side on a wide screen, the planned days on the left, and one under the other on a
-  narrow one (8.7; owner, 2026-12-29).
+  narrow one (8.7; owner, 2026-12-29); so do the bill page's votes and summaries (8.12.1; owner, 2026-12-29).
 - A day's rows go by activity (participants, published arguments and, since 2026-11-25, followers); equal activity
   (2026-12-01): voted by the Seimas that day first, then the place in the day's agenda (entered document, approved agenda,
   morning before evening), then stage (priėmimas, svarstymas, pateikimas; a combined stage as its furthest), then number. A member's own followed bills are not moved up for them ("Jūsų projektai" is their
