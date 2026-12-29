@@ -151,6 +151,8 @@ internal sealed class ProposalNotices(
 {
     protected override string Kind => BillEventKinds.Proposal;
 
+    protected override NoticeSwitch Switch => new(n => n.Proposals, n => n.PhoneProposals);
+
     public override async Task<int> RecordAsync(NoticeRun run, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(run);
@@ -220,9 +222,9 @@ internal sealed class ProposalNotices(
             }
 
             var bill = Bill(facts, proposal.BillNumber);
-            foreach (var supporter in supporters.GetValueOrDefault(proposal.Id) ?? [])
+            foreach (var (supporter, reader) in (supporters.GetValueOrDefault(proposal.Id) ?? []).SelectMany(s => pass.ReadersOf(s.UserId, Switch).Select(r => (s, r))))
             {
-                var told = still.Where(s => FollowRules.IsRecipient(supporter.Since, s.Event.FirstSeen, s.News.At) && pass.Tells(supporter.UserId, s.Event.FirstSeen, n => n.Proposals)).ToList();
+                var told = still.Where(s => FollowRules.IsRecipient(supporter.Since, s.Event.FirstSeen, s.News.At) && reader.Tells(s.Event.FirstSeen)).ToList();
                 if (told.Count == 0)
                 {
                     continue;
@@ -231,7 +233,7 @@ internal sealed class ProposalNotices(
                 var (lines, notKnown) = ProposalNewsRules.Told(proposal, told.Select(t => t.News).ToList());
                 due.Add(new DueNotice(supporter.UserId, told.Min(t => t.Event.FirstSeen), to => OutboxMessage.Create(MessageKinds.ProposalNewsEmail, new ProposalNewsEmail(
                     to.To, bill.Number, bill.Title, proposal.Title!, proposal.Source == DescriptionSources.Ai, lines, notKnown,
-                    BillTextLinks.ToProposal(bill.Number, proposal.Id), NoticeDelivery.AccountPath, to.StopToken))));
+                    BillTextLinks.ToProposal(bill.Number, proposal.Id), NoticeDelivery.AccountPath, to.StopToken)), reader.DeviceId));
             }
         }
 

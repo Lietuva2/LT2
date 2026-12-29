@@ -18,7 +18,7 @@ internal sealed class PlannedNotices(IDbContextFactory<NotificationsDb> contexts
 
     protected override bool TakesEarly => true;
 
-    protected override bool TakesPhone => true;
+    protected override NoticeSwitch Switch => new(n => n.Planned, n => n.PhonePlanned);
 
     public override async Task<int> RecordAsync(NoticeRun run, CancellationToken cancellationToken)
     {
@@ -96,7 +96,7 @@ internal sealed class PlannedNotices(IDbContextFactory<NotificationsDb> contexts
             var movedFrom = FollowRules.PlannedMovedFrom(date, e.FirstSeen, earlier[e.BillNumber]);
             foreach (var f in followers[e.BillNumber])
             {
-                if (!FollowRules.IsPlannedRecipient(f.CreatedAt, e.FirstSeen, plan.Since) || !pass.Tells(f.UserId, e.FirstSeen, n => n.Planned))
+                if (!FollowRules.IsPlannedRecipient(f.CreatedAt, e.FirstSeen, plan.Since) || !pass.Tells(f.UserId, e.FirstSeen, Switch))
                 {
                     continue;
                 }

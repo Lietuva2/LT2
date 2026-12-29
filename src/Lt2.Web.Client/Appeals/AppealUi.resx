@@ -16,7 +16,7 @@
 <data name="Consent.Title" xml:space="preserve"><value>Prieš išsaugant jūsų pasirinkimą</value></data>
 <data name="Consent.Short" xml:space="preserve"><value>Jūsų pasirinkimai dėl įstatymų projektų atskleidžia jūsų politines pažiūras, todėl juos išsaugome tik jums sutikus. Jų niekam nerodome – viešai matyti tik bendri skaičiai. Sutikimą bet kada atšauksite paskyroje.</value></data>
 <data name="Consent.More" xml:space="preserve"><value>Visas sutikimo tekstas</value></data>
-<data name="Consent.Text" xml:space="preserve"><value>Jūsų pasirinkimas, kaip prašote balsuoti, žymos „Man svarbu“ ir palaikomi pasiūlymai atskleidžia jūsų politinę nuomonę. Tai specialių kategorijų asmens duomenys. Juos saugosime tik gavę jūsų aiškų sutikimą. Jūsų pozicijų, žymų ir palaikomų pasiūlymų niekam nerodome. Viešai skelbiame tik bendrus skaičius. Jums patiems laišku pranešime, kas nutiko jūsų palaikomam pasiūlymui; tokius laiškus galite išjungti. Sutikimą galite bet kada atšaukti savo paskyroje. Tada ištrinsime visas jūsų pozicijas, žymas „Man svarbu“ ir palaikomus pasiūlymus.</value></data>
+<data name="Consent.Text" xml:space="preserve"><value>Jūsų pasirinkimas, kaip prašote balsuoti, žymos „Man svarbu“ ir palaikomi pasiūlymai atskleidžia jūsų politinę nuomonę. Tai specialių kategorijų asmens duomenys. Juos saugosime tik gavę jūsų aiškų sutikimą. Jūsų pozicijų, žymų ir palaikomų pasiūlymų niekam nerodome. Viešai skelbiame tik bendrus skaičius. Jums patiems laišku, o jei įjungsite, ir telefone pranešime, kas nutiko jūsų palaikomam pasiūlymui; tai galite išjungti. Sutikimą galite bet kada atšaukti savo paskyroje. Tada ištrinsime visas jūsų pozicijas, žymas „Man svarbu“ ir palaikomus pasiūlymus.</value></data>
 <data name="Consent.PrivacyLink" xml:space="preserve"><value>Kaip saugome pozicijas, žymas ir palaikomus pasiūlymus – privatumo pranešime</value></data>
 <data name="Consent.Check" xml:space="preserve"><value>Sutinku, kad Lietuva 2.0 saugotų mano pozicijas dėl įstatymų projektų, „Man svarbu“ žymas ir palaikomus pasiūlymus taip, kaip aprašyta.</value></data>
 <data name="Consent.Submit.for" xml:space="preserve"><value>Sutinku ir prašau balsuoti už</value></data>
@@ -599,7 +599,11 @@
 <data name="Follows.End.rejected" xml:space="preserve"><value>Seimas atmetė {0}</value></data>
 <data name="Follows.End.withdrawn" xml:space="preserve"><value>Iniciatoriai atsiėmė {0}</value></data>
 <data name="Follows.NothingYet" xml:space="preserve"><value>Darbotvarkėje kol kas nėra</value></data>
-<data name="Follows.Emails" xml:space="preserve"><value>Kokius laiškus gauti</value></data>
+<data name="Follows.Emails" xml:space="preserve"><value>Apie ką pranešti</value></data>
+<data name="Follows.Notices.What" xml:space="preserve"><value>Naujiena</value></data>
+<data name="Follows.Notices.email" xml:space="preserve"><value>Laiškai</value></data>
+<data name="Follows.Notices.phone" xml:space="preserve"><value>Telefonas</value></data>
+<data name="Follows.Notices.PhoneWhere" xml:space="preserve"><value>Telefone pranešame tik įrenginiuose, kuriuose pranešimus įjungėte:</value></data>
 <data name="Follows.Email.planned" xml:space="preserve"><value>Kai sekamas projektas įtraukiamas į darbotvarkę</value></data>
 <data name="Follows.Email.voted" xml:space="preserve"><value>Kai Seimas balsuoja dėl sekamo projekto</value></data>
 <data name="Follows.Saved" xml:space="preserve"><value>Išsaugota.</value></data>
@@ -1161,7 +1165,7 @@
   <data name="Rhythm.weekly.Hint" xml:space="preserve"><value>Vienas laiškas pirmadienio rytą. Jei sekamas projektas planuojamas svarstyti anksčiau, nei ateis kitas laiškas, apie tai parašome iš karto.</value></data>
   <data name="Rhythm.Saved" xml:space="preserve"><value>Išsaugota.</value></data>
   <data name="Phone.Title" xml:space="preserve"><value>Pranešimai telefone</value></data>
-  <data name="Phone.Lead" xml:space="preserve"><value>Apie projektus, kuriuos sekate, pranešame ir telefone: kada juos planuojama svarstyti, kuo baigėsi balsavimas ir ką atsakė Seimo nariai. Paspaudus pranešimą atsiveria projekto arba balsavimo puslapis. Pranešimus siunčiame nuo 8 iki 22 val.; laiškų nustatymai jiems negalioja.</value></data>
+  <data name="Phone.Lead" xml:space="preserve"><value>Naujienas, apie kurias rašome laiškais, galime rodyti ir telefone. Kurias, pasirenkate stulpelyje „Telefonas“ sąraše „Apie ką pranešti“. Paspaudus pranešimą atsiveria su juo susijęs puslapis. Pranešimus siunčiame nuo 8 iki 22 val., kad ir kaip dažnai gaunate laiškus.</value></data>
   <data name="Phone.Unread" xml:space="preserve"><value>Nepavyko sužinoti, kuriuose įrenginiuose pranešimai įjungti.</value></data>
   <data name="Phone.Again" xml:space="preserve"><value>Bandyti dar kartą</value></data>
   <data name="Phone.Enable" xml:space="preserve"><value>Įjungti šiame įrenginyje</value></data>

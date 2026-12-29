@@ -898,6 +898,13 @@ select.input:disabled { cursor: not-allowed; }
 .table { width: 100%; border-collapse: collapse; font-size: var(--fs-1); }
 .table th, .table td { text-align: left; padding: var(--sp-2) var(--sp-3) var(--sp-2) 0; border-top: 1px solid var(--rule); vertical-align: top; }
 .table th { font-weight: 700; color: var(--ink-2); }
+/* What to be told and where (design 8.34.1): the words, then a column of ticks for emails and one for phones. The whole cell is the tick's. */
+.notice-table { max-width: 44rem; }
+.notice-table th[scope="row"] { font-weight: 400; color: var(--ink); vertical-align: middle; }
+.notice-table th:not(:first-child), .notice-table td { width: 4.5rem; padding: 0; text-align: center; vertical-align: middle; }
+.notice-table thead th { border-top: 0; padding-block: var(--sp-1); }
+.notice-table__tick { display: grid; place-items: center; min-height: 2.75rem; cursor: pointer; }
+.notice-table__tick input { inline-size: 1.125rem; block-size: 1.125rem; margin: 0; accent-color: var(--action); }
 .table__row--spent td { color: var(--ink-2); }
 
 /* Long official names and addresses wrap instead of pushing the page sideways (between words first). */

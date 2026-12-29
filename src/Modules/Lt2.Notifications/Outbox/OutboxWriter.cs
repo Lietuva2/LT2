@@ -159,12 +159,26 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
 
-    public async Task ForgetKindAsync(string address, string kind, DbTransaction transaction, CancellationToken cancellationToken = default)
+    public async Task ForgetKindAsync(Guid userId, string? address, string kind, DbTransaction transaction, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(address);
         var npgsql = OpenTransaction(transaction);
-        var recipient = address.Trim().ToLowerInvariant();
         await HoldDeliveryAsync(npgsql, cancellationToken);
+
+        // A phone's notification (design 8.34) is one text, whatever it gathers: one that holds a thing of the kind goes whole.
+        await using (var phones = new NpgsqlCommand(
+            "DELETE FROM notify.push_message m USING notify.push_device d WHERE d.id = m.device_id AND d.user_id = @user AND m.kinds @> ARRAY[@kind]", npgsql.Connection, npgsql))
+        {
+            phones.Parameters.AddWithValue("user", userId);
+            phones.Parameters.AddWithValue("kind", kind);
+            await phones.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        if (address is null)
+        {
+            return;
+        }
+
+        var recipient = address.Trim().ToLowerInvariant();
         await using (var alone = new NpgsqlCommand("DELETE FROM notify.outbox WHERE recipient = @recipient AND kind = @kind", npgsql.Connection, npgsql))
         {
             alone.Parameters.AddWithValue("recipient", recipient);
@@ -226,7 +240,7 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
     /// <summary>
     /// Takes every waiting message about the member's profile out of the outbox (design 8.25.1), in the caller's transaction: a
     /// message about it alone is deleted, and its things are taken out of a gathered email, which is deleted when nothing is
-    /// left. Found by the rows' <c>about_members</c>, never by reading payloads.
+    /// left. Found by the rows' <c>about_members</c>, never by reading payloads. A phone's notification that names the member goes whole.
     /// </summary>
     public static async Task ForgetAboutMemberAsync(NpgsqlTransaction transaction, string profileId, CancellationToken cancellationToken)
     {
@@ -238,6 +252,12 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
             alone.Parameters.AddWithValue("gathered", MessageKinds.GatheredNoticesEmail);
             alone.Parameters.AddWithValue("profile", profileId);
             await alone.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        await using (var phones = new NpgsqlCommand("DELETE FROM notify.push_message WHERE about_members @> ARRAY[@profile]", connection, transaction))
+        {
+            phones.Parameters.AddWithValue("profile", profileId);
+            await phones.ExecuteNonQueryAsync(cancellationToken);
         }
 
         List<(Guid Id, GatheredNoticesEmail Email)> gathered;

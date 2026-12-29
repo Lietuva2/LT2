@@ -95,15 +95,34 @@
     {
         <fieldset class="stack stack--tight" id="follow-notices" @key="_noticesShown">
             <legend class="label">@L["Follows.Emails"]</legend>
-            <label class="check"><input type="checkbox" id="notice-planned" checked="@notices.Planned" disabled="@Locked" @onchange="e => SetAsync(notices with { Planned = e.Value is true })" /><span>@L["Follows.Email.planned"]</span></label>
-            <label class="check"><input type="checkbox" id="notice-voted" checked="@notices.Voted" disabled="@Locked" @onchange="e => SetAsync(notices with { Voted = e.Value is true })" /><span>@L["Follows.Email.voted"]</span></label>
-            <label class="check"><input type="checkbox" id="notice-new-proposals" checked="@notices.NewProposals" disabled="@Locked" @onchange="e => SetAsync(notices with { NewProposals = e.Value is true })" /><span>@L["Follows.Email.new-proposals"]</span></label>
-            <label class="check"><input type="checkbox" id="notice-statements" checked="@notices.Statements" disabled="@Locked" @onchange="e => SetAsync(notices with { Statements = e.Value is true })" /><span>@L["Follows.Email.statements"]</span></label>
-            <label class="check"><input type="checkbox" id="notice-responses" checked="@notices.Responses" disabled="@Locked" @onchange="e => SetAsync(notices with { Responses = e.Value is true })" /><span>@L["Follows.Email.responses"]</span></label>
-            <label class="check"><input type="checkbox" id="notice-members" checked="@notices.Members" disabled="@Locked" @onchange="e => SetAsync(notices with { Members = e.Value is true })" /><span>@L["Follows.Email.members"]</span></label>
-            @* Design 8.23.9: the last two switches, about the person's own arguments rather than what they follow. *@
-            <label class="check"><input type="checkbox" id="notice-comments" checked="@notices.Comments" disabled="@Locked" @onchange="e => SetAsync(notices with { Comments = e.Value is true })" /><span>@L["Follows.Email.comments"]</span></label>
-            <label class="check"><input type="checkbox" id="notice-proposals" checked="@notices.Proposals" disabled="@Locked" @onchange="e => SetAsync(notices with { Proposals = e.Value is true })" /><span>@L["Follows.Email.proposals"]</span></label>
+            @* Design 8.34.1: a tick for emails and one for phones for each kind; no phone column where the site offers none. *@
+            <table class="table notice-table">
+                <thead>
+                    <tr>
+                        <th scope="col"><span class="visually-hidden">@L["Follows.Notices.What"]</span></th>
+                        <th scope="col">@L["Follows.Notices.email"]</th>
+                        @if (notices.Phone is not null)
+                        {
+                            <th scope="col">@L["Follows.Notices.phone"]</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @NoticeRow("planned", L["Follows.Email.planned"], notices.Planned, on => notices with { Planned = on }, notices.Phone?.Planned, on => Phone(notices, p => p with { Planned = on }))
+                    @NoticeRow("voted", L["Follows.Email.voted"], notices.Voted, on => notices with { Voted = on }, notices.Phone?.Voted, on => Phone(notices, p => p with { Voted = on }))
+                    @NoticeRow("new-proposals", L["Follows.Email.new-proposals"], notices.NewProposals, on => notices with { NewProposals = on }, notices.Phone?.NewProposals, on => Phone(notices, p => p with { NewProposals = on }))
+                    @NoticeRow("responses", L["Follows.Email.responses"], notices.Responses, on => notices with { Responses = on }, notices.Phone?.Responses, on => Phone(notices, p => p with { Responses = on }))
+                    @NoticeRow("statements", L["Follows.Email.statements"], notices.Statements, on => notices with { Statements = on }, notices.Phone?.Statements, on => Phone(notices, p => p with { Statements = on }))
+                    @NoticeRow("members", L["Follows.Email.members"], notices.Members, on => notices with { Members = on }, notices.Phone?.Members, on => Phone(notices, p => p with { Members = on }))
+                    @* Design 8.23.9: the last two, about the person's own arguments and proposals rather than what they follow. *@
+                    @NoticeRow("comments", L["Follows.Email.comments"], notices.Comments, on => notices with { Comments = on }, notices.Phone?.Comments, on => Phone(notices, p => p with { Comments = on }))
+                    @NoticeRow("proposals", L["Follows.Email.proposals"], notices.Proposals, on => notices with { Proposals = on }, notices.Phone?.Proposals, on => Phone(notices, p => p with { Proposals = on }))
+                </tbody>
+            </table>
+            @if (notices.Phone is not null)
+            {
+                <p class="small" id="notice-phones">@L["Follows.Notices.PhoneWhere"] <a href="@AccountScreens.PhoneNotices">@L["Phone.Title"]</a>.</p>
+            }
             @* Design 8.24.2: new arguments never cause an email, so they have no switch. *@
             <p class="small" id="notice-arguments">@L["Follows.Email.ArgumentCounts"]</p>
         </fieldset>
@@ -219,12 +238,29 @@
         await AfterAsync(result);
     });
 
+    private static NoticeSettingsResponse Phone(NoticeSettingsResponse notices, Func<PhoneNoticeKinds, PhoneNoticeKinds> change) =>
+        notices with { Phone = change(notices.Phone ?? new PhoneNoticeKinds()) };
+
+    /// <summary>One kind: its tick for emails, and its tick for phones where the site offers those (<paramref name="phone"/> not null).</summary>
+    private RenderFragment NoticeRow(
+        string kind, string what, bool email, Func<bool, NoticeSettingsResponse> setEmail, bool? phone, Func<bool, NoticeSettingsResponse> setPhone) => __builder =>
+    {
+        <tr>
+            <th scope="row">@what</th>
+            <td><label class="notice-table__tick"><input type="checkbox" id="notice-@kind" aria-label="@(L["Follows.Notices.email"] + ": " + what)" checked="@email" disabled="@Locked" @onchange="e => SetAsync(setEmail(e.Value is true))" /></label></td>
+            @if (phone is { } shown)
+            {
+                <td><label class="notice-table__tick"><input type="checkbox" id="phone-notice-@kind" aria-label="@(L["Follows.Notices.phone"] + ": " + what)" checked="@shown" disabled="@Locked" @onchange="e => SetAsync(setPhone(e.Value is true))" /></label></td>
+            }
+        </tr>
+    };
+
     private Task SetAsync(NoticeSettingsResponse wanted) => RunAsync(async () =>
     {
         var result = await Follows.SetNoticesAsync(new NoticeSettingsRequest
         {
             Planned = wanted.Planned, Voted = wanted.Voted, Statements = wanted.Statements, Responses = wanted.Responses, Members = wanted.Members,
-            Comments = wanted.Comments, Proposals = wanted.Proposals, NewProposals = wanted.NewProposals,
+            Comments = wanted.Comments, Proposals = wanted.Proposals, NewProposals = wanted.NewProposals, Phone = wanted.Phone,
         });
         if (!result.IsSuccess)
         {

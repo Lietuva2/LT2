@@ -62,6 +62,13 @@ internal static class FollowRules
     public static string CommentKey(Guid reasonId, DateTimeOffset run) =>
         reasonId.ToString("N", CultureInfo.InvariantCulture)[..20] + ":" + run.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture);
 
+    /// <summary>The argument a comments notice's record is of, as its key names it.</summary>
+    public static string ArgumentOf(string commentKey)
+    {
+        ArgumentNullException.ThrowIfNull(commentKey);
+        return commentKey[..20];
+    }
+
     /// <summary>How far back the comments notice's first run looks (design 8.23.14): the last hour.</summary>
     public static readonly TimeSpan CommentsFirstLookBack = TimeSpan.FromHours(1);
 

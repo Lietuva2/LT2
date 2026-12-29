@@ -17,7 +17,7 @@ internal sealed class ClosedNotices(IDbContextFactory<NotificationsDb> contexts,
 {
     protected override string Kind => BillEventKinds.Closed;
 
-    protected override bool TakesPhone => true;
+    protected override NoticeSwitch Switch => new(n => n.Voted, n => n.PhoneVoted);
 
     public override async Task<int> RecordAsync(NoticeRun run, CancellationToken cancellationToken)
     {
@@ -61,7 +61,7 @@ internal sealed class ClosedNotices(IDbContextFactory<NotificationsDb> contexts,
             var bill = Bill(facts, e.BillNumber);
             foreach (var f in followers[e.BillNumber])
             {
-                if (FollowRules.IsRecipient(f.CreatedAt, e.FirstSeen, closure.ClosedAt) && pass.Tells(f.UserId, e.FirstSeen, n => n.Voted))
+                if (FollowRules.IsRecipient(f.CreatedAt, e.FirstSeen, closure.ClosedAt) && pass.Tells(f.UserId, e.FirstSeen, Switch))
                 {
                     due.Add(new DueNotice(f.UserId, e.FirstSeen, to => OutboxMessage.Create(MessageKinds.FollowClosedEmail, new FollowClosedEmail(
                         to.To, bill.Number, bill.Title, closure.Reason, closure.DecidedOn, closure.SourceUrl, FollowEvents.BillPath(bill.Number),

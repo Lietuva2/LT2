@@ -1,3 +1,5 @@
+using Lt2.SharedKernel;
+
 namespace Lt2.Notifications.Push;
 
 /// <summary>
@@ -48,6 +50,12 @@ internal sealed class PushMessage
 
     /// <summary>The message as the browser gets it (<see cref="PushNote.Json"/>), before encryption: the Seimas and the bill only.</summary>
     public string Payload { get; set; } = "";
+
+    /// <summary>The <see cref="MessageKinds"/> of what it tells: a withdrawn consent takes back what waits of a kind (design 8.34.4).</summary>
+    public List<string> Kinds { get; set; } = [];
+
+    /// <summary>The members' profiles it names (<see cref="OutboxMessage.AboutMembers"/>): one switched off or deleted takes it back.</summary>
+    public List<string> AboutMembers { get; set; } = [];
 
     /// <summary>The first notification on a device: the answer to the person's own press, so it goes at any hour (<see cref="PushRules.MayGoAt"/>).</summary>
     public bool Welcome { get; set; }

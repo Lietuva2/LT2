@@ -18,6 +18,8 @@ internal sealed class CommentNotices(IDbContextFactory<NotificationsDb> contexts
 {
     protected override string Kind => BillEventKinds.Comment;
 
+    protected override NoticeSwitch Switch => new(n => n.Comments, n => n.PhoneComments);
+
     public override async Task<int> RecordAsync(NoticeRun run, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(run);
@@ -47,6 +49,11 @@ internal sealed class CommentNotices(IDbContextFactory<NotificationsDb> contexts
 
     protected override async Task<IReadOnlyList<DueNotice>> TakeAsync(NoticePass pass, List<BillEvent> events, CancellationToken cancellationToken)
     {
+        if (pass.Which == Pass.Phone && (events = await OfArgumentsNotToldTodayAsync(pass, events, cancellationToken)).Count == 0)
+        {
+            return [];
+        }
+
         // Each run's window again (the record holds no person), from one read of the comments of all of them: what is still
         // shown, and whose argument it is. A window never reaches further back than three days, so older records only say
         // "not the first run".
@@ -72,41 +79,66 @@ internal sealed class CommentNotices(IDbContextFactory<NotificationsDb> contexts
         }
 
         // One line per argument and person in this pass, whatever the number of runs that found comments on it.
-        var told = new Dictionary<(Guid Author, Guid Reason), (CommentedArgumentAt Argument, DateTimeOffset FirstSeen, DateTimeOffset LastSeen)>();
+        var told = new Dictionary<(Guid Author, Guid Reason), List<(CommentedArgumentAt Argument, DateTimeOffset Seen)>>();
         foreach (var e in events)
         {
             if (still.GetValueOrDefault((e.BillNumber, e.Key)) is not { } argument)
             {
-                FollowEvents.Dropped(e, pass);
+                if (pass.Which != Pass.Phone)
+                {
+                    // For a phone it falls out by itself: marked, it would use up the argument's one notification of the day.
+                    FollowEvents.Dropped(e, pass);
+                }
+
                 continue;
             }
 
             var key = (argument.AuthorUserId, argument.ReasonId);
-            told[key] = told.TryGetValue(key, out var seen)
-                ? (argument.At < seen.Argument.At ? argument : seen.Argument, seen.FirstSeen < e.FirstSeen ? seen.FirstSeen : e.FirstSeen, seen.LastSeen > e.FirstSeen ? seen.LastSeen : e.FirstSeen)
-                : (argument, e.FirstSeen, e.FirstSeen);
+            if (!told.TryGetValue(key, out var seen))
+            {
+                told[key] = seen = [];
+            }
+
+            seen.Add((argument, e.FirstSeen));
             FollowEvents.Taken(e, pass);
         }
 
         // The arguments' authors are told, not followers: their switches are read here.
         await pass.KnowAsync(told.Keys.Select(k => k.Author), cancellationToken);
-        var facts = await BillsAsync(pass, told.Values.Select(t => t.Argument.BillNumber), cancellationToken);
+        var facts = await BillsAsync(pass, told.Values.Select(t => t[0].Argument.BillNumber), cancellationToken);
         var due = new List<DueNotice>();
-        foreach (var (argument, firstSeen, lastSeen) in told.Values.OrderBy(t => t.Argument.BillNumber, StringComparer.Ordinal))
+        foreach (var (seen, reader) in told.OrderBy(t => t.Value[0].Argument.BillNumber, StringComparer.Ordinal).SelectMany(t => pass.ReadersOf(t.Key.Author, Switch).Select(r => (t.Value, r))))
         {
-            if (!pass.Tells(argument.AuthorUserId, firstSeen, n => n.Comments))
+            var theirs = seen.Where(s => reader.Tells(s.Seen)).ToList();
+            if (theirs.Count == 0)
             {
                 continue;
             }
 
+            var argument = theirs.MinBy(s => s.Argument.At).Argument;
             var bill = Bill(facts, argument.BillNumber);
             // The link lands in the discussion, on the first new comment the email reports (design 8.23.6, 8.23.14 point 4): the
             // argument shown, its "Komentarai" open, that comment marked; one no longer shown leaves the page as usual.
-            var line = new CommentedArgumentLine(bill.Number, bill.Title, BillTextLinks.ToComment(bill.Number, argument.CommentId), VilniusTime.DateOf(lastSeen));
-            due.Add(new DueNotice(argument.AuthorUserId, firstSeen, to => OutboxMessage.Create(MessageKinds.CommentNoticeEmail, new CommentNoticeEmail(
-                to.To, [line], NoticeDelivery.AccountPath, to.StopToken))));
+            var line = new CommentedArgumentLine(bill.Number, bill.Title, BillTextLinks.ToComment(bill.Number, argument.CommentId), VilniusTime.DateOf(theirs.Max(s => s.Seen)));
+            due.Add(new DueNotice(argument.AuthorUserId, theirs.Min(s => s.Seen), to => OutboxMessage.Create(MessageKinds.CommentNoticeEmail, new CommentNoticeEmail(
+                to.To, [line], NoticeDelivery.AccountPath, to.StopToken)), reader.DeviceId));
         }
 
         return due;
+    }
+
+    /// <summary>
+    /// A phone is told of one argument's comments at most once a day (design 8.34.1): a lively discussion would otherwise ring it at every
+    /// run. What comes later the same day waits, unmarked, for the next day's run.
+    /// </summary>
+    private static async Task<List<BillEvent>> OfArgumentsNotToldTodayAsync(NoticePass pass, List<BillEvent> events, CancellationToken cancellationToken)
+    {
+        var today = VilniusTime.StartOf(VilniusTime.DateOf(pass.Now));
+        var toldToday = (await pass.Db.BillEvents.AsNoTracking()
+                .Where(e => e.Kind == BillEventKinds.Comment && e.PushedAt >= today)
+                .Select(e => e.Key)
+                .ToListAsync(cancellationToken))
+            .Select(FollowRules.ArgumentOf).ToHashSet(StringComparer.Ordinal);
+        return events.Where(e => !toldToday.Contains(FollowRules.ArgumentOf(e.Key))).ToList();
     }
 }

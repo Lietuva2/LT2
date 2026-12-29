@@ -245,15 +245,16 @@ for the lawyer).
 14. 8.24.1: one press of a stop link turns off every notice switch of "Sekimas ir laiškai"; the follows stay.
 
 **8.34 Phone notifications.** Built as proposed; "no" names what changes:
-1. Turning them on for a device gives all three kinds (planned, voted or closed, MPs' answers). If no: a switch for each.
+1. The comments under one argument ring at most once a day; what comes later that day is told the next. If no: at each run, as by email.
 2. They come whatever the email switches and the frequency say, so a member may hear of one thing twice. If no: what
    was told on a phone is left out of the email.
 3. Only from 08:00 to 22:00. If no: other hours, or a setting.
 4. The bill's title shows on a locked screen. If no: only "Naujiena apie sekamą projektą", the title after opening.
 5. Signing out turns them off in that browser. If no: they go on until turned off.
-6. New proposals on a followed bill come by email only (8.33.9). If no: they are a fourth kind on phones.
-7. Edge on Windows is refused: its push service's addresses vary (`*.notify.windows.com`), and the allowlist holds exact
+6. Edge on Windows is refused: its push service's addresses vary (`*.notify.windows.com`), and the allowlist holds exact
    hosts. If no: a rule for that one suffix.
+7. What became of a supported proposal is told without the proposal's title, so a locked screen does not name what the person supports.
+   If no: with the title, as the email has it.
 
 To check before it is relied on: a real iPhone (added to the home screen), from the trial. On a real Android phone installing
 the site and the first notification work (owner, 2026-12-27).
@@ -326,7 +327,7 @@ the site and the first notification work (owner, 2026-12-27).
   "patvirtinti asmenys: {0}" (`AppealUi` `Sides.Confirmed`, `Proposal.Support.Confirmed`; `EmailTemplates` `Digest.Confirmed`,
   `Digest.Proposals.Confirmed`; `AnalyticsText` `Figures.PositionsConfirmed`), the confirmed name (`UiText` `Name.Confirmed*`, `Name.Change*`, `Name.MarkGone`, `Level.PersonAndName`, `Identity.RemoveName`; `AppealUi` `Side.Identity*`, `Member.NameConfirmed*`; `LegalText` `Privacy.ConfirmedName*`), the methodology (`AppealText` `Method.Confirmed*`, `Method.Digests.CountsConfirmed`),
   the settings (`AppealUi` `Admin.*identity*`) and the privacy notice (`LegalText` `Privacy.Identity*`, `Privacy.Data.1`).
-- 8.34: phone notifications: the sheet (`AppealUi` `Phone.*`), the notifications (`EmailTemplates` `Push.*`), the refusals (`ProblemText`
+- 8.34: phone notifications: the sheet (`AppealUi` `Phone.*`), the list of what to be told (`AppealUi` `Follows.Emails`, `Follows.Notices.*`), the notifications (`EmailTemplates` `Push.*`), the refusals (`ProblemText`
   `push.*`), and the privacy notice (`LegalText` `Privacy.Data.Fact13.*`, `Privacy.Others.4`, `Privacy.Retention.Fact12.*`,
   `Privacy.Rights.Fact5.Value`, `Storage.PushWorker.*`, `Storage.Kind.worker`).
 - 8.3: an argument waiting for a moderator, as its author sees it: "Laukia moderatoriaus." and "Argumentas bus ištrintas." (`AppealUi`
@@ -538,7 +539,8 @@ them all once, before going live.
   proposals are covered too, and that withdrawing deletes them: is that enough for explicit consent?
 - **8.34 Phone notifications.** Apple, Google and Mozilla get the device's address and an encrypted message: are they the site's
   processors or the person's own providers, and what does the notice have to say of a transfer outside the EU? Is turning
-  them on enough consent for a bill's title on a locked screen (following a bill is not a side on it)?
+  them on enough consent for a bill's title on a locked screen (following a bill is not a side on it), and for what became of a proposal the person supports, told
+  without the proposal's title?
 - **6.2 Confirming one's identity.** The legal basis for receiving the personal code and keeping a keyed hash of it (consent by
   pressing the button, or another; and, by hand, asking to be confirmed), whether the provider (SK ID Solutions) is a processor or a controller of its own, and
   whether the consent to store positions covers counting them among the confirmed persons'. If the basis is consent: may a

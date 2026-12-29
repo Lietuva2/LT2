@@ -378,7 +378,8 @@ public sealed partial class MpMailTests(DatabaseFixture database) : ApiTest(data
             var introductions = await Database.MpMailAsync(MpSteps.Uosyte.Address, "email.mp-introduction");
             introductions.ShouldHaveSingleItem();
             var run = introductions[0].Payload.GetProperty("delivery").GetProperty("runId").GetGuid();
-            await Database.ExecuteAsync("UPDATE notify.outbox SET due_at = now() + interval '1 day' WHERE kind = ANY(@k) AND lower(payload->>'to') <> @to",
+            // Everything else waits, also what another class left for the same address (its sign-in codes).
+            await Database.ExecuteAsync("UPDATE notify.outbox SET due_at = now() + interval '1 day' WHERE NOT (kind = ANY(@k) AND lower(payload->>'to') = @to)",
                 ("k", MpSendingSteps.MpMailKinds), ("to", MpSteps.Uosyte.Address));
 
             var transport = new RefusingTransport(MpSteps.Uosyte.Address);
