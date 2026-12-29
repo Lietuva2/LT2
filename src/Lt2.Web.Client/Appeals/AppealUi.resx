@@ -266,9 +266,10 @@
 <data name="Debate.Spoke" xml:space="preserve"><value>kalbėjo {0}</value></data>
 <data name="Debate.Stenogram" xml:space="preserve"><value>Stenograma e. Seime</value></data>
 <data name="Debate.How" xml:space="preserve"><value>Kaip tai parengta?</value></data>
-<data name="Debate.How.Answer" xml:space="preserve"><value>Kalbėtojų sąrašą gauname iš Seimo atvirųjų duomenų. Santraukos rengiamos pagal posėdžio stenogramą: glaustai perteikiama, ką kiekvienas kalbėtojas pasakė, be vertinimų. Atsakymas į klausimą rodomas po klausimu. Prie santraukų nurodyta, kas jas parengė. Kalbėtojai grupuojami pagal posėdžio pirmininko paskelbtus motyvus už ar prieš. Jei motyvai nenurodyti, atsižvelgiama į tai, kaip kalbėtojas balsavo.</value></data>
+<data name="Debate.How.Answer" xml:space="preserve"><value>Kalbėtojų sąrašą gauname iš Seimo atvirųjų duomenų. Santraukos rengiamos pagal posėdžio stenogramą: glaustai perteikiama, ką kiekvienas kalbėtojas pasakė, be vertinimų. Atsakymas į klausimą rodomas po klausimu. Prie santraukų nurodyta, kas jas parengė. Pirmiausia rodomi klausimą pristatę pranešėjai. Kiti kalbėtojai grupuojami pagal posėdžio pirmininko paskelbtus motyvus už ar prieš. Jei motyvai nenurodyti, atsižvelgiama į tai, kaip kalbėtojas balsavo.</value></data>
 <data name="Debate.WholeItem" xml:space="preserve"><value>Kalbėta apie visą darbotvarkės klausimą, ne tik apie šį balsavimą.</value></data>
-<data name="Debate.Others" xml:space="preserve"><value>Pranešėjai ir kiti</value></data>
+<data name="Debate.Presenters" xml:space="preserve"><value>Pristatė</value></data>
+<data name="Debate.Others" xml:space="preserve"><value>Kiti kalbėtojai</value></data>
 <data name="Debate.RepliedBy" xml:space="preserve"><value>Atsakė</value></data>
 <data name="Debate.RepliesElsewhere" xml:space="preserve"><value>Atsakymai į klausimus rodomi po klausimais.</value></data>
 <data name="Debate.ShowAll" xml:space="preserve"><value>Rodyti visas kalbas ({0})</value></data>

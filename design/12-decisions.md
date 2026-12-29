@@ -732,7 +732,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 
 - A vote's page shows who spoke on its item and an AI summary of each speaker's speeches from the stenogram, one card per
   speaker in the "Už" and "Prieš" columns as the bill's arguments: the motive the chair announced first, the MP's ballot
-  when there is none, otherwise "Pranešėjai ir kiti"; questions belong on the
+  when there is none, otherwise on no side; questions belong on the
   asker's card (2026-12-01).
 - The bill's page says how much was said about it and brings the summaries from all its votes only when asked, the latest
   first, each with its vote (2026-12-27).
@@ -743,6 +743,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   (2026-12-24).
 - A side nobody spoke on has no heading, and those on no side stand apart from the sides, without a side's mark
   (2026-12-23).
+- Who presented the item goes first, above the two sides (2026-12-29).
 
 ## 8.30 Pledges
 

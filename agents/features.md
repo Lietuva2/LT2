@@ -600,14 +600,14 @@ unit `VoteClassificationTests`; integration `VoteClassificationTests`; import
 has a vote (`SeimasParsers.Proceedings(...).Speeches`, register E17-E25; `parliament.speech`, replaced per item on a
 re-parse; `ParserVersion` 11). The rules are pure, `DebateRules` (Parliament `Domain/DebateRules.cs`): `SpeakerKey`
 (`mp:{asm_id}` or `name:{name}`), `Speakers` (one per person, in the order of the first speech), `Place` (the motive
-recorded from the stenogram, then an MP's ballot, otherwise "Pranešėjai ir kiti"), `SourceAfterSave` (as descriptions:
+recorded from the stenogram, then an MP's ballot; a presenter, one without an `asm_id`, stands in "Pristatė", any other in "Kiti kalbėtojai"), `SourceAfterSave` (as descriptions:
 `ai`, `ai-draft`, `moderator`), `IsStenogramUrl` (the rule of `OfficialTextAddress`). Reads: `ParliamentQueries.DebateAsync`
 into `VoteDetail.Debate` / `VoteResponse.Debate` (skipped when the item has no speech), on one of the item's votes only
 (`DebateRules.VoteOf`: the stage result, else the latest); the others have it as `DebateVote` and a link (`#debate-elsewhere`). Writes: `IDebateSummaries`
 (`Application/DebateWrites`; `parliament.debate` and `debate_speaker`, saved all at once under the item's row lock,
 audited `debate.summary.written`/`removed` with the vote and the source, never a text), `ParliamentRoutes.VoteDebate`
 (`GET`/`PUT`/`DELETE /api/v1/moderation/votes/{id}/debate`) and `Debates` (the queue, last 30 days; counted as
-`ModerationCountsResponse.Debates`). Page: `Components/Parliament/VoteDebate` (`#debate`, columns `#debate-for`,
+`ModerationCountsResponse.Debates`). Page: `Components/Parliament/VoteDebate` (`#debate`, `#debate-presenter`, columns `#debate-for`,
 `#debate-against`, `#debate-other`) with the client's `DebateSpeakers`, `DebateSource` and `DebateCard` (an answer, `.debate__reply`, stands under its question in the
 asker's card: `debate_speaker.reply` and `replied_by`, `DebateRules.IsReply`, `DebateReplyResponse`); moderators:
 `Lt2.Web.Client/Parliament/DebateModerationPanel` (`#debate-moderation`, form `#debate-form`, hidden `#debate-by-ai`; who

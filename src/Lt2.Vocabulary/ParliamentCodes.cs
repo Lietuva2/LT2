@@ -128,7 +128,10 @@ public static class DebateColumns
     public const string For = "for";
     public const string Against = "against";
 
-    /// <summary>"Pranešėjai ir kiti".</summary>
+    /// <summary>"Pristatė", above the two sides (owner, 2026-12-29).</summary>
+    public const string Presenter = "presenter";
+
+    /// <summary>"Kiti kalbėtojai", under the two sides.</summary>
     public const string Other = "other";
 }
 
