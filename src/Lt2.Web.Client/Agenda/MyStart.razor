@@ -31,14 +31,14 @@
         <h2 id="h-starter">@L["Start.Title"]</h2>
         <ol class="intro-steps starter__full" id="home-start-full">
             <li><h3>@L["Start.1.Title"]</h3><p>@L["Start.1.Text"]</p></li>
-            <li><h3>@L["Start.2.Title"]</h3><p>@L.Format("Start.2.Text", L["Agenda.Ask"], L["Agenda.For"], L["Agenda.Against"])</p></li>
+            <li><h3>@L["Start.2.Title"]</h3><p>@L.Format("Start.2.Text", L["Agenda.Ask"], L["Side.Short.for"], L["Side.Short.against"])</p></li>
             <li><h3>@L["Start.3.Title"]</h3><p>@L.Format("Start.3.Text", L["Reasons.EndorseName"])</p></li>
             @* The fourth step of "Kaip tai veikia" (design 8.7), the same text; while nothing is sent it says so. *@
             <li><h3>@L["HowItWorks.4.Title"]</h3><p>@L["HowItWorks.4.Text"]@(Sending == "off" ? " " + L["HowItWorks.4.Trial"] : "")</p></li>
         </ol>
         <ol class="starter__short" id="home-start-short">
             <li>@L["Start.1.Short"]</li>
-            <li>@L.Format("Start.2.Short", L["Agenda.For"], L["Agenda.Against"])</li>
+            <li>@L.Format("Start.2.Short", L["Side.Short.for"], L["Side.Short.against"])</li>
             <li>@L["Start.3.Short"]</li>
             <li>@L["Start.4.Short"]</li>
         </ol>

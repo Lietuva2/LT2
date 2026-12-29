@@ -163,6 +163,7 @@ public sealed class BillProposalsTests : BunitContext
         button.Click(new MouseEventArgs { Detail = 1 });
 
         section.WaitForAssertion(() => section.Find($"#support-{First}").GetAttribute("aria-pressed").ShouldBe("true"));
+        section.Find($"#support-{First}").ClassName.ShouldBe("btn btn--plain", "an outline pressed or not, never the full fill (owner, 2026-12-29)");
         section.Find($"#proposal-count-{First}").TextContent.ShouldBe("1\u00A0241 palaiko, iš jų 311 prašo balsuoti prieš projektą");
         section.Find("#proposals-summary").TextContent.ShouldEndWith("palaikymų iš viso: 1\u00A0241");
         line.WaitForAssertion(() => line.Markup.ShouldContain("iš jų 311 palaiko pasiūlymą"));

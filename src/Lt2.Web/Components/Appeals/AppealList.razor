@@ -123,7 +123,7 @@
     {
         foreach (var item in _page!.Items.Take(_shown))
         {
-            <TimelineItem @key="item.Bill.Number" Item="AsRow(item)" Member="member">
+            <TimelineItem @key="item.Bill.Number" Item="AsRow(item)" End="item.End" Member="member">
                 <Tags>
                     @if (item.Planned is { } plan)
                     {

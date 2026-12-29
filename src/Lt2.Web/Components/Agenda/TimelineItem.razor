@@ -13,7 +13,7 @@
    the bill's details); both sides with the counts for accounts older than 30 days, the bar and the threshold; the
    organisations with a public statement on it as names with their stance (an unconfirmed one keeps "Nepatvirtinta"; the
    full label is on the bill's page and the profile), ordered as on the bill's page and never counted; and, on a bill whose
-   record is open, "Prašau balsuoti" with "už" and "prieš" ("Taking a side in the row"), on one line. A visitor's two are links to sign in that come
+   record is open, "Prašau balsuoti" with "Už" and "Prieš" ("Taking a side in the row"), on one line. A visitor's two are links to sign in that come
    back to the bill's page; a member's row has one island (MyAgendaItem), keyed by the row's place, with the mark under the
    title (MyAgendaMark; the island stands after the main column and the row's grid puts the mark under it) and, on an open
    record, the side column that takes the side in the row (MyAgendaSide), both filled in the browser, so a day grown in
@@ -33,7 +33,8 @@
    nobody took part; a closed row has no link to the bill (owner, 2026-11-23: the title and the number tag lead there). Once the Seimas has voted on the bill's stage on the
    row's own day, the Seimas's result stands first in the side column, under "Seimas", as in a voted row (VotedItemResult;
    owner, 2026-12-01: a sitting day is followed on one list), the latest when there were more; on any other row, the list of
-   bills included, the Seimas's latest stage result, its stage named ("Seimas · Svarstymas"; owner, 2026-12-29). A member's island
+   bills included, the Seimas's latest stage result, its stage named ("Seimas · Svarstymas"; owner, 2026-12-29). Under "Baigti"
+   a bill the Seimas rejected or its initiators withdrew says so first, with the day (owner, 2026-12-29). A member's island
    draws it above its side-taking part. *@
 <li class="tl-item" id="@RowId">
     <div class="tl-item__main">
@@ -84,6 +85,13 @@
     @if (!Member || OpenRecord is null)
     {
         <div class="tl-item__side">
+            @if (Ending is { } ending)
+            {
+                <div class="tl-block" id="ended-@Place">
+                    <span class="label">@T["Row.State"]</span>
+                    <span class="row result-line"><span class="tag">@T["Row.State." + ending.Reason]</span> <span class="small num">@Display.Day(ending.Day)</span></span>
+                </div>
+            }
             @if (Seimas is { } seimas)
             {
                 <VotedItemResult IsConsensus="seimas.IsConsensus" HasResult="seimas.HasResult" Totals="seimas.Totals" Stage="@SeimasStage" />
@@ -94,7 +102,7 @@
             }
             else if (Item.Record is { } record)
             {
-                <RecordFigures Record="record" Labelled="@(Seimas is not null)" Id="@Place" />
+                <RecordFigures Record="record" Labelled="@(Seimas is not null || Ending is not null)" Id="@Place" />
                 @if (record.Status != BillRecordStatuses.Closed)
                 {
                     @* A visitor: the sides lead to signing in and back to the bill's page (design 6.9), where the side is taken. *@
@@ -103,7 +111,7 @@
                         <div class="tl-ask__sides sides">
                             @foreach (var side in Sides.All)
                             {
-                                <a class="btn btn--@side cta" id="home-@side-@Place" href="@SignInHref" aria-label="@U.Format("Agenda.Ask." + side, Item.Number)">@U[side == Sides.For ? "Agenda.For" : "Agenda.Against"]</a>
+                                <a class="btn btn--@side cta" id="home-@side-@Place" href="@SignInHref" aria-label="@U.Format("Agenda.Ask." + side, Item.Number)">@U["Side.Short." + side]</a>
                             }
                         </div>
                     </div>
@@ -136,6 +144,15 @@
 
     /// <summary>Rendered for a signed-in member: the mark and the side column become islands. The same HTML for every member.</summary>
     [Parameter] public bool Member { get; set; }
+
+    /// <summary>How the Seimas finished the bill, on a row of "Baigti"; none elsewhere.</summary>
+    [Parameter] public BillEndResponse? End { get; set; }
+
+    /// <summary>
+    /// An end no stage result tells: a rejection is a vote on the committee's proposal, often without numbers, and a withdrawal
+    /// no vote at all, so the row's last stage result would look like the bill went through (owner, 2026-12-29).
+    /// </summary>
+    private BillEndResponse? Ending => End is { Reason: ClosingReasons.Rejected or ClosingReasons.Withdrawn } ? End : null;
 
     /// <summary>
     /// The Seimas's stage result on the bill on the row's own day (design 8.7, 8.11.1; owner, 2026-12-01: a sitting day is

@@ -1,8 +1,8 @@
 @inject IStringLocalizer<AppealUi> L
 
 @* A moderator's actions on one item (design 8.3, "The screen"; owner, 2026-11-17), the same on every moderation screen: the
-   queue, the hidden items, the bill's "Moderavimas" panel and "Moderuoti" under a text. One filled button for what the item
-   needs most in its state (the host names it; none when nothing stands out), and beside it "Kiti veiksmai" ("Veiksmai" when
+   queue, the hidden items, the bill's "Moderavimas" panel and "Moderuoti" under a text. A button for what the item
+   needs most in its state (the host names it; none when nothing stands out), and beside it, alike, "Kiti veiksmai" ("Veiksmai" when
    there is no main one) opening the rest: the browser's own popover, as the action row's "⋯" is (8.16.1), so the trigger
    works before the island runs and stays enabled, while the items are disabled until then like any island control.
    js/lt2-menus.js places the menu under its trigger. Items stand in the host's order, under small headings where the item
@@ -12,7 +12,7 @@
 <div class="actions" role="group" aria-label="@L["Mod.Actions"]">
     @if (Main is { } main)
     {
-        <button type="button" class="btn" id="@main.ElementId" data-action="@main.Action" disabled="@(Locked || main.Disabled)" @onclick="() => OnChoose.InvokeAsync(main.Action)">@main.Label</button>
+        <button type="button" class="btn btn--plain" id="@main.ElementId" data-action="@main.Action" disabled="@(Locked || main.Disabled)" @onclick="() => OnChoose.InvokeAsync(main.Action)">@main.Label</button>
     }
     @if (Rest.Count > 0)
     {
@@ -59,7 +59,7 @@
     /// <summary>Every action that applies to the item's state, in the order the menu shows them.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<ModerationChoice> Choices { get; set; } = [];
 
-    /// <summary>The action the item needs most in its state, shown as the one filled button; null for none.</summary>
+    /// <summary>The action the item needs most in its state, shown as a button of its own; null for none.</summary>
     [Parameter] public string? Primary { get; set; }
 
     /// <summary>The host island has not started yet: every action is disabled (the trigger is not).</summary>

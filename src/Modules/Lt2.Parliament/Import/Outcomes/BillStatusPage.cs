@@ -6,7 +6,11 @@ using Lt2.Parliament.Domain;
 namespace Lt2.Parliament.Import.Outcomes;
 
 /// <summary>What a bill's e-seimas page says of its status: the word, the outcome it names, or why it could not be read.</summary>
-internal sealed record BillStatusRead(string? Status, StatedOutcome? Outcome, string? Problem);
+internal sealed record BillStatusRead(string? Status, StatedOutcome? Outcome, string? Problem)
+{
+    /// <summary>The day the bill was registered (<see cref="BillOutcomeRules.RegisteredOn"/>); null when the page names none.</summary>
+    public DateOnly? RegisteredOn { get; init; }
+}
 
 /// <summary>
 /// Design 7.2, "How a bill ended": the status of a bill on its e-seimas page (<c>portal/legalAct/lt/TAP/{id}</c>). The table row
@@ -47,13 +51,12 @@ internal static partial class BillStatusPage
             RejectedStatus => BillOutcomeKinds.Rejected,
             _ => null,
         };
-        if (kind is null)
+        var chronology = Chronology(html);
+        var outcome = kind is null ? null : BillOutcomeRules.Of(chronology);
+        return new BillStatusRead(status, outcome?.Outcome == kind ? outcome : null, outcome?.Outcome == kind ? null : ReadingProblems.NoStatus)
         {
-            return new BillStatusRead(status, null, null);
-        }
-
-        var outcome = BillOutcomeRules.Of(Chronology(html));
-        return outcome?.Outcome == kind ? new BillStatusRead(status, outcome, null) : new BillStatusRead(status, null, ReadingProblems.NoStatus);
+            RegisteredOn = BillOutcomeRules.RegisteredOn(chronology),
+        };
     }
 
     private static List<ChronologyEntry> Chronology(string html) =>

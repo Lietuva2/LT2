@@ -105,6 +105,9 @@ public sealed record VoteSummary(VoteRef Vote, VoteTotalsInfo Totals, string? Of
 
 public sealed record BillDetail(string Number, string Title, string? ESeimasUrl, IReadOnlyList<VoteSummary> Votes)
 {
+    /// <summary>The day its first text was registered (design 7.2); null while not known.</summary>
+    public DateOnly? RegisteredOn { get; init; }
+
     /// <summary>The bills the Seimas considers together with it (design 7.2, 8.12.1), by number.</summary>
     public IReadOnlyList<BillRef> Together { get; init; } = [];
 

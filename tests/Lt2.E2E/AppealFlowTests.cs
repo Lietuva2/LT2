@@ -350,7 +350,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await Assertions.Expect(r.Locator("#ai-label")).ToHaveTextAsync("Sukurta dirbtinio intelekto (DI) · žmonių neperžiūrėta", new() { Timeout = 10_000 });
         await Assertions.Expect(r.Locator("#description-from")).ToHaveAttributeAsync("rel", "external noopener");
         await Assertions.Expect(r.Locator("#description-from")).ToHaveAttributeAsync("target", "_blank");
-        await Assertions.Expect(r.Locator("#description-made")).ToContainTextAsync("Parengta");
+        await Assertions.Expect(r.Locator("#description-made")).ToContainTextAsync("Aprašymas parengtas");
         await Assertions.Expect(r.Locator("#moderation-panel")).ToHaveCountAsync(0);
 
         // "Pranešti apie klaidą" beside the description; the description's own ground comes first.

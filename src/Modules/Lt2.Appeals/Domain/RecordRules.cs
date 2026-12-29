@@ -299,6 +299,16 @@ internal static class BillListRules
             .ThenBy(number, StringComparer.Ordinal)
             .ToList();
     }
+
+    /// <summary>
+    /// "Baigti" (owner, 2026-12-29): the latest decision first, by the day the Seimas decided (<see cref="RecordRules.EndOf"/>)
+    /// and not the day the site learned of it, which may be much later; within a day the latest closed first, then by number.
+    /// </summary>
+    public static IReadOnlyList<T> OrderClosed<T>(IEnumerable<T> items, Func<T, DateOnly?> decidedOn, Func<T, DateTimeOffset?> closedAt, Func<T, string> number) =>
+        items.OrderByDescending(i => decidedOn(i) ?? DateOnly.MinValue)
+            .ThenByDescending(i => closedAt(i) ?? DateTimeOffset.MinValue)
+            .ThenBy(number, StringComparer.Ordinal)
+            .ToList();
 }
 
 /// <summary>Design 8.11.4 as pure functions: when a moderator may ask for an AI draft of a description.</summary>

@@ -331,13 +331,18 @@ public sealed class CommitteeConclusionsJob(ICommitteeConclusions conclusions)
 
 /// <summary>
 /// Design 7.2, "How a bill ended": hourly in the day, reads on e-seimas the status of the bills whose last vote may have ended
-/// them. A page it cannot read is logged and noted by the reader.
+/// them, then on the same pages the day of registration of some of the bills it is not known for. A page it cannot read is
+/// logged and noted by the reader.
 /// </summary>
 public sealed class BillStatusJob(IBillStatuses statuses)
 {
     [SingleRun]
     [AutomaticRetry(Attempts = 0, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
-    public async Task RunAsync(CancellationToken cancellationToken) => await statuses.RunAsync(cancellationToken);
+    public async Task RunAsync(CancellationToken cancellationToken)
+    {
+        await statuses.RunAsync(cancellationToken);
+        await statuses.RegistrationsAsync(cancellationToken);
+    }
 }
 
 /// <summary>

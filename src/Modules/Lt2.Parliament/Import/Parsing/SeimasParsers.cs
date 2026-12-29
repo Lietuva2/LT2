@@ -466,7 +466,11 @@ internal static partial class SeimasParsers
             .GroupBy(d => d.Bill!.Value.Number, StringComparer.Ordinal)
             .Select(g => g.OrderByDescending(d => d.Bill!.Value.Revision).ThenBy(d => d.Order).First())
             .OrderBy(d => d.Order)
-            .Select(d => new ParsedProject(d.Bill!.Value.Number, d.Row.Optional(N.ProjectTitle), HttpsLink(d.Row.Optional(N.ProjectUrl)), BillOutcomeRules.Of(Chronology(d.Row))))
+            .Select(d => (d.Row, d.Bill!.Value.Number, Chronology: Chronology(d.Row)))
+            .Select(d => new ParsedProject(d.Number, d.Row.Optional(N.ProjectTitle), HttpsLink(d.Row.Optional(N.ProjectUrl)), BillOutcomeRules.Of(d.Chronology))
+            {
+                RegisteredOn = BillOutcomeRules.RegisteredOn(d.Chronology),
+            })
             .ToList();
 
     /// <summary>The status chronology of a TAIS project, oldest first as the answer lists it; a line without a day or an event is left out.</summary>

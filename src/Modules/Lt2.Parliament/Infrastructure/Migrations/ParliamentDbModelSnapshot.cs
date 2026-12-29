@@ -193,6 +193,14 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("number");
 
+                    b.Property<DateOnly?>("RegisteredOn")
+                        .HasColumnType("date")
+                        .HasColumnName("registered_on");
+
+                    b.Property<DateTimeOffset?>("RegistrationSoughtAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("registration_sought_at");
+
                     b.Property<string>("Title")
                         .IsRequired()
                         .HasColumnType("text")

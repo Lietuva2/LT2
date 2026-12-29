@@ -11,20 +11,13 @@ namespace Lt2.Api.Contracts.Follows;
 public sealed record FollowedVoteResponse(long VoteId, string? Stage, DateTimeOffset HeldAt, bool IsConsensus, int? For, int? Against, int? Abstain);
 
 /// <summary>
-/// How the Seimas finished a followed bill (design 8.11.2, "Seimas baigė svarstyti"): <paramref name="Reason"/> a
-/// <c>ClosingReasons</c> value (<c>vote</c>, the final vote; <c>rejected</c>; <c>withdrawn</c>) on the Vilnius
-/// <paramref name="Day"/>.
-/// </summary>
-public sealed record FollowedBillEndResponse(string Reason, DateOnly Day);
-
-/// <summary>
 /// A bill the caller follows, with its planned date or its last stage result (design 8.11.2, the account page), and what was
 /// written there since they last opened its page (design 8.11.8), null when nothing; <paramref name="Finished"/> says how the
 /// Seimas finished it, null while it has not.
 /// </summary>
 public sealed record FollowedBillResponse(
     string Number, string Title, PlannedDateResponse? Planned, FollowedVoteResponse? LastStageResult, Me.BillNewsCountsResponse? New = null, string? PlainTitle = null,
-    FollowedBillEndResponse? Finished = null);
+    BillEndResponse? Finished = null);
 
 /// <summary>An MP the caller follows.</summary>
 public sealed record FollowedMpResponse(string Slug, string FirstName, string LastName);

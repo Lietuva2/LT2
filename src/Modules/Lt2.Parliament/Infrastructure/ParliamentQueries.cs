@@ -379,6 +379,7 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         var own = new BillRef(bill.Number, bill.Title);
         return new BillDetail(bill.Number, bill.Title, bill.ESeimasUrl, votes.Select(v => Summary(v, bills, own)).ToList())
         {
+            RegisteredOn = bill.RegisteredOn,
             Together = await TogetherAsync(db, bill, rows.Select(r => new BillRef(r.Number, r.Title)), cancellationToken),
             Act = await ActAsync(db, bill, votes, cancellationToken),
             Debates = await DebatesOfAsync(db, rows.Where(r => r.Debated).Select(r => r.v.AgendaItemId), cancellationToken) is { Count: > 0 } debates

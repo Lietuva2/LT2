@@ -144,6 +144,11 @@ stands only on the profile, orders no list and is never added up per faction or 
     data missed it. A page is not kept; one that could not be read is on the import log (below), and after five failures
     in a row the bill is left.
 
+  The same chronology names the day the bill was registered (the earliest "Projektas užregistruotas registre": each revision is
+  registered again), shown beside its number (8.12.1; owner, 2026-12-29) and kept as `bill.registered_on`. It comes with either
+  reading above; for the other bills the same job reads their pages after its own, up to 100 a run, the latest voted on first, and a page
+  that named none, or did not answer, again after seven days.
+
   What it changes:
   - **A rejection** closes the bill's record (8.1 step 6) unless the bill was voted on after the day of the status. The
     decision is that day's last vote on the bill; with no vote that day, the day itself, with the e-seimas page as the

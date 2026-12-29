@@ -16,7 +16,8 @@ namespace Lt2.Parliament.Import.Outcomes;
 /// Design 7.2, "How a bill ended", run by the worker: reads the e-seimas page of each bill whose last voting day may have ended
 /// it (<see cref="BillOutcomeRules.IsDue"/>), the newest votes first, and stores the outcome its status names. The hourly open
 /// data tells of adoptions; the page is where a rejection shows. A page it cannot read is noted for
-/// <c>/seimo-duomenys</c> and changes nothing.
+/// <c>/seimo-duomenys</c> and changes nothing. The same page names the day the bill was registered, which
+/// <see cref="RegistrationsAsync"/> reads for the bills it is not known for.
 /// </summary>
 internal sealed class BillStatusReader(
     IHttpClientFactory http,
@@ -69,6 +70,65 @@ internal sealed class BillStatusReader(
         return results;
     }
 
+    public async Task<int> RegistrationsAsync(CancellationToken cancellationToken)
+    {
+        if (options.Value.BaseAddress is not { } baseAddress)
+        {
+            return 0;
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var again = clock.GetUtcNow() - BillOutcomeRules.RegistrationAgain;
+        var wanted = await db.Bills
+            .Where(b => b.RegisteredOn == null && b.ESeimasUrl != null && (b.RegistrationSoughtAt == null || b.RegistrationSoughtAt < again))
+            .OrderByDescending(b => (from l in db.VoteBills join v in db.Votes on l.VoteId equals v.Id where l.BillId == b.Id select (DateTimeOffset?)v.HeldAt).Max() ?? DateTimeOffset.MinValue)
+            .ThenByDescending(b => b.Number)
+            .Take(BillOutcomeRules.RegistrationsPerRun)
+            .ToListAsync(cancellationToken);
+        var (found, failures) = (0, 0);
+        foreach (var bill in wanted)
+        {
+            // Stamped whatever comes of it, so a page that cannot be read does not stand before the others in every run.
+            bill.RegistrationSoughtAt = clock.GetUtcNow();
+            if (BillTextPages.BillDocumentId(bill.ESeimasUrl) is { } document)
+            {
+                var (html, failure) = await PageAsync(baseAddress, document, cancellationToken);
+                bill.RegisteredOn = html is null ? null : BillStatusPage.Parse(html).RegisteredOn;
+                found += bill.RegisteredOn is null ? 0 : 1;
+                failures = failure is null ? 0 : failures + 1;
+            }
+
+            await db.SaveChangesAsync(cancellationToken);
+            if (failures >= FailuresToStop)
+            {
+                break;
+            }
+        }
+
+        if (wanted.Count > 0)
+        {
+            logger.LogInformation("Days of registration found: {Found} of {Bills} bills", found, wanted.Count);
+        }
+
+        return found;
+    }
+
+    /// <summary>The bill's page on e-seimas, or why it was not answered.</summary>
+    private async Task<(string? Html, string? Failure)> PageAsync(Uri baseAddress, string documentId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var client = http.CreateClient(AgendaDocumentReader.HttpClientName);
+            using var response = await client.GetAsync(new Uri(baseAddress, $"portal/legalAct/lt/TAP/{documentId}"), cancellationToken);
+            response.EnsureSuccessStatusCode();
+            return (await response.Content.ReadAsStringAsync(cancellationToken), null);
+        }
+        catch (Exception ex) when (HttpOutage.Is(ex, cancellationToken) || ex is OutboundHostNotAllowedException)
+        {
+            return (null, AgendaDocumentReader.Reason(ex));
+        }
+    }
+
     /// <summary>The bills to ask for now, by <see cref="BillOutcomeRules.IsDue"/> over the votes of each one's last voting day.</summary>
     private async Task<IReadOnlyList<Candidate>> DueAsync(ParliamentDb db, CancellationToken cancellationToken)
     {
@@ -118,18 +178,11 @@ internal sealed class BillStatusReader(
             await db.SaveChangesAsync(cancellationToken); // ApplyAsync finds it
         }
 
-        string html;
-        try
-        {
-            using var client = http.CreateClient(AgendaDocumentReader.HttpClientName);
-            using var response = await client.GetAsync(new Uri(baseAddress, $"portal/legalAct/lt/TAP/{candidate.DocumentId}"), cancellationToken);
-            response.EnsureSuccessStatusCode();
-            html = await response.Content.ReadAsStringAsync(cancellationToken);
-        }
-        catch (Exception ex) when (HttpOutage.Is(ex, cancellationToken) || ex is OutboundHostNotAllowedException)
+        var (html, failure) = await PageAsync(baseAddress, candidate.DocumentId, cancellationToken);
+        if (html is null)
         {
             row.Attempts++;
-            return new BillStatusOutcome(candidate.Number, null, null, ReadingProblems.FetchFailed, AgendaDocumentReader.Reason(ex));
+            return new BillStatusOutcome(candidate.Number, null, null, ReadingProblems.FetchFailed, failure);
         }
 
         row.Attempts = 0;
@@ -138,6 +191,11 @@ internal sealed class BillStatusReader(
         if (read.Outcome is { } outcome)
         {
             await BillOutcomeWrites.ApplyAsync(db, new Dictionary<Guid, StatedOutcome> { [candidate.BillId] = outcome }, clock.GetUtcNow(), logger, cancellationToken);
+        }
+
+        if (read.RegisteredOn is { } registered)
+        {
+            await db.Bills.Where(b => b.Id == candidate.BillId && b.RegisteredOn == null).ExecuteUpdateAsync(s => s.SetProperty(b => b.RegisteredOn, registered), cancellationToken);
         }
 
         return new BillStatusOutcome(candidate.Number, read.Status, read.Outcome?.Outcome, read.Problem, read.Problem is null ? null : read.Status);

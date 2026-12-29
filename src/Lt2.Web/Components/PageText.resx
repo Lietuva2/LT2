@@ -71,6 +71,9 @@
   <data name="Agenda.All" xml:space="preserve"><value>Visa darbotvarkė →</value></data>
   <data name="Home.Coming" xml:space="preserve"><value>Artimiausiu metu Seime</value></data>
   <data name="Home.Recent" xml:space="preserve"><value>Paskutiniai balsavimai</value></data>
+<data name="Row.State" xml:space="preserve"><value>Būsena</value></data>
+<data name="Row.State.rejected" xml:space="preserve"><value>Atmestas</value></data>
+<data name="Row.State.withdrawn" xml:space="preserve"><value>Atsiimtas</value></data>
 <data name="Agenda.TakingPartClosed" xml:space="preserve"><value>Dalyvavimas uždarytas</value></data>
   <data name="Home.Lead" xml:space="preserve"><value>Matykite, ką Seimas svarstys artimiausiomis dienomis, ir pasakykite Seimo nariams, ko prašote.</value></data>
   <data name="Home.Slogan" xml:space="preserve"><value>Padėkite Seimui jums atstovauti.</value></data>

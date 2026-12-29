@@ -489,6 +489,10 @@ public sealed class RecordCloseTests(DatabaseFixture database) : ApiTest(databas
             // The closed tab of /projektai lists it.
             var tab = WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/projektai/uzdaryti"));
             tab.ShouldContain($"id=\"bill-{Bill}\"");
+            // Its row says how it ended and when (owner, 2026-12-29), and the answer carries it.
+            tab.ShouldContain($"<div class=\"tl-block\" id=\"ended-{Bill}\">");
+            tab[tab.IndexOf($"id=\"ended-{Bill}\"", StringComparison.Ordinal)..][..300].ShouldContain($"<span class=\"tag\">Atsiimtas</span> <span class=\"small num\">{day}</span>");
+            (await stranger.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(Bill, false, true, null, limit: 1))).Items.Single().End.ShouldBe(new BillEndResponse("withdrawn", DecidedOn));
 
             // A moderator sees the panel on the closed record, with "Atšaukti uždarymą" and no close.
             var own = WebUtility.HtmlDecode(await moderator.Client.GetStringAsync("/seimas/" + Bill));

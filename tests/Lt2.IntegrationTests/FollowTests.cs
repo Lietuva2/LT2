@@ -89,7 +89,7 @@ public sealed class FollowTests(DatabaseFixture database) : ApiTest(database)
             var mine = await member.GetJsonAsync<MyFollowsResponse>(FollowRoutes.Mine);
             var held = new DateTimeOffset(DateTime.SpecifyKind(
                 await Database.ScalarAsync<DateTime>("SELECT held_at FROM parliament.vote WHERE id = @id", ("id", finalVote)), DateTimeKind.Utc));
-            mine.Bills.Single(b => b.Number == AppealSteps.TaxBill).Finished.ShouldBe(new FollowedBillEndResponse("vote", Lt2.SharedKernel.VilniusTime.DateOf(held)));
+            mine.Bills.Single(b => b.Number == AppealSteps.TaxBill).Finished.ShouldBe(new Lt2.Api.Contracts.Appeals.BillEndResponse("vote", Lt2.SharedKernel.VilniusTime.DateOf(held)));
             mine.Bills.Single(b => b.Number == AppealSteps.SecondBill).Finished.ShouldBeNull();
 
             var account = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/paskyra/sekimas"));
