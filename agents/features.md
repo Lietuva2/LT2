@@ -1211,7 +1211,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   says what is new on a followed bill (`NewsLine`, `#home-new-{place}`, a link to the bill; design 8.11.8, owner
   2026-11-19: "the same like start page"), from the same `/me/bills` answer. "Jūsų projektai" has no share line (owner,
   2026-11-19: `Mine.Share`, its `CopyLink` and `MyAgendaState.InvitationAsync` removed; the bill page's `ShareLine` stays). A row has no link but the title (owner, 2026-11-19:
-  "minimise non-essential texts"); a voted row keeps "Kaip balsavo Seimo nariai".
+  "minimise non-essential texts").
   The figures are one component (`Lt2.Web.Client/Agenda/RecordFigures`, with `SplitBar` in `Lt2.Web.Client/Components`),
   rendered by the server and by the island; with a side and a copy that says zero, the island reads the live numbers once on
   start. One line, "**6 800** už · **4 280** prieš · 4 argumentai" (the arguments only in the bills' list,

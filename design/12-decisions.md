@@ -389,6 +389,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   seat map is on the vote's page, one link away. How far the bill is from the summaries is one sentence, with no ruler. What was
   said in the sittings stands under the description; the summaries after the votes. The official title is one press away
   (8.12.1, 8.12.2, 8.13.1, 8.29.5, owner, 2026-12-28).
+- A vote's page puts the votes first: the bill's description is one press away, and the seat map stands right under the numbers,
+  before what was said in the sitting. The link to it says "Kaip balsavo Seimas", short enough for one line on a phone
+  (8.18, 8.29.3, 8.12.1, owner, 2026-12-29).
 - After a side is taken two quiet links offer an argument and an invitation; the line "Jūs prašote …" is not shown (8.12.1, 8.11.5,
   owner, 2026-12-28).
 - A press on a side button before the page's script part has started is kept and completed, not lost (8.12.1, owner, 2026-12-28).

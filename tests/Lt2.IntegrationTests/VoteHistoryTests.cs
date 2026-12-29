@@ -374,8 +374,8 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
         row.ShouldContain($"<a class=\"tag tag--ink num\" href=\"/seimas/{Bill}\">{Bill}</a>");
         row.ShouldContain($"<a class=\"tl-item__title\" href=\"/seimas/balsavimai/{vote}\">{BillTitle}</a>");
         row.ShouldNotContain($"href=\"/seimas/{Bill}\">{BillTitle}", customMessage: "the title does not lead to the bill");
-        row.ShouldNotContain("Kaip balsavo Seimo nariai");
-        list.ShouldNotContain("Kaip balsavo Seimo nariai");
+        row.ShouldNotContain("Kaip balsavo Seimas");
+        list.ShouldNotContain("Kaip balsavo Seimas");
         // Owner, 2026-11-23: the numbers stand in the right column, under the word "Seimas"; what and where stay on the left.
         var side = row[row.IndexOf("<div class=\"tl-item__side\">", StringComparison.Ordinal)..];
         side.ShouldContain("<span class=\"label\">Seimas</span>");
@@ -531,13 +531,13 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
             var home = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/"));
             home.LastIndexOf("id=\"home-voted-", StringComparison.Ordinal).ShouldBeGreaterThan(0);
             // Owner, 2026-11-23: the start page's rows are the history's: the title leads to the vote, the number to the bill,
-            // and no button "Kaip balsavo Seimo nariai"; the bill's numbers stay beside them.
+            // and no button "Kaip balsavo Seimas"; the bill's numbers stay beside them.
             var voted = home[home.IndexOf($"id=\"recent-{ReasonsToComeSteps.TaxConsiderationVote}\"", StringComparison.Ordinal)..];
             voted = voted[..voted.IndexOf("</li>", StringComparison.Ordinal)];
             voted.ShouldContain($"<a class=\"tag tag--ink num\" href=\"/seimas/{AppealSteps.TaxBill}\">{AppealSteps.TaxBill}</a>");
             voted.ShouldContain($"<a class=\"tl-item__title\" href=\"/seimas/balsavimai/{ReasonsToComeSteps.TaxConsiderationVote}\">");
             voted.ShouldNotContain($"<a class=\"tl-item__title\" href=\"/seimas/{AppealSteps.TaxBill}\">");
-            voted.ShouldNotContain("Kaip balsavo Seimo nariai");
+            voted.ShouldNotContain("Kaip balsavo Seimas");
             voted.ShouldNotContain("btn--plain");
             // Owner, 2026-11-23: the numbers stand in the right column, each block under the word that says whose it is: the
             // Seimas's result, then the bill's participants; the main column holds what and where only.
@@ -547,7 +547,7 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
             side.IndexOf("Seimas</span>", StringComparison.Ordinal).ShouldBeLessThan(side.IndexOf("Dalyviai</span>", StringComparison.Ordinal));
             side.ShouldContain("<svg class=\"splitbar");
             voted[..voted.IndexOf("tl-item__side", StringComparison.Ordinal)].ShouldNotContain("splitbar", customMessage: "no numbers in the main column");
-            home.ShouldNotContain("Kaip balsavo Seimo nariai");
+            home.ShouldNotContain("Kaip balsavo Seimas");
             // The planned days' sheet ends before the voted days' sheet begins; its heading row holds the link, before the
             // first voted day.
             var coming = home.IndexOf("id=\"home-coming\"", StringComparison.Ordinal);

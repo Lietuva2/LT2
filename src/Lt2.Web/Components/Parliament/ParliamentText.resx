@@ -143,7 +143,7 @@
   <data name="Vote.Note" xml:space="preserve"><value>Seimo pastaba prie rezultato:</value></data>
   <data name="Vote.Item" xml:space="preserve"><value>Darbotvarkės klausimas</value></data>
   <data name="Vote.Sitting" xml:space="preserve"><value>Posėdžio pradžia</value></data>
-  <data name="Vote.SeatMap" xml:space="preserve"><value>Kaip balsavo Seimo nariai</value></data>
+  <data name="Vote.SeatMap" xml:space="preserve"><value>Kaip balsavo Seimas</value></data>
   <data name="Vote.Factions" xml:space="preserve"><value>Frakcijų pozicijos</value></data>
   <data name="Vote.FactionColumn" xml:space="preserve"><value>Frakcija</value></data>
   <data name="Vote.PositionColumn" xml:space="preserve"><value>Pozicija</value></data>

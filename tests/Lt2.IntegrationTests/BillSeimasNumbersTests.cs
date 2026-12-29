@@ -41,10 +41,10 @@ public sealed class BillSeimasNumbersTests(DatabaseFixture database) : ApiTest(d
 
         html.IndexOf("id=\"count-for\"", StringComparison.Ordinal).ShouldBeLessThan(html.IndexOf("id=\"seimas-numbers\"", StringComparison.Ordinal), "the participants first");
         part.ShouldContain("Seimas · Svarstymas");
-        part.ShouldContain("2026 m. gegužės 19 d.");
+        part.ShouldContain("2026-05-19", customMessage: "short, so that the line with the link fits a phone (owner, 2026-12-29)");
         Regex.Matches(part, "<b[^>]*>(\\d+)</b>").Select(m => m.Groups[1].Value).ShouldBe(["74", "44", "10"]);
         part.ShouldContain("<svg class=\"splitbar ");
-        part.ShouldContain("<a href=\"/seimas/balsavimai/99100006\" id=\"seimas-vote-page\">Kaip balsavo Seimo nariai</a>");
+        part.ShouldContain("<a href=\"/seimas/balsavimai/99100006\" id=\"seimas-vote-page\">Kaip balsavo Seimas</a>");
         Regex.Count(part, "<a [^>]*href=\"/seimas/").ShouldBe(1, "one link, to the top of the vote's page (owner, 2026-12-23)");
 
         // The page holds no ballot.

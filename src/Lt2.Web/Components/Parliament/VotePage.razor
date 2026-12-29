@@ -102,21 +102,29 @@
                             <p><a href="@Lt2.Vocabulary.BillTextLinks.ToProposals(proposal.BillNumber)" id="to-proposals">@F.T["Vote.Proposal.All"]</a></p>
                         </div>
                     }
-                    @if (_billDescription is { } about)
+                    @if (vote.Bill is not null || _billDescription is not null)
                     {
-                        @* Design 8.13: the bill's description, with its label, as on the bill's page. *@
-                        <div class="stack" id="vote-bill-about">
-                            <h3 class="label">@A["What.Heading"]</h3>
-                            <Lt2.Web.Client.Components.TypedText Text="@about" />
-                            @if (_descriptionSource is DescriptionSources.AiDraft or DescriptionSources.Ai)
+                        <div class="row">
+                            @if (vote.Bill is { } toBill)
                             {
-                                <p class="fine"><span class="tag">@A["What.Source.Full." + _descriptionSource]</span></p>
+                                <a class="btn btn--plain" href="/seimas/@toBill.Number" id="to-bill">@F.T.Format("Vote.ToBill", toBill.Number)</a>
+                            }
+                            @if (_billDescription is { } about)
+                            {
+                                @* Design 8.18 (owner, 2026-12-29): the bill's description, one press away with its label, so the votes
+                                   stand higher; who comes from the bill's page has read it. In the page, so it opens without script. *@
+                                <details class="more more--line" id="vote-bill-about">
+                                    <summary class="linkish small">@A["What.Heading"]</summary>
+                                    <div class="stack">
+                                        <Lt2.Web.Client.Components.TypedText Text="@about" />
+                                        @if (_descriptionSource is DescriptionSources.AiDraft or DescriptionSources.Ai)
+                                        {
+                                            <p class="fine"><span class="tag">@A["What.Source.Full." + _descriptionSource]</span></p>
+                                        }
+                                    </div>
+                                </details>
                             }
                         </div>
-                    }
-                    @if (vote.Bill is { } toBill)
-                    {
-                        <p><a class="btn btn--plain" href="/seimas/@toBill.Number" id="to-bill">@F.T.Format("Vote.ToBill", toBill.Number)</a></p>
                     }
                     @if (v.Bills is { Count: > 1 } together)
                     {
@@ -163,12 +171,18 @@
                         <p class="note" role="note" id="official-note">@F.T["Vote.Note"] @note</p>
                     }
                 }
+                @if (v.Ballots.Count > 0)
+                {
+                    @* Design 8.18 (owner, 2026-12-29): the hall right under the numbers it shows, before what was said. *@
+                    <h2 id="h-seats" class="visually-hidden">@F.T["Vote.SeatMap"]</h2>
+                    <SeatMap Ballots="v.Ballots" />
+                }
                 <SourceLine UpdatedAt="@_updatedAt" />
             </section>
 
             @if (v.Debate is { } debate)
             {
-                @* Design 8.29.3: who spoke on the vote's item and what they said, after the result. *@
+                @* Design 8.29.3: who spoke on the vote's item and what they said, after the result and its seat map. *@
                 <VoteDebate Debate="debate" Stage="@vote.Stage" Kind="@vote.Kind" />
             }
             else if (v.DebateVote is { } stands)
@@ -182,11 +196,6 @@
 
             @if (v.Ballots.Count > 0)
             {
-                <section class="sheet stack" aria-labelledby="h-seats">
-                    <h2 id="h-seats">@F.T["Vote.SeatMap"]</h2>
-                    <SeatMap Ballots="v.Ballots" />
-                </section>
-
                 <section class="sheet stack" aria-labelledby="h-factions">
                     <div class="row list-head"><h2 id="h-factions">@F.T["Vote.Factions"]</h2></div>
                     <div class="table-wrap">
