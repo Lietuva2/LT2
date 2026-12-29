@@ -5,11 +5,13 @@
 @inject NavigationManager Navigation
 @inject MyBillState State
 @inject MyAccountState Account
+@inject IMeApi MeApi
+@inject IJSRuntime JS
 
 @* Taking a side (design 8.12.1): the two buttons under the counts, on any active bill, the first side creating the bill's
    record. A visitor gets links to sign in, which also work without JavaScript. The side shown is only ever the visitor's
    own. Once a side is taken two quiet links offer what can follow (owner, 2026-12-28): writing an argument, whose form the
-   arguments' island opens, and inviting others, whose link opens in place (8.11.5). Right after the press, until the page is left, one
+   arguments' island opens, and inviting others, which opens the phone's share sheet or, elsewhere, the link in place (8.11.5). Right after the press, until the page is left, one
    line under them invites whoever can confirm their identity and has not (6.2; owner, 2026-12-29). It stands twice on the page, in the
    voting sheet and again after the arguments (Short, without the lines), told apart by IdPrefix. The MP's own account takes no
    side (design 8.5.4, owner 2026-11-17): once the island runs it shows one line pointing to the MP's response instead. *@
@@ -39,13 +41,13 @@
             <p class="row small side-next">
                 @if (mine.ReasonsLeft is null or > 0)
                 {
-                    <button type="button" class="linkish" id="@(IdPrefix)side-write" @onclick="() => State.AskToWrite(Number)">@L["Reasons.Write"]</button>
+                    <button type="button" class="linkish" id="@(IdPrefix)side-write" disabled="@Locked" @onclick="() => State.AskToWrite(Number)">@L["Reasons.Write"]</button>
                 }
-                <button type="button" class="linkish" id="@(IdPrefix)side-invite" aria-expanded="@(_inviting ? "true" : "false")" @onclick="() => _inviting = !_inviting">@L["Side.Invite"]</button>
+                <button type="button" class="linkish" id="@(IdPrefix)side-invite" disabled="@Locked" aria-expanded="@(_inviting ? "true" : "false")" @onclick="InviteAsync">@L["Side.Invite"]</button>
             </p>
             @if (_inviting)
             {
-                <ShareLine Path="@($"/seimas/{Uri.EscapeDataString(Number)}")" IdPrefix="@IdPrefix" />
+                <ShareLine Path="@BillPath" IdPrefix="@IdPrefix" />
             }
             @if (_inviteIdentity)
             {
@@ -62,6 +64,8 @@
 @code {
     /// <summary>The sign-in page that brings the visitor back to this page when it is a bill's (design 6.9).</summary>
     private string SignInHref => LandingPath.SignInLink(LandingPath.PathOf(Navigation.Uri, Navigation.BaseUri));
+
+    private string BillPath => $"/seimas/{Uri.EscapeDataString(Number)}";
 
     private bool _signedIn;
     private bool _mpAccount;
@@ -106,6 +110,37 @@
     {
         State.Changed -= OnChanged;
         State.ConsentTold -= OnConsentTold;
+    }
+
+    /// <summary>
+    /// "Pakviesti kitus" (design 8.11.5; owner, 2026-12-29): on a phone its share sheet, as "Dalintis" opens it, with the person's
+    /// invitation link. The line opens in place where there is no sheet, when the sheet or the link failed (the line then reads it
+    /// again and says so), and beside the sheet when the code does not work now, since only the line says why.
+    /// </summary>
+    private async Task InviteAsync()
+    {
+        if (_inviting)
+        {
+            _inviting = false;
+            return;
+        }
+
+        try
+        {
+            if (await JS.InvokeAsync<bool>("lt2Share.ready")
+                && await MeApi.GetInvitationAsync() is { IsSuccess: true, Value: { } mine }
+                && await JS.InvokeAsync<bool>("lt2Share.sheet", LandingPath.ShareLink(mine.Usable ? mine.Code : null, BillPath)))
+            {
+                _inviting = !mine.Usable;
+                return;
+            }
+        }
+        catch (Exception failure) when (failure is JSException or HttpRequestException or TaskCanceledException)
+        {
+            // The line stands in for the sheet.
+        }
+
+        _inviting = true;
     }
 
     /// <summary>

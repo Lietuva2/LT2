@@ -1,4 +1,8 @@
 /*
+ * Sharing a bill's link. window.lt2Share.sheet, for an island: on a touch screen it opens the system's own share sheet with a
+ * path of this site, and answers whether that was on the screen ("Pakviesti kitus", SidePicker.razor; owner, 2026-12-29); ready
+ * says beforehand whether there is one to open.
+ *
  * "Dalintis" on a bill's page (component Lt2.Web/Components/Parliament/ShareBill.razor; design 8.11.5; owner, 2026-12-29).
  * On a touch screen a press opens the system's own share sheet (navigator.share), so the link goes to whichever app the person
  * picks. Elsewhere, or where the browser has no share sheet or refuses it, the link is copied and the status beside the button
@@ -27,21 +31,31 @@
     }
   }
 
+  function ready() {
+    return typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches;
+  }
+
+  // True once the sheet was on the screen, whether the person picked an app or closed it.
+  async function sheet(path, title) {
+    if (!ready()) return false;
+    var pressed = performance.now();
+    try {
+      await navigator.share({ title: title || document.title, url: new URL(path, location.origin).href });
+      return true;
+    } catch (e) {
+      // Given up at once: it was never on the screen.
+      return e.name === 'AbortError' && performance.now() - pressed > NEVER_SHOWN;
+    }
+  }
+
+  window.lt2Share = { ready: ready, sheet: sheet };
+
   document.addEventListener('click', async function (event) {
     var button = event.target instanceof Element ? event.target.closest('[data-share]') : null;
     if (!button) return;
-    var url = new URL(button.getAttribute('data-share'), location.origin).href;
+    var path = button.getAttribute('data-share');
     say(button, '');
-    if (typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches) {
-      var pressed = performance.now();
-      try {
-        await navigator.share({ title: button.getAttribute('data-share-title'), url: url });
-        return;
-      } catch (e) {
-        // The person closed the sheet. One given up at once was never on the screen: the link is copied, so a press always shows something.
-        if (e.name === 'AbortError' && performance.now() - pressed > NEVER_SHOWN) return;
-      }
-    }
-    await copy(button, url);
+    // No sheet, or one that was never on the screen: the link is copied, so a press always shows something.
+    if (!await sheet(path, button.getAttribute('data-share-title'))) await copy(button, new URL(path, location.origin).href);
   });
 })();
