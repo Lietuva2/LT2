@@ -205,6 +205,8 @@ public sealed partial class FrontPageTests(DatabaseFixture database) : ApiTest(d
             firstPage.ShouldNotContain("id=\"home-start\"", customMessage: "the start is filled in the browser only");
             firstPage.ShouldMatch("id=\"agenda-\\d{4}-\\d{2}-\\d{2}-" + AppealSteps.SecondBill + "\"");
             firstPage.ShouldNotContain("id=\"home-head\"", customMessage: "no introduction for a member");
+            firstPage.ShouldContain("id=\"home-day-", customMessage: "a planned day");
+            ShouldPairTheListsOnlyWhenBothHaveADay(firstPage);
             Frameless(firstPage).ShouldBe(Frameless(secondPage), "the same page for every member, apart from the frame");
             foreach (var page in new[] { firstPage, secondPage })
             {
@@ -237,6 +239,11 @@ public sealed partial class FrontPageTests(DatabaseFixture database) : ApiTest(d
         }
     }
 
+    /// <summary>Design 8.7 (owner, 2026-12-29): two columns, unless one list has no day; the other then keeps the whole width.</summary>
+    private static void ShouldPairTheListsOnlyWhenBothHaveADay(string html) =>
+        html.Contains("class=\"home-lists home-lists--two\"", StringComparison.Ordinal)
+            .ShouldBe(html.Contains("id=\"home-day-", StringComparison.Ordinal) && html.Contains("id=\"home-voted-", StringComparison.Ordinal));
+
     [Fact]
     public async Task A_visitor_gets_the_introduction_and_the_links_to_sign_in_but_no_form()
     {
@@ -254,8 +261,9 @@ public sealed partial class FrontPageTests(DatabaseFixture database) : ApiTest(d
 
         // Owner, 2026-11-21: the planned days and the voted days are two sheets, each heading row holding its heading and the
         // link to the list's long form (design 8.7, 8.16.5).
-        html.ShouldContain("<section class=\"sheet stack home-agenda\" aria-labelledby=\"h-home-coming\" id=\"home-coming\">");
+        html.ShouldContain("<section class=\"sheet stack\" aria-labelledby=\"h-home-coming\" id=\"home-coming\">");
         html.ShouldContain("<section class=\"sheet stack\" aria-labelledby=\"h-home-recent\" id=\"home-recent\">");
+        ShouldPairTheListsOnlyWhenBothHaveADay(html);
         var coming = ReasonsToComeSteps.HeadRow(html, "h-home-coming");
         coming.ShouldContain("<h2 id=\"h-home-coming\">Artimiausiu metu Seime</h2>");
         coming.ShouldContain("<a href=\"/darbotvarke?aktualus=visi\" id=\"home-agenda-all\">Visa darbotvarkė →</a>");

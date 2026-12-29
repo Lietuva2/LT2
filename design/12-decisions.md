@@ -147,7 +147,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   and says when the votes do not tell whether the proposal is in the bill.
 - Followers of a bill are told by email that proposals to change it were registered (8.33.9, 2026-12-29). The designer's choices as
   built, for the owner to review: how many, never one email a proposal; at most one email a day about a bill under "Iš karto"; a switch of
-  its own, on at first; not on phones.
+  its own, on at first. They come to phones too (2026-12-29).
 - Proposals take no comments of their own; an argument or a comment can mention several, also by typing "@", with who made each shown, and
   a proposal says how many texts mention it (8.33.7, 2026-12-23). The designer's choices for the owner to review: five a text at most; decided
   ones can be mentioned too; "@" writes the title as plain words, the link standing under the text; the line goes with an argument into the summaries to MPs.
@@ -295,6 +295,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   majority) and no "not a representative poll" notice. That notice stays on the bill's page, the summaries (page and
   email), the statistics page and the methodology, and the counts for accounts older than 30 days (or confirmed persons, 6.6) on the bill's page,
   the summaries, the moderators' summary screen and the statistics (8.7, 8.11.1, 8.12.5, 8.16.5; owner, 2026-11-21).
+- Those two sheets stand side by side on a wide screen, the planned days on the left, and one under the other on a
+  narrow one (8.7; owner, 2026-12-29).
 - A day's rows go by activity (participants, published arguments and, since 2026-11-25, followers); equal activity
   (2026-12-01): voted by the Seimas that day first, then the place in the day's agenda (entered document, approved agenda,
   morning before evening), then stage (priėmimas, svarstymas, pateikimas; a combined stage as its furthest), then number. A member's own followed bills are not moved up for them ("Jūsų projektai" is their
@@ -399,7 +401,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   for who may write), then the arguments, always, at the page's full width below the two columns (8.5.6, 8.14.3, 2026-11-17).
 - The voting stands beside the description, alone in the right column, and once more after the arguments, on a wide screen and
   on a phone. On a wide screen it stays in view while the left column goes on, which is why the stages
-  are in the left one (2026-12-29); on a phone the stages follow it. The Seimas's latest result stands under the participants' numbers, without a switch; the
+  are in the left one (2026-12-29); the row after the arguments stays at the top once scrolled there, and the opened speeches or
+  proposals take the full width, below the voting's column (2026-12-29); on a phone the stages follow it. The Seimas's latest result stands under the participants' numbers, without a switch; the
   seat map is on the vote's page, one link away. How far the bill is from the summaries is one sentence, with no ruler. What was
   said in the sittings stands under the description; the summaries after the votes. The official title is one press away
   (8.12.1, 8.12.2, 8.13.1, 8.29.5, owner, 2026-12-28).
@@ -734,7 +737,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 
 - A vote's page shows who spoke on its item and an AI summary of each speaker's speeches from the stenogram, one card per
   speaker in the "Už" and "Prieš" columns as the bill's arguments: the motive the chair announced first, the MP's ballot
-  when there is none, otherwise "Pranešėjai ir kiti"; questions belong on the
+  when there is none, otherwise on no side; questions belong on the
   asker's card (2026-12-01).
 - The bill's page says how much was said about it and brings the summaries from all its votes only when asked, the latest
   first, each with its vote (2026-12-27).
@@ -745,6 +748,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   (2026-12-24).
 - A side nobody spoke on has no heading, and those on no side stand apart from the sides, without a side's mark
   (2026-12-23).
+- Who presented the item goes first, above the two sides (2026-12-29).
 
 ## 8.30 Pledges
 
@@ -786,6 +790,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 
 - Instead of an app in the app stores, the site can be added to a phone's home screen and sends notifications there, for
   followed bills first (2026-12-27).
+- What comes by email and what to the phone is chosen in one list, a tick "Laiškai" and a tick "Telefonas" beside each kind; how often
+  emails come is about emails only (8.34.1, 2026-12-29).
+- Every kind of news that comes by email comes to the phone as well (8.34.1, 2026-12-29).
 
 ## 9. Hosting
 

@@ -53,6 +53,33 @@ public sealed class BillDebatesTests : BunitContext
     private IRenderedComponent<BillDebates> Section(BillDebatesResponse? given = null) =>
         Render<BillDebates>(p => p.Add(c => c.Number, Bill).Add(c => c.Summary, Summary).Add(c => c.Debates, given));
 
+    /// <summary>Owner, 2026-12-29: whoever presented the item goes first, wherever they stand among the speakers; several in the order they spoke.</summary>
+    [Fact]
+    public void The_presenters_go_first_then_the_sides_then_the_others()
+    {
+        var section = Section(new([Debate(-1, "consideration", 17, "Pritarta – dėl pritarimo po svarstymo",
+            Speaker("mp:1", "Jonas Petraitis", "against", "Sakė, kad pataisa naudinga ne visiems."),
+            Speaker("mp:3", "Asta Pušinskienė", "other", "Klausė, kada įsigalios."),
+            Speaker("name:Rūta Mockutė", "Rūta Mockutė", "presenter", "Pristatė pataisą."),
+            Speaker("mp:2", "Ona Jonaitienė", "for", "Pritarė."),
+            Speaker("name:Marius Ąžuolaitis", "Marius Ąžuolaitis", "presenter", "Pristatė komiteto išvadą."))]));
+
+        section.FindAll("article article .statement__name").Select(n => n.TextContent)
+            .ShouldBe(["Rūta Mockutė", "Marius Ąžuolaitis", "Ona Jonaitienė", "Jonas Petraitis", "Asta Pušinskienė"]);
+        section.FindAll("article h4").Select(h => h.TextContent.Trim()).ShouldBe(["Pristatė", "Už", "Prieš", "Kiti kalbėtojai"]);
+        section.FindAll(".debate__apart").Count.ShouldBe(2, "the sides and the others stand apart from what is above them");
+    }
+
+    [Fact]
+    public void Speakers_who_neither_presented_nor_took_a_side_stand_without_a_heading()
+    {
+        var section = Section(new([Debate(-1, "consideration", 17, "Pritarta bendru sutarimu", Speaker("mp:3", "Asta Pušinskienė", "other", "Klausė, kada įsigalios."))]));
+
+        section.Find("#debate--1-other").TextContent.ShouldContain("Klausė, kada įsigalios.");
+        section.FindAll("article h4").ShouldBeEmpty();
+        section.FindAll(".debate__apart").ShouldBeEmpty();
+    }
+
     [Fact]
     public void The_closed_section_says_how_much_there_is_and_reads_nothing()
     {

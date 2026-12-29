@@ -10,7 +10,7 @@ namespace Lt2.IntegrationTests;
 /// <summary>
 /// Design 8.29: "Kas pasakyta posėdyje" on a vote's page. The import keeps who spoke on the vote's agenda item (one card per
 /// person); a card stands in "Už" or "Prieš" by the motive the moderator records from the stenogram, otherwise by an MP's
-/// ballot, otherwise in "Pranešėjai ir kiti". A moderator (or an AI agent in a moderator's session) saves every speaker's
+/// ballot, a presenter above both, otherwise in "Kiti kalbėtojai". A moderator (or an AI agent in a moderator's session) saves every speaker's
 /// summary at once and removes them, audited without the text; the debates without summaries are "Kalbos be santraukų".
 /// </summary>
 public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), IAsyncLifetime
@@ -38,7 +38,7 @@ public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), I
 
         debate.Speakers.Select(s => (s.Key, s.Column, s.Basis, s.Choice, s.Speeches)).ShouldBe(
         [
-            (Expert, "other", "role", null, 2),
+            (Expert, "presenter", "role", null, 2),
             (Azuolaitis, "for", "ballot", "for", 2),
             (Pusinskiene, "other", "ballot", "abstain", 1),
             (Petraitis, "against", "ballot", "against", 1),
@@ -56,13 +56,18 @@ public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), I
         page.ShouldContain("Kas pasakyta posėdyje");
         page.ShouldContain("kalbėjo 4");
         page.ShouldContain("id=\"debate-none\"");
-        page.ShouldContain("Pranešėjai ir kiti");
+        page.ShouldContain("Kiti kalbėtojai");
         page.ShouldContain("Balsavo už");
         page.ShouldContain("Susilaikė");
         page.ShouldNotContain("id=\"debate-moderation\"");
         Section(page, "debate-for").ShouldContain("Marius Ąžuolaitis");
         Section(page, "debate-against").ShouldContain("Jonas Petraitis");
-        Section(page, "debate-other").ShouldContain("Laura Žukienė");
+        Section(page, "debate-other").ShouldContain("Asta Pušinskienė");
+
+        // Owner, 2026-12-29: who presented the item goes first.
+        Section(page, "debate-presenter").ShouldContain("Laura Žukienė");
+        string[] order = ["id=\"debate-presenter\"", "id=\"debate-for\"", "id=\"debate-against\"", "id=\"debate-other\""];
+        order.Select(m => page.IndexOf(m, StringComparison.Ordinal)).ShouldBeInOrder();
 
         // A vote whose item nobody spoke on has no part.
         (await GetAsync<VoteResponse>(visitor, ParliamentRoutes.VoteById(99100001))).Debate.ShouldBeNull();
@@ -104,7 +109,7 @@ public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), I
         debate.WrittenAt.ShouldNotBeNull();
         debate.Speakers.Select(s => (s.Key, s.Column, s.Basis, s.Motive, s.Text)).ShouldBe(
         [
-            (Expert, "other", "role", null, "Pristatė pataisą: neapmokestinamas dydis didinamas."),
+            (Expert, "presenter", "role", null, "Pristatė pataisą: neapmokestinamas dydis didinamas."),
             (Azuolaitis, "for", "ballot", null, "Klausė, kiek tai kainuos biudžetui."),
             (Pusinskiene, "for", "motive", "for", null),
             (Petraitis, "against", "motive", "against", "Sakė, kad pataisa naudinga ne visiems."),
@@ -194,7 +199,7 @@ public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), I
             .ShouldBeGreaterThan(asker.IndexOf("Klausė, kada pataisa įsigalios.", StringComparison.Ordinal), "the answer follows its question");
         asker.ShouldContain("Laura Žukienė");
         Section(page, "debate-against").ShouldContain("R. Mockutė");
-        Section(page, "debate-other").ShouldContain("Atsakymai į klausimus rodomi po klausimais.");
+        Section(page, "debate-presenter").ShouldContain("Atsakymai į klausimus rodomi po klausimais.");
         asker.ShouldNotContain("Atsakymai į klausimus rodomi po klausimais.");
 
         foreach (var (reply, why) in new[]
@@ -237,10 +242,10 @@ public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), I
         var page = await PageAsync(visitor, $"/seimas/balsavimai/{Vote}");
         page.ShouldNotContain("id=\"debate-against\"");
         Section(page, "debate-for").ShouldContain("Jonas Petraitis");
-        var others = Section(page, "debate-other");
-        others.ShouldContain("Laura Žukienė");
-        others.ShouldContain("Finansų viceministrė");
-        others.ShouldNotContain("choice--remarks");
+        var presenter = Section(page, "debate-presenter");
+        presenter.ShouldContain("Laura Žukienė");
+        presenter.ShouldContain("Finansų viceministrė");
+        presenter.ShouldNotContain("choice--remarks");
     }
 
     [Fact]
@@ -276,7 +281,7 @@ public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), I
             await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id = @id", ("id", dateVote));
             await Database.ExecuteAsync("UPDATE parliament.vote SET kind = 'Amendment' WHERE id = @v", ("v", Vote));
             var only = (await GetAsync<VoteResponse>(visitor, ParliamentRoutes.VoteById(Vote))).Debate.ShouldNotBeNull();
-            only.Speakers.ShouldAllBe(s => s.Column == "other" && s.Choice == null, "a ballot on a proposal is no side on the item");
+            only.Speakers.ShouldAllBe(s => (s.Column == "presenter" || s.Column == "other") && s.Choice == null, "a ballot on a proposal is no side on the item");
             (await PageAsync(visitor, $"/seimas/balsavimai/{Vote}")).ShouldContain("id=\"debate-whole-item\"");
         }
         finally
@@ -475,7 +480,7 @@ public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), I
     {
         var start = page.IndexOf($"id=\"{id}\"", StringComparison.Ordinal);
         start.ShouldBeGreaterThanOrEqualTo(0, id);
-        var next = new[] { "id=\"debate-for\"", "id=\"debate-against\"", "id=\"debate-other\"", "id=\"debate-report\"", "</section>" }
+        var next = new[] { "id=\"debate-presenter\"", "id=\"debate-for\"", "id=\"debate-against\"", "id=\"debate-other\"", "id=\"debate-report\"", "</section>" }
             .Select(m => page.IndexOf(m, start + id.Length + 5, StringComparison.Ordinal))
             .Where(i => i > 0)
             .DefaultIfEmpty(page.Length)

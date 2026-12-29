@@ -2,8 +2,9 @@
 @inject IStringLocalizer<AppealUi> L
 @inject IStringLocalizer<UiText> T
 
-@* A debate's speakers (design 8.29.3), the same on its vote's page and on the bill's (8.29.5): the columns "Už" and "Prieš" as
-   the bill's arguments, a side nobody spoke on left out, then, apart from them, "Pranešėjai ir kiti". Plain markup, drawn by the
+@* A debate's speakers (design 8.29.3), the same on its vote's page and on the bill's (8.29.5): first those who
+   presented the item (owner, 2026-12-29), then the columns "Už" and "Prieš" as the bill's arguments, a side nobody spoke on left
+   out, then "Kiti kalbėtojai"; each group apart from the one above it. Plain markup, drawn by the
    server on the vote's page and in the browser when the bill's section is opened there. Of a long column the first speeches show
    and the rest are one click away (owner, 2026-12-28), so the MPs' votes come sooner; a link to a speaker opens it, which the
    browser does by itself. *@
@@ -11,10 +12,17 @@
 {
     <p class="small" id="@(Id + "-whole-item")">@L["Debate.WholeItem"]</p>
 }
+@if (Presenters is { Count: > 0 } presenters)
+{
+    <div class="stack" id="@(Id + "-presenter")">
+        @Heading(@<text>@L["Debate.Presenters"]</text>)
+        @Cards(presenters, DebateColumns.Presenter, "pair pair--reasons")
+    </div>
+}
 @if (Sides is { Length: > 0 } sides)
 {
     @* Two sides stand beside each other; one alone takes the width, its cards beside each other. *@
-    <div class="@(sides.Length > 1 ? "pair pair--reasons" : null)">
+    <div class="@Classes(sides.Length > 1 ? "pair pair--reasons" : null, Presenters.Count > 0 ? "debate__apart" : null)">
         @foreach (var side in sides)
         {
             <div class="stack" id="@($"{Id}-{side}")">
@@ -26,8 +34,12 @@
 }
 @if (Column(DebateColumns.Other) is { Count: > 0 } others)
 {
-    <div class="stack @(Sides.Length > 0 ? "debate__others" : null)" id="@(Id + "-other")">
-        @Heading(@<text>@L["Debate.Others"]</text>)
+    var alone = Presenters.Count == 0 && Sides.Length == 0;
+    <div class="stack @(alone ? null : "debate__apart")" id="@(Id + "-other")">
+        @if (!alone)
+        {
+            @Heading(@<text>@L["Debate.Others"]</text>)
+        }
         @Cards(others, DebateColumns.Other, "pair pair--reasons")
     </div>
 }
@@ -78,11 +90,14 @@
     private RenderFragment Card(DebateSpeakerResponse s) =>
         @<DebateCard @key="s.Key" Speaker="s" Id="@Id" RepliedToOthers="@Repliers.Contains(s.Key)" />;
 
+    private static string? Classes(params string?[] names) => string.Join(' ', names.OfType<string>()) is { Length: > 0 } joined ? joined : null;
+
+    private List<DebateSpeakerResponse> Presenters => Column(DebateColumns.Presenter);
+
     private List<DebateSpeakerResponse> Column(string column) => Debate.Speakers.Where(s => s.Column == column).ToList();
 
     /// <summary>
-    /// The sides someone spoke on: an empty "Prieš" right above "Pranešėjai ir kiti" made the presenter read as against
-    /// (owner, 2026-12-23). A side's column and its ballot have the same code.
+    /// The sides someone spoke on: an empty "Prieš" right above those on no side made them read as against (owner, 2026-12-23). A side's column and its ballot have the same code.
     /// </summary>
     private string[] Sides => new[] { DebateColumns.For, DebateColumns.Against }.Where(c => Column(c).Count > 0).ToArray();
 

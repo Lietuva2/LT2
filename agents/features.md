@@ -504,7 +504,7 @@ event's key: the proposal's id, a letter for what happened and a hash of its con
 `ProposalSupporters`), read by the follow job alone; `ProposalFacts.WithdrawnAt`, `ProposalDecisionFact.HeldAt` and
 `ProposalOpinionFact.KnownAt` say since when. Outbox kind `email.proposal-news` (`ProposalNewsEmail`, `ProposalNewsKinds`,
 `FollowTemplates.Proposal` and `ProposalsPart`, order 70); no text of it says that the person supports the proposal. Withdrawing
-the positions consent calls `IOutbox.ForgetKindAsync`, which takes unsent emails of one kind out, alone or inside a gathered one.
+the positions consent calls `IOutbox.ForgetKindAsync`, which takes unsent emails of one kind out, alone or inside a gathered one, and the phones' waiting notifications that hold it.
 Tests: unit `ProposalNewsRulesTests`, `FollowTemplateTests`, `GatheredEmailTests`; import `ProposalImportTests`; integration
 `ProposalNewsTests`.
 
@@ -600,14 +600,14 @@ unit `VoteClassificationTests`; integration `VoteClassificationTests`; import
 has a vote (`SeimasParsers.Proceedings(...).Speeches`, register E17-E25; `parliament.speech`, replaced per item on a
 re-parse; `ParserVersion` 11). The rules are pure, `DebateRules` (Parliament `Domain/DebateRules.cs`): `SpeakerKey`
 (`mp:{asm_id}` or `name:{name}`), `Speakers` (one per person, in the order of the first speech), `Place` (the motive
-recorded from the stenogram, then an MP's ballot, otherwise "Pranešėjai ir kiti"), `SourceAfterSave` (as descriptions:
+recorded from the stenogram, then an MP's ballot; a presenter, one without an `asm_id`, stands in "Pristatė", any other in "Kiti kalbėtojai"), `SourceAfterSave` (as descriptions:
 `ai`, `ai-draft`, `moderator`), `IsStenogramUrl` (the rule of `OfficialTextAddress`). Reads: `ParliamentQueries.DebateAsync`
 into `VoteDetail.Debate` / `VoteResponse.Debate` (skipped when the item has no speech), on one of the item's votes only
 (`DebateRules.VoteOf`: the stage result, else the latest); the others have it as `DebateVote` and a link (`#debate-elsewhere`). Writes: `IDebateSummaries`
 (`Application/DebateWrites`; `parliament.debate` and `debate_speaker`, saved all at once under the item's row lock,
 audited `debate.summary.written`/`removed` with the vote and the source, never a text), `ParliamentRoutes.VoteDebate`
 (`GET`/`PUT`/`DELETE /api/v1/moderation/votes/{id}/debate`) and `Debates` (the queue, last 30 days; counted as
-`ModerationCountsResponse.Debates`). Page: `Components/Parliament/VoteDebate` (`#debate`, columns `#debate-for`,
+`ModerationCountsResponse.Debates`). Page: `Components/Parliament/VoteDebate` (`#debate`, `#debate-presenter`, columns `#debate-for`,
 `#debate-against`, `#debate-other`) with the client's `DebateSpeakers`, `DebateSource` and `DebateCard` (an answer, `.debate__reply`, stands under its question in the
 asker's card: `debate_speaker.reply` and `replied_by`, `DebateRules.IsReply`, `DebateReplyResponse`); moderators:
 `Lt2.Web.Client/Parliament/DebateModerationPanel` (`#debate-moderation`, form `#debate-form`, hidden `#debate-by-ai`; who
@@ -1274,7 +1274,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   days of `FrontPerDay` (5), on two sheets (owner, 2026-11-21): `section#home-coming` (h2 `#h-home-coming`, "Visa
   darbotvarkė" `a#home-agenda-all` beside it) and `section#home-recent` (h2 `#h-home-recent` "Paskutiniai balsavimai",
   "Ankstesni balsavimai →" `a#home-votes-older` beside it; `#home-no-recent` under it when none), each heading row a
-  sticky `div.row.list-head` (design 8.16.5); and `/darbotvarke` `PagePerDay` (10), and only those (owner, 2026-11-18: the hidden rows are
+  sticky `div.row.list-head` (design 8.16.5), both in `div#home-lists.home-lists`, which has `home-lists--two` (two
+  columns over 54rem, CSS only) when both lists have a day (owner, 2026-12-29); and `/darbotvarke` `PagePerDay` (10), and only those (owner, 2026-11-18: the hidden rows are
   not in the HTML). A day grows by the shared `<ShowMore>` (owner, 2026-11-19, design 8.16.4; "Rodyti likusius" and
   `Agenda.ShowRest` gone): one day is `PlannedDay` / `VotedDay` (`Lt2.Web/Components/Agenda`, used by both pages), whose
   line `#{day}-more` (status `#{day}-shown`, "Rodoma N iš M") stands under a day with more rows than its first page
@@ -1424,8 +1425,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   `PushRules` (pure: hosts, hours, freshness, retries), `WebPush` (RFC 8291 encryption, RFC 8292 signature; no package),
   `PushNotes` (the texts, `Push.*` in `EmailTemplates.resx`), `PushService` (devices), `PushDispatcher` (sending, run by
   `PushDispatchLoop` in the worker, not Hangfire). `NoticeDelivery` makes them in the follow job as `Pass.Phone`; an event is marked
-  `bill_event.pushed_at`, and a kind joins by taking that pass (planned, voted, closed, responses do); one that puts several events into
-  one notice makes it per device (`NoticePass.ReadersOf`, `DueNotice.DeviceId`). `PushDispatcher.TryAsync` looks at the device, the account and
+  `bill_event.pushed_at`, and a kind joins by naming its phone switch (`FollowNoticeKind.Switch`, a `NoticeSwitch` with the email's choice and the phone's; every
+  kind does, and needs words in `PushNotes`; `notice_setting.phone_*`, `NoticeSettingsRequest.Phone`, the table in `FollowList.razor`, `#phone-notice-*`); one that puts several events into
+  one notice makes it per device (`NoticePass.ReadersOf`, `DueNotice.DeviceId`). `push_message.kinds` and `about_members` let `ForgetKindAsync` and `ForgetAboutMemberAsync` take a waiting one back. `PushDispatcher.TryAsync` looks at the device, the account and
   the hour before each send. `GET /me/phone-notices`,
   `PUT|DELETE /me/phone-notices/devices` (`IPhoneNoticesApi`), the island `PhoneNotices` on the follows screen, the browser's
   side in `PhoneBrowser` and `js/lt2-push.js`; `wwwroot/push-worker.js`, `manifest.webmanifest`. A browser's new address comes from the worker's

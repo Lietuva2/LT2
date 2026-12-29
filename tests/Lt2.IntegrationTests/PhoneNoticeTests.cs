@@ -244,7 +244,7 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
 
             await RunAtAsync(At(8, 7, day: 2));
             var told = (await WaitingAsync(phone)).ShouldHaveSingleItem("one notification for both");
-            told.GetProperty("title").GetString().ShouldBe("Naujienos apie sekamus projektus: 2");
+            told.GetProperty("title").GetString().ShouldBe("Naujienos apie projektus: 2");
             told.GetProperty("body").GetString()!.ShouldContain($"{PlannedBill}: Planuojama ");
             told.GetProperty("navigate").GetString().ShouldBe(PushFactory.Address + "/");
         }
@@ -274,6 +274,247 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
         }
         finally
         {
+            await EndAsync(vote);
+        }
+    }
+
+    /// <summary>Design 8.34.1 (owner, 2026-12-29): each kind has a tick for the phone and one for emails, and neither says anything about the other.</summary>
+    [Fact]
+    public async Task What_a_phone_shows_is_chosen_by_kind_apart_from_the_emails_and_a_stop_link_leaves_it()
+    {
+        var vote = await StartAsync();
+        try
+        {
+            var (member, email, phone) = await FollowerAsync(VotedBill, PlannedBill);
+            using var _m = member;
+            async Task SetAsync(NoticeSettingsRequest request) => (await member.SendAsync(HttpMethod.Put, FollowRoutes.Notices, request)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            async Task<NoticeSettingsResponse> NowAsync() => await member.GetJsonAsync<NoticeSettingsResponse>(FollowRoutes.Notices);
+            (await NowAsync()).Phone.ShouldBe(new PhoneNoticeKinds(), "all on at first");
+
+            var chosen = new PhoneNoticeKinds(Voted: false);
+            await SetAsync(new NoticeSettingsRequest { Planned = false, Phone = chosen });
+            (await NowAsync()).ShouldSatisfyAllConditions(n => n.Phone.ShouldBe(chosen), n => n.Voted.ShouldBeTrue(), n => n.Planned.ShouldBeFalse());
+            await SetAsync(new NoticeSettingsRequest { Planned = false });
+            (await NowAsync()).Phone.ShouldBe(chosen, "not named, not changed");
+
+            await Database.PlanAsync(PlannedBill, Monday.AddDays(9), "adoption");
+            await RunAtAsync(At(10));
+            (await WaitingAsync(phone)).ShouldHaveSingleItem().GetProperty("title").GetString()!.ShouldStartWith("Planuojama ");
+            (await Database.EmailsAsync(MessageKinds.FollowVotedEmail, email)).ShouldBe(1);
+            (await Database.EmailsAsync(MessageKinds.FollowPlannedEmail, email)).ShouldBe(0);
+
+            var token = (await Database.InboxAsync(email)).Last(m => m.Kind == MessageKinds.FollowVotedEmail).Payload.GetProperty("stopToken").GetString()!;
+            using var mailProgram = new HttpRequestMessage(HttpMethod.Post, NoticeStopRoutes.StopOf(token)) { Content = new FormUrlEncodedContent([new("List-Unsubscribe", "One-Click")]) };
+            using var visitor = Site.NewBrowser();
+            (await visitor.Client.SendAsync(mailProgram)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await NowAsync()).ShouldSatisfyAllConditions(n => n.Voted.ShouldBeFalse(), n => n.Phone.ShouldBe(chosen, "the link stops emails"));
+
+            using var export = JsonDocument.Parse(await member.Client.GetStringAsync(ApiRoutes.Me.Export));
+            export.RootElement.GetRawText().ShouldContain("\"phone\"");
+        }
+        finally
+        {
+            await EndAsync(vote);
+        }
+    }
+
+    /// <summary>Design 8.33.9 and 8.34.1: how many came, once a day a bill, each phone by when it was turned on, whatever the emails' switch says.</summary>
+    [Fact]
+    public async Task New_proposals_are_told_once_a_day_with_how_many_came()
+    {
+        var vote = await StartAsync();
+        const string marked = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/phone-notice-test";
+        Task ListAsync(int count, DateTimeOffset at) => Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.bill_proposal (id, bill_id, revision, registered_on, url, withdrawn, listed_at)
+            SELECT gen_random_uuid(), b.id, @b, @on::date, @url || gen_random_uuid(), false, @at FROM generate_series(1, @n), parliament.bill b WHERE b.number = @b
+            """,
+            ("b", PlannedBill), ("n", count), ("on", VilniusTime.DateOf(at)), ("at", at.UtcDateTime), ("url", marked));
+        try
+        {
+            var (member, email, phone) = await FollowerAsync(PlannedBill);
+            using var _m = member;
+            (await member.SendAsync(HttpMethod.Put, FollowRoutes.Notices, new NoticeSettingsRequest { NewProposals = false })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            var added = new Phone();
+            await TurnOnAsync(member, added);
+            await Database.ExecuteAsync("UPDATE notify.push_device SET added_at = @at WHERE id = @d", ("at", At(23).UtcDateTime), ("d", added.Id));
+
+            await ListAsync(2, At(9, 50));
+            await RunAtAsync(At(10));
+            await ListAsync(1, At(14, 50));
+            await RunAtAsync(At(15));
+            var told = (await WaitingAsync(phone)).ShouldHaveSingleItem("the day's one notification went");
+            told.GetProperty("title").GetString().ShouldBe("2 nauji pasiūlymai, kaip keisti projektą");
+            told.GetProperty("navigate").GetString().ShouldBe(PushFactory.Address + Lt2.Vocabulary.BillTextLinks.ToProposals(PlannedBill));
+
+            await ListAsync(4, At(7, 30, day: 2));
+            await RunAtAsync(At(8, 7, day: 2));
+            (await WaitingAsync(phone))[^1].GetProperty("title").GetString().ShouldBe("5 nauji pasiūlymai, kaip keisti projektą", "yesterday's later one with the morning's");
+            (await WaitingAsync(added)).ShouldHaveSingleItem().GetProperty("title").GetString().ShouldBe("4 nauji pasiūlymai, kaip keisti projektą", "only what came after it was turned on");
+            (await Database.EmailsAsync(MessageKinds.FollowProposalsEmail, email)).ShouldBe(0, "the email is switched off");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM parliament.bill_proposal WHERE url LIKE @u || '%'", ("u", marked));
+            await EndAsync(vote);
+        }
+    }
+
+    /// <summary>
+    /// Owner, 2026-12-29: every kind that comes by email comes to phones as well. One argument's comments ring at most once a day (design
+    /// 8.34.1), and a profile switched off takes back what waits and names it (8.25.1).
+    /// </summary>
+    [Fact]
+    public async Task A_committee_day_an_organisation_a_followed_member_and_comments_are_told_and_a_closed_profile_takes_its_own_back()
+    {
+        const string text = "Slaptas komentaro tekstas, kurio pranešime būti neturi.";
+        var moderator = await ModeratorAsync();
+        await Database.FreeBillAsync(AppealSteps.ThirdBill);
+        await Database.ForgetEventsAsync(AppealSteps.ThirdBill);
+        await Database.ExecuteAsync("DELETE FROM notify.bill_event WHERE kind = 'comment'");
+        var vote = await StartAsync();
+        try
+        {
+            var bill = await Site.PrepareCommentedBillAsync(Database, moderator.Browser, AppealSteps.ThirdBill);
+            var author = bill.ArgumentAuthor;
+            var authors = new Phone();
+            await TurnOnAsync(author, authors);
+            await Database.UnfollowBillAsync(AppealSteps.ThirdBill); // taking a side followed it
+            var (followed, _, profileId) = await Site.PublicMemberAsync("Komentuojanti Sekama");
+            using var _w = followed;
+            var (follower, email) = await Site.MemberAsync();
+            using var _f = follower;
+            await follower.FollowBillAsync(AppealSteps.ThirdBill);
+            await follower.FollowMemberAsync(profileId);
+            (await follower.SendAsync(HttpMethod.Put, FollowRoutes.OrganisationOf(bill.OrganisationSlug))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            await Database.AgeFollowsAsync(email, TimeSpan.FromDays(400));
+            var followers = new Phone();
+            await TurnOnAsync(follower, followers);
+
+            async Task<Guid> CommentAsync(DateTimeOffset at)
+            {
+                var id = await followed.CommentOkAsync("reason", bill.ReasonId, text);
+                await Database.ExecuteAsync("UPDATE appeals.comment SET created_at = @at WHERE id = @i", ("at", at.UtcDateTime), ("i", id));
+                return id;
+            }
+
+            await Database.ExecuteAsync("UPDATE appeals.organisation_statement SET first_public_at = @at WHERE id = @i", ("at", At(9, 40).UtcDateTime), ("i", bill.StatementId));
+            await Database.PlanInCommitteeAsync(AppealSteps.ThirdBill, "biudzeto-ir-finansu-komitetas", Monday.AddDays(9));
+            var first = await CommentAsync(At(9, 50));
+            await RunAtAsync(At(10));
+
+            var gathered = (await WaitingAsync(followers)).ShouldHaveSingleItem();
+            gathered.GetProperty("title").GetString().ShouldBe("Naujienos apie projektus: 3");
+            gathered.GetProperty("navigate").GetString().ShouldBe($"{PushFactory.Address}/seimas/{AppealSteps.ThirdBill}", "all of one bill");
+            var lines = gathered.GetProperty("body").GetString()!.Split('\n');
+            lines.ShouldContain(l => l.StartsWith($"{AppealSteps.ThirdBill}: Komitete planuojama ", StringComparison.Ordinal));
+            lines.ShouldContain($"{AppealSteps.ThirdBill}: „{bill.OrganisationName}“: prašo balsuoti už");
+            lines.ShouldContain($"{AppealSteps.ThirdBill}: Komentuojanti Sekama: naujas komentaras");
+            var commented = (await WaitingAsync(authors)).ShouldHaveSingleItem();
+            commented.GetProperty("title").GetString().ShouldBe("Nauji komentarai po jūsų argumentu");
+            commented.GetProperty("navigate").GetString().ShouldBe(PushFactory.Address + Lt2.Vocabulary.BillTextLinks.ToComment(AppealSteps.ThirdBill, first));
+            (gathered.GetRawText() + commented.GetRawText()).ShouldNotContain("Slaptas");
+
+            var second = await CommentAsync(At(14, 50));
+            await RunAtAsync(At(15));
+            (await WaitingAsync(authors)).Count.ShouldBe(1, "one argument's comments, once a day");
+            (await WaitingAsync(followers)).Count.ShouldBe(2, "a followed member's comment is told as it comes");
+            await RunAtAsync(At(8, 7, day: 2));
+            var told = await WaitingAsync(authors);
+            told.Count.ShouldBe(2);
+            told[1].GetProperty("navigate").GetString().ShouldBe(PushFactory.Address + Lt2.Vocabulary.BillTextLinks.ToComment(AppealSteps.ThirdBill, second));
+
+            (await author.SendAsync(HttpMethod.Put, FollowRoutes.Notices, new NoticeSettingsRequest { Phone = new PhoneNoticeKinds(Comments: false) })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            await CommentAsync(At(9, day: 3));
+            await RunAtAsync(At(10, day: 3));
+            (await WaitingAsync(authors)).Count.ShouldBe(2, "switched off on the phone");
+            (await Database.CommentNoticesAsync(bill.ArgumentAuthorEmail)).Count.ShouldBe(3, "and still on by email");
+
+            await followed.SavedProfileAsync(null, isPublic: false);
+            (await WaitingAsync(followers)).ShouldBeEmpty("each of them named the profile");
+            (await WaitingAsync(authors)).Count.ShouldBe(2, "the author's name nobody");
+        }
+        finally
+        {
+            await Database.ClearCommitteesAsync();
+            await Database.FreeBillAsync(AppealSteps.ThirdBill);
+            await Database.ForgetEventsAsync(AppealSteps.ThirdBill);
+            await Database.ExecuteAsync("DELETE FROM notify.bill_event WHERE kind = 'comment'");
+            await EndAsync(vote);
+        }
+    }
+
+    /// <summary>
+    /// What became of a supported proposal: the bill's news without a word of the support, on each phone by when it was turned on; a withdrawn
+    /// consent takes back what waits of it and nothing else (design 8.33.8, 8.34.4).
+    /// </summary>
+    [Fact]
+    public async Task What_became_of_a_supported_proposal_is_told_and_a_withdrawn_consent_takes_it_back()
+    {
+        const string bill = "XVP-9862";
+        const long refused = 99199863;
+        var proposal = Guid.Parse("00000000-0000-4000-8000-000000009621");
+        var vote = await StartAsync();
+        async Task CleanAsync()
+        {
+            await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id = @v", ("v", refused));
+            await Database.UnplanAsync(bill);
+            await Database.ForgetEventsAsync(bill);
+            await Database.UnfollowBillAsync(bill);
+            await Database.FreeBillAsync(bill);
+            await Database.DeleteBillsAsync(bill);
+        }
+
+        await CleanAsync();
+        try
+        {
+            await Database.ExecuteAsync(
+                """
+                INSERT INTO parliament.bill (id, number, title) VALUES (gen_random_uuid(), @bill, 'Bandomoji pataisa telefonui');
+                INSERT INTO parliament.bill_proposal (id, bill_id, revision, registered_on, url, withdrawn, institution)
+                SELECT @p, id, @bill, @on::date, 'https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/telefonui', false, NULL FROM parliament.bill WHERE number = @bill;
+                INSERT INTO parliament.bill_proposal_author (proposal_id, position, name, person_id) VALUES (@p, 1, 'Jonas Petraitis', NULL);
+                INSERT INTO parliament.proposal_description (proposal_id, title, text, source, written_at, first_written_at) VALUES (@p, 'Slaptas pasiūlymo pavadinimas', 'Kas keistųsi.', 'ai', now(), now());
+                """, ("bill", bill), ("p", proposal), ("on", VilniusTime.DateOf(DateTimeOffset.UtcNow).AddDays(-20)));
+            await Database.RefreshBillCardsAsync();
+            var (member, email, phone) = await FollowerAsync(bill);
+            using var _m = member;
+            using (var given = await member.SendAsync(HttpMethod.Put, ParliamentRoutes.ProposalSupportOf(bill, proposal)))
+            {
+                given.StatusCode.ShouldBe(HttpStatusCode.OK, await given.Content.ReadAsStringAsync());
+            }
+
+            var late = new Phone();
+            await TurnOnAsync(member, late);
+            await Database.ExecuteAsync("UPDATE notify.push_device SET added_at = @at WHERE id = @d", ("at", At(23).UtcDateTime), ("d", late.Id));
+            await Database.PlanAsync(bill, Monday.AddDays(9), "adoption");
+            await RunAtAsync(At(10));
+            await Database.ExecuteAsync(
+                """
+                INSERT INTO parliament.vote (id, agenda_item_id, bill_id, held_at, wording, kind, stage, is_consensus, has_result)
+                SELECT @v, v.agenda_item_id, b.id, @at, 'Nepritarta – dėl J. Petraičio pasiūlymo, kuriam nepritarė pagrindinis komitetas', 'Amendment', 'Consideration', false, false
+                FROM parliament.vote v, parliament.bill b WHERE v.id = 99100102 AND b.number = @b;
+                INSERT INTO parliament.vote_bill (vote_id, bill_id) SELECT id, bill_id FROM parliament.vote WHERE id = @v ON CONFLICT DO NOTHING;
+                """, ("v", refused), ("b", bill), ("at", At(10, 30).UtcDateTime));
+            await RunAtAsync(At(11));
+            await RunAtAsync(At(11, 15));
+
+            var told = await WaitingAsync(phone);
+            told.Select(n => n.GetProperty("title").GetString()!.Split(' ')[0]).ShouldBe(["Planuojama", "Seimas"]);
+            told[1].GetProperty("title").GetString().ShouldBe("Seimas nepritarė pasiūlymui, kaip keisti projektą");
+            told[1].GetProperty("navigate").GetString().ShouldBe(PushFactory.Address + Lt2.Vocabulary.BillTextLinks.ToProposal(bill, proposal));
+            told[1].GetRawText().ShouldNotContain("Slaptas");
+            told[1].GetRawText().ShouldNotContain("palaik", Case.Insensitive);
+            (await WaitingAsync(late)).ShouldBeEmpty("turned on after both");
+            (await Database.EmailsAsync(MessageKinds.ProposalNewsEmail, email)).ShouldBe(1);
+
+            (await member.SendAsync(HttpMethod.Delete, ApiRoutes.Me.PositionConsent)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await WaitingAsync(phone)).ShouldHaveSingleItem("the bill's own news stays").GetProperty("title").GetString()!.ShouldStartWith("Planuojama ");
+            (await Database.EmailsAsync(MessageKinds.ProposalNewsEmail, email)).ShouldBe(0);
+        }
+        finally
+        {
+            await CleanAsync();
             await EndAsync(vote);
         }
     }
@@ -317,7 +558,7 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
             await RunAtAsync(At(10));
 
             var told = (await WaitingAsync(phone)).ShouldHaveSingleItem();
-            told.GetProperty("title").GetString().ShouldBe("Naujienos apie sekamus projektus: 2");
+            told.GetProperty("title").GetString().ShouldBe("Naujienos apie projektus: 2");
             told.GetProperty("body").GetString()!.Split('\n').Select(line => line.Split(": ")[0]).ShouldBe([VotedBill, PlannedBill], ignoreOrder: true);
             (await WaitingAsync(onePhone)).ShouldHaveSingleItem().GetProperty("body").GetString()!.ShouldStartWith(PlannedBill + " · ");
             (await Database.EmailsAsync(MessageKinds.FollowVotedEmail, bothEmail)).ShouldBe(2);

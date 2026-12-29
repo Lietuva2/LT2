@@ -134,10 +134,16 @@ public sealed class NewProposalNoticeTests(DatabaseFixture database) : ApiTest(d
         await RunAtAsync(_noon);
         (await CountsAsync(email)).ShouldBeEmpty();
 
+        await ListAsync(3, _noon.AddMinutes(5));
+        await RunAtAsync(_noon.AddMinutes(8));
+        (await CountsAsync(email)).ShouldBe([3], "a reading with nothing to tell does not use up the day's one email");
+
+        await Database.ForgetEventsAsync(Bill);
+        await Database.ExecuteAsync("DELETE FROM parliament.bill_proposal WHERE revision = @b", ("b", Bill));
         await ListAsync(2, _noon.AddMinutes(20));
         await VoteAsync(_noon.AddMinutes(10), "Adoption");
         await RunAtAsync(_noon.AddMinutes(30));
-        (await CountsAsync(email)).ShouldBeEmpty("the Seimas no longer considers them");
+        (await CountsAsync(email)).ShouldBe([3], "the Seimas no longer considers them");
         (await Database.EmailsAsync(MessageKinds.FollowVotedEmail, email)).ShouldBe(1, "the run had something to tell");
     }
 

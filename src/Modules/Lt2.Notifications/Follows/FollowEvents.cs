@@ -132,7 +132,7 @@ internal static class FollowEvents
 
 /// <summary>
 /// What every follow kind does alike (design 8.24): a pass takes the kind's pending events (none in the early pass unless the
-/// kind has dates that cannot wait, none for the phone unless the kind is told there, design 8.34), and names bills as members' emails do, from one read of the run.
+/// kind has dates that cannot wait), and names bills as members' emails do, from one read of the run.
 /// </summary>
 internal abstract class FollowNoticeKind(IBillCatalogue bills, IReadableTitles titles) : IMemberNoticeKind
 {
@@ -145,15 +145,15 @@ internal abstract class FollowNoticeKind(IBillCatalogue bills, IReadableTitles t
     /// <summary>Whether the kind has anything for the early pass ("planned" dates that cannot wait).</summary>
     protected virtual bool TakesEarly => false;
 
-    /// <summary>Whether the kind is told on a phone as well (design 8.34); its email's payload then has words in <c>PushNotes</c>.</summary>
-    protected virtual bool TakesPhone => false;
+    /// <summary>The kind's choices on the follows screen. Every kind is told on phones as well (design 8.34): its email's payload has words in <c>PushNotes</c>.</summary>
+    protected abstract NoticeSwitch Switch { get; }
 
     public abstract Task<int> RecordAsync(NoticeRun run, CancellationToken cancellationToken);
 
     public async Task<IReadOnlyList<DueNotice>> TakeAsync(NoticePass pass, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(pass);
-        if ((pass.Which == Pass.Early && !TakesEarly) || (pass.Which == Pass.Phone && !TakesPhone))
+        if (pass.Which == Pass.Early && !TakesEarly)
         {
             return [];
         }

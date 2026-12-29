@@ -468,8 +468,8 @@
   <data name="Pledge.Paid" xml:space="preserve"><value>Jau gavome {0} € – ačiū!</value></data>
   <data name="Pledge.NotReached.Paid" xml:space="preserve"><value>Ačiū už jau gautą paramą ({0} €). Šias lėšas VšĮ LT2.0 naudos svetainei išlaikyti ir plėtoti. Pažadą ir su juo susietą el. pašto adresą ištrynėme. Daugiau laiškų apie šią kampaniją nebesiųsime.</value></data>
   <data name="Push.Welcome.Title" xml:space="preserve"><value>Pranešimai įjungti</value></data>
-  <data name="Push.Welcome.Body" xml:space="preserve"><value>Čia pranešime apie projektus, kuriuos sekate.</value></data>
-  <data name="Push.Many.Title" xml:space="preserve"><value>Naujienos apie sekamus projektus: {0}</value></data>
+  <data name="Push.Welcome.Body" xml:space="preserve"><value>Čia rodysime jūsų pasirinktas naujienas.</value></data>
+  <data name="Push.Many.Title" xml:space="preserve"><value>Naujienos apie projektus: {0}</value></data>
   <data name="Push.Planned.Title" xml:space="preserve"><value>Planuojama {0}</value></data>
   <data name="Push.Planned.Title.Moved" xml:space="preserve"><value>Perkelta: planuojama {0}</value></data>
   <data name="Push.Planned.Before" xml:space="preserve"><value>Anksčiau planuota {0}.</value></data>
@@ -478,8 +478,23 @@
   <data name="Push.Voted.Consensus" xml:space="preserve"><value>Seimas pritarė bendru sutarimu</value></data>
   <data name="Push.Closed.rejected" xml:space="preserve"><value>Seimas atmetė projektą</value></data>
   <data name="Push.Closed.withdrawn" xml:space="preserve"><value>Iniciatoriai atsiėmė projektą</value></data>
+  <data name="Push.Proposals.One" xml:space="preserve"><value>{0} naujas pasiūlymas, kaip keisti projektą</value></data>
+  <data name="Push.Proposals.Few" xml:space="preserve"><value>{0} nauji pasiūlymai, kaip keisti projektą</value></data>
+  <data name="Push.Proposals.Many" xml:space="preserve"><value>{0} naujų pasiūlymų, kaip keisti projektą</value></data>
   <data name="Push.Responses.One" xml:space="preserve"><value>{0}: {1}</value></data>
   <data name="Push.Responses.Many" xml:space="preserve"><value>Seimo narių atsakymai: {0}</value></data>
+  <data name="Push.Committee" xml:space="preserve"><value>Komitete planuojama {0}</value></data>
+  <data name="Push.Statement" xml:space="preserve"><value>„{0}“: {1}</value></data>
+  <data name="Push.Member.argument" xml:space="preserve"><value>{0}: naujas argumentas</value></data>
+  <data name="Push.Member.comment" xml:space="preserve"><value>{0}: naujas komentaras</value></data>
+  <data name="Push.Comments" xml:space="preserve"><value>Nauji komentarai po jūsų argumentu</value></data>
+  <data name="Push.Proposal.Opinion" xml:space="preserve"><value>Komiteto nuomonė dėl pasiūlymo, kaip keisti projektą</value></data>
+  <data name="Push.Proposal.Decided.accepted" xml:space="preserve"><value>Seimas pritarė pasiūlymui, kaip keisti projektą</value></data>
+  <data name="Push.Proposal.Decided.partly" xml:space="preserve"><value>Seimas iš dalies pritarė pasiūlymui, kaip keisti projektą</value></data>
+  <data name="Push.Proposal.Decided.rejected" xml:space="preserve"><value>Seimas nepritarė pasiūlymui, kaip keisti projektą</value></data>
+  <data name="Push.Proposal.Part" xml:space="preserve"><value>Seimas balsavo dėl pasiūlymo, kaip keisti projektą, dalies</value></data>
+  <data name="Push.Proposal.Withdrawn" xml:space="preserve"><value>Pasiūlymas, kaip keisti projektą, atsiimtas</value></data>
+  <data name="Push.Proposal.FinalVote" xml:space="preserve"><value>Seimas balsavo dėl projekto priėmimo</value></data>
   <data name="Follow.Proposal.Subject" xml:space="preserve"><value>Lietuva 2.0: pasiūlymas, kaip keisti {0}</value></data>
   <data name="Follow.Proposal.Body" xml:space="preserve"><value>štai kas žinoma apie pasiūlymą „{0}“, kaip keisti projektą {1}:</value></data>
   <data name="Follow.Proposal.Opinion" xml:space="preserve"><value>Pagrindinio komiteto nuomonė: {0}.</value></data>

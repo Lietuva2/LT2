@@ -243,9 +243,18 @@ h1[tabindex="-1"]:focus { outline: none; }
   align-self: end; position: sticky; inset-block-end: var(--sp-4);
   min-block-size: min(100%, calc(100vh - 2 * var(--sp-4)));
 }
-/* In a column the voting's heading is the column's size, and the speeches' two sides stand one under the other. */
+/* In a column the voting's heading is the column's size. */
 .bill-grid__sides h2 { font-size: var(--fs-4); line-height: 1.05; }
-.bill-grid__debates .pair--reasons { grid-template-columns: minmax(0, 1fr); }
+/* Opened, the speeches or the proposals take the page's full width, and so does what stands under them (owner, 2026-12-29). The voting's
+   column then ends above them: opening one never brings the voting back beside it. The row above takes what the voting is longer by. */
+@media (min-width: 54.01rem) {
+  .bill-grid:has(> .bill-grid__proposals > .props[open]) { grid-template-rows: repeat(3, auto) 1fr repeat(2, auto); }
+  .bill-grid:has(> .bill-grid__proposals > .props[open]) > .bill-grid__sides { grid-row-end: 5; }
+  .bill-grid:has(> .bill-grid__debates > .props[open]) { grid-template-rows: repeat(2, auto) 1fr repeat(3, auto); }
+  .bill-grid:has(> .bill-grid__debates > .props[open]) > .bill-grid__sides { grid-row-end: 4; }
+  .bill-grid > :is(.bill-grid__debates, .bill-grid__proposals):has(> .props[open]),
+  .bill-grid > .bill-grid__debates:has(> .props[open]) ~ .bill-grid__proposals { grid-column: 1 / -1; }
+}
 /* A vote's page with a moderator's part (design 7.2): that part is last in the page's order, so on a narrow screen it follows
    everything else; on a wide one it stands in the right column (.bill-body__aside) beside the main column (.bill-body__main),
    as .cols places them, and every other part spans both columns below the taller of the two, a loose stack's distance apart. */
@@ -675,6 +684,22 @@ body > .page { width: 100%; }
 .ask-again { display: grid; grid-template-columns: max-content minmax(0, 1fr) minmax(0, 20rem); gap: var(--sp-4) var(--sp-6); align-items: center; }
 .ask-again__title { font-size: var(--fs-4); line-height: 1.05; }
 @media (max-width: 54rem) { .ask-again { grid-template-columns: minmax(0, 1fr); } }
+/* On a wide screen what follows a side is the row's second line: the links under the buttons, the sentence on confirming one's identity at
+   the left, in the room under the question and the numbers (owner, 2026-12-29), so the row stays low. */
+@media (min-width: 54.01rem) {
+  .ask-again > .side-picker { display: contents; }
+  .ask-again > .side-picker > * { grid-column: 3; }
+  .ask-again > .side-picker > .side-next { grid-row: 2; }
+  .ask-again > .side-picker > .side-identity { grid-column: 1 / 3; grid-row: 2; max-inline-size: none; }
+  .ask-again { row-gap: var(--sp-2); }
+}
+/* On a wide screen it goes up with the page and stays at the top of the window from there to the page's end (owner, 2026-12-29). The lists
+   under it then keep their headings and days in their places, and what a link or the keyboard's focus lands on stops below the row. */
+@media (min-width: 54.01rem) and (min-height: 36rem) {
+  .ask-again { position: sticky; inset-block-start: 0; z-index: 3; padding-block: var(--sp-4); border-block-end: 1px solid var(--rule); }
+  .ask-again ~ .sheet :is(.list-head, .tl-date) { position: static; }
+  .ask-again ~ *, .ask-again ~ * * { scroll-margin-block-start: 9rem; }
+}
 /* Waiting (owner, 2026-11-18): before the island has started, which on a phone can take seconds, and while a press is
    sent, .sides carries aria-busy; a press before the island has started is kept (js/lt2-early.js), and from then on the
    buttons are disabled as every island control is (agents/interface.md), but they keep their full colour and words, not the dimmed disabled look: the pointer says "wait" and a slow grey sheen crosses
@@ -898,6 +923,13 @@ select.input:disabled { cursor: not-allowed; }
 .table { width: 100%; border-collapse: collapse; font-size: var(--fs-1); }
 .table th, .table td { text-align: left; padding: var(--sp-2) var(--sp-3) var(--sp-2) 0; border-top: 1px solid var(--rule); vertical-align: top; }
 .table th { font-weight: 700; color: var(--ink-2); }
+/* What to be told and where (design 8.34.1): the words, then a column of ticks for emails and one for phones. The whole cell is the tick's. */
+.notice-table { max-width: 44rem; }
+.notice-table th[scope="row"] { font-weight: 400; color: var(--ink); vertical-align: middle; }
+.notice-table th:not(:first-child), .notice-table td { width: 4.5rem; padding: 0; text-align: center; vertical-align: middle; }
+.notice-table thead th { border-top: 0; padding-block: var(--sp-1); }
+.notice-table__tick { display: grid; place-items: center; min-height: 2.75rem; cursor: pointer; }
+.notice-table__tick input { inline-size: 1.125rem; block-size: 1.125rem; margin: 0; accent-color: var(--action); }
 .table__row--spent td { color: var(--ink-2); }
 
 /* Long official names and addresses wrap instead of pushing the page sideways (between words first). */
@@ -1352,8 +1384,8 @@ a.mark:hover { text-decoration: underline; text-underline-offset: 3px; }
    stenogram link and hint on one line that wraps. */
 .statement__role { color: var(--ink-2); }
 .debate__source { gap: var(--sp-2) var(--sp-4); }
-/* Those on no side stand apart from the sides, and a post carries no square: the square is a side's or a ballot's mark. */
-.debate__others { margin-block-start: var(--sp-3); padding-block-start: var(--sp-5); border-block-start: 2px solid var(--rule); }
+/* The presenters, the sides and those on no side stand apart from each other, and a post carries no square: the square is a side's or a ballot's mark. */
+.debate__apart { margin-block-start: var(--sp-3); padding-block-start: var(--sp-5); border-block-start: 2px solid var(--rule); }
 .debate__post { font-weight: 700; }
 /* On the bill's page each debate stands under its vote, apart from the one before it (design 8.29.5). */
 .debate + .debate { padding-block-start: var(--sp-6); border-block-start: 2px solid var(--rule); }
@@ -1426,9 +1458,10 @@ a.mark:hover { text-decoration: underline; text-underline-offset: 3px; }
   .starter__short { display: flex; }
 }
 
-/* The agenda's first sheet (design 8.16): a sheet stands apart by itself, so it comes one step closer to what is above it,
-   which keeps its heading on the first screen at 1280 px (design 8.7). */
-.home-agenda { margin-block-start: calc(var(--sp-6) - var(--sp-7)); }
+/* The front page's two lists (design 8.7): one under the other, and side by side on a wide screen (owner, 2026-12-29; the
+   rules for the rows there are after the timeline's). They come one step closer to what is above them, which keeps their
+   headings on the first screen at 1280 px. */
+.home-lists { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-7); margin-block-start: calc(var(--sp-6) - var(--sp-7)); }
 
 /* A list's heading row (design 8.16.5, owner 2026-11-21): the sheet's first child, the heading and the link beside it,
    stays at the top of the screen while its own sheet scrolls past and leaves with it, on the sheet's colour with a rule
@@ -1663,6 +1696,30 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
   .tl-item:has(> .mine) { grid-template-rows: none; }
   .tl-item > .mine, .tl-item > :is(.mine, .mine-tag) ~ .tl-item__side { grid-column: auto; grid-row: auto; }
   .tl-item__side { max-width: 26rem; }
+}
+/* The front page's two lists side by side (design 8.7; owner, 2026-12-29). In half the width a day's head is the band above its
+   rows and a row is one column, as on a narrow screen, but the numbers under the title stand beside each other ("Seimas" and
+   "Dalyviai"; the bill's numbers and the sides to take), one under the other where a
+   column has no room for two. While one list has no day (a recess) the other keeps the whole width. */
+@media (min-width: 54.01rem) {
+  .home-lists--two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); align-items: start; }
+  .home-lists--two > .sheet {
+    --list-head: calc(0.98 * var(--fs-4) + 2 * var(--sp-3) + 1px);
+    --list-wrap: calc(0.98 * var(--fs-4) + 1.5 * var(--fs-2) + var(--sp-3));
+  }
+  .home-lists--two .list-head h2, .home-lists--two .tl-date b { font-size: var(--fs-4); }
+  .home-lists--two .tl-day { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+  .home-lists--two .tl-day + .tl-day { margin-block-start: var(--sp-4); }
+  .home-lists--two .tl-date {
+    position: static; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2);
+    padding: var(--sp-2) var(--sp-3); background: var(--sheet-2); border-inline-start: 4px solid var(--brand);
+  }
+  .home-lists--two .tl-past .tl-date { border-inline-start-color: var(--ink-3); }
+  .home-lists--two .tl-item { grid-template-columns: minmax(0, 1fr); }
+  .home-lists--two .tl-item:has(> .mine) { grid-template-rows: none; }
+  .home-lists--two .tl-item > .mine, .home-lists--two .tl-item > :is(.mine, .mine-tag) ~ .tl-item__side { grid-column: auto; grid-row: auto; }
+  .home-lists--two .tl-item__side { flex-flow: row wrap; gap: var(--sp-3) var(--sp-5); }
+  .home-lists--two .tl-item__side > :is(.tl-block, .tl-ask) { flex: 1 1 11rem; width: auto; margin-block-start: 0; }
 }
 @media (max-width: 36rem) {
   .home-head { grid-template-columns: 5.25rem minmax(0, 1fr); gap: var(--sp-4); }
