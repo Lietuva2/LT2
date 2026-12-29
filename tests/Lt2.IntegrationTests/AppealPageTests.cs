@@ -502,7 +502,16 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         closed.ShouldContain("id=\"nav-projects\" aria-current=\"true\">Projektai</a>");
         closed.ShouldContain("<form class=\"list-filters\" method=\"get\" action=\"/projektai/uzdaryti\"");
         closed.ShouldNotContain("name=\"skirtukas\"");
-        closed.ShouldNotContain("id=\"sort\"", customMessage: "the closed view has no order");
+
+        // Owner, 2026-12-29: its own two orders, the latest decision the default; one of the active view's falls back to it.
+        closed.ShouldContain("<b aria-current=\"true\" id=\"sort-sprendimas\">pagal sprendimo datą</b>");
+        closed.ShouldContain("<a href=\"/projektai/uzdaryti?rikiuoti=aktyvumas\" id=\"sort-aktyvumas\">pagal aktyvumą</a>");
+        closed.ShouldNotContain("id=\"sort-data\"");
+        (await PageAsync(stranger, "/projektai/uzdaryti?rikiuoti=data")).Html.ShouldContain("<b aria-current=\"true\" id=\"sort-sprendimas\">");
+        var (_, byActivity) = await PageAsync(stranger, "/projektai/uzdaryti?rikiuoti=aktyvumas&q=XVP");
+        byActivity.ShouldContain("<b aria-current=\"true\" id=\"sort-aktyvumas\">pagal aktyvumą</b>");
+        byActivity.ShouldContain("<a href=\"/projektai/uzdaryti?q=XVP\" id=\"sort-sprendimas\">", customMessage: "an order keeps the search");
+        byActivity.ShouldContain("type=\"hidden\" name=\"rikiuoti\" value=\"aktyvumas\"", customMessage: "and a search the order");
 
         var (_, active) = await PageAsync(stranger, "/projektai");
         active.ShouldContain("<form class=\"list-filters\" method=\"get\" action=\"/projektai\"");

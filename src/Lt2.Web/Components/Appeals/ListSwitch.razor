@@ -8,10 +8,7 @@
    switch. The "i" says what the part shown is, "Aktualūs" or "Mano"; "Visi" needs none (owner, 2026-12-29). *@
 <AuthorizeView>
     <Authorized>
-        @if (OffersMine || OffersMarked)
-        {
-            @Switch(OffersMine)
-        }
+        @Switch(true)
     </Authorized>
     <NotAuthorized>
         @if (OffersMarked)
@@ -37,9 +34,6 @@
 
     /// <summary>A list of votes, not of bills.</summary>
     [Parameter] public bool Votes { get; set; }
-
-    /// <summary>"Mano" is among the parts; not on the list of proposals (design 8.33.4).</summary>
-    [Parameter] public bool OffersMine { get; set; } = true;
 
     private bool OffersMarked => Marked > 0 || Shown == ListPart.Marked;
 

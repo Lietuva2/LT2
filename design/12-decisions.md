@@ -384,7 +384,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - A bill's page lists the bills the Seimas considers together with it, found only in the Seimas's own grouping (the
   agenda's sub-items of one item and votes on a group of items); alternatives are not linked by hand (7.2, 8.12.1,
   2026-12-07).
-- "Mano" is a member's third choice in the switch over the bills, the agenda and the votes, "Aktualūs · Mano · Visi", not a
+- "Baigti" can be ordered by activity too, and "Pasiūlymai" has "Mano" and "Komitetas" as the lists of bills do; "Artimiausi" stays without a search,
+  being short, and each list keeps the first order that suits it (8.12.5, 8.33.4, 2026-12-29).
+- "Mano" is a member's third choice in the switch over the bills, the proposals, the agenda and the votes, "Aktualūs · Mano · Visi", not a
   box under "Filtrai" (8.12.5, 2026-12-22). It combines (`mano=taip`) with the search, filters and order in the same rows,
   and is rendered by the server for the member: the one exception to the same served page for every member
   (8.12.5, 8.16.1, 2026-12-04); the lists of votes have "Komitetas" too (8.18), the MPs' and the organisations'

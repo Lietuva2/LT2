@@ -61,8 +61,8 @@ internal sealed class AppealsService(
 
         if (query.Closed)
         {
-            // The closed tab (design 8.12.5): records the Seimas finished, the latest decision first, with their frozen counts.
-            var (closedPage, ends, total) = await ClosedPageAsync(db, query.BroadInterestOnly ? Narrowed(found, marked) : found, offset, size, cancellationToken);
+            // The closed tab (design 8.12.5): records the Seimas finished, the latest decision first or by activity, with their frozen counts.
+            var (closedPage, ends, total) = await ClosedPageAsync(db, query.BroadInterestOnly ? Narrowed(found, marked) : found, BillSorts.OfClosed(query.Sort), offset, size, cancellationToken);
             var beside = await ClosedRecords(db, query.BroadInterestOnly ? found : Narrowed(found, marked)).CountAsync(cancellationToken);
             var closedFacts = await reads.BillsAsync(closedPage.Select(a => a.BillNumber).ToList(), cancellationToken);
             var closedStates = await reads.RowStatesAsync(db, closedPage, cancellationToken);
@@ -164,21 +164,37 @@ internal sealed class AppealsService(
     }
 
     /// <summary>
-    /// One page of the closed tab with how the Seimas finished each bill, the latest decision first, and how many there are. A
-    /// final vote's day is the Parliament module's, so the order is made here, of only what it needs, and the page's records are
-    /// then read whole; a search first narrows the closed records to the bills it kept (<paramref name="numbers"/>, null for none).
+    /// One page of the closed tab with how the Seimas finished each bill, the latest decision first or the most active
+    /// (<paramref name="sort"/>, <see cref="BillSorts.OfClosed"/>), and how many there are. A final vote's day is the Parliament
+    /// module's, so the order is made here, of only what it needs, and the page's records are then read whole; a search first
+    /// narrows the closed records to the bills it kept (<paramref name="numbers"/>, null for none).
     /// </summary>
     private async Task<(List<BillRecord> Page, IReadOnlyDictionary<string, BillEnd> Ends, int Total)> ClosedPageAsync(
-        AppealsDb db, IReadOnlyCollection<string>? numbers, int offset, int size, CancellationToken ct)
+        AppealsDb db, IReadOnlyCollection<string>? numbers, string sort, int offset, int size, CancellationToken ct)
     {
         var closed = await ClosedRecords(db, numbers)
             .Select(a => new BillRecord { Id = a.Id, BillNumber = a.BillNumber, Status = a.Status, ClosedReason = a.ClosedReason, ClosedDecidedOn = a.ClosedDecidedOn, ClosedAt = a.ClosedAt })
             .ToListAsync(ct);
         var ends = await records.EndsAsync(closed.ToDictionary(a => a.BillNumber, a => (BillRecord?)a, StringComparer.Ordinal), ct);
-        var page = BillListRules.OrderClosed(closed, a => ends.GetValueOrDefault(a.BillNumber)?.Day, a => a.ClosedAt, a => a.BillNumber)
+        var activity = sort == BillSorts.Activity ? await ClosedActivityAsync(db, numbers, ct) : null;
+        var page = BillListRules.OrderClosed(
+                closed, a => ends.GetValueOrDefault(a.BillNumber)?.Day, a => a.ClosedAt, a => a.BillNumber, activity is null ? null : a => activity.GetValueOrDefault(a.Id))
             .Skip(offset).Take(size).Select(a => a.Id).ToList();
         var whole = await db.BillRecords.AsNoTracking().Where(a => page.Contains(a.Id)).ToDictionaryAsync(a => a.Id, ct);
         return (page.Where(whole.ContainsKey).Select(id => whole[id]).ToList(), ends, closed.Count);
+    }
+
+    /// <summary>Each closed record's activity (<see cref="BillListRules.Activity"/>) of the counts its row shows, as an active bill's.</summary>
+    private async Task<Dictionary<Guid, int>> ClosedActivityAsync(AppealsDb db, IReadOnlyCollection<string>? numbers, CancellationToken ct)
+    {
+        var closed = await ClosedRecords(db, numbers).ToListAsync(ct);
+        var states = await reads.RowStatesAsync(db, closed, ct);
+        var following = await followers.BillsAsync(closed.Select(a => a.BillNumber).ToList(), ct);
+        return closed.ToDictionary(a => a.Id, a =>
+        {
+            var state = states.Of(a);
+            return BillListRules.Activity(state.Counts.Total, state.Arguments, following.GetValueOrDefault(a.BillNumber));
+        });
     }
 
     private static string? Next(int offset, int taken, int total) =>

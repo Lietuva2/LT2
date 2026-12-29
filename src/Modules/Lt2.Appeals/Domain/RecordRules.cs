@@ -303,9 +303,13 @@ internal static class BillListRules
     /// <summary>
     /// "Baigti" (owner, 2026-12-29): the latest decision first, by the day the Seimas decided (<see cref="RecordRules.EndOf"/>)
     /// and not the day the site learned of it, which may be much later; within a day the latest closed first, then by number.
+    /// With <paramref name="activity"/> (<see cref="Activity"/>; owner, 2026-12-29) the most active first, and bills of equal
+    /// activity in that order.
     /// </summary>
-    public static IReadOnlyList<T> OrderClosed<T>(IEnumerable<T> items, Func<T, DateOnly?> decidedOn, Func<T, DateTimeOffset?> closedAt, Func<T, string> number) =>
-        items.OrderByDescending(i => decidedOn(i) ?? DateOnly.MinValue)
+    public static IReadOnlyList<T> OrderClosed<T>(
+        IEnumerable<T> items, Func<T, DateOnly?> decidedOn, Func<T, DateTimeOffset?> closedAt, Func<T, string> number, Func<T, int>? activity = null) =>
+        items.OrderByDescending(i => activity?.Invoke(i) ?? 0)
+            .ThenByDescending(i => decidedOn(i) ?? DateOnly.MinValue)
             .ThenByDescending(i => closedAt(i) ?? DateTimeOffset.MinValue)
             .ThenBy(number, StringComparer.Ordinal)
             .ToList();

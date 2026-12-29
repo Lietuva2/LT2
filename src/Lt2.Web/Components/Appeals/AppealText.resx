@@ -195,6 +195,7 @@
 <data name="List.SearchButton" xml:space="preserve"><value>Rodyti</value></data>
 <data name="List.Sort.aktyvumas" xml:space="preserve"><value>pagal aktyvumą</value></data>
 <data name="List.Sort.data" xml:space="preserve"><value>pagal planuojamą datą</value></data>
+<data name="List.Sort.sprendimas" xml:space="preserve"><value>pagal sprendimo datą</value></data>
 <data name="List.Tab.Agenda" xml:space="preserve"><value>Artimiausi</value></data>
 <data name="List.Tab.Active" xml:space="preserve"><value>Svarstomi</value></data>
 <data name="List.OtherActive" xml:space="preserve"><value>Rasta tarp svarstomų projektų: {0} →</value></data>
@@ -324,7 +325,7 @@
 <data name="ProposalList.Found" xml:space="preserve"><value>Projektų su pasiūlymais: {0}</value></data>
 <data name="ProposalList.None" xml:space="preserve"><value>Aprašytų svarstomų pasiūlymų nėra.</value></data>
 <data name="ProposalList.Search" xml:space="preserve"><value>Ieškoti pasiūlymų</value></data>
-<data name="ProposalList.NotFound" xml:space="preserve"><value>Pagal šią paiešką pasiūlymų nerasta.</value></data>
+<data name="ProposalList.NotFound" xml:space="preserve"><value>Tokių pasiūlymų nerasta.</value></data>
 <data name="ProposalList.All" xml:space="preserve"><value>Visi projekto pasiūlymai: {0}</value></data>
 <data name="ProposalList.Sort.palaikymas" xml:space="preserve"><value>pagal palaikymą</value></data>
 <data name="ProposalList.Sort.naujausi" xml:space="preserve"><value>pagal pateikimo datą</value></data>

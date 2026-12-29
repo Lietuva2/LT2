@@ -13,7 +13,8 @@
 
 @* The bills people can take part on (design 8.12.5, GET /appeals), server-rendered and readable without JavaScript: every
    active bill, by activity (participants plus published arguments plus followers; no row shows the followers) unless sorted by planned date or by the latest activity
-   (owner, 2026-11-17: those three orders; in the last each row says "Paskutinė veikla …"). The search is a plain form with the box "Planuojami per 14 dienų", applied with
+   (owner, 2026-11-17: those three orders; in the last each row says "Paskutinė veikla …"); the closed ones by the latest decision or by
+   activity (owner, 2026-12-29). The search is a plain form with the box "Planuojami per 14 dienų", applied with
    "Rodyti" (owner, 2026-11-21), as an enhanced form, so the page is patched in where the reader stands instead of loading
    again at its top (owner, 2026-12-04); the order (keeping the search and the filter), the closed view and "Rodyti daugiau" are
    plain links. The closed view is its own address, /projektai/uzdaryti (owner, 2026-11-23), the same page; every address the
@@ -35,7 +36,7 @@
         </Authorized>
     </AuthorizeView>
     <form class="list-filters" method="get" action="@Base" data-enhance role="search" id="bill-search">
-        @if (!Closed && Sort != "aktyvumas")
+        @if (Sort != SortNames[0])
         {
             <input type="hidden" name="rikiuoti" value="@Sort" />
         }
@@ -46,7 +47,7 @@
         }
         <SearchBar Id="q" Label="@T["List.Search"]" Value="@Q" ClearHref="@(Filtered ? Base + (Mine ? "?mano=taip" : "") : null)" ClearId="bill-clear" ClearText="@T["List.Clear"]" />
         @* The filters beyond the search, closed until one is set (owner, 2026-12-04), with the orders beside them (2026-12-05). *@
-        <FilterBox Id="bill-filters" Active="ActiveFilters" Tools="@(Closed ? null : Orders)">
+        <FilterBox Id="bill-filters" Active="ActiveFilters" Tools="Orders">
             <CommitteeSelect Id="committee" Committees="_committees" Selected="@Committee" />
             @if (!Closed)
             {
@@ -111,7 +112,7 @@
 
 
 @code {
-    /// <summary>The orders (owner, 2026-11-17), beside "Filtrai".</summary>
+    /// <summary>The view's orders (owner, 2026-11-17, 2026-12-29), beside "Filtrai".</summary>
     private RenderFragment Orders => __builder =>
     {
         <SortBox Label="@T["List.Sort"]" Current="@Sort" Options="@([.. SortNames.Select(name => new SortBox.SortOption(name, T["List.Sort." + name], Link(null, name, Planned)))])" />
@@ -170,16 +171,18 @@
 
     /// <summary>
     /// The orders on the page (design 8.12.5; owner, 2026-11-17: activity, planned date and the latest activity), in Lithuanian
-    /// in the address; the first is the default, and any other value (an old <c>dalyviai</c> or <c>argumentai</c>) falls back to it.
+    /// in the address; the first is the default, and any other value falls back to it. The closed view has its own two (owner,
+    /// 2026-12-29): the latest decision, and activity.
     /// </summary>
-    private static readonly string[] SortNames = ["aktyvumas", "data", "naujausia"];
+    private string[] SortNames => Closed ? ["sprendimas", "aktyvumas"] : ["aktyvumas", "data", "naujausia"];
 
     private static readonly Dictionary<string, string> ApiSorts = new()
     {
-        ["aktyvumas"] = "activity", ["data"] = "planned", ["naujausia"] = "latest",
+        ["aktyvumas"] = Lt2.Appeals.BillSorts.Activity, ["data"] = Lt2.Appeals.BillSorts.Planned, ["naujausia"] = Lt2.Appeals.BillSorts.Latest,
+        ["sprendimas"] = Lt2.Appeals.BillSorts.Decided,
     };
 
-    private string Sort => SortParameter is { } s && ApiSorts.ContainsKey(s) ? s : "aktyvumas";
+    private string Sort => SortNames.Contains(SortParameter) ? SortParameter! : SortNames[0];
 
     /// <summary>
     /// The page is the closed view (owner, 2026-11-23): decided by the address, <c>/projektai/uzdaryti</c> against <c>/projektai</c>;
@@ -248,7 +251,7 @@
         _offset = BillListPaging.Offset(From);
         _committees = (await Parliament.GetCommitteesAsync()).Value ?? [];
         Mine = MineFlag == "taip" && Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true;
-        var sort = Closed ? null : ApiSorts[Sort];
+        var sort = ApiSorts[Sort];
         BroadInterest = !Mine && (Lt2.Web.Client.Parliament.BroadInterestOnly.Read(BroadInterestFlag) ?? OpensMarked);
         _page = (await Appeals.GetAppealsAsync(Q, Planned, Closed, From, sort, _shown, Committee, InCommittee, Mine, BroadInterest)).Value;
         if (_page is null && Mine)
@@ -308,7 +311,7 @@
         var kept = part ?? Part;
         var marked = kept == ListPart.Marked;
         var query = new List<string>();
-        if (!Closed && sort != "aktyvumas")
+        if (sort != SortNames[0])
         {
             query.Add("rikiuoti=" + sort);
         }

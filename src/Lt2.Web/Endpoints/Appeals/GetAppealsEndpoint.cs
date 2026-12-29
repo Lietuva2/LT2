@@ -11,7 +11,7 @@ namespace Lt2.Web.Endpoints.Appeals;
 /// <c>GET /api/v1/appeals?q=&amp;planned=&amp;committee=&amp;inCommittee=&amp;mine=&amp;broadInterest=&amp;tab=&amp;sort=&amp;cursor=&amp;limit=</c>: active bills with both
 /// sides' counts and their arguments, by activity (the default), participants, arguments or planned date; a search by number or
 /// title, those planned soon, those a committee leads or with a committee day within 14 days (design 8.32.4), those marked "Aktualus" (8.13.4), or the closed
-/// tab (design 8.12.5); <c>limit</c> of them (20 by default, at most 200: <see cref="BillListLimits"/>).
+/// tab, the latest decision first or by activity (design 8.12.5); <c>limit</c> of them (20 by default, at most 200: <see cref="BillListLimits"/>).
 /// Public and the same for everyone, except with <c>mine=true</c> ("Mano"): only the bills the signed-in member follows,
 /// the caller's own answer, never cached (401 for a visitor). Every row carries the organisations with a public statement on its bill, as the agenda's rows
 /// (<see cref="BillListReads"/>).

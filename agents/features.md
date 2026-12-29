@@ -492,7 +492,7 @@ support (`proposal_support`): `IProposalSupports` (`ProposalSupportService`: und
 `BillTextLinks.ToProposals`), its rows `ProposalRows.razor` (`#proposal-{id}`, `#support-{id}`, `#proposal-count-{id}`),
 the moderators' `ProposalDescriptionForm.razor` (`#describe-ai-{id}`) and `ProposalAiAll.razor` (`#proposals-ai-all`, `-progress`, `-stop`), and `SideProposalLine.razor` in `BillSides` (`#proposal-for`,
 `#proposal-against`) and the summaries. The list is `Components/Appeals/ProposalList.razor` (`/projektai/pasiulymai`, one
-`ProposalRows` island a bill, `#proposal-search`, the caller's own through `MyProposalState`). Summaries: `DigestSource.ProposalsAsync`,
+`ProposalRows` island a bill, `#proposal-search`, `#proposal-filters`, the caller's own through `MyProposalState`). Summaries: `DigestSource.ProposalsAsync`,
 `DigestProposalRules` (at most three, described before preparation; `DigestProposalMinimums` kept on `digest_run` at preparation), `digest_item.proposals`,
 `MpMailTemplates.Proposals`, `DigestProposalLines.razor`. Tests: unit `ProposalSupportRulesTests`, `ProposalVoteRulesTests`, `ProposalOpinionRulesTests`, `BillProposalsTests`,
 `MpMailTemplateTests`; integration `ProposalSupportTests`, `ProposalDescriptionRunTests`.
@@ -1324,7 +1324,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   orders a day's agenda, the front page and "Projektai be aprašymo"; owner, 2026-11-25: followers count, a bill without a
   record too, and no row shows their number; the default), planned date or the latest activity (owner, 2026-11-17: the page offers these
   three, `rikiuoti` = `aktyvumas`, `data`, `naujausia`; another value falls back to the default; the API's `sort` has
-  `activity`, `participants`, `arguments`, `planned`, `latest`), with a search (`IBillCards.SearchAsync`, design 8.12.5: the one search of every list of bills, over `appeals.bill_card`,
+  `activity`, `participants`, `arguments`, `planned`, `latest`; "Baigti" has `sprendimas`, the default, and `aktyvumas`, the API's `decided` and
+  `activity`: `BillSorts.OfClosed`, `BillListRules.OrderClosed`; owner, 2026-12-29), with a search (`IBillCards.SearchAsync`, design 8.12.5: the one search of every list of bills, over `appeals.bill_card`,
   read only; the first `SearchText.MaxWords` (8) words, one ANDed clause each with its queries as parameters, so the three GIN
   indexes serve it as bitmap scans; the votes' and the statistics' lists ask it too and filter by the numbers it returns) and the box "Planuojami per 14 dienų"
   (`input#planned-only` in the search form above "Rodyti", applied with it; owner 2026-11-21) and, for a member, "Mano" in the switch
@@ -1333,7 +1334,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   `BillListReads` narrows by them as by the committee filters; the page is server-rendered for the member, the one exception
   to the same served page, and the API answer skips `PublicJson`, so no ETag and no-store; `BillListMineTests`; owner
   2026-12-04). The same "Mano" is on the votes' lists (`VoteListFilterTests`, with "Komitetas" via
-  `ICommitteeReads.LedByAsync`), `/darbotvarke` (the page narrows the agenda answer by `IFollowsApi.GetMineAsync`), and as the box "Tik mano" on
+  `ICommitteeReads.LedByAsync`), `/projektai/pasiulymai` (with "Komitetas"; `ProposalReads.BillsAsync`; owner, 2026-12-29), `/darbotvarke` (the page narrows the agenda answer by `IFollowsApi.GetMineAsync`), and as the box "Tik mano" on
   `/seimo-nariai` (`MpFilter.Slugs`) and `/organizacijos` (`OrganisationReads.ListAsync`; `ListMineTests`); the statistics' closed
   bills take `committee=` (`AnalyticsBillQuery.Committee`, `komitetas`). The search form is `data-enhance`, as every list's GET filter form, so applying keeps the reader's place
   (owner 2026-12-04); each row has the figures of the agenda's rows (`RecordFigures`; nothing under the list: no note, hint or `#not-a-poll`, owner

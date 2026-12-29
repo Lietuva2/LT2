@@ -252,6 +252,19 @@ public sealed class BillListRuleTests
     }
 
     [Fact]
+    public void Finished_bills_by_activity_put_the_most_active_first_and_equal_ones_by_the_latest_decision()
+    {
+        (string Number, DateOnly Decided, int Activity)[] bills = [("OLD", Soon, 0), ("BUSY", Soon, 9), ("NEW", Later, 0), ("SOME", Soon, 2), ("SOME-NEW", Later, 2)];
+        BillListRules.OrderClosed(bills, b => b.Decided, _ => null, b => b.Number, b => b.Activity).Select(b => b.Number)
+            .ShouldBe(["BUSY", "SOME-NEW", "SOME", "NEW", "OLD"]);
+        BillSorts.OfClosed("activity").ShouldBe(BillSorts.Activity);
+        foreach (var other in new[] { null, "decided", "planned", "nonsense" })
+        {
+            BillSorts.OfClosed(other).ShouldBe(BillSorts.Decided, "the latest decision is the default");
+        }
+    }
+
+    [Fact]
     public void Bills_with_nothing_come_last_by_planned_date_then_number()
     {
         Order(BillSorts.Activity,

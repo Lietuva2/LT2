@@ -180,10 +180,14 @@ public interface IProposalsApi
     /// <summary>
     /// Public (design 8.33.4): the bills with described proposals still considered, only those <paramref name="query"/> finds
     /// (every word of it in the bill or in one of its proposals), in the order <paramref name="sort"/>
-    /// (<see cref="Lt2.Vocabulary.ProposalSorts"/>), <paramref name="limit"/> of them (<see cref="BillListLimits"/>) from <paramref name="cursor"/> on.
+    /// (<see cref="Lt2.Vocabulary.ProposalSorts"/>), <paramref name="limit"/> of them (<see cref="BillListLimits"/>) from <paramref name="cursor"/> on;
+    /// with <paramref name="committee"/> (its slug) only the bills it leads as the main committee (design 8.32.4).
+    /// With <paramref name="mine"/> ("Mano"), only the bills the signed-in member follows: the caller's own answer, never
+    /// cached; a visitor gets 401.
     /// </summary>
     Task<ApiResult<ProposalBillsResponse>> GetProposalsAsync(
-        string? query = null, string? sort = null, bool broadInterest = false, int? limit = null, string? cursor = null, CancellationToken cancellationToken = default);
+        string? query = null, string? sort = null, bool broadInterest = false, int? limit = null, string? cursor = null, string? committee = null, bool mine = false,
+        CancellationToken cancellationToken = default);
 
     /// <summary>The caller's own support, never cached.</summary>
     Task<ApiResult<MyProposalsResponse>> GetMineAsync(CancellationToken cancellationToken = default);
