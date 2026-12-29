@@ -63,7 +63,7 @@ public sealed class SidePickerTests : BunitContext
 
     /// <summary>
     /// Owner, 2026-11-17: taking a side does not reload the page. The counts, the surge note (design 6.6), how far the threshold is,
-    /// the pair after the arguments and the follow button (a first side follows the bill, design 8.11.2) read the bill's live answer in place.
+    /// the pairs before and after the arguments and the follow button (a first side follows the bill, design 8.11.2) read the bill's live answer in place.
     /// </summary>
     [Fact]
     public void A_first_side_shows_in_the_counts_the_threshold_and_the_follow_button_without_reloading_the_page()
@@ -77,6 +77,7 @@ public sealed class SidePickerTests : BunitContext
 
         var figures = Sheet(Threshold(0));
         var again = Render<BillSidesAgain>(p => p.Add(c => c.Number, Bill).Add(c => c.Counts, new SideCountsResponse(0, 0, 0, 0)));
+        var before = Render<BillSidesAgain>(p => p.Add(c => c.Number, Bill).Add(c => c.Counts, new SideCountsResponse(0, 0, 0, 0)).Add(c => c.Before, true));
         var follow = Render<FollowButton>(p => p.Add(c => c.Kind, "bill").Add(c => c.Key, Bill).Add(c => c.Followers, 2));
         figures.Find("#nobody-yet").ShouldNotBeNull();
         figures.FindAll("#surge-note").ShouldBeEmpty();
@@ -86,6 +87,8 @@ public sealed class SidePickerTests : BunitContext
         figures.WaitForAssertion(() => figures.Find("#side-for").GetAttribute("aria-pressed").ShouldBe("true"));
         again.WaitForAssertion(() => again.Find("#again-side-for").GetAttribute("aria-pressed").ShouldBe("true"));
         again.Find(".side-counts__for").TextContent.ShouldBe("1");
+        before.WaitForAssertion(() => before.Find("#before-side-for").GetAttribute("aria-pressed").ShouldBe("true"));
+        before.Find("#sides-before .side-counts__for").TextContent.ShouldBe("1");
         figures.Markup.ShouldNotContain("Jūs prašote", customMessage: "no line says how one voted or how to take it back");
         figures.Find("#side-for").GetAttribute("title").ShouldBe("Dar kartą spustelėję tą patį mygtuką atšauksite pasirinkimą.");
         figures.WaitForAssertion(() => figures.Find("#count-for").TextContent.ShouldBe("1"));
