@@ -399,9 +399,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   2026-11-14 and 2026-11-17).
 - The bill's page (8.12.1): MPs' responses, then organisations' statements (each only when there is something to show, or a form
   for who may write), then the arguments, always, at the page's full width below the two columns (8.5.6, 8.14.3, 2026-11-17).
-- The voting stands beside the description, alone in the right column, and once more: before the arguments on a wide screen, after them
-  on a phone. On a wide screen it stays in view while the left column goes on, which is why the stages
-  are in the left one (2026-12-29); the row before the arguments stays at the top once scrolled there, and the opened speeches or
+- The voting stands beside the description, alone in the right column, and once more before the arguments. On a wide screen it stays in view while the left column goes on, which is why the stages
+  are in the left one (2026-12-29); the row before the arguments stays at the top once scrolled there, on a phone as one slim line with the
+  question and the two buttons, and no list's heading stays on this page (8.16.5, 2026-12-29); the opened speeches or
   proposals take the full width, below the voting's column (2026-12-29); on a phone the stages follow it. The Seimas's latest result stands under the participants' numbers, without a switch; the
   seat map is on the vote's page, one link away. How far the bill is from the summaries is one sentence, with no ruler. What was
   said in the sittings stands under the description; the summaries after the votes. The official title is one press away
@@ -547,7 +547,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   `/statistika`'s bills), a list of members' long texts adds 20 (arguments, comments, MPs' responses); the caps on a
   page stay (8.16.4, 2026-11-19).
 - Every public list's heading row stays at the top of the screen while its sheet scrolls past ("Jūsų projektai", the
-  MPs' list, a vote's ballots, a profile's lists and the rest). On a list page whose list's sheet has no heading of its
+  MPs' list, a vote's ballots, a profile's lists and the rest), except on a bill's page (2026-12-29). On a list page whose list's sheet has no heading of its
   own (an MP's votes and bills, `/organizacijos`) the page's title stays instead
   (8.16.5; owner, 2026-11-21); the menu's five lists have a heading that scrolls away (2026-12-28). The statistics' comparison keeps its heading, shortened to "„Už“ dalis: Seimas ir Lietuva
   2.0 dalyviai", in view the same way, on the ground above its filters and sheet (8.16.5, 8.26; owner, 2026-11-21).

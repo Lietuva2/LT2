@@ -44,7 +44,7 @@
                  DrawnImage="@preview.Path" ImageAlt="@preview.Alt(P)" />
     @* Owner, 2026-11-18 (option A): the header stands one step (--sp-4) above the page's first part, the parts below it a
        loose stack apart as on every page (.stack--snug, design 8.12.1). *@
-    <div class="stack stack--snug">
+    <div class="stack stack--snug bill-page">
         <div class="stack">
             @* Owner, 2026-11-17: the kind and the number in the way back, no label line of their own. *@
             <div class="row">
@@ -246,19 +246,19 @@
                 @DebatesSection(b)
             }
 
-            @* The arguments and the rest of the page in one box with the voting's row: on a wide screen the row stands before the arguments and
-               stays at the top of the window once it has been scrolled there (owner, 2026-12-29; lt2.css, ".ask-again"), and a sticky part stays
-               only within its own box. On a phone, where it does not stay, it stands after them: the one of the two that a window does
-               not use is not displayed, so the keyboard meets each in its place. *@
+            @* The arguments and the rest of the page in one box with the voting's row, which stays at the top of the window once it has been
+               scrolled there (owner, 2026-12-29; lt2.css, ".ask-again"): a sticky part stays only within its own box. It stands before the
+               arguments, so it is in view while they are read; with none to read, after them, apart from the voting sheet. *@
             <div class="stack stack--loose">
                 @if (HasVoting && _record is { } taking)
                 {
-                    @if (_askAgain && taking.ReasonTotals is { For: > 0 } or { Against: > 0 })
+                    var argued = taking.ReasonTotals is { For: > 0 } or { Against: > 0 };
+                    @if (_askAgain && argued)
                     {
-                        <BillSidesAgain Number="@b.Number" Counts="taking.Counts" Before="true" @rendermode="Islands.Mode" />
+                        <BillSidesAgain Number="@b.Number" Counts="taking.Counts" @rendermode="Islands.Mode" />
                     }
                     <RecordReasons Number="@b.Number" Contact="@Contact" Moderator="_moderator" Linked="_linked" LinkedReason="_linkedReason" @rendermode="Islands.Mode" />
-                    @if (_askAgain)
+                    @if (_askAgain && !argued)
                     {
                         <BillSidesAgain Number="@b.Number" Counts="taking.Counts" @rendermode="Islands.Mode" />
                     }
