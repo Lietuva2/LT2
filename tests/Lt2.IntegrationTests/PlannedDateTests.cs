@@ -68,13 +68,13 @@ public sealed class PlannedDateTests(DatabaseFixture database) : ApiTest(databas
                 System.Text.RegularExpressions.Regex.IsMatch(html, @"(?i)\b(liko|po)\s+\d+\s*(d\.|dien|val)").ShouldBeFalse("never a countdown");
 
                 // Design 8.4, 8.15 (owner, 2026-11-16): where the date comes from, near it; the day's agenda
-                // document, never the bill's own; the planned stage in "Kelias Seime", the side column's first sheet.
+                // document, never the bill's own; the planned stage in "Kelias Seime", right after the voting.
                 var hint = AppealPageTests.HintOf(html, "planned-from");
                 hint.Trigger.ShouldBe("Iš kur ši data?");
                 hint.Answer.ShouldBe("Tai Seimo posėdžio data iš darbotvarkės projekto, kurį lrs.lt skelbia maždaug 10–12 dienų į priekį. Tokios datos dažnai keičiasi.");
                 hint.More.ShouldBe("/metodika#planned-dates");
                 html.ShouldContain("<a href=\"https://e-seimas.lrs.lt/pavyzdys\" id=\"planned-agenda\" target=\"_blank\" rel=\"external noopener\">Darbotvarkė lrs.lt</a>");
-                html.IndexOf("<aside", StringComparison.Ordinal).ShouldBeLessThan(html.IndexOf("id=\"stages\"", StringComparison.Ordinal));
+                html.IndexOf("id=\"sides\"", StringComparison.Ordinal).ShouldBeLessThan(html.IndexOf("id=\"stages\"", StringComparison.Ordinal));
                 html.IndexOf("id=\"stages\"", StringComparison.Ordinal).ShouldBeLessThan(html.IndexOf("id=\"digests\"", StringComparison.Ordinal));
                 System.Text.RegularExpressions.Regex.IsMatch(html, "id=\"stage-adoption\">\\s*<span class=\"label\">Priėmimas</span>\\s*<span class=\"small num\" id=\"stage-planned\">Planuojama ")
                     .ShouldBeTrue("the planned stage shows the date");
@@ -87,12 +87,12 @@ public sealed class PlannedDateTests(DatabaseFixture database) : ApiTest(databas
                 header.ShouldContain("id=\"planned\"");
                 header.ShouldNotContain("planned-from");
                 header.ShouldNotContain("planned-agenda");
-                var stages = html[html.IndexOf("id=\"stages\"", StringComparison.Ordinal)..html.IndexOf("</aside>", StringComparison.Ordinal)];
+                var stages = html[html.IndexOf("id=\"stages\"", StringComparison.Ordinal)..html.IndexOf("id=\"reasons\"", StringComparison.Ordinal)];
                 stages.IndexOf("</ol>", StringComparison.Ordinal).ShouldBeLessThan(stages.IndexOf("id=\"planned-source\"", StringComparison.Ordinal));
                 stages.IndexOf("id=\"planned-source\"", StringComparison.Ordinal).ShouldBeLessThan(stages.IndexOf("id=\"planned-from\"", StringComparison.Ordinal));
                 stages.ShouldContain("id=\"planned-agenda\"");
 
-                // Owner, 2026-11-18: the bill's e-seimas address once, in "Apie ką projektas"; the side column's stages repeat it not.
+                // Owner, 2026-11-18: the bill's e-seimas address once, in "Apie ką projektas"; the stages repeat it not.
                 var eSeimas = (await stranger.GetJsonAsync<Lt2.Api.Contracts.Parliament.BillResponse>(ParliamentRoutes.BillByNumber(AppealSteps.ThirdBill))).ESeimasUrl.ShouldNotBeNull();
                 html.Split($"href=\"{eSeimas}\"").Length.ShouldBe(2, "the e-seimas address once on the page");
                 html[html.IndexOf("id=\"about\"", StringComparison.Ordinal)..html.IndexOf("id=\"sides\"", StringComparison.Ordinal)].ShouldContain($"href=\"{eSeimas}\"");

@@ -740,6 +740,19 @@ public sealed class MyAgendaTests : BunitContext
         Render<RecordFigures>(p => p.Add(c => c.Record, record with { Arguments = 0 })).Markup.ShouldNotContain("argument");
     }
 
+    /// <summary>Owner, 2026-12-29: a bill may have arguments and no side; its row says so, without zeros or a bar.</summary>
+    [Fact]
+    public void The_bills_list_shows_the_arguments_of_a_bill_nobody_has_a_side_on()
+    {
+        var record = new AgendaRecordResponse(null, "open", new SideCountsResponse(0, 0, 0, 0), new ThresholdResponse(100, "default", null, 0, false, false)) { Arguments = 2 };
+
+        var figures = Render<RecordFigures>(p => p.Add(c => c.Record, record));
+
+        Flat(figures.Find(".tl-block").TextContent).ShouldBe("2 argumentai");
+        figures.FindAll(".splitbar").ShouldBeEmpty();
+        Render<RecordFigures>(p => p.Add(c => c.Record, record with { Arguments = 0 })).Markup.Trim().ShouldBeEmpty();
+    }
+
     [Fact]
     public void The_member_island_keeps_the_arguments_part_after_a_side_is_taken()
     {

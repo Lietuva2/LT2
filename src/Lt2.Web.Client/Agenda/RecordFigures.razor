@@ -2,12 +2,13 @@
 @inject IStringLocalizer<AppealUi> L
 
 @* A bill's public numbers in a row of the timeline (design 8.7, 8.11.1): both sides on one line and, in the bills' list, the number of
-   arguments, then the bar. Nothing at all while nobody took part (owner, 2026-12-28). How many took part, the threshold and the summary are on
+   arguments, then the bar. While nobody took a side there are no zeros and no bar, only the arguments when there are any (owner, 2026-12-29), and
+   nothing at all without them (owner, 2026-12-28). How many took part, the threshold and the summary are on
    the bill's page. A line breaks only after a "·". Where the Seimas's result stands in the same column the block carries the
    word "Dalyviai", so each block says whose numbers it has (owner, 2026-11-23). Plain markup, no island of its own: the server
    renders it in every row, and the member's part of a row (MyAgendaSide) renders the same component, with the bill's live
    numbers after the member's own action. *@
-@if (Record.Counts.For + Record.Counts.Against > 0)
+@if (Sided || Record.Arguments is > 0)
 {
     <div class="tl-block">
         @if (Labelled)
@@ -15,19 +16,27 @@
             <span class="label">@L["Row.Participants"]</span>
         }
         <span class="small num" id="@(Id is null ? null : "home-counts-" + Id)">
-            <span class="nowrap"><b>@Display.Number(Record.Counts.For)</b> @L["Agenda.For"] ·</span>
-            <span class="nowrap"><b>@Display.Number(Record.Counts.Against)</b> @L["Agenda.Against"]@(Record.Arguments is > 0 ? " ·" : null)</span>
+            @if (Sided)
+            {
+                <span class="nowrap"><b>@Display.Number(Record.Counts.For)</b> @L["Agenda.For"] ·</span>
+                @(" ")<span class="nowrap"><b>@Display.Number(Record.Counts.Against)</b> @L["Agenda.Against"]@(Record.Arguments is > 0 ? " ·" : null)</span>
+            }
             @if (Record.Arguments is { } arguments and > 0)
             {
                 @(" ")<span class="nowrap">@L.Format("Row.Arguments." + NumberForms.Of(arguments), Display.Number(arguments))</span>
             }
         </span>
-        <SplitBar For="Record.Counts.For" Against="Record.Counts.Against" Abstain="0" Small="true" />
+        @if (Sided)
+        {
+            <SplitBar For="Record.Counts.For" Against="Record.Counts.Against" Abstain="0" Small="true" />
+        }
     </div>
 }
 
 @code {
     [Parameter, EditorRequired] public AgendaRecordResponse Record { get; set; } = default!;
+
+    private bool Sided => Record.Counts.For + Record.Counts.Against > 0;
 
     /// <summary>The Seimas's result stands above the numbers: the block says whose they are.</summary>
     [Parameter] public bool Labelled { get; set; }

@@ -27,10 +27,10 @@
 @* The bill and the record are one page (design 8.12.1), server-rendered and readable without JavaScript. The header: the
    way back ("Projektai / Įstatymo projektas XVP-0412"), the title and one line with the stage tags, "Planuojama …", "Sekti",
    "Sekėjai: n" and the official title one press away. Then, in the order of the markup and of a phone (owner, 2026-12-28):
-   what the bill is about (8.13); the voting (BillSides); the decision of a bill closed as rejected or withdrawn; the stages
-   with the moderators' panels; what was said in the sittings; the proposals; MPs' responses and organisations' statements, each
+   what the bill is about (8.13); the decision of a bill closed as rejected or withdrawn; the voting (BillSides); the stages;
+   what was said in the sittings; the proposals; the moderators' panels; MPs' responses and organisations' statements, each
    only when there is one; the arguments; the voting once more, when something to read stands between; the Seimas votes; the
-   summaries that held the bill (8.7). On a wide screen .bill-grid places the voting and the stages in the right column beside
+   summaries that held the bill (8.7). On a wide screen .bill-grid places the voting in the right column beside
    the first parts; the rest spans both columns. Every active bill is open at once: before anyone has taken part the same
    controls show zero counts and one line saying so. A finished bill nobody took part in shows the bill only; one whose record a
    moderator hid says that taking part is closed, with the statement. Taking a side, the arguments and the moderators'
@@ -88,7 +88,7 @@
             </div>
         </div>
 
-        <div class="@(!HasAside ? "stack stack--loose" : _record!.Description.Length < ShortDescription ? "bill-grid bill-grid--short" : "bill-grid")">
+        <div class="@(HasVoting ? "bill-grid" : "stack stack--loose")">
             @if (_record is { Status: BillRecordStatuses.Rejected } hidden)
             {
                 @* Design 8.12.3: taking part is closed by the moderators; sides and arguments are kept unseen. *@
@@ -163,15 +163,6 @@
                     }
                 </section>
 
-                <section class="sheet sheet--cut stack bill-grid__sides" aria-labelledby="h-sides" id="sides">
-                    <h2 id="h-sides">@(a.Status == BillRecordStatuses.Open ? U["Sides.Ask"] : A["Sides.Heading"])</h2>
-                    <BillSides Number="@b.Number" Status="@a.Status" Counts="a.Counts" Threshold="a.Threshold" Surge="a.Surge" Seimas="SeimasResult(b)"
-                               ForProposal="_proposals?.For" AgainstProposal="_proposals?.Against"
-                               Frozen="@(a.Status == BillRecordStatuses.Closed && a.ClosedAt is { } closedAt ? A.Format(a.ClosingVoteId is null ? "Closed.Frozen.Ended" : "Closed.Frozen", F.Date(closedAt)) : null)"
-                               NextDay="_nextDigest" Trial="@(_sending == "off")" LastDay="@LastGone?.RunDate" LastSent="@(LastGone?.Status == DigestRunStatuses.Sent)"
-                               @rendermode="Islands.Mode" />
-                </section>
-
                 @if (a is { Status: BillRecordStatuses.Closed, ClosedReason: ClosingReasons.Rejected or ClosingReasons.Withdrawn, ClosedDecidedOn: { } decidedOn })
                 {
                     @* Design 8.1 step 6 (owner, 2026-11-19): the Seimas rejected the bill (the closing job or a moderator) or its
@@ -186,20 +177,30 @@
                     </section>
                 }
 
-                <aside class="stack bill-grid__aside">
-                    @* The stages, the same for everyone, with a participant's "Data neteisinga?" under them (owner, 2026-11-17), then
-                       the moderators' panels. *@
-                    @StagesSheet(b, inAside: true)
+                @* The right column of a wide screen: it stays in view while the left one goes on (owner, 2026-12-29; lt2.css, ".bill-grid__sides"). *@
+                <div class="bill-grid__sides">
+                    <section class="sheet sheet--cut stack" aria-labelledby="h-sides" id="sides">
+                        <h2 id="h-sides">@(a.Status == BillRecordStatuses.Open ? U["Sides.Ask"] : A["Sides.Heading"])</h2>
+                        <BillSides Number="@b.Number" Status="@a.Status" Counts="a.Counts" Threshold="a.Threshold" Surge="a.Surge" Seimas="SeimasResult(b)"
+                                   ForProposal="_proposals?.For" AgainstProposal="_proposals?.Against"
+                                   Frozen="@(a.Status == BillRecordStatuses.Closed && a.ClosedAt is { } closedAt ? A.Format(a.ClosingVoteId is null ? "Closed.Frozen.Ended" : "Closed.Frozen", F.Date(closedAt)) : null)"
+                                   NextDay="_nextDigest" Trial="@(_sending == "off")" LastDay="@LastGone?.RunDate" LastSent="@(LastGone?.Status == DigestRunStatuses.Sent)"
+                                   @rendermode="Islands.Mode" />
+                    </section>
+                </div>
 
-                    @if (_moderator)
-                    {
-                        <RecordModerationPanel Number="@b.Number" ESeimasUrl="@b.ESeimasUrl" @rendermode="Islands.Mode" />
-                        <StatementModerationPanel Number="@b.Number" @rendermode="Islands.Mode" />
-                    }
-                </aside>
+                @* The stages, the same for everyone, with a participant's "Data neteisinga?" under them (owner, 2026-11-17). *@
+                @StagesSheet(b, inGrid: true)
 
                 @DebatesSection(b)
                 @ProposalsSection(b)
+                @if (_moderator)
+                {
+                    <div class="stack bill-grid__moderation">
+                        <RecordModerationPanel Number="@b.Number" ESeimasUrl="@b.ESeimasUrl" @rendermode="Islands.Mode" />
+                        <StatementModerationPanel Number="@b.Number" @rendermode="Islands.Mode" />
+                    </div>
+                }
 
                 @* Owner, 2026-11-17: the texts run at the page's full width below the top part, so each side's column has room and an
                    opened "Komentarai" stays in its own column. MPs' responses first (design 8.5.6; server-rendered, the same for
@@ -224,8 +225,8 @@
 
             @if (_record is null or { Status: BillRecordStatuses.Rejected })
             {
-                @* No side column (a hidden record, or a finished bill nobody took part in): the stages stand full-width here. *@
-                @StagesSheet(b, inAside: false)
+                @* No voting (a hidden record, or a finished bill nobody took part in): the stages stand full-width here. *@
+                @StagesSheet(b, inGrid: false)
                 @ProposalsSection(b)
                 @DebatesSection(b)
             }
@@ -251,7 +252,7 @@
                 }
             </section>
 
-            @if (HasAside)
+            @if (HasVoting)
             {
                 <section class="sheet stack stack--tight" aria-labelledby="h-digests" id="digests">
                     <div class="row list-head"><h2 id="h-digests">@A["Digests.OnAppeal.Heading"]</h2></div>
@@ -320,16 +321,10 @@
     private bool _moderator;
 
     /// <summary>
-    /// A description shorter than this ends well above the foot of the voting beside it, so what follows it stands beside the
-    /// voting too and the stages under both (lt2.css, ".bill-grid--short"); a longer one reaches that foot or passes it.
-    /// </summary>
-    private const int ShortDescription = 600;
-
-    /// <summary>
-    /// The page has the side column (design 8.12.1): a record that is shown, open or closed. A finished bill nobody took part
+    /// The page has the voting, and so two columns (design 8.12.1): a record that is shown, open or closed. A finished bill nobody took part
     /// in and a record the moderators hid have none; their stages stand full-width above the votes.
     /// </summary>
-    private bool HasAside => _record is not null and not { Status: BillRecordStatuses.Rejected };
+    private bool HasVoting => _record is not null and not { Status: BillRecordStatuses.Rejected };
 
     [Parameter] public string Number { get; set; } = "";
 
@@ -465,20 +460,13 @@
     /// "Kelias Seime" (design 8.12.1): each stage's result from the open data, "dar nebalsuota", or "Nėra duomenų"
     /// for a stage whose vote the open data lacks (<see cref="BillStageRules.IsMissing"/>), filled as a stage behind the bill;
     /// the stage a planned date is for shows "Planuojama {date}" instead, and the date's source ("Iš kur ši data?") stands
-    /// under the stages (owner, 2026-11-18). One sheet: in the side column (a heading of the column's level) or, without one, full-width;
-    /// only the full-width one carries the e-seimas link, the side column's page having it in "Apie ką projektas".
+    /// under the stages (owner, 2026-11-18). One sheet: in the grid's left column or, on a page without the voting, full-width;
+    /// only the full-width one carries the e-seimas link, the other's page having it in "Apie ką projektas".
     /// </summary>
-    private RenderFragment StagesSheet(BillResponse b, bool inAside) =>
-        @<section class="sheet stack @(inAside ? "stack--tight" : "")" aria-labelledby="h-stages" id="stages">
+    private RenderFragment StagesSheet(BillResponse b, bool inGrid) =>
+        @<section class="sheet stack @(inGrid ? "stack--tight bill-grid__stages" : "")" aria-labelledby="h-stages" id="stages">
             <div class="row hint-head">
-                @if (inAside)
-                {
-                    <h3 id="h-stages">@F.T["Bill.Stages"]</h3>
-                }
-                else
-                {
-                    <h2 id="h-stages">@F.T["Bill.Stages"]</h2>
-                }
+                <h2 id="h-stages">@F.T["Bill.Stages"]</h2>
                 <Hint Id="stages-what" Icon="true" Text="@F.T["Bill.Stages.What"]" Answer="@F.T["Bill.Stages.Answer"]" />
             </div>
             @{
@@ -625,15 +613,15 @@
                     </details>
                 }
             }
-            @if (inAside && b.Planned is not null && _record is { Status: BillRecordStatuses.Open })
+            @if (inGrid && b.Planned is not null && _record is { Status: BillRecordStatuses.Open })
             {
                 @* Design 8.4, 8.12.1 (owner, 2026-11-17): "Data neteisinga?" beside the planned stage's date it reports, for
                    participants only, and only while a date is shown. *@
                 <DateFlagForm Number="@b.Number" @rendermode="Islands.Mode" />
             }
-            @if (!inAside && b.ESeimasUrl is { } documents)
+            @if (!inGrid && b.ESeimasUrl is { } documents)
             {
-                @* Design 8.12.1 (owner, 2026-11-18): the bill's e-seimas address once on the page. With a side column the
+                @* Design 8.12.1 (owner, 2026-11-18): the bill's e-seimas address once on the page. With the voting the
                    page has "Apie ką projektas", whose small line always carries it ("Projekto tekstas e. seime", or
                    "Oficialus tekstas, iš kurio parengta" when that is the same address); without one (a hidden record, a
                    finished bill nobody took part in) this sheet does. *@
