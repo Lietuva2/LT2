@@ -1726,6 +1726,9 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
   .lists--two .tl-item > .mine, .lists--two .tl-item > :is(.mine, .mine-tag) ~ .tl-item__side { grid-column: auto; grid-row: auto; }
   .lists--two .tl-item__side { flex-flow: row wrap; gap: var(--sp-3) var(--sp-5); }
   .lists--two .tl-item__side > :is(.tl-block, .tl-ask) { flex: 1 1 11rem; width: auto; margin-block-start: 0; }
+  /* Two bars beside each other stand at one height, each with its numbers right above it (owner, 2026-12-29): the block without the
+     majority's chip takes the room of that line under its label. */
+  .lists--two .tl-block:has(> .splitbar) > .label + * { margin-block-start: auto; }
 }
 @media (max-width: 36rem) {
   .home-head { grid-template-columns: 5.25rem minmax(0, 1fr); gap: var(--sp-4); }
