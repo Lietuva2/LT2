@@ -1661,6 +1661,7 @@
   <data name="Side.IdentityLink" xml:space="preserve"><value>Patvirtinti tapatybę</value></data>
   <data name="Side.Early" xml:space="preserve"><value>Palaukite, puslapis dar kraunamas.</value></data>
   <data name="Sides.Ask" xml:space="preserve"><value>Ko prašote Seimo narių?</value></data>
+  <data name="Sides.Ask.Short" xml:space="preserve"><value>Ko prašote?</value></data>
   <data name="Sides.Participants" xml:space="preserve"><value>Dalyviai</value></data>
   <data name="Sides.Participants.What" xml:space="preserve"><value>Kaip skaičiuojami dalyviai?</value></data>
   <data name="Sides.Participants.Answer" xml:space="preserve"><value>Dalyviai – žmonės, kurie čia nurodė, ko prašo Seimo narių. Kiekviena paskyra skaičiuojama vieną kartą.</value></data>

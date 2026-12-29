@@ -681,21 +681,24 @@ body > .page { width: 100%; }
 .threshold-line { display: flex; align-items: start; gap: var(--sp-1); }
 .side-next { gap: var(--sp-2) var(--sp-5); }
 /* The voting once more by the arguments (design 8.12.1; owner, 2026-12-29): a row that goes up with the page and stays at the top of the
-   window from there to the page's end. On a phone and in a low window it is slim: the question and the two buttons in one line.
+   window from there to the page's end. On a phone and in a low window it is slim: the question's short form and the two buttons in one line.
    What a link or the keyboard's focus lands on stops below it. */
 .ask-again {
-  display: grid; grid-template-columns: minmax(6rem, 1fr) minmax(0, 20rem); gap: var(--sp-2) var(--sp-3); align-items: center;
+  display: grid; grid-template-columns: max-content minmax(0, 20rem); justify-content: space-between; gap: var(--sp-2) var(--sp-3); align-items: center;
   position: sticky; inset-block-start: 0; z-index: 3; padding-block: var(--sp-2); border-block-end: 1px solid var(--rule);
 }
-.ask-again__title { font-size: var(--fs-2); line-height: 1.1; }
+.ask-again__title { font-size: 1.625rem; line-height: 1.05; }
+.ask-again__full { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ask-again .pair.sides { gap: var(--sp-2); }
 .ask-again > .ask-again__counts, .ask-again > .side-picker > :is(.side-next, .share, .side-identity) { display: none; }
 .stack > .sheet.ask-again ~ *, .stack > .sheet.ask-again ~ * * { scroll-margin-block-start: 6rem; }
 /* On a wide screen it has the numbers too, its buttons as wide as the voting sheet's. What follows a side is its second line: the links
    under the buttons, the sentence on confirming one's identity at the left, in the room under the question and the numbers. */
 @media (min-width: 54.01rem) and (min-height: 36rem) {
-  .ask-again { grid-template-columns: max-content minmax(0, 1fr) minmax(0, 20rem); gap: var(--sp-2) var(--sp-6); padding-block: var(--sp-4); }
-  .ask-again__title { font-size: var(--fs-4); line-height: 1.05; }
+  .ask-again { grid-template-columns: max-content minmax(0, 1fr) minmax(0, 20rem); justify-content: normal; gap: var(--sp-2) var(--sp-6); padding-block: var(--sp-4); }
+  .ask-again__title { font-size: var(--fs-4); }
+  .ask-again__full { position: static; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; }
+  .ask-again__short { display: none; }
   .ask-again .pair.sides { gap: var(--sp-4); }
   .ask-again > .ask-again__counts, .ask-again > .side-picker > .share { display: flex; }
   .ask-again > .side-picker { display: contents; }

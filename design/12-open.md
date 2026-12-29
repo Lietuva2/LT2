@@ -465,7 +465,7 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.5.2: the MPs' section of "Paskyros": "Seimo narių profiliai", its lead, "Perimtas {0}", "Baigti ryšį", the sentence and
   "Ryšys baigtas. Seimo narys: {0}." (`AppealUi` `Acc.Mps.*`).
 - 8.7, 8.12.1: "Paspaudę dar kartą, atsiimsite." (`AppealUi` `Side.PressAgain`), the pressed button's title.
-- 8.12.1, 8.12.2, 8.11.5: the bill's page: "Ko prašote Seimo narių?", "Pakviesti kitus", "Palaukite, puslapis dar kraunamas.", "Iš jų
+- 8.12.1, 8.12.2, 8.11.5: the bill's page: "Ko prašote Seimo narių?", "Ko prašote?", "Pakviesti kitus", "Palaukite, puslapis dar kraunamas.", "Iš jų
   paskyros, senesnės nei 30 d.: …", "Iš jų patvirtinti asmenys: …", "Iki suvestinės Seimo nariams trūksta … dalyvių." (`AppealUi`
   `Sides.*`, `Side.Invite`, `Side.Early`, `Threshold.ToGo.*`).
 - 6.2: the passkey button's line while it cannot work yet, "Palaukite, puslapis dar kraunamas." (`UiText` `SignIn.PasskeyWait`).

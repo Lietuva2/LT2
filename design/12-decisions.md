@@ -400,8 +400,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - The bill's page (8.12.1): MPs' responses, then organisations' statements (each only when there is something to show, or a form
   for who may write), then the arguments, always, at the page's full width below the two columns (8.5.6, 8.14.3, 2026-11-17).
 - The voting stands beside the description, alone in the right column, and once more before the arguments. On a wide screen it stays in view while the left column goes on, which is why the stages
-  are in the left one (2026-12-29); the row before the arguments stays at the top once scrolled there, on a phone as one slim line with the
-  question and the two buttons, and no list's heading stays on this page (8.16.5, 2026-12-29); the opened speeches or
+  are in the left one (2026-12-29); the row before the arguments stays at the top once scrolled there, on a phone as one slim line with
+  "Ko prašote?" and the two buttons, and no list's heading stays on this page (8.16.5, 2026-12-29); the opened speeches or
   proposals take the full width, below the voting's column (2026-12-29); on a phone the stages follow it. The Seimas's latest result stands under the participants' numbers, without a switch; the
   seat map is on the vote's page, one link away. How far the bill is from the summaries is one sentence, with no ruler. What was
   said in the sittings stands under the description; the summaries after the votes. The official title is one press away

@@ -4,12 +4,15 @@
 
 @* The voting once more, before the arguments, or after them when there are none (design 8.12.1; owner, 2026-12-29): the question, the participants' numbers and the
    side buttons, for a reader of the reasons. The page shows it only when something to read stands between it and
-   the voting sheet. Both pairs of buttons hear each other through MyBillState; a dialog or a message belongs to the pair that
+   the voting sheet. The slim row of a phone shows the question's short form, and a screen reader hears the full one. Both pairs of buttons hear each other through MyBillState; a dialog or a message belongs to the pair that
    was pressed. The MP's own account takes no side (design 8.5.4) and gets none. *@
 @if (!_mpAccount)
 {
     <section class="sheet ask-again" aria-labelledby="h-sides-again" id="sides-again">
-        <h2 class="ask-again__title" id="h-sides-again">@L["Sides.Ask"]</h2>
+        <h2 class="ask-again__title" id="h-sides-again">
+            <span class="ask-again__full">@L["Sides.Ask"]</span>
+            <span class="ask-again__short" aria-hidden="true">@L["Sides.Ask.Short"]</span>
+        </h2>
         <div class="stack stack--tight ask-again__counts">
             <SideCounts For="Counted.For" Against="Counted.Against" />
         </div>
