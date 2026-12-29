@@ -1,4 +1,5 @@
 using System.Globalization;
+using Lt2.Identity.Domain;
 using Lt2.SharedKernel;
 using Microsoft.Extensions.Configuration;
 
@@ -51,7 +52,9 @@ internal sealed class TrialPersonProvider : IPersonProvider
     public Task<Result<ProvenPerson>> PersonAsync(PersonAnswer answer, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(answer);
-        return Task.FromResult<Result<ProvenPerson>>(Person(answer.Code) is { } person ? person : PersonErrors.NotConfirmed);
+        return Task.FromResult<Result<ProvenPerson>>(Person(answer.Code) is { } person
+            ? person with { Name = answer.WithName ? ProfileRules.ConfirmedName("IŠGALVOTAS", "ASMUO", person.PersonalCode) : null }
+            : PersonErrors.NotConfirmed);
     }
 
     /// <summary>The invented person with this number; null when there is none.</summary>

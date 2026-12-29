@@ -114,6 +114,16 @@
   <data name="Privacy.Identity.Fact5.Value" xml:space="preserve"><value>Kol patvirtinimą pašalinate („Saugumas ir duomenys“ → „Tapatybės patvirtinimas“) arba ištrinate paskyrą.</value></data>
   <data name="Privacy.Identity.Fact6.Term" xml:space="preserve"><value>Teisinis pagrindas</value></data>
   <data name="Privacy.Identity.Fact6.Value" xml:space="preserve"><value>[bus įrašyta]</value></data>
+  <data name="Privacy.ConfirmedName" xml:space="preserve"><value>Patvirtintas vardas</value></data>
+  <data name="Privacy.ConfirmedName.1" xml:space="preserve"><value>Tvirtindami tapatybę su Smart-ID arba Mobile-ID galite pažymėti „Rodyti mano patvirtintą vardą“. Tai neprivaloma. Tik pažymėjus galioja išimtis iš ankstesnės dalies: gauname ir jūsų vardą bei pavardę ir juos skelbiame.</value></data>
+  <data name="Privacy.ConfirmedName.Fact1.Term" xml:space="preserve"><value>Ką gauname</value></data>
+  <data name="Privacy.ConfirmedName.Fact1.Value" xml:space="preserve"><value>Vardą ir pavardę iš jūsų Smart-ID arba Mobile-ID sertifikato. Nepažymėjus jų neprašome ir negauname.</value></data>
+  <data name="Privacy.ConfirmedName.Fact2.Term" xml:space="preserve"><value>Ką skelbiame</value></data>
+  <data name="Privacy.ConfirmedName.Fact2.Value" xml:space="preserve"><value>Vardas ir pavardė tampa jūsų vardu svetainėje ir su ženklu „Patvirtintas vardas“ rodomi prie jūsų argumentų ir komentarų, taip pat anksčiau paskelbtų. Prie argumento matyti ir pusė, kurią jis palaiko. Jūsų pasirinkimo, kaip prašote balsuoti, nerodome.</value></data>
+  <data name="Privacy.ConfirmedName.Fact3.Term" xml:space="preserve"><value>Kiek laiko saugome</value></data>
+  <data name="Privacy.ConfirmedName.Fact3.Value" xml:space="preserve"><value>Kol vardą pakeičiate arba ištrinate paskyros puslapyje („Profilis“) arba ištrinate paskyrą. Pašalinus tapatybės patvirtinimą ženklo nebelieka, o vardas lieka, kol jį pakeisite.</value></data>
+  <data name="Privacy.ConfirmedName.Fact4.Term" xml:space="preserve"><value>Teisinis pagrindas</value></data>
+  <data name="Privacy.ConfirmedName.Fact4.Value" xml:space="preserve"><value>[bus įrašyta]</value></data>
   <data name="Privacy.Mps" xml:space="preserve"><value>Seimo narių duomenys</value></data>
   <data name="Privacy.Mps.1" xml:space="preserve"><value>Seimo narių vardus, frakcijas, pareigas, oficialius kontaktus ir balsavimus imame iš Seimo atvirųjų duomenų. Oficialiu Seimo nario el. pašto adresu siunčiamos suvestinės ir laiškai apie jo profilį. Seimo nario biuro nariams jų paskyros adresu siunčiamos suvestinių kopijos; kaip dažnai, jie pasirenka patys, o pasirinkimas ištrinamas, kai jie nebėra biuro nariai.</value></data>
   <data name="Privacy.Mps.2" xml:space="preserve"><value>Ką Seimo narys pasirenka dėl suvestinių (kaip dažnai jas gauti, papildomą gavėją), niekam nerodoma. Adresai, kuriais nebesiunčiame, saugomi tik kaip neatkuriamos santraukos.</value></data>

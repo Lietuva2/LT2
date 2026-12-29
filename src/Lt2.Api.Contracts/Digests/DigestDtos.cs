@@ -225,6 +225,9 @@ public sealed record DigestRulesResponse(
     /// <summary>The setting <c>Identity:GroupMinimum</c> (design 6.6): the fewest confirmed persons on a side whose number is said; null while the site does not offer confirming.</summary>
     public int? ConfirmedMinimum { get; init; }
 
+    /// <summary>Who confirms their identity may show their confirmed name (design 6.2, "Confirmed name"): the methodology and the privacy notice then say so.</summary>
+    public bool ConfirmedNames { get; init; }
+
     /// <summary>How many proposals a bill's part names at most.</summary>
     public int ProposalsPerBill { get; init; }
 }

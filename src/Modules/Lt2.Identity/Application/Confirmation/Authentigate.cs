@@ -45,7 +45,7 @@ internal static class AuthentigateConfiguration
 /// <summary>
 /// Smart-ID and Mobile-ID of Lithuania through Authentigate: the authorization code flow with PKCE, the client's secret and a
 /// signed answer (<c>id_token</c>), whose signature, issuer, audience, time and nonce are checked. Asks for the personal code, the
-/// country that issued it and whether the person is 18, never the name or the birth date. Logs no code, token or answer.
+/// country that issued it and whether the person is 18, never the birth date, and for the name only when the person asked to show it. Logs no code, token or answer.
 /// </summary>
 internal sealed class AuthentigateProvider : IPersonProvider
 {
@@ -53,6 +53,10 @@ internal sealed class AuthentigateProvider : IPersonProvider
     private const string PersonalCode = "personal_code";
     private const string Country = "personal_code_country";
     private const string AgeOver = "age_over";
+
+    /// <summary>The certificate's names: the provider takes these two under their standard names only.</summary>
+    private const string GivenName = "given_name";
+    private const string FamilyName = "family_name";
 
     private readonly IHttpClientFactory _clients;
     private readonly IConfiguration _configuration;
@@ -87,7 +91,7 @@ internal sealed class AuthentigateProvider : IPersonProvider
                 ["response_type"] = "code",
                 ["client_id"] = _configuration[AuthentigateConfiguration.ClientId]!,
                 ["redirect_uri"] = request.ReturnAddress,
-                ["scope"] = $"openid {Claims}{PersonalCode} {Claims}{Country} {Claims}{AgeOver}",
+                ["scope"] = $"openid {Claims}{PersonalCode} {Claims}{Country} {Claims}{AgeOver}" + (request.WithName ? $" {GivenName} {FamilyName}" : ""),
                 ["age_comparator"] = PersonConfirmationRules.AdultAge.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 ["state"] = request.State,
                 ["nonce"] = request.Nonce,
@@ -152,6 +156,11 @@ internal sealed class AuthentigateProvider : IPersonProvider
 
             return Truth(Find(payload.RootElement, AgeOver)) is { } adult
                 ? new ProvenPerson(country, code, adult)
+                {
+                    Name = answer.WithName
+                        ? ProfileRules.ConfirmedName(Text(Find(payload.RootElement, GivenName)), Text(Find(payload.RootElement, FamilyName)))
+                        : null,
+                }
                 : Failed("its answer does not say whether the person is 18");
         }
         catch (Exception e) when (IsProviderFault(e, cancellationToken))

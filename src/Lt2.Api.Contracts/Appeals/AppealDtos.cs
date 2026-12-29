@@ -123,6 +123,9 @@ public sealed record ReasonResponse(Guid Id, string Side, string Text, string? A
     /// <summary>How many comments the argument shows ("Komentarai (n)", design 8.23.6, 8.23.14); never counted anywhere else.</summary>
     public int Comments { get; init; }
 
+    /// <summary>The name is the one the author confirmed (design 6.2, "Confirmed name"): shown with its mark.</summary>
+    public bool NameConfirmed { get; init; }
+
     /// <summary>The proposals to the bill it is about (design 8.33.7), those its author named that can be shown.</summary>
     public IReadOnlyList<NamedProposalResponse> Proposals { get; init; } = [];
 }

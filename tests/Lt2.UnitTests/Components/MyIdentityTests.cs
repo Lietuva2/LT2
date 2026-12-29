@@ -60,6 +60,50 @@ public sealed class MyIdentityTests : BunitContext
         Services.GetRequiredService<NavigationManager>().Uri.ShouldBe("https://id.test/authorize?state=a");
     }
 
+    /// <summary>Design 6.2, "Confirmed name": a box of its own, unticked, only where it is offered; what is ticked goes with the start.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Showing_the_confirmed_name_is_asked_with_an_unticked_box(bool ticked)
+    {
+        Part(offered: true).FindAll("#identity-show-name").ShouldBeEmpty("not offered");
+        _identity.On("GetAsync", ApiResult<IdentityConfirmationResponse>.Ok(new IdentityConfirmationResponse(true, null, false) { NameOffered = true }));
+        _identity.On("StartAsync", ApiResult<IdentityStartResponse>.Ok(new IdentityStartResponse("https://id.test/authorize")));
+        var part = Render<MyIdentity>();
+        part.Find("#identity-show-name").HasAttribute("checked").ShouldBeFalse();
+        if (ticked)
+        {
+            part.Find("#identity-show-name").Change(true);
+        }
+
+        part.Find("#identity-start").Click();
+
+        _identity.Arguments.SelectMany(a => a).OfType<IdentityStartRequest>().Single().ShowName.ShouldBe(ticked);
+    }
+
+    [Theory]
+    [InlineData(true, "Prie jūsų argumentų ir komentarų rodysime patvirtintą vardą ir pavardę. Į „Profilis“")]
+    [InlineData(false, "Vardo paimti nepavyko, todėl jis liko toks, koks buvo. Į „Profilis“")]
+    [InlineData(null, null)]
+    public void The_return_page_says_what_became_of_the_name_when_it_was_asked_for(bool? taken, string? text)
+    {
+        Services.GetRequiredService<NavigationManager>().NavigateTo(IdentityRoutes.ReturnPage + "?code=kodas&state=busena");
+        _identity.On("CompleteAsync", ApiResult<IdentityCompleteResponse>.Ok(new IdentityCompleteResponse("confirm", taken)));
+        _identity.On("GetAsync", ApiResult<IdentityConfirmationResponse>.Ok(new IdentityConfirmationResponse(true, ConfirmedAt, false)));
+
+        Render<IdentityReturn>().FindAll("#identity-name").SingleOrDefault()?.TextContent.ShouldBe(text);
+    }
+
+    [Fact]
+    public void Removing_the_confirmation_says_what_becomes_of_a_shown_name()
+    {
+        _identity.On("GetAsync", ApiResult<IdentityConfirmationResponse>.Ok(new IdentityConfirmationResponse(true, ConfirmedAt, false) { NameOffered = true, NameShown = true }));
+        var part = Render<MyIdentity>();
+        part.Find("#identity-name-shown").TextContent.ShouldBe("Prie jūsų argumentų ir komentarų rodome patvirtintą vardą.");
+        part.Find("#identity-remove").Click();
+        part.Find("#identity-remove-warning").TextContent.ShouldEndWith("Vardas liks, bet be ženklo „Patvirtintas vardas“.");
+    }
+
     [Fact]
     public void A_trial_site_says_that_nothing_real_is_confirmed()
     {

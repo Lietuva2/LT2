@@ -1282,9 +1282,14 @@ internal sealed class AppealsService(
         var endorsements = marks ?? await AppealReads.EndorsementCountsAsync(db, ids, ct);
         var names = await reads.NamesAsync(reasons.Select(r => r.AuthorUserId), ct);
         var profiles = await reads.ProfilesAsync(reasons.Select(r => r.AuthorUserId), ct);
+        var confirmed = await reads.WithConfirmedNameAsync(reasons.Select(r => r.AuthorUserId), ct);
         var comments = await CommentCascade.CountsAsync(db, CommentKinds.Reason, ids, ct);
         var named = await reads.NamedProposalsAsync(reasons.Select(r => r.ProposalIds), ct);
-        var items = reasons.Select(r => AppealReads.ToInfo(r, names, endorsements, profiles, named) with { Comments = comments.GetValueOrDefault(r.Id) }).ToList();
+        var items = reasons.Select(r => AppealReads.ToInfo(r, names, endorsements, profiles, named) with
+        {
+            Comments = comments.GetValueOrDefault(r.Id),
+            NameConfirmed = confirmed.Contains(r.AuthorUserId),
+        }).ToList();
         var cards = profiles.Values.OrderBy(p => p.ProfileId, StringComparer.Ordinal).Select(p => new AuthorCard(p.ProfileId, p.DisplayName, p.About)).ToList();
         return (items, cards);
     }

@@ -19,6 +19,7 @@
   <data name="email.proof-required" xml:space="preserve"><value>Pirmiausia patvirtinkite, kad tai jūs: prieigos raktu arba kodu, išsiųstu dabartiniu adresu.</value></data>
   <data name="identity.unavailable" xml:space="preserve"><value>Tapatybės patvirtinti šiuo metu negalima.</value></data>
   <data name="identity.confirmed-already" xml:space="preserve"><value>Jūsų tapatybė jau patvirtinta.</value></data>
+  <data name="identity.name-unavailable" xml:space="preserve"><value>Patvirtinto vardo rodyti negalima. Nuimkite varnelę ir tapatybę patvirtinkite be jo.</value></data>
   <data name="identity.limit" xml:space="preserve"><value>Šiandien tapatybės patvirtinti nebegalima. Bandykite rytoj.</value></data>
   <data name="identity.attempt-invalid" xml:space="preserve"><value>Šis patvirtinimas nebegalioja arba pradėtas kitoje naršyklėje. Pradėkite iš naujo.</value></data>
   <data name="identity.not-confirmed" xml:space="preserve"><value>Tapatybės patvirtinti nepavyko. Pradėkite iš naujo.</value></data>

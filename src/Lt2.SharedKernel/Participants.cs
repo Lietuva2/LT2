@@ -89,6 +89,12 @@ public interface IParticipants
 
     /// <summary>Public display names (or <c>null</c> where none was given) of the given accounts that exist.</summary>
     Task<IReadOnlyDictionary<Guid, string?>> DisplayNamesAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Those of the given accounts whose display name is a confirmed one (design 6.2, "Confirmed name"); none while the site does not
+    /// offer it. Says nothing of anyone else: a member who confirmed their identity without showing their name is not among them.
+    /// </summary>
+    Task<IReadOnlySet<Guid>> WithConfirmedNameAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken);
 }
 
 /// <summary>The explicit consent a person gives before their first position or first "Man svarbu" (design 6.5).</summary>

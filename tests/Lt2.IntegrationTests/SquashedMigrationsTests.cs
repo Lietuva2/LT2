@@ -1,3 +1,4 @@
+using Lt2.Identity.Infrastructure;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Migrator;
 using Lt2.Notifications.Infrastructure;
@@ -32,7 +33,12 @@ public sealed class SquashedMigrationsTests(DatabaseFixture database)
 
                 foreach (var (schema, initial, _) in SquashedMigrations.Modules)
                 {
-                    (await HistoryAsync(connection, schema)).ShouldBe(schema == "notify" ? NotifyMigrations() : [initial], $"{schema}, {run}");
+                    (await HistoryAsync(connection, schema)).ShouldBe(schema switch
+                    {
+                        "notify" => MigrationsOf(Notify),
+                        "identity" => MigrationsOf(Identity),
+                        _ => [initial],
+                    }, $"{schema}, {run}");
                 }
 
                 (await ScalarAsync(connection, "SELECT count(*) FROM identity.invitation")).ShouldBe(1L, run);
@@ -125,11 +131,9 @@ public sealed class SquashedMigrationsTests(DatabaseFixture database)
                 })
                 .Build();
             await MigrationRunner.RunAsync(configuration, ["--seed-invitation", "SENA-2026:5"], TestContext.Current.CancellationToken);
-            await using (var notify = Notify(InOwn(database.MigratorConnectionString)))
-            {
-                // The tables as the old migrations left them: without what came after Initial.
-                await notify.GetService<IMigrator>().MigrateAsync(NotifyMigrations()[0], TestContext.Current.CancellationToken);
-            }
+            // The tables as the old migrations left them: without what came after Initial.
+            await BackToInitialAsync(Notify, InOwn(database.MigratorConnectionString));
+            await BackToInitialAsync(Identity, InOwn(database.MigratorConnectionString));
 
             await using var connection = new NpgsqlConnection(InOwn(database.AdminConnectionString));
             await connection.OpenAsync(TestContext.Current.CancellationToken);
@@ -148,11 +152,24 @@ public sealed class SquashedMigrationsTests(DatabaseFixture database)
         return new NotificationsDb(options.Options);
     }
 
-    /// <summary>The one module with migrations after its <c>Initial</c>: a module that gets one is taken back to its Initial above too.</summary>
-    private static List<string> NotifyMigrations()
+    private static IdentityDb Identity(string connectionString)
     {
-        using var notify = Notify("Host=localhost");
-        return [.. notify.Database.GetMigrations()];
+        var options = new DbContextOptionsBuilder<IdentityDb>();
+        options.UseLt2Npgsql(connectionString, "identity");
+        return new IdentityDb(options.Options);
+    }
+
+    /// <summary>For the modules with migrations after their <c>Initial</c>: one that gets its first is taken back to its Initial above too.</summary>
+    private static List<string> MigrationsOf(Func<string, DbContext> module)
+    {
+        using var db = module("Host=localhost");
+        return [.. db.Database.GetMigrations()];
+    }
+
+    private static async Task BackToInitialAsync(Func<string, DbContext> module, string connectionString)
+    {
+        await using var db = module(connectionString);
+        await db.GetService<IMigrator>().MigrateAsync(MigrationsOf(module)[0], TestContext.Current.CancellationToken);
     }
 
     /// <summary>What a refused run must leave alone: the histories, the roles with their passwords, the owner, the schemas and every grant.</summary>

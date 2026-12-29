@@ -113,6 +113,7 @@ internal static class ProfileMapping
         PartyPublicConsentVersion = PartyPublicConsent.TextVersion,
         Supporter = s.Supporter,
         SupporterShown = s.SupporterShown,
+        NameConfirmed = s.NameConfirmed,
     };
 
     public static ProfileForm ToModule(ProfileRequest r) =>

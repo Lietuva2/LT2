@@ -570,6 +570,10 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
+                    b.Property<bool>("WithName")
+                        .HasColumnType("boolean")
+                        .HasColumnName("with_name");
+
                     b.HasKey("Id")
                         .HasName("pk_person_confirmation_attempt");
 
@@ -1205,6 +1209,10 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("locked_statement");
+
+                    b.Property<bool>("NameConfirmed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("name_confirmed");
 
                     b.Property<string>("NormalizedEmail")
                         .IsRequired()

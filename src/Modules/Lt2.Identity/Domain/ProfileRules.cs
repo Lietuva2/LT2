@@ -9,6 +9,9 @@ internal static class ProfileRules
     /// <summary>The longest display name; the registration form says the same (<c>AuthRules.DisplayNameMaxLength</c>).</summary>
     public const int DisplayNameMaxLength = 60;
 
+    /// <summary>The longest name taken from the provider (design 6.2, "Confirmed name"): a person's own may be longer than what they would type.</summary>
+    public const int ConfirmedNameMaxLength = 100;
+
     /// <summary>A public profile's id (design 8.25.2): ten lower-case letters and digits, random, never the name.</summary>
     public const int IdLength = 10;
 
@@ -20,6 +23,24 @@ internal static class ProfileRules
     /// <summary><c>display-name.too-long</c>, or null when the name may be stored.</summary>
     public static string? CheckDisplayName(string? typed) =>
         DisplayName(typed) is { Length: > DisplayNameMaxLength } ? "display-name.too-long" : null;
+
+    /// <summary>
+    /// The display name made of what the provider calls the person (design 6.2, "Confirmed name"): the parts joined, spaces unified, and
+    /// a part in capitals, as certificates have them, written as a name ("JONAITIENĖ-PETRAITĖ" is "Jonaitienė-Petraitė"). Null when
+    /// there is none or it is longer than <see cref="ConfirmedNameMaxLength"/>: a shortened name would not be the confirmed one.
+    /// </summary>
+    public static string? ConfirmedName(params string?[] parts)
+    {
+        ArgumentNullException.ThrowIfNull(parts);
+        var words = parts.Where(p => p is not null).SelectMany(p => p!.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
+            .Select(word => new string(word.Where(c => !char.IsControl(c)).ToArray()));
+        var name = string.Join(' ', words.Where(w => w.Length > 0).Select(w => w.Any(char.IsLower) ? w : Capitalised(w)));
+        return name.Length is 0 or > ConfirmedNameMaxLength ? null : name;
+    }
+
+    /// <summary>A capital at the start and after anything that is not a letter; the rest in small letters.</summary>
+    private static string Capitalised(string word) =>
+        string.Concat(word.Select((c, i) => i > 0 && char.IsLetter(word[i - 1]) ? char.ToLowerInvariant(c) : c));
 
     /// <summary>Only a different name is a change (design 6.2): the same name again (or empty again) changes and audits nothing.</summary>
     public static bool IsChange(string? current, string? typed) =>

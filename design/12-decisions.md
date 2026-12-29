@@ -37,7 +37,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   own name (6.2, 2026-11-19). Its uses: counts of confirmed persons beside the totals (8.4, 8.12, 8.26, 8.33; built), a requirement
   for speaking for an organisation (built, next) and for a delegate, the mark "Patvirtintas asmuo" on a public profile, proof of age instead of the declaration, looser limits,
   and no 30-day wait for a confirmed person's positions (none of these built). It stores only the fact, its date, whether an
-  administrator did it and a keyed hash under a unique index; never a name, a personal code or a document number.
+  administrator did it and a keyed hash under a unique index; never a personal code or a document number, and the name only for someone who chooses to show it (below).
 - Smart-ID and Mobile-ID first, through SK ID Solutions' Authentigate; the EU Digital Identity Wallet is added when Lithuania has one
   (6.2, 2026-12-24). It stays switched off until there is a contract with SK.
 - Two rules on the counts of confirmed persons, accepted with it: a side's number is shown only when at least 10 are confirmed
@@ -45,6 +45,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   at least 10 joined or left (6.6, 2026-12-24).
 - Speaking for an organisation needs a confirmed identity and a passkey, both; a setting switches it on from a day and off at once
   (6.2, 2026-12-24). MPs, their offices, staff and members acting in their own name keep their rules.
+- A member may show their confirmed name (6.2, 2026-12-29): by a tick while confirming their identity the display name comes from the provider and
+  carries the mark "Patvirtintas vardas" on arguments and comments; changing it by hand takes the mark away; without the tick the site does not receive the
+  name. Never required, and switched off until the owner switches it on.
 - Nobody under 18 is confirmed, and nothing is kept about someone refused (6.2, 2026-12-24).
 - An administrator can confirm a person by hand, from their identity document (6.2, 2026-12-24).
 - The confirmed persons' count replaces the count for accounts older than 30 days under a side's number, never both; the 30-day count

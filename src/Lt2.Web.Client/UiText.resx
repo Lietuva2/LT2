@@ -39,6 +39,9 @@
   <data name="DisplayName.Label" xml:space="preserve"><value>Vardas, kurį matys kiti</value></data>
   <data name="DisplayName.Placeholder" xml:space="preserve"><value>Rūta M.</value></data>
   <data name="DisplayName.Hint" xml:space="preserve"><value>Prie jūsų paskelbtų argumentų kiti matys šį vardą ir tai, kurią pusę palaiko argumentas. Jūsų pasirinkimas, kaip prašote balsuoti, lieka privatus.</value></data>
+  <data name="Name.Confirmed" xml:space="preserve"><value>Patvirtintas vardas</value></data>
+  <data name="Name.ConfirmedTitle" xml:space="preserve"><value>Vardas ir pavardė patvirtinti su Smart-ID arba Mobile-ID</value></data>
+  <data name="Name.ConfirmedHint" xml:space="preserve"><value>Šis vardas patvirtintas: jei jį pakeisite, ženklas „Patvirtintas vardas“ dings.</value></data>
   <data name="Adult.Label" xml:space="preserve"><value>Man yra 18 metų arba daugiau</value></data>
   <data name="Code.Title" xml:space="preserve"><value>Kodas iš laiško</value></data>
   <data name="Code.Sent.Before" xml:space="preserve"><value>Kodą išsiuntėme adresu</value></data>
@@ -379,6 +382,14 @@
   <data name="Identity.Text" xml:space="preserve"><value>Prie skaičių Seimo nariai matys, kiek dalyvių yra patvirtinti asmenys: skirtingi, tikri žmonės. Patvirtinti tapatybę neprivaloma.</value></data>
   <data name="Identity.Kept" xml:space="preserve"><value>Ką apie mane saugosite?</value></data>
   <data name="Identity.KeptAnswer" xml:space="preserve"><value>Kad tapatybė patvirtinta, kada ir ar tai padarė administratorius, ir iš asmens kodo apskaičiuotą reikšmę, pagal kurią atpažįstame, kad tas pats žmogus jau patvirtino kitą paskyrą. Asmens kodo nesaugome, vardo neįrašome. Kitiems nerodome, kad patvirtinote.</value></data>
+  <data name="Identity.KeptAnswerName" xml:space="preserve"><value>Kad tapatybė patvirtinta, kada ir ar tai padarė administratorius, ir iš asmens kodo apskaičiuotą reikšmę, pagal kurią atpažįstame, kad tas pats žmogus jau patvirtino kitą paskyrą. Asmens kodo nesaugome. Vardą ir pavardę gauname tik tada, kai pažymite, kad juos rodytume: tada jie tampa jūsų vardu svetainėje. Nepažymėjus kitiems nerodome, kad patvirtinote.</value></data>
+  <data name="Identity.ShowName" xml:space="preserve"><value>Rodyti mano patvirtintą vardą</value></data>
+  <data name="Identity.ShowNameHint" xml:space="preserve"><value>Vardas ir pavardė iš Smart-ID arba Mobile-ID pakeis jūsų vardą svetainėje. Prie argumentų ir komentarų, taip pat anksčiau paskelbtų, kiti matys jį su ženklu „Patvirtintas vardas“. Tai neprivaloma: nepažymėjus vardo negauname. Ženklas dings, jei vardą pakeisite patys.</value></data>
+  <data name="Identity.NameShown" xml:space="preserve"><value>Prie jūsų argumentų ir komentarų rodome patvirtintą vardą.</value></data>
+  <data name="Identity.NameTaken" xml:space="preserve"><value>Prie jūsų argumentų ir komentarų rodysime patvirtintą vardą ir pavardę.</value></data>
+  <data name="Identity.NameNotTaken" xml:space="preserve"><value>Vardo paimti nepavyko, todėl jis liko toks, koks buvo.</value></data>
+  <data name="Identity.ToProfile" xml:space="preserve"><value>Į „Profilis“</value></data>
+  <data name="Identity.RemoveName" xml:space="preserve"><value>Vardas liks, bet be ženklo „Patvirtintas vardas“.</value></data>
   <data name="Identity.Start" xml:space="preserve"><value>Patvirtinti su Smart-ID arba Mobile-ID</value></data>
   <data name="Identity.StartInvented" xml:space="preserve"><value>Patvirtinti išgalvotu asmeniu</value></data>
   <data name="Identity.LeadsTo" xml:space="preserve"><value>Atsidarys tapatybės tvirtinimo paslaugos „Authentigate“ (SK ID Solutions) puslapis. Patvirtinę grįšite čia.</value></data>

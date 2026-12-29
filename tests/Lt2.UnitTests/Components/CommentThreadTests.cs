@@ -134,6 +134,18 @@ public sealed class CommentThreadTests : BunitContext
         item.Children[0].ClassList.ShouldContain("bubble--nameless", "no name above one's own hidden comment, so no tail (design 8.16.3)");
     }
 
+    /// <summary>Design 6.2, "Confirmed name": the mark stands beside that person's name and nobody else's.</summary>
+    [Fact]
+    public void A_confirmed_name_carries_its_mark_beside_the_name()
+    {
+        SetRendererInfo(new RendererInfo("Static", isInteractive: false));
+        var plain = Thread();
+        var marked = plain with { Items = [plain.Items[0] with { Author = plain.Items[0].Author with { NameConfirmed = true } }, .. plain.Items.Skip(1)] };
+        var thread = Render<CommentThread>(p => p.Add(c => c.Kind, "reason").Add(c => c.TargetId, Target).Add(c => c.Number, Bill).Add(c => c.Thread, marked));
+        thread.FindAll(".comment__who .tag").Select(t => t.TextContent).ShouldBe(["Patvirtintas vardas"]);
+        thread.Find($"#{CommentLimits.ElementId(PersonComment)} .comment__who").TextContent.ShouldContain("Rūta Mockutė");
+    }
+
     private IRenderedComponent<CommentThread> RenderThread() =>
         Render<CommentThread>(p => p.Add(c => c.Kind, "reason").Add(c => c.TargetId, Target).Add(c => c.Number, Bill).Add(c => c.Thread, Thread())
             .Add(c => c.Count, 3).Add(c => c.PagePath, "/seimas/" + Bill));

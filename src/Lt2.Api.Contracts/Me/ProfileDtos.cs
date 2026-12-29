@@ -48,6 +48,9 @@ public sealed record MyProfileResponse
     public bool Supporter { get; init; }
 
     public bool SupporterShown { get; init; }
+
+    /// <summary>The display name is the member's confirmed one (design 6.2): changing it by hand takes its mark away.</summary>
+    public bool NameConfirmed { get; init; }
 }
 
 /// <summary>

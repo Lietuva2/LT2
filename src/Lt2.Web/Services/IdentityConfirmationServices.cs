@@ -26,6 +26,8 @@ internal sealed class IdentityConfirmations(IIdentityConfirmation identity, IRep
         {
             OnlyByAdministrator = mine.Value.OnlyByAdministrator,
             Counting = mine.Value.Counting,
+            NameOffered = mine.Value.NameOffered,
+            NameShown = mine.Value.NameShown,
             RepresentativesFrom = standing.From,
             RepresentativeRefusal = standing.Refusal,
         };
@@ -34,7 +36,7 @@ internal sealed class IdentityConfirmations(IIdentityConfirmation identity, IRep
     public async Task<Result<IdentityStartResponse>> StartAsync(IdentityStartRequest request, ClaimsPrincipal user, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var started = await identity.StartAsync(user, request.Purpose, ReturnAddress(), ct);
+        var started = await identity.StartAsync(user, request.Purpose, request.ShowName, ReturnAddress(), ct);
         return started.IsSuccess ? new IdentityStartResponse(started.Value.AbsoluteUri) : started.Error!;
     }
 
@@ -42,7 +44,7 @@ internal sealed class IdentityConfirmations(IIdentityConfirmation identity, IRep
     {
         ArgumentNullException.ThrowIfNull(request);
         var completed = await identity.CompleteAsync(user, request.State, request.Code, ReturnAddress(), ipHash, ct);
-        return completed.IsSuccess ? new IdentityCompleteResponse(completed.Value) : completed.Error!;
+        return completed.IsSuccess ? new IdentityCompleteResponse(completed.Value.Purpose, completed.Value.NameConfirmed) : completed.Error!;
     }
 
     public Task<Result<Unit>> UsePasskeyCodeAsync(IdentityPasskeyCodeRequest request, ClaimsPrincipal user, CancellationToken ct)
