@@ -44,6 +44,25 @@ internal sealed class BillNewsReads(IDbContextFactory<AppealsDb> contexts, IMpLi
             StringComparer.Ordinal);
     }
 
+    public async Task<IReadOnlyList<PublishedArgument>> ArgumentsAsync(
+        IReadOnlyCollection<string> billNumbers, DateTimeOffset since, DateTimeOffset until, CancellationToken cancellationToken)
+    {
+        if (billNumbers.Count == 0)
+        {
+            return [];
+        }
+
+        var numbers = billNumbers.ToList();
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await (
+                from r in db.Reasons.AsNoTracking()
+                join a in db.BillRecords.AsNoTracking().Shown() on r.RecordId equals a.Id
+                where r.Status == ReasonStatuses.Published && numbers.Contains(a.BillNumber)
+                      && (r.FirstPublicAt ?? r.CreatedAt) > since && (r.FirstPublicAt ?? r.CreatedAt) < until
+                select new PublishedArgument(a.BillNumber, r.FirstPublicAt ?? r.CreatedAt, r.AuthorUserId))
+            .ToListAsync(cancellationToken);
+    }
+
     /// <summary>The new texts on the bills, each since its own moment, the member's own left out.</summary>
     private async Task<List<Item>> ReadAsync(Guid userId, IReadOnlyDictionary<string, DateTimeOffset> since, CancellationToken ct)
     {

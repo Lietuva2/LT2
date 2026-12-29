@@ -24,6 +24,7 @@ internal sealed class NoticeDelivery(
     IParticipants participants,
     ISettings settings,
     IOutbox outbox,
+    ArgumentCounts argumentCounts,
     MailKeys keys,
     PushKeys pushKeys,
     PushNotes pushNotes,
@@ -93,7 +94,7 @@ internal sealed class NoticeDelivery(
             await db.SaveChangesAsync(cancellationToken);
         }
 
-        var emails = await WriteAsync(db, due, transaction, cancellationToken);
+        var emails = await WriteAsync(db, due, now, transaction, cancellationToken);
         var phones = pushKeys.PublicKey is not null && PushRules.InHours(now) ? await WritePhonesAsync(new NoticePass(Pass.Phone, null, morningAt, db, run), cancellationToken) : 0;
         await transaction.CommitAsync(cancellationToken);
         return new DeliveryOutcome(due.Count, emails, phones);
@@ -160,11 +161,12 @@ internal sealed class NoticeDelivery(
     }
 
     /// <summary>
-    /// One email per person per run (design 8.24): one thing alone is the email it always was; more make the gathered email.
+    /// One email per person per run (design 8.24): one thing alone is the email it always was; more make the gathered email, and so do
+    /// new arguments to count beside one thing (design 8.24.2), which are looked for only for those who get an email anyway.
     /// Only members get anything (an account deleted or pending meanwhile gets nothing). Every email carries the account's stop
     /// link (design 8.24.1): its token is derived, and its hash is stored with the first email the account is written.
     /// </summary>
-    private async Task<int> WriteAsync(NotificationsDb db, List<(Pass Pass, DueNotice Notice)> due, IDbContextTransaction transaction, CancellationToken ct)
+    private async Task<int> WriteAsync(NotificationsDb db, List<(Pass Pass, DueNotice Notice)> due, DateTimeOffset now, IDbContextTransaction transaction, CancellationToken ct)
     {
         if (due.Count == 0)
         {
@@ -174,6 +176,7 @@ internal sealed class NoticeDelivery(
         var people = due.Select(d => d.Notice.UserId).Distinct().ToList();
         var members = await participants.FindManyAsync(people, ct);
         var linked = (await db.MemberMailTokens.Where(t => people.Contains(t.UserId)).Select(t => t.UserId).ToListAsync(ct)).ToHashSet();
+        var arguments = await argumentCounts.TakeAsync(db, members.Where(m => !m.Value.IsLocked).Select(m => m.Key).ToList(), now, ct);
         var emails = new List<OutboxMessage>();
         foreach (var person in due.GroupBy(d => d.Notice.UserId))
         {
@@ -185,14 +188,16 @@ internal sealed class NoticeDelivery(
 
             var address = new NoticeAddress(member.Email, StopToken(db, person.Key, linked));
             var messages = person.Select(d => d.Notice.Write(address)).ToList();
-            var message = messages.Count == 1
+            var counted = arguments.GetValueOrDefault(person.Key);
+            var message = messages.Count == 1 && counted is null
                 ? messages[0]
                 : OutboxMessage.Create(MessageKinds.GatheredNoticesEmail, new GatheredNoticesEmail(
                     member.Email,
                     RhythmOf(person.Select(d => d.Pass)),
                     messages.Select(m => new GatheredNotice(m.Kind, m.Payload, m.AboutMembers.Count == 0 ? null : m.AboutMembers)).ToList(),
                     AccountPath,
-                    address.StopToken)) with { AboutMembers = messages.SelectMany(m => m.AboutMembers).Distinct(StringComparer.Ordinal).ToList() };
+                    address.StopToken,
+                    counted)) with { AboutMembers = messages.SelectMany(m => m.AboutMembers).Distinct(StringComparer.Ordinal).ToList() };
             emails.Add(message);
         }
 

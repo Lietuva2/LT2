@@ -59,7 +59,7 @@ public sealed class EmailStreamTests
             MessageKinds.FollowResponsesEmail, MessageKinds.FollowMemberEmail, MessageKinds.GatheredNoticesEmail, MessageKinds.CommentNoticeEmail,
             MessageKinds.ModerationNoticeEmail, MessageKinds.ReportDecidedEmail, MessageKinds.WritingRestrictionEmail, MessageKinds.FeedbackReplyEmail,
             MessageKinds.FeedbackNoticeEmail, MessageKinds.OrganisationNoticeEmail, MessageKinds.ProfileNoticeEmail, MessageKinds.DigestReviewEmail,
-            MessageKinds.ProposalNewsEmail,
+            MessageKinds.ProposalNewsEmail, MessageKinds.FollowProposalsEmail,
         })
         {
             EmailStreams.Of(kind).ShouldBe(EmailStreams.Notices, kind);

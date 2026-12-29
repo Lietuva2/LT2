@@ -713,6 +713,10 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("key");
 
+                    b.Property<DateTimeOffset?>("ArgumentsToldAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("arguments_told_at");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
@@ -791,6 +795,10 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                     b.Property<bool>("Members")
                         .HasColumnType("boolean")
                         .HasColumnName("members");
+
+                    b.Property<bool>("NewProposals")
+                        .HasColumnType("boolean")
+                        .HasColumnName("new_proposals");
 
                     b.Property<bool>("Planned")
                         .HasColumnType("boolean")

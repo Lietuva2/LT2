@@ -145,6 +145,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   (8.33.8, 2026-12-27). The designer's choices as built, for the owner to review: a switch of its own, on at first; a withdrawn
   proposal is told too; the email never says that the person supports the proposal; the last one repeats what was known before
   and says when the votes do not tell whether the proposal is in the bill.
+- Followers of a bill are told by email that proposals to change it were registered (8.33.9, 2026-12-29). The designer's choices as
+  built, for the owner to review: how many, never one email a proposal; at most one email a day about a bill under "Iš karto"; a switch of
+  its own, on at first; not on phones.
 - Proposals take no comments of their own; an argument or a comment can mention several, also by typing "@", with who made each shown, and
   a proposal says how many texts mention it (8.33.7, 2026-12-23). The designer's choices for the owner to review: five a text at most; decided
   ones can be mentioned too; "@" writes the title as plain words, the link standing under the text; the line goes with an argument into the summaries to MPs.
@@ -646,6 +649,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   expire and has no "new link" (8.24.1, 2026-11-17).
 - Every email of the rhythm ends with its reason (one sentence, no link), "Keisti laiškų dažnį arba atsisakyti laiškų"
   and the privacy line, in the footer; the `List-Unsubscribe` headers are unchanged (8.24.1, 2026-11-17).
+- New arguments on followed bills cause no email; an email that goes anyway says how many there are (8.24.2, 2026-12-29). The
+  designer's choices as built, for the owner to review: no switch of their own; at most ten bills, those with the most first; counted from
+  the last visit to the bill's page, each argument in one email.
 - In a member's email a line "text: https://…" is the text as a link, the address not printed under it; every link in
   the footer, the MP footer's included, is the footer's grey and underlined (8.11.2, 2026-11-17).
 

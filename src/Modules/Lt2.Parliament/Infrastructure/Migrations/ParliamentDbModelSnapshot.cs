@@ -276,6 +276,10 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("character varying(300)")
                         .HasColumnName("institution");
 
+                    b.Property<DateTimeOffset?>("ListedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("listed_at");
+
                     b.Property<DateOnly>("RegisteredOn")
                         .HasColumnType("date")
                         .HasColumnName("registered_on");

@@ -23,6 +23,12 @@ internal sealed class Follow
     /// written after it is new to them. Nothing about any other page; goes with the follow.
     /// </summary>
     public DateTimeOffset LastSeenAt { get; set; }
+
+    /// <summary>
+    /// A followed bill only (design 8.24.2): up to when the person's emails have counted its new arguments, so none is counted in two
+    /// of them; null until one did. Goes with the follow.
+    /// </summary>
+    public DateTimeOffset? ArgumentsToldAt { get; set; }
 }
 
 /// <summary><c>notify.notice_setting</c>: which follow emails a person gets; no row means all on (design 8.11.2, 8.14.14, 8.20.1).</summary>
@@ -42,6 +48,9 @@ internal sealed class NoticeSetting
 
     /// <summary>A member the person follows published an argument (design 8.25.5, "Kai sekamas dalyvis paskelbia").</summary>
     public bool Members { get; set; } = true;
+
+    /// <summary>Proposals to change a bill the person follows were registered (design 8.33.9).</summary>
+    public bool NewProposals { get; set; } = true;
 
     /// <summary>How often the emails come (design 8.24): one of <see cref="Rhythm.Frequencies"/>; no row means "Iš karto".</summary>
     public string Frequency { get; set; } = Rhythm.Frequencies.Immediate;
@@ -154,6 +163,12 @@ internal static class BillEventKinds
     /// happened). No person.
     /// </summary>
     public const string Proposal = "proposal";
+
+    /// <summary>
+    /// The site first had new proposals to change the bill (design 8.33.9; key: <see cref="FollowRules.ProposalsKey"/>, the moment of
+    /// the import that found them). No person.
+    /// </summary>
+    public const string NewProposals = "proposed";
 }
 
 internal static class BillEventOutcomes

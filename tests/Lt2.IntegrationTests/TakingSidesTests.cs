@@ -40,10 +40,11 @@ public sealed class TakingSidesTests(DatabaseFixture database) : ApiTest(databas
         mine.Bills.ShouldBe([new MyBillResponse(Bill, "for", true)]);
         (await member.GetJsonAsync<MyBillRecordResponse>(AppealRoutes.MineOf(Bill))).Following.ShouldBeTrue("the person's own answer on the bill says so too");
 
-        // The follow row holds nothing about the side: exactly these columns (design 8.11.8: when the page was last opened).
+        // The follow row holds nothing about the side: exactly these columns (design 8.11.8: when the page was last opened; 8.24.2: up to when an email counted
+        // the bill's new arguments, both sides' together).
         var columns = await Database.ScalarAsync<string>(
             "SELECT string_agg(column_name, ',' ORDER BY column_name) FROM information_schema.columns WHERE table_schema = 'notify' AND table_name = 'follow'");
-        columns.ShouldBe("created_at,key,kind,last_seen_at,user_id");
+        columns.ShouldBe("arguments_told_at,created_at,key,kind,last_seen_at,user_id");
     }
 
     [Fact]

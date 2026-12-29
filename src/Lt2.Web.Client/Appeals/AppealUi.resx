@@ -580,7 +580,7 @@
 <data name="Follow.Private" xml:space="preserve"><value>Kas ką seka, niekas kitas nemato. „Sekėjai“ – tiek Lietuva 2.0 dalyvių paprašė šių laiškų; tai ne palaikymas ir ne reprezentatyvi apklausa.</value></data>
 <data name="Follow.SignIn.bill" xml:space="preserve"><value>Prisijungę galite sekti projektą ir el. paštu sužinoti, kada jis įtrauktas į darbotvarkę ir kaip dėl jo balsavo Seimas.</value></data>
 <data name="Follow.SignIn.mp" xml:space="preserve"><value>Prisijungę galite sekti šį Seimo narį. Laiškuose apie sekamus projektus matysite, kaip jis balsavo.</value></data>
-<data name="Follow.What.bill" xml:space="preserve"><value>Gausite laišką, kai projektas bus įtrauktas į darbotvarkę ir kai Seimas dėl jo balsuos.</value></data>
+<data name="Follow.What.bill" xml:space="preserve"><value>Gausite laišką, kai projektas bus įtrauktas į darbotvarkę, kai bus užregistruota pasiūlymų, kaip jį keisti, ir kai Seimas dėl jo balsuos.</value></data>
 <data name="Follow.What.mp" xml:space="preserve"><value>Laiškuose apie jūsų sekamus projektus matysite, kaip balsavo šis Seimo narys.</value></data>
 <data name="Follows.Title" xml:space="preserve"><value>Ką sekate</value></data>
   <data name="Follows.Lead" xml:space="preserve"><value>Ką sekate, matote tik jūs.</value></data>
@@ -1250,6 +1250,8 @@
   <data name="Admin.Help.Comments:PerPersonPerTarget" xml:space="preserve"><value>Kiek rodomų komentarų vienas žmogus gali turėti po vienu argumentu, pozicija ar atsakymu; 0 – neribojama. Įjungus jau parašyti nepašalinami.</value></data>
   <data name="Admin.Unit.Comments:PerPersonPerTarget" xml:space="preserve"><value>komentarai (0 – neribojama)</value></data>
   <data name="Follows.Email.comments" xml:space="preserve"><value>Kai mano argumentą pakomentuoja</value></data>
+  <data name="Follows.Email.new-proposals" xml:space="preserve"><value>Kai užregistruojami pasiūlymai, kaip keisti sekamą projektą</value></data>
+  <data name="Follows.Email.ArgumentCounts" xml:space="preserve"><value>Dėl naujų argumentų atskirų laiškų nesiunčiame: kiek jų paskelbta, parašome kartu su kitomis naujienomis.</value></data>
   <data name="Follows.Email.proposals" xml:space="preserve"><value>Kai paaiškėja, kas nutiko mano palaikomam pasiūlymui</value></data>
   <data name="Sides.Older" xml:space="preserve"><value>iš jų {0} – paskyros senesnės nei 30 d.</value></data>
   <data name="Sides.Confirmed" xml:space="preserve"><value>iš jų patvirtintų asmenų: {0}</value></data>

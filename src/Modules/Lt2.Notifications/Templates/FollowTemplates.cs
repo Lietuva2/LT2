@@ -131,6 +131,37 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
     }
 
     /// <summary>
+    /// Proposals to change a followed bill were registered (design 8.33.9): how many, the day of the latest, and the link to the
+    /// bill's proposals. Never whether the person supports any, a side or a count of people.
+    /// </summary>
+    public EmailMessage NewProposals(FollowProposalsEmail model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var form = LithuanianCounts.Pick(model.Count, "One", "Few", "Many");
+        var paragraphs = new List<string>
+        {
+            l[EmailText.Greeting],
+            Format("Follow.Proposals.Body." + form, model.Count, $"{model.BillNumber} · {model.BillTitle}"),
+            Format(model.Count == 1 ? "Follow.Proposals.On" : "Follow.Proposals.LatestOn", Day(model.LatestOn)),
+            Format("Follow.Proposals.Link", Link(model.ProposalsPath)),
+            l[EmailText.Signature],
+        };
+        return Message(model.To, Format("Follow.Proposals.Subject." + form, model.Count, model.BillNumber), paragraphs, l["Follow.Reason"], model.AccountPath, model.StopToken);
+    }
+
+    /// <summary>The new proposals' part of a gathered email (design 8.33.9): a line per bill with how many, the day of the latest and the link.</summary>
+    public string NewProposalsPart(IReadOnlyList<FollowProposalsEmail> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        var lines = items.Select(m => Format(
+            m.Count == 1 ? "Gathered.NewProposals.Line.On" : "Gathered.NewProposals.Line.LatestOn",
+            $"{m.BillNumber} · {m.BillTitle}",
+            Format("Follow.Proposals.Count." + LithuanianCounts.Pick(m.Count, "One", "Few", "Many"), m.Count),
+            Day(m.LatestOn)) + "\n  " + Format("Follow.Proposals.Link", Link(m.ProposalsPath)));
+        return l["Gathered.NewProposals.Title"] + "\n" + string.Join("\n", lines);
+    }
+
+    /// <summary>
     /// An organisation the person follows made its statement on a bill public (design 8.14.14, stage B): the organisation
     /// with its label, the bill, the stance and a link to the bill's page. Never the statement's text, a side or a count.
     /// </summary>

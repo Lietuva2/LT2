@@ -22,6 +22,9 @@ public sealed record BillNews(IReadOnlyList<Guid> Reasons, IReadOnlyList<NewComm
     public BillNewsCounts Counts => new(Reasons.Count, Comments.Count, Statements.Count, Responses.Count);
 }
 
+/// <summary>An argument a bill's page shows, by when it was made public; the author only so that nobody is told of their own (design 8.24.2).</summary>
+public sealed record PublishedArgument(string BillNumber, DateTimeOffset PublishedAt, Guid AuthorUserId);
+
 /// <summary>
 /// What is new on the bills a member follows (design 8.11.8), implemented by Appeals: the texts its bill's page shows that were
 /// made public or changed after the given moment, the member's own excluded (what they wrote, their organisations' statements and
@@ -38,4 +41,11 @@ public interface IBillNews
     /// with nothing new is left out.
     /// </summary>
     Task<IReadOnlyDictionary<string, BillNewsCounts>> CountsAsync(Guid userId, IReadOnlyDictionary<string, DateTimeOffset> since, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The shown arguments on the given bills made public after <paramref name="since"/> and before <paramref name="until"/>, for the
+    /// counts in the emails of everyone who follows them (design 8.24.2): one read for all of them, whoever is told.
+    /// </summary>
+    Task<IReadOnlyList<PublishedArgument>> ArgumentsAsync(
+        IReadOnlyCollection<string> billNumbers, DateTimeOffset since, DateTimeOffset until, CancellationToken cancellationToken);
 }

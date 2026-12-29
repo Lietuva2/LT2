@@ -1379,12 +1379,14 @@ internal sealed class ParliamentImporter(
         var matched = ProposalRules.Match(rows, known.Select(p => (p.Id, bills[p.BillNumber], p.Url)).ToList());
         var authors = (await db.BillProposalAuthors.ToListAsync(ct)).ToLookup(a => a.ProposalId);
         var kept = new HashSet<Guid>();
+        var now = clock.GetUtcNow();
         for (var n = 0; n < known.Count; n++)
         {
             var p = known[n];
             if (matched[n] is not { } row)
             {
-                row = new BillProposal { Id = ids.Contains(p.Id) ? Ids.New(clock) : p.Id };
+                // One moment for all of a reading: a bill's new proposals are one piece of news for its followers (design 8.33.9).
+                row = new BillProposal { Id = ids.Contains(p.Id) ? Ids.New(clock) : p.Id, ListedAt = now };
                 db.BillProposals.Add(row);
             }
 
@@ -1397,7 +1399,7 @@ internal sealed class ParliamentImporter(
             row.RegisteredOn = p.RegisteredOn;
             row.Url = p.Url;
             // When it was withdrawn, for its supporters' email (design 8.33.8); one withdrawn before that was kept has no moment.
-            row.WithdrawnAt = !p.Withdrawn ? null : row.Withdrawn ? row.WithdrawnAt : clock.GetUtcNow();
+            row.WithdrawnAt = !p.Withdrawn ? null : row.Withdrawn ? row.WithdrawnAt : now;
             row.Withdrawn = p.Withdrawn;
             row.Institution = p.Institution;
             row.GoneAt = null;
@@ -1420,7 +1422,6 @@ internal sealed class ParliamentImporter(
             db.BillProposalAuthors.RemoveRange(had.Values);
         }
 
-        var now = clock.GetUtcNow();
         foreach (var gone in rows.Where(r => r.GoneAt is null && !kept.Contains(r.Id)))
         {
             gone.GoneAt = now;

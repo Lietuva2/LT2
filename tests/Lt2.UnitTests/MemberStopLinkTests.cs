@@ -66,7 +66,7 @@ public sealed class MemberStopLinkTests
 
     private static EmailMessage Gathered(FollowTemplates follow, string? token)
     {
-        INoticePart[] parts = [new NoticePart<FollowPlannedEmail>(MessageKinds.FollowPlannedEmail, 10, follow.PlannedPart)];
+        INoticePart[] parts = [new NoticePart<FollowPlannedEmail>(MessageKinds.FollowPlannedEmail, 10, follow.Planned, follow.PlannedPart)];
         var item = new GatheredNotice(MessageKinds.FollowPlannedEmail, JsonSerializer.SerializeToElement(Planned(token), JsonSerializerOptions.Web));
         return new GatheredTemplates(L, SiteOptions, parts).Render(new GatheredNoticesEmail(To, "daily", [item, item], Account, token));
     }

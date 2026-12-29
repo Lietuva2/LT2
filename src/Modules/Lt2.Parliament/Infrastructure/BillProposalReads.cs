@@ -77,6 +77,17 @@ internal sealed class BillProposalReads(
             .Select(f => f.Facts).Where(f => f.Open).ToList();
     }
 
+    public async Task<IReadOnlyList<ListedProposal>> ListedSinceAsync(DateTimeOffset since, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await (from p in db.BillProposals.AsNoTracking()
+                      join b in db.Bills.AsNoTracking() on p.BillId equals b.Id
+                      where p.ListedAt >= since && p.GoneAt == null && !p.Withdrawn
+                      orderby p.ListedAt, b.Number
+                      select new ListedProposal(p.Id, b.Number, p.RegisteredOn, p.ListedAt!.Value))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyDictionary<Guid, ProposalMakers>> MakersAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         if (ids.Count == 0)

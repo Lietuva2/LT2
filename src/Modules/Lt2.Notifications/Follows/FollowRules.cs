@@ -102,10 +102,11 @@ internal static class FollowRules
     public static bool VoteIsSendable(DateTimeOffset heldAt, DateTimeOffset firstSeen) => firstSeen - heldAt <= VoteSendWindow;
 
     /// <summary>
-    /// At most one "planned" email per bill per Vilnius day: a date that moves again the same day waits for the next day.
+    /// At most one email of the kind per bill per Vilnius day, for "planned" dates and new proposals: a date that moves again, or
+    /// more proposals, the same day wait for the next day.
     /// </summary>
-    public static bool PlannedMaySendNow(DateTimeOffset? lastPlannedSentForBill, DateTimeOffset now) =>
-        lastPlannedSentForBill is not { } last || VilniusTime.DateOf(last) < VilniusTime.DateOf(now);
+    public static bool MaySendToday(DateTimeOffset? lastSentForBill, DateTimeOffset now) =>
+        lastSentForBill is not { } last || VilniusTime.DateOf(last) < VilniusTime.DateOf(now);
 
     /// <summary>
     /// Whether a bill's planned date moved, and from which date (design 8.11.2): the bill's latest other planned date first seen
@@ -126,6 +127,18 @@ internal static class FollowRules
     /// </summary>
     public static bool PlannedStillHolds(DateOnly waitingDate, DateOnly? currentDate, DateTimeOffset now) =>
         currentDate == waitingDate && waitingDate >= VilniusTime.DateOf(now);
+
+    /// <summary>The key of a bill's new proposals as an event (design 8.33.9): the moment of the import that found them, one for all it found.</summary>
+    public static string ProposalsKey(DateTimeOffset listedAt) => listedAt.UtcTicks.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>
+    /// Whether a proposal the site first had at <paramref name="listedAt"/> is news (design 8.33.9): registered at most 14 days before,
+    /// as data.gov.lt gives some days later; an older one came with a first import or a bill known late.
+    /// </summary>
+    public static bool ProposalIsNews(DateOnly registeredOn, DateTimeOffset listedAt) => registeredOn >= VilniusTime.DateOf(listedAt - EventLookBack);
+
+    /// <summary>Proposals the job first sees more than three days after the site had them are recorded and never sent, as a vote.</summary>
+    public static bool ProposalsAreSendable(DateTimeOffset listedAt, DateTimeOffset firstSeen) => firstSeen - listedAt <= VoteSendWindow;
 
     /// <summary>
     /// An event goes to members who followed the bill before it was first seen; a vote, also only to those who followed

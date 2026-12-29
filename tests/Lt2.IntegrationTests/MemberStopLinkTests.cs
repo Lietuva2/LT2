@@ -22,7 +22,7 @@ public sealed partial class MemberStopLinkTests(DatabaseFixture database) : ApiT
     private const string Site = "https://lt2.pavyzdys.test";
 
     private static readonly NoticeSettingsResponse AllOn = new(true, true, true, true, true, true, true);
-    private static readonly NoticeSettingsResponse AllOff = new(false, false, false, false, false, false, false);
+    private static readonly NoticeSettingsResponse AllOff = new(false, false, false, false, false, false, false, NewProposals: false);
 
     private static readonly MailKeys Keys = new(new ConfigurationBuilder()
         .AddInMemoryCollection(new Dictionary<string, string?> { [MailKeys.ConfigurationKey] = "test-mail-hash-key" }).Build());

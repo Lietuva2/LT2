@@ -102,6 +102,9 @@ public static class MessageKinds
     /// </summary>
     public const string CommentNoticeEmail = "email.comment-notice";
 
+    /// <summary>Proposals to change a bill the person follows were registered (design 8.33.9), in the person's email rhythm.</summary>
+    public const string FollowProposalsEmail = "email.follow-proposals";
+
     /// <summary>What became of a proposal the person supports (design 8.33.8), in the person's email rhythm.</summary>
     public const string ProposalNewsEmail = "email.proposal-news";
 
@@ -362,6 +365,20 @@ public sealed record FollowClosedEmail(
     string? StopToken = null);
 
 /// <summary>
+/// Payload of <see cref="MessageKinds.FollowProposalsEmail"/> (design 8.33.9): how many proposals to change a followed bill are
+/// new since the last such email, and the day the latest of them was registered. Nothing about the person's side, support or other people.
+/// </summary>
+public sealed record FollowProposalsEmail(
+    string To,
+    string BillNumber,
+    string BillTitle,
+    int Count,
+    DateOnly LatestOn,
+    string ProposalsPath,
+    string AccountPath,
+    string? StopToken = null);
+
+/// <summary>
 /// Payload of <see cref="MessageKinds.FollowStatementEmail"/> (design 8.14.14, stage B): an organisation the person follows
 /// made its statement on a bill public. The organisation, its label, the bill and the stance; never the statement's text,
 /// the person's side or any count.
@@ -405,7 +422,8 @@ public sealed record FollowResponsesEmail(
 /// <summary>
 /// Payload of <see cref="MessageKinds.GatheredNoticesEmail"/> (design 8.24): what one member is told in one email. Each
 /// notice is the payload of the email it would be alone (its <see cref="GatheredNotice.Kind"/> says which), so a gathered
-/// email holds nothing a single one would not: nothing about the person's side, a bill's counts or other people.
+/// email holds nothing a single one would not, but for <paramref name="Arguments"/>: nothing about the person's side, a bill's
+/// participants or other people. One notice alone comes in it only when there are new arguments to count beside it.
 /// </summary>
 /// <param name="To">The member's address.</param>
 /// <param name="Rhythm"><c>immediate</c>, <c>daily</c> or <c>weekly</c>: which email it is.</param>
@@ -419,7 +437,15 @@ public sealed record FollowResponsesEmail(
 /// it lives here, in the outbox row, until the email is sent, as an MP link's token does; Notifications keeps only its hash.
 /// Null only where no link is made (a test).
 /// </param>
-public sealed record GatheredNoticesEmail(string To, string Rhythm, IReadOnlyList<GatheredNotice> Notices, string AccountPath, string? StopToken = null);
+/// <param name="Arguments">How many arguments are new on the bills the person follows (design 8.24.2); null when none. Never a reason for an email.</param>
+public sealed record GatheredNoticesEmail(
+    string To, string Rhythm, IReadOnlyList<GatheredNotice> Notices, string AccountPath, string? StopToken = null, NewArguments? Arguments = null);
+
+/// <summary>The new arguments on followed bills (design 8.24.2): a line a bill, and whether there are more bills with some than fit.</summary>
+public sealed record NewArguments(IReadOnlyList<NewArgumentsLine> Bills, bool More);
+
+/// <summary>How many arguments are new on one followed bill: a number only, no side, no author.</summary>
+public sealed record NewArgumentsLine(string BillNumber, string BillTitle, int Count, string BillPath);
 
 /// <summary>One thing in a gathered email: the kind of the email it would be alone, and that email's payload.</summary>
 /// <param name="AboutMembers">

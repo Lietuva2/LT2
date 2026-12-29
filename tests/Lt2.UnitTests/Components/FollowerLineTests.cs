@@ -62,7 +62,7 @@ public sealed class FollowerLineTests : BunitContext
     /// button, and the number has no second hint of its own there.
     /// </summary>
     [Theory]
-    [InlineData("bill", "Gausite laišką, kai projektas bus įtrauktas į darbotvarkę ir kai Seimas dėl jo balsuos.")]
+    [InlineData("bill", "Gausite laišką, kai projektas bus įtrauktas į darbotvarkę, kai bus užregistruota pasiūlymų, kaip jį keisti, ir kai Seimas dėl jo balsuos.")]
     [InlineData("mp", "Laiškuose apie jūsų sekamus projektus matysite, kaip balsavo šis Seimo narys.")]
     [InlineData("organisation", "Gausite laišką, kai organizacija paskelbs poziciją dėl projekto.")]
     [InlineData("member", "Gausite laišką, kai dalyvis paskelbs argumentą ar komentarą.")]

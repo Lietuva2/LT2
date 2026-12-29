@@ -72,6 +72,8 @@ public static class NotificationsModule
         services.AddScoped<Rhythm.IMemberNoticeKind, Follows.MemberNotices>();
         services.AddScoped<Rhythm.IMemberNoticeKind, Follows.CommentNotices>();
         services.AddScoped<Rhythm.IMemberNoticeKind, Follows.ProposalNotices>();
+        services.AddScoped<Rhythm.IMemberNoticeKind, Follows.NewProposalNotices>();
+        services.AddScoped<Rhythm.ArgumentCounts>();
         services.AddScoped<IAccountData, Follows.FollowAccountData>();
 
         // Design 8.25, 8.11.2: following a member ends with their public profile; how many follow a thing is a number only.
@@ -142,29 +144,21 @@ public static class NotificationsModule
         services.AddEmail<DigestReviewEmail, DigestReviewTemplate>(MessageKinds.DigestReviewEmail, t => t.Render);
         services.AddEmail<OrganisationCodeEmail, OrganisationTemplates>(MessageKinds.OrganisationCodeEmail, t => t.Render);
         services.AddEmail<OrganisationNoticeEmail, OrganisationTemplates>(MessageKinds.OrganisationNoticeEmail, t => t.Render);
-        services.AddEmail<FollowPlannedEmail, FollowTemplates>(MessageKinds.FollowPlannedEmail, t => t.Planned);
-        services.AddEmail<FollowCommitteeEmail, FollowTemplates>(MessageKinds.FollowCommitteeEmail, t => t.Committee);
-        services.AddEmail<FollowVotedEmail, FollowTemplates>(MessageKinds.FollowVotedEmail, t => t.Voted);
-        services.AddEmail<FollowClosedEmail, FollowTemplates>(MessageKinds.FollowClosedEmail, t => t.Closed);
-        services.AddEmail<FollowStatementEmail, FollowTemplates>(MessageKinds.FollowStatementEmail, t => t.Statement);
-        services.AddEmail<FollowResponsesEmail, FollowTemplates>(MessageKinds.FollowResponsesEmail, t => t.Responses);
-        services.AddEmail<FollowMemberEmail, FollowTemplates>(MessageKinds.FollowMemberEmail, t => t.Member);
         services.AddEmail<ProfileNoticeEmail, AccountNoticeTemplate>(MessageKinds.ProfileNoticeEmail, t => t.Profile);
 
-        // Design 8.24: the parts of the gathered email, in the switches' order; a kind's part beside the email it is alone.
+        // Design 8.24: the parts of the gathered email, in the switches' order; each kind's email alone and its part of the gathered one.
         services.AddSingleton<GatheredTemplates>();
         services.AddEmail<GatheredNoticesEmail, GatheredTemplates>(MessageKinds.GatheredNoticesEmail, t => t.Render);
-        services.AddNoticePart<FollowPlannedEmail, FollowTemplates>(MessageKinds.FollowPlannedEmail, 10, t => t.PlannedPart);
-        services.AddNoticePart<FollowCommitteeEmail, FollowTemplates>(MessageKinds.FollowCommitteeEmail, 15, t => t.CommitteePart);
-        services.AddNoticePart<FollowVotedEmail, FollowTemplates>(MessageKinds.FollowVotedEmail, 20, t => t.VotedPart);
-        services.AddNoticePart<FollowClosedEmail, FollowTemplates>(MessageKinds.FollowClosedEmail, 25, t => t.ClosedPart);
-        services.AddNoticePart<FollowStatementEmail, FollowTemplates>(MessageKinds.FollowStatementEmail, 30, t => t.StatementPart);
-        services.AddNoticePart<FollowResponsesEmail, FollowTemplates>(MessageKinds.FollowResponsesEmail, 40, t => t.ResponsesPart);
-        services.AddNoticePart<FollowMemberEmail, FollowTemplates>(MessageKinds.FollowMemberEmail, 50, t => t.MemberPart);
-        services.AddNoticePart<CommentNoticeEmail, FollowTemplates>(MessageKinds.CommentNoticeEmail, 60, t => t.CommentsPart);
-        services.AddEmail<CommentNoticeEmail, FollowTemplates>(MessageKinds.CommentNoticeEmail, t => t.Comments);
-        services.AddNoticePart<ProposalNewsEmail, FollowTemplates>(MessageKinds.ProposalNewsEmail, 70, t => t.ProposalsPart);
-        services.AddEmail<ProposalNewsEmail, FollowTemplates>(MessageKinds.ProposalNewsEmail, t => t.Proposal);
+        services.AddNotice<FollowPlannedEmail, FollowTemplates>(MessageKinds.FollowPlannedEmail, 10, t => t.Planned, t => t.PlannedPart);
+        services.AddNotice<FollowCommitteeEmail, FollowTemplates>(MessageKinds.FollowCommitteeEmail, 15, t => t.Committee, t => t.CommitteePart);
+        services.AddNotice<FollowVotedEmail, FollowTemplates>(MessageKinds.FollowVotedEmail, 20, t => t.Voted, t => t.VotedPart);
+        services.AddNotice<FollowClosedEmail, FollowTemplates>(MessageKinds.FollowClosedEmail, 25, t => t.Closed, t => t.ClosedPart);
+        services.AddNotice<FollowProposalsEmail, FollowTemplates>(MessageKinds.FollowProposalsEmail, 28, t => t.NewProposals, t => t.NewProposalsPart);
+        services.AddNotice<FollowStatementEmail, FollowTemplates>(MessageKinds.FollowStatementEmail, 30, t => t.Statement, t => t.StatementPart);
+        services.AddNotice<FollowResponsesEmail, FollowTemplates>(MessageKinds.FollowResponsesEmail, 40, t => t.Responses, t => t.ResponsesPart);
+        services.AddNotice<FollowMemberEmail, FollowTemplates>(MessageKinds.FollowMemberEmail, 50, t => t.Member, t => t.MemberPart);
+        services.AddNotice<CommentNoticeEmail, FollowTemplates>(MessageKinds.CommentNoticeEmail, 60, t => t.Comments, t => t.CommentsPart);
+        services.AddNotice<ProposalNewsEmail, FollowTemplates>(MessageKinds.ProposalNewsEmail, 70, t => t.Proposal, t => t.ProposalsPart);
         services.AddEmail<MpTakeoverLinkEmail, MpTemplates>(MessageKinds.MpTakeoverLinkEmail, t => t.Render);
         services.AddEmail<MpOfficeInvitationEmail, MpTemplates>(MessageKinds.MpOfficeInvitationEmail, t => t.OfficeInvitation);
         services.AddEmail<MpResponseNoticeEmail, MpTemplates>(MessageKinds.MpResponseNoticeEmail, t => t.Response);
@@ -219,13 +213,21 @@ public static class NotificationsModule
         services.AddSingleton<IEmailRenderer>(sp => new EmailRenderer<TModel>(kind, render(sp.GetRequiredService<TTemplate>())));
 
     /// <summary>
-    /// A kind's part of the gathered email (design 8.24): <paramref name="kind"/> is the outbox kind of the email the thing is
-    /// alone, <paramref name="order"/> its place among the parts (the switches' order: 10 planned, 20 voted, 25 closed without a vote (the voted switch), 30 statements,
-    /// 40 answers, 50 followed members, 60 comments under one's own arguments), and <paramref name="part"/> writes the part (heading and lines) from the things of that kind.
+    /// A kind of the rhythm (design 8.24): <paramref name="kind"/> is the outbox kind of the email the thing is alone, which
+    /// <paramref name="alone"/> writes; <paramref name="part"/> writes its part of the gathered email (heading and lines) from the things
+    /// of that kind, at the place <paramref name="order"/> (the switches' order: 10 planned, 20 voted, 25 closed without a vote (the voted
+    /// switch), 28 new proposals, 30 statements, 40 answers, 50 followed members, 60 comments under one's own arguments, 70 supported proposals).
     /// </summary>
-    internal static IServiceCollection AddNoticePart<TModel, TTemplate>(
-        this IServiceCollection services, string kind, int order, Func<TTemplate, Func<IReadOnlyList<TModel>, string>> part)
+    private static void AddNotice<TModel, TTemplate>(
+        this IServiceCollection services, string kind, int order, Func<TTemplate, Func<TModel, EmailMessage>> alone, Func<TTemplate, Func<IReadOnlyList<TModel>, string>> part)
         where TModel : class
-        where TTemplate : notnull =>
-        services.AddSingleton<INoticePart>(sp => new NoticePart<TModel>(kind, order, part(sp.GetRequiredService<TTemplate>())));
+        where TTemplate : notnull
+    {
+        services.AddEmail(kind, alone);
+        services.AddSingleton<INoticePart>(sp =>
+        {
+            var template = sp.GetRequiredService<TTemplate>();
+            return new NoticePart<TModel>(kind, order, alone(template), part(template));
+        });
+    }
 }

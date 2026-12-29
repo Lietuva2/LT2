@@ -26,13 +26,14 @@ public sealed class GatheredEmailTests
         var follow = new FollowTemplates(L, site);
         INoticePart[] parts =
         [
-            new NoticePart<FollowResponsesEmail>(MessageKinds.FollowResponsesEmail, 40, follow.ResponsesPart),
-            new NoticePart<FollowPlannedEmail>(MessageKinds.FollowPlannedEmail, 10, follow.PlannedPart),
-            new NoticePart<FollowStatementEmail>(MessageKinds.FollowStatementEmail, 30, follow.StatementPart),
-            new NoticePart<FollowVotedEmail>(MessageKinds.FollowVotedEmail, 20, follow.VotedPart),
-            new NoticePart<CommentNoticeEmail>(MessageKinds.CommentNoticeEmail, 60, follow.CommentsPart),
-            new NoticePart<ProposalNewsEmail>(MessageKinds.ProposalNewsEmail, 70, follow.ProposalsPart),
-            new NoticePart<FollowMemberEmail>(MessageKinds.FollowMemberEmail, 50, follow.MemberPart),
+            new NoticePart<FollowResponsesEmail>(MessageKinds.FollowResponsesEmail, 40, follow.Responses, follow.ResponsesPart),
+            new NoticePart<FollowPlannedEmail>(MessageKinds.FollowPlannedEmail, 10, follow.Planned, follow.PlannedPart),
+            new NoticePart<FollowStatementEmail>(MessageKinds.FollowStatementEmail, 30, follow.Statement, follow.StatementPart),
+            new NoticePart<FollowVotedEmail>(MessageKinds.FollowVotedEmail, 20, follow.Voted, follow.VotedPart),
+            new NoticePart<CommentNoticeEmail>(MessageKinds.CommentNoticeEmail, 60, follow.Comments, follow.CommentsPart),
+            new NoticePart<ProposalNewsEmail>(MessageKinds.ProposalNewsEmail, 70, follow.Proposal, follow.ProposalsPart),
+            new NoticePart<FollowProposalsEmail>(MessageKinds.FollowProposalsEmail, 28, follow.NewProposals, follow.NewProposalsPart),
+            new NoticePart<FollowMemberEmail>(MessageKinds.FollowMemberEmail, 50, follow.Member, follow.MemberPart),
         ];
         return new GatheredTemplates(L, site, parts);
     }
@@ -193,5 +194,41 @@ public sealed class GatheredEmailTests
         text.ShouldContain("– „Įsigaliotų vėliau“ (XVP-0412 · " + Title + ")\n  Pasiūlymas atsiimtas.");
         text.ShouldContain("sukūrė DI");
         text.ShouldNotContain("palaik", Case.Insensitive);
+    }
+
+    /// <summary>Design 8.33.9: a line a bill with how many proposals are new, in their Lithuanian form, and the day of the latest.</summary>
+    [Fact]
+    public void New_proposals_have_a_line_a_bill_between_the_votes_and_the_statements()
+    {
+        GatheredNotice New(string number, int count) => Item(MessageKinds.FollowProposalsEmail, new FollowProposalsEmail(
+            To, number, Title, count, new DateOnly(2026, 11, 16), $"/seimas/{number}?pasiulymai=5#proposals-list", "/paskyra/sekimas#email-frequency"));
+        var everything = Everything("daily");
+        var text = Templates().Render(everything with { Notices = [New(Bill, 3), New("XVP-0533", 1), New("XVP-0534", 11), .. everything.Notices] }).TextBody;
+        text.ShouldContain("Nauji pasiūlymai, kaip keisti projektus:\n– XVP-0412 · " + Title
+            + ": 3 nauji pasiūlymai, paskutinis užregistruotas 2026-11-16.\n  Pasiūlymai: https://lietuva2.test/seimas/XVP-0412?pasiulymai=5#proposals-list");
+        text.ShouldContain(": 1 naujas pasiūlymas, užregistruotas 2026-11-16.");
+        text.ShouldContain(": 11 naujų pasiūlymų, paskutinis");
+        var part = text.IndexOf("Nauji pasiūlymai", StringComparison.Ordinal);
+        part.ShouldBeGreaterThan(text.IndexOf("Seimas balsavo:", StringComparison.Ordinal));
+        part.ShouldBeLessThan(text.IndexOf("Organizacijų pozicijos:", StringComparison.Ordinal));
+    }
+
+    /// <summary>Design 8.24.2: the new arguments' counts come last; with one thing alone the email keeps that thing's own subject.</summary>
+    [Fact]
+    public void New_arguments_are_counted_last_and_an_email_with_one_thing_keeps_its_own_subject()
+    {
+        var arguments = new NewArguments([new NewArgumentsLine(Bill, Title, 5, "/seimas/XVP-0412"), new NewArgumentsLine("XVP-0533", "Kita pataisa", 21, "/seimas/XVP-0533")], More: false);
+        var everything = Everything("daily") with { Arguments = arguments };
+        var all = Templates().Render(everything);
+        all.Subject.ShouldBe("Lietuva 2.0: dienos naujienos apie tai, ką sekate");
+        all.TextBody.ShouldContain("Nauji argumentai dėl jūsų sekamų projektų:\n– XVP-0412 · " + Title + ": 5 nauji argumentai.\n  Projektas: https://lietuva2.test/seimas/XVP-0412\n– XVP-0533 · Kita pataisa: 21 naujas argumentas.");
+        all.TextBody.IndexOf("Nauji argumentai", StringComparison.Ordinal).ShouldBeGreaterThan(all.TextBody.IndexOf("Seimo narių atsakymai:", StringComparison.Ordinal));
+        all.TextBody.ShouldNotContain("kitų jūsų sekamų projektų");
+
+        var voted = everything.Notices.Single(n => n.Kind == MessageKinds.FollowVotedEmail);
+        var one = Templates().Render(everything with { Rhythm = "immediate", Notices = [voted], Arguments = arguments with { More = true } });
+        one.Subject.ShouldBe("Lietuva 2.0: Seimas balsavo dėl XVP-0412");
+        one.TextBody.ShouldContain("Rezultatas: už 74, prieš 44, susilaikė 10.");
+        one.TextBody.ShouldContain("Naujų argumentų yra ir dėl kitų jūsų sekamų projektų: https://lietuva2.test/paskyra/sekimas#followed-items");
     }
 }
