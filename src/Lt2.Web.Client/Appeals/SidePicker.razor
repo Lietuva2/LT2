@@ -15,7 +15,7 @@
    line under them invites whoever can confirm their identity and has not (6.2; owner, 2026-12-29). It stands twice on the page, in the
    voting sheet and again after the arguments (Short, without the lines), told apart by IdPrefix. The MP's own account takes no
    side (design 8.5.4, owner 2026-11-17): once the island runs it shows one line pointing to the MP's response instead. *@
-<div class="stack stack--tight" id="@(IdPrefix)side-picker">
+<div class="stack stack--tight side-picker" id="@(IdPrefix)side-picker">
     @if (!_signedIn)
     {
         <div class="pair sides">
@@ -51,7 +51,7 @@
             }
             @if (_inviteIdentity)
             {
-                <p class="small" id="@(IdPrefix)side-identity">@L["Side.Identity"] <a href="@IdentityRoutes.AccountPart">@L["Side.IdentityLink"]</a></p>
+                <p class="small side-identity" id="@(IdPrefix)side-identity">@L["Side.Identity"] <a href="@IdentityRoutes.AccountPart">@L["Side.IdentityLink"]</a></p>
             }
         }
         else if (!Short)

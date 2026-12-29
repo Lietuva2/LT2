@@ -243,9 +243,18 @@ h1[tabindex="-1"]:focus { outline: none; }
   align-self: end; position: sticky; inset-block-end: var(--sp-4);
   min-block-size: min(100%, calc(100vh - 2 * var(--sp-4)));
 }
-/* In a column the voting's heading is the column's size, and the speeches' two sides stand one under the other. */
+/* In a column the voting's heading is the column's size. */
 .bill-grid__sides h2 { font-size: var(--fs-4); line-height: 1.05; }
-.bill-grid__debates .pair--reasons { grid-template-columns: minmax(0, 1fr); }
+/* Opened, the speeches or the proposals take the page's full width, and so does what stands under them (owner, 2026-12-29). The voting's
+   column then ends above them: opening one never brings the voting back beside it. The row above takes what the voting is longer by. */
+@media (min-width: 54.01rem) {
+  .bill-grid:has(> .bill-grid__proposals > .props[open]) { grid-template-rows: repeat(3, auto) 1fr repeat(2, auto); }
+  .bill-grid:has(> .bill-grid__proposals > .props[open]) > .bill-grid__sides { grid-row-end: 5; }
+  .bill-grid:has(> .bill-grid__debates > .props[open]) { grid-template-rows: repeat(2, auto) 1fr repeat(3, auto); }
+  .bill-grid:has(> .bill-grid__debates > .props[open]) > .bill-grid__sides { grid-row-end: 4; }
+  .bill-grid > :is(.bill-grid__debates, .bill-grid__proposals):has(> .props[open]),
+  .bill-grid > .bill-grid__debates:has(> .props[open]) ~ .bill-grid__proposals { grid-column: 1 / -1; }
+}
 /* A vote's page with a moderator's part (design 7.2): that part is last in the page's order, so on a narrow screen it follows
    everything else; on a wide one it stands in the right column (.bill-body__aside) beside the main column (.bill-body__main),
    as .cols places them, and every other part spans both columns below the taller of the two, a loose stack's distance apart. */
@@ -675,6 +684,22 @@ body > .page { width: 100%; }
 .ask-again { display: grid; grid-template-columns: max-content minmax(0, 1fr) minmax(0, 20rem); gap: var(--sp-4) var(--sp-6); align-items: center; }
 .ask-again__title { font-size: var(--fs-4); line-height: 1.05; }
 @media (max-width: 54rem) { .ask-again { grid-template-columns: minmax(0, 1fr); } }
+/* On a wide screen what follows a side is the row's second line: the links under the buttons, the sentence on confirming one's identity at
+   the left, in the room under the question and the numbers (owner, 2026-12-29), so the row stays low. */
+@media (min-width: 54.01rem) {
+  .ask-again > .side-picker { display: contents; }
+  .ask-again > .side-picker > * { grid-column: 3; }
+  .ask-again > .side-picker > .side-next { grid-row: 2; }
+  .ask-again > .side-picker > .side-identity { grid-column: 1 / 3; grid-row: 2; max-inline-size: none; }
+  .ask-again { row-gap: var(--sp-2); }
+}
+/* On a wide screen it goes up with the page and stays at the top of the window from there to the page's end (owner, 2026-12-29). The lists
+   under it then keep their headings and days in their places, and what a link or the keyboard's focus lands on stops below the row. */
+@media (min-width: 54.01rem) and (min-height: 36rem) {
+  .ask-again { position: sticky; inset-block-start: 0; z-index: 3; padding-block: var(--sp-4); border-block-end: 1px solid var(--rule); }
+  .ask-again ~ .sheet :is(.list-head, .tl-date) { position: static; }
+  .ask-again ~ *, .ask-again ~ * * { scroll-margin-block-start: 9rem; }
+}
 /* Waiting (owner, 2026-11-18): before the island has started, which on a phone can take seconds, and while a press is
    sent, .sides carries aria-busy; a press before the island has started is kept (js/lt2-early.js), and from then on the
    buttons are disabled as every island control is (agents/interface.md), but they keep their full colour and words, not the dimmed disabled look: the pointer says "wait" and a slow grey sheen crosses
