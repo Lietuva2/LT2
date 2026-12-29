@@ -80,6 +80,8 @@ public sealed class ProposalImportTests(ImportDatabase database) : IAsyncLifetim
         await import.RunAsync();
         import.TakeRequests().ShouldContain(r => r.Contains("pasiulyti_ta", StringComparison.Ordinal));
         (await ProposalsAsync()).ShouldBe(before, "the same answer changes nothing");
+        const string moments = "SELECT count(DISTINCT listed_at) FROM parliament.bill_proposal WHERE listed_at IS NOT NULL";
+        (await database.ScalarAsync<long>(moments)).ShouldBe(1, "when the site first had them stays, one moment for all of a reading (design 8.33.9)");
 
         var json = Encoding.UTF8.GetString(responses.Proposals!);
         responses.Proposals = Encoding.UTF8.GetBytes(json.Replace("Jonas Petraitis", "Jonas  Petraitis", StringComparison.Ordinal)
@@ -90,6 +92,7 @@ public sealed class ProposalImportTests(ImportDatabase database) : IAsyncLifetim
 
         var after = await ProposalsAsync();
         after.Count.ShouldBe(5);
+        (await database.ScalarAsync<long>(moments)).ShouldBe(2, "the one new proposal has its own");
         after.ShouldContain(r => r.EndsWith("| Jonas Petraitis*", StringComparison.Ordinal), "spaces in a name do not lose the MP");
         (await database.ScalarAsync<long>(
             "SELECT count(*) FROM parliament.bill_proposal WHERE id = '00000000-0000-4000-8000-000000000006' AND gone_at IS NOT NULL")).ShouldBe(1, "kept, but gone");

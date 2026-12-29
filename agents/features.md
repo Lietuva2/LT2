@@ -508,6 +508,17 @@ the positions consent calls `IOutbox.ForgetKindAsync`, which takes unsent emails
 Tests: unit `ProposalNewsRulesTests`, `FollowTemplateTests`, `GatheredEmailTests`; import `ProposalImportTests`; integration
 `ProposalNewsTests`.
 
+**New proposals and new arguments on followed bills (design 8.33.9, 8.24.2; owner 2026-12-29).** The follow kind `NewProposalNotices`
+(`Follows/NewProposalNotices.cs`; `bill_event` kind `proposed`, one a bill a reading of the source; switch `new_proposals`,
+`#notice-new-proposals`), over `IBillProposals.ListedSinceAsync` (`bill_proposal.listed_at`); `FollowRules.ProposalIsNews`,
+`ProposalsAreSendable`, `MaySendToday` (the one-a-day limit it shares with "planned"). Outbox kind `email.follow-proposals`
+(`FollowProposalsEmail`, `FollowTemplates.NewProposals` and `NewProposalsPart`, order 28). Arguments are no kind: `NoticeDelivery.WriteAsync` asks
+`Rhythm/ArgumentCounts` for the people who get an email anyway (`IBillNews.ArgumentsAsync`, `follow.arguments_told_at`, the pure
+`ArgumentCountRules`) and puts them in `GatheredNoticesEmail.Arguments`; with one notice the gathered email takes that notice's own
+subject (`INoticePart.SubjectOf`). So a test that expects an email of one kind for a person on whose bills others wrote arguments
+gets a gathered one. Tests: unit `ArgumentCountRulesTests`, `FollowTemplateTests`, `GatheredEmailTests`; import `ProposalImportTests`; integration
+`NewProposalNoticeTests`.
+
 **Mentioning proposals in a text (design 8.33.7; owner 2026-12-23).** `reason.proposal_ids` and `comment.proposal_ids` (Appeals,
 `uuid[]` with a GIN index; no foreign key, the proposals are Parliament's). `AppealReads.NameableProposalsAsync` checks them where the text is
 written or edited, `NamedProposalsAsync` reads the titles and makers for a page of texts (`IBillProposals.TitlesAsync`: listed and described only).
@@ -1396,9 +1407,10 @@ The line of what the approval changed, on the agenda page and the front page (de
   (`IFollows.PurgeEventsAsync`, `FollowRules.EventRetention`; the designer's proposal). Comments are read up to two minutes
   before the run (`FollowRules.CommentsWindow`). An
   event belongs to the choice the person had when the job first saw it. A member email kind joins by declaring itself: an
-  `IMemberNoticeKind` (record, then take per pass and mark its events) and its part (`AddNoticePart`). The kinds: planned,
+  `IMemberNoticeKind` (record, then take per pass and mark its events) and its email with its part (`AddNotice`). The kinds: planned,
   voted, statements, MPs' answers, followed members (`MemberNotices`, switch `members`) and comments under one's arguments
-  (`CommentNotices`, switch `comments`), what became of supported proposals (`ProposalNotices`, switch `proposals`); codes, account and moderation
+  (`CommentNotices`, switch `comments`), what became of supported proposals (`ProposalNotices`, switch `proposals`), new proposals
+  (`NewProposalNotices`, switch `new_proposals`); codes, account and moderation
   notices, feedback and MP mail never go through it.
 - **Phone notifications (design 8.34; owner 2026-12-27: a site for the home screen, not an app).** `Lt2.Notifications/Push`:
   `PushRules` (pure: hosts, hours, freshness, retries), `WebPush` (RFC 8291 encryption, RFC 8292 signature; no package),

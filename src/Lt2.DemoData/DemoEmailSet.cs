@@ -191,6 +191,7 @@ public static class DemoEmailSet
 
         // Notices stream: follows, each alone, and the comment notice; then the gathered email with a part of every kind.
         var follows = FollowPayloads(today);
+        var arguments = new NewArguments([new NewArgumentsLine(Bill, BillTitle, 5, BillPath), new NewArgumentsLine(OtherBill, OtherBillTitle, 1, OtherBillPath)], More: true);
         Add(MessageKinds.FollowPlannedEmail, "follow-planned", to => follows.Planned with { To = to });
         Add(MessageKinds.FollowPlannedEmail, "follow-planned-moved", to => follows.PlannedMoved with { To = to });
         Add(MessageKinds.FollowCommitteeEmail, "follow-committee", to => follows.Committee with { To = to });
@@ -198,6 +199,8 @@ public static class DemoEmailSet
         Add(MessageKinds.FollowVotedEmail, "follow-voted-consensus", to => follows.Consensus with { To = to });
         Add(MessageKinds.FollowClosedEmail, "follow-closed-rejected", to => follows.Rejected with { To = to });
         Add(MessageKinds.FollowClosedEmail, "follow-closed-withdrawn", to => follows.Withdrawn with { To = to });
+        Add(MessageKinds.FollowProposalsEmail, "follow-proposals", to => follows.Proposals with { To = to });
+        Add(MessageKinds.FollowProposalsEmail, "follow-proposals-one", to => follows.OneProposal with { To = to });
         Add(MessageKinds.FollowStatementEmail, "follow-statement", to => follows.Statement with { To = to });
         Add(MessageKinds.FollowStatementEmail, "follow-statement-unconfirmed", to => follows.StatementUnconfirmed with { To = to });
         Add(MessageKinds.FollowResponsesEmail, "follow-responses", to => follows.Responses with { To = to });
@@ -207,6 +210,9 @@ public static class DemoEmailSet
         Add(MessageKinds.ProposalNewsEmail, "proposal-opinion", to => follows.ProposalOpinion with { To = to });
         Add(MessageKinds.ProposalNewsEmail, "proposal-decided", to => follows.ProposalDecided with { To = to });
         Add(MessageKinds.ProposalNewsEmail, "proposal-final-vote", to => follows.ProposalFinalVote with { To = to });
+        // One notice with the counts of new arguments (design 8.24.2): it keeps the notice's own subject.
+        Add(MessageKinds.GatheredNoticesEmail, "voted-with-arguments", to => new GatheredNoticesEmail(
+            to, "immediate", [Part(MessageKinds.FollowVotedEmail, follows.Voted with { To = to })], AccountScreens.EmailRhythm, Token, arguments with { More = false }));
         foreach (var rhythm in new[] { "immediate", "daily", "weekly" })
         {
             Add(MessageKinds.GatheredNoticesEmail, "gathered-" + rhythm, to => new GatheredNoticesEmail(
@@ -218,6 +224,8 @@ public static class DemoEmailSet
                     Part(MessageKinds.FollowCommitteeEmail, follows.Committee with { To = to }),
                     Part(MessageKinds.FollowVotedEmail, follows.Voted with { To = to }),
                     Part(MessageKinds.FollowClosedEmail, follows.Rejected with { To = to }),
+                    Part(MessageKinds.FollowProposalsEmail, follows.Proposals with { To = to }),
+                    Part(MessageKinds.FollowProposalsEmail, follows.OneProposal with { To = to }),
                     Part(MessageKinds.FollowStatementEmail, follows.Statement with { To = to }),
                     Part(MessageKinds.FollowResponsesEmail, follows.Responses with { To = to }),
                     Part(MessageKinds.FollowMemberEmail, follows.MemberArgument with { To = to }),
@@ -226,7 +234,8 @@ public static class DemoEmailSet
                     Part(MessageKinds.ProposalNewsEmail, follows.ProposalFinalVote with { To = to }),
                 ],
                 AccountScreens.EmailRhythm,
-                Token));
+                Token,
+                arguments));
         }
 
         // MP stream.
@@ -252,7 +261,9 @@ public static class DemoEmailSet
         CommentNoticeEmail Comments,
         ProposalNewsEmail ProposalOpinion,
         ProposalNewsEmail ProposalDecided,
-        ProposalNewsEmail ProposalFinalVote);
+        ProposalNewsEmail ProposalFinalVote,
+        FollowProposalsEmail Proposals,
+        FollowProposalsEmail OneProposal);
 
     private static FollowSet FollowPayloads(DateOnly today)
     {
@@ -313,7 +324,9 @@ public static class DemoEmailSet
                 ],
                 NotKnown = true,
                 ProposalPath = BillTextLinks.ToProposal(OtherBill, proposalId),
-            });
+            },
+            new FollowProposalsEmail(to, Bill, BillTitle, 3, today.AddDays(-1), BillTextLinks.ToProposals(Bill), account, Token),
+            new FollowProposalsEmail(to, OtherBill, OtherBillTitle, 1, today.AddDays(-2), BillTextLinks.ToProposals(OtherBill), account, Token));
     }
 
     private static void AddMpMail(List<DemoEmail> list, DateTimeOffset now, DateOnly today)

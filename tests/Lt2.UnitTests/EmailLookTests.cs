@@ -93,7 +93,7 @@ public sealed class EmailLookTests
         var follow = new FollowTemplates(L, SiteOptions);
         var planned = new FollowPlannedEmail("ruta.mockute@pavyzdys.test", "XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa", "adoption", new DateOnly(2026, 11, 19), "/seimas/XVP-0412", AccountScreens.EmailRhythm, Token);
         var other = planned with { BillNumber = "XVP-0413", BillTitle = "Akcizų įstatymo pataisa", Date = new DateOnly(2026, 11, 20), BillPath = "/seimas/XVP-0413" };
-        INoticePart[] parts = [new NoticePart<FollowPlannedEmail>(MessageKinds.FollowPlannedEmail, 10, follow.PlannedPart)];
+        INoticePart[] parts = [new NoticePart<FollowPlannedEmail>(MessageKinds.FollowPlannedEmail, 10, follow.Planned, follow.PlannedPart)];
         GatheredNotice Item(FollowPlannedEmail e) => new(MessageKinds.FollowPlannedEmail, JsonSerializer.SerializeToElement(e, JsonSerializerOptions.Web));
         return new GatheredTemplates(L, SiteOptions, parts).Render(new GatheredNoticesEmail(planned.To, "daily", [Item(planned), Item(other)], AccountScreens.EmailRhythm, Token));
     }

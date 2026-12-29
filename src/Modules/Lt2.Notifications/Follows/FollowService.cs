@@ -158,7 +158,7 @@ internal sealed class FollowService(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var row = await db.NoticeSettings.AsNoTracking().FirstOrDefaultAsync(n => n.UserId == userId, cancellationToken);
-        return new NoticeSettings(row?.Planned ?? true, row?.Voted ?? true, row?.Statements ?? true, row?.Responses ?? true, row?.Members ?? true, row?.Comments ?? true, row?.Proposals ?? true);
+        return new NoticeSettings(row?.Planned ?? true, row?.Voted ?? true, row?.Statements ?? true, row?.Responses ?? true, row?.Members ?? true, row?.Comments ?? true, row?.Proposals ?? true, row?.NewProposals ?? true);
     }
 
     public async Task<Result<Unit>> SetNoticesAsync(Guid userId, NoticeSettings settings, CancellationToken cancellationToken)
@@ -185,6 +185,7 @@ internal sealed class FollowService(
         row.Members = settings.Members;
         row.Comments = settings.Comments;
         row.Proposals = settings.Proposals;
+        row.NewProposals = settings.NewProposals;
         row.ChangedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
@@ -298,7 +299,7 @@ internal sealed class FollowService(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await LockNoticeSettingsAsync(db, id, cancellationToken);
         var row = await db.NoticeSettings.FirstOrDefaultAsync(n => n.UserId == id, cancellationToken);
-        if (row is { Planned: false, Voted: false, Statements: false, Responses: false, Members: false, Comments: false, Proposals: false })
+        if (row is { Planned: false, Voted: false, Statements: false, Responses: false, Members: false, Comments: false, Proposals: false, NewProposals: false })
         {
             return;
         }
@@ -309,7 +310,7 @@ internal sealed class FollowService(
             db.NoticeSettings.Add(row);
         }
 
-        row.Planned = row.Voted = row.Statements = row.Responses = row.Members = row.Comments = row.Proposals = false;
+        row.Planned = row.Voted = row.Statements = row.Responses = row.Members = row.Comments = row.Proposals = row.NewProposals = false;
         row.ChangedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
 
@@ -409,10 +410,10 @@ internal sealed class FollowAccountData(IDbContextFactory<NotificationsDb> conte
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var follows = await db.Follows.AsNoTracking().Where(f => f.UserId == userId).OrderBy(f => f.CreatedAt)
-            .Select(f => new { kind = f.Kind, key = f.Key, followedAt = f.CreatedAt, lastSeenAt = f.Kind == FollowKinds.Bill ? f.LastSeenAt : (DateTimeOffset?)null })
+            .Select(f => new { kind = f.Kind, key = f.Key, followedAt = f.CreatedAt, lastSeenAt = f.Kind == FollowKinds.Bill ? f.LastSeenAt : (DateTimeOffset?)null, argumentsToldAt = f.ArgumentsToldAt })
             .ToListAsync(cancellationToken);
         var notices = await db.NoticeSettings.AsNoTracking().Where(n => n.UserId == userId)
-            .Select(n => new { planned = n.Planned, voted = n.Voted, statements = n.Statements, responses = n.Responses, members = n.Members, comments = n.Comments, proposals = n.Proposals, frequency = n.Frequency, frequencySince = n.FrequencySince, previousFrequency = n.PreviousFrequency, previousSince = n.PreviousSince, changedAt = n.ChangedAt }).FirstOrDefaultAsync(cancellationToken);
+            .Select(n => new { planned = n.Planned, voted = n.Voted, statements = n.Statements, responses = n.Responses, members = n.Members, comments = n.Comments, proposals = n.Proposals, newProposals = n.NewProposals, frequency = n.Frequency, frequencySince = n.FrequencySince, previousFrequency = n.PreviousFrequency, previousSince = n.PreviousSince, changedAt = n.ChangedAt }).FirstOrDefaultAsync(cancellationToken);
         // Design 8.19.3 (owner, 2026-11-17): an office member's own choice of copies of the MP's summaries.
         var officeCopies = await db.OfficeCopies.AsNoTracking().Where(c => c.UserId == userId)
             .Select(c => new { mpSeimasPersonId = c.SeimasPersonId, frequency = c.Frequency, changedAt = c.ChangedAt }).ToListAsync(cancellationToken);

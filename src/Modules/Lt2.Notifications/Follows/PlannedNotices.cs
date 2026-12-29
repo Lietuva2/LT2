@@ -86,7 +86,7 @@ internal sealed class PlannedNotices(IDbContextFactory<NotificationsDb> contexts
                 continue;
             }
 
-            if (oneADay && !FollowRules.PlannedMaySendNow(lastSent.GetValueOrDefault(e.BillNumber), pass.Now))
+            if (oneADay && !FollowRules.MaySendToday(lastSent.GetValueOrDefault(e.BillNumber), pass.Now))
             {
                 continue;
             }

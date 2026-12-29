@@ -251,7 +251,8 @@ for the lawyer).
 3. Only from 08:00 to 22:00. If no: other hours, or a setting.
 4. The bill's title shows on a locked screen. If no: only "Naujiena apie sekamą projektą", the title after opening.
 5. Signing out turns them off in that browser. If no: they go on until turned off.
-6. Edge on Windows is refused: its push service's addresses vary (`*.notify.windows.com`), and the allowlist holds exact
+6. New proposals on a followed bill come by email only (8.33.9). If no: they are a fourth kind on phones.
+7. Edge on Windows is refused: its push service's addresses vary (`*.notify.windows.com`), and the allowlist holds exact
    hosts. If no: a rule for that one suffix.
 
 To check before it is relied on: a real iPhone (added to the home screen), from the trial. On a real Android phone installing
@@ -340,8 +341,12 @@ the site and the first notification work (owner, 2026-12-27).
   (`AppealUi` `Proposals.*`, `Proposal.*`, `Sides.Proposal`, `Digest.Proposals*`), the list (`AppealText` `ProposalList.*`,
   `List.Tab.Proposals`), the methodology (`Method.Proposals*`, `Method.Digests.Proposals*`), the summaries (`EmailTemplates`
   `Digest.Proposals*`, `Digest.SideProposal`), the settings' help, the positions consent of 2026-12-27 with the account page's
-  part (`Consent.*`, `PositionConsent.*`), the email about what became of a supported proposal with its part and its switch
+  part (`Consent.*`, `PositionConsent.*`), the email about new proposals on a followed bill with its part and its switch
+  (`EmailTemplates` `Follow.Proposals.*`, `Gathered.NewProposals.*`; `AppealUi` `Follows.Email.new-proposals`, `Follow.What.bill`),
+  the email about what became of a supported proposal with its part and its switch
   (`EmailTemplates` `Follow.Proposal.*`, `Gathered.Proposals.*`; `AppealUi` `Follows.Email.proposals`) and the privacy notice (`Privacy.Positions.*`), and the titles and texts the AI writes.
+- 8.24.2: how many arguments are new, at the end of an email, and the line about it under the switches (`EmailTemplates`
+  `Gathered.Arguments.*`, `Arguments.New.*`; `AppealUi` `Follows.Email.ArgumentCounts`; `LegalText` `Privacy.Data.Fact6.Value`).
 - 8.32: the committees' copy: the row tag "Komitete planuojama {month} {day} d.", the bill page's committee block and its
   hint, the agenda's sheet "Komitetų posėdžiai" with its filter ("Komitetas", "Visi komitetai", "Šis komitetas per
   artimiausias 14 dienų posėdžių su įrašytais projektais neturi."), `/projektai`'s "Svarstomi komitete per 14 dienų", the

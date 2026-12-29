@@ -505,4 +505,25 @@
   <data name="Follow.Proposal.Ai" xml:space="preserve"><value>Pasiūlymo pavadinimą sukūrė DI, nes registruoti pasiūlymai savo pavadinimų neturi.</value></data>
   <data name="Gathered.Proposals.Title" xml:space="preserve"><value>Pasiūlymai, kaip keisti projektus:</value></data>
   <data name="Gathered.Proposals.Line" xml:space="preserve"><value>– „{0}“ ({1})</value></data>
+  <data name="Follow.Proposals.Subject.One" xml:space="preserve"><value>Lietuva 2.0: {0} naujas pasiūlymas, kaip keisti {1}</value></data>
+  <data name="Follow.Proposals.Subject.Few" xml:space="preserve"><value>Lietuva 2.0: {0} nauji pasiūlymai, kaip keisti {1}</value></data>
+  <data name="Follow.Proposals.Subject.Many" xml:space="preserve"><value>Lietuva 2.0: {0} naujų pasiūlymų, kaip keisti {1}</value></data>
+  <data name="Follow.Proposals.Body.One" xml:space="preserve"><value>Seime užregistruotas {0} naujas pasiūlymas, kaip keisti jūsų sekamą projektą {1}.</value></data>
+  <data name="Follow.Proposals.Body.Few" xml:space="preserve"><value>Seime užregistruoti {0} nauji pasiūlymai, kaip keisti jūsų sekamą projektą {1}.</value></data>
+  <data name="Follow.Proposals.Body.Many" xml:space="preserve"><value>Seime užregistruota {0} naujų pasiūlymų, kaip keisti jūsų sekamą projektą {1}.</value></data>
+  <data name="Follow.Proposals.On" xml:space="preserve"><value>Užregistruotas {0}.</value></data>
+  <data name="Follow.Proposals.LatestOn" xml:space="preserve"><value>Paskutinis užregistruotas {0}.</value></data>
+  <data name="Follow.Proposals.Link" xml:space="preserve"><value>Pasiūlymai: {0}</value></data>
+  <data name="Follow.Proposals.Count.One" xml:space="preserve"><value>{0} naujas pasiūlymas</value></data>
+  <data name="Follow.Proposals.Count.Few" xml:space="preserve"><value>{0} nauji pasiūlymai</value></data>
+  <data name="Follow.Proposals.Count.Many" xml:space="preserve"><value>{0} naujų pasiūlymų</value></data>
+  <data name="Gathered.NewProposals.Title" xml:space="preserve"><value>Nauji pasiūlymai, kaip keisti projektus:</value></data>
+  <data name="Gathered.NewProposals.Line.On" xml:space="preserve"><value>– {0}: {1}, užregistruotas {2}.</value></data>
+  <data name="Gathered.NewProposals.Line.LatestOn" xml:space="preserve"><value>– {0}: {1}, paskutinis užregistruotas {2}.</value></data>
+  <data name="Gathered.Arguments.Title" xml:space="preserve"><value>Nauji argumentai dėl jūsų sekamų projektų:</value></data>
+  <data name="Gathered.Arguments.Line" xml:space="preserve"><value>– {0}: {1}.</value></data>
+  <data name="Gathered.Arguments.More" xml:space="preserve"><value>Naujų argumentų yra ir dėl kitų jūsų sekamų projektų: {0}</value></data>
+  <data name="Arguments.New.One" xml:space="preserve"><value>{0} naujas argumentas</value></data>
+  <data name="Arguments.New.Few" xml:space="preserve"><value>{0} nauji argumentai</value></data>
+  <data name="Arguments.New.Many" xml:space="preserve"><value>{0} naujų argumentų</value></data>
 </root>

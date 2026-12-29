@@ -47,7 +47,7 @@ public sealed record FollowedMemberResponse(string ProfileId, string DisplayName
 /// Which follow emails are on: a followed bill is planned; the Seimas voted on it (design 8.11.2); a followed organisation
 /// made a statement public (design 8.14.14); MPs answered on a followed bill (design 8.20.1); a followed member published an
 /// argument (design 8.25.5); someone commented under the person's own argument (design 8.23.9); something became of a proposal
-/// the person supports (design 8.33.8); and how often they come
+/// the person supports (design 8.33.8); proposals to change a followed bill were registered (design 8.33.9); and how often they come
 /// (<see cref="NoticeFrequencies"/>, design 8.24; changed at <see cref="NoticeFrequencyRoutes.Mine"/>).
 /// </summary>
 public sealed record NoticeSettingsResponse(
@@ -58,7 +58,8 @@ public sealed record NoticeSettingsResponse(
     bool Members = true,
     bool Comments = true,
     bool Proposals = true,
-    string Frequency = NoticeFrequencies.Immediate);
+    string Frequency = NoticeFrequencies.Immediate,
+    bool NewProposals = true);
 
 public sealed record NoticeSettingsRequest
 {
@@ -78,6 +79,9 @@ public sealed record NoticeSettingsRequest
 
     /// <summary>It became known what happened to a proposal the person supports (design 8.33.8).</summary>
     public bool Proposals { get; init; } = true;
+
+    /// <summary>"Kai užregistruojami pasiūlymai, kaip keisti sekamą projektą" (design 8.33.9).</summary>
+    public bool NewProposals { get; init; } = true;
 }
 
 public static class FollowRoutes

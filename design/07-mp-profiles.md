@@ -122,7 +122,7 @@ stands only on the profile, orders no list and is never added up per faction or 
   by the dataset's own row id, with its revision as written, its date, its e-seimas link, whether its title says it was
   withdrawn ("(atsiimtas)"), and its authors: the MPs, each name read from "Seimo narys …" or "Seimo narė …" and matched
   by name among the term's MPs (a name with no match is kept as written), or else the sending institution, unless that
-  is the Seimas itself. A private person's name is never there to keep. A proposal the answer no longer holds is
+  is the Seimas itself. When the site first had it is kept (`listed_at`; followers are told of new ones, 8.33.9). A private person's name is never there to keep. A proposal the answer no longer holds is
   shown nowhere from then on but kept (`gone_at`), so when the source lists it again its description, what a moderator did
   with it and its support are its own still. A proposal is the same one while the answer has the same bill and
   e-seimas document, also under another row id (when the document is listed once); a row that moves to another bill or document is another proposal, which starts with no description

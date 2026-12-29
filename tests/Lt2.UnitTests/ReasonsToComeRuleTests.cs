@@ -158,13 +158,13 @@ public sealed class FollowRuleTests
     [Fact]
     public void At_most_one_planned_email_per_bill_per_Vilnius_day()
     {
-        FollowRules.PlannedMaySendNow(null, Now).ShouldBeTrue();
-        FollowRules.PlannedMaySendNow(Now.AddHours(-1), Now).ShouldBeFalse();
+        FollowRules.MaySendToday(null, Now).ShouldBeTrue();
+        FollowRules.MaySendToday(Now.AddHours(-1), Now).ShouldBeFalse();
 
         // 22:30 UTC on the 12th is already the 13th in Vilnius.
-        FollowRules.PlannedMaySendNow(new DateTimeOffset(2026, 11, 12, 22, 30, 0, TimeSpan.Zero), Now).ShouldBeFalse();
-        FollowRules.PlannedMaySendNow(new DateTimeOffset(2026, 11, 12, 22, 30, 0, TimeSpan.Zero), Now.AddDays(1)).ShouldBeTrue();
-        FollowRules.PlannedMaySendNow(new DateTimeOffset(2026, 11, 12, 20, 0, 0, TimeSpan.Zero), Now).ShouldBeTrue();
+        FollowRules.MaySendToday(new DateTimeOffset(2026, 11, 12, 22, 30, 0, TimeSpan.Zero), Now).ShouldBeFalse();
+        FollowRules.MaySendToday(new DateTimeOffset(2026, 11, 12, 22, 30, 0, TimeSpan.Zero), Now.AddDays(1)).ShouldBeTrue();
+        FollowRules.MaySendToday(new DateTimeOffset(2026, 11, 12, 20, 0, 0, TimeSpan.Zero), Now).ShouldBeTrue();
     }
 
     [Fact]

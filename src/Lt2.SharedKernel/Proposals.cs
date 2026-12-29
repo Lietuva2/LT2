@@ -35,6 +35,9 @@ public sealed record ProposalFacts(
 /// <param name="HeldAt">When the vote was held; of several votes that decided alike, the last one.</param>
 public sealed record ProposalDecisionFact(string Outcome, string? Part, DateOnly On, long? VoteId, bool AtAdoption = false, DateTimeOffset? HeldAt = null);
 
+/// <summary>A proposal the source lists, as the bill's followers are told of it (design 8.33.9): when it was registered, and when the site first had it.</summary>
+public sealed record ListedProposal(Guid Id, string BillNumber, DateOnly RegisteredOn, DateTimeOffset ListedAt);
+
 /// <summary>The proposal a vote of the Seimas was on, and the part of it the vote names ("3 straipsnis", null for the whole).</summary>
 public sealed record VotedProposalFact(ProposalFacts Proposal, string? Part);
 
@@ -85,6 +88,12 @@ public interface IBillProposals
 
     /// <summary>Every open proposal that has a description, the newest first (design 8.33.4).</summary>
     Task<IReadOnlyList<ProposalFacts>> OpenDescribedAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The proposals the site first had at or after <paramref name="since"/>, neither withdrawn nor gone from the source (design
+    /// 8.33.9). One cheap read: nothing is worked out about whether they are still considered.
+    /// </summary>
+    Task<IReadOnlyList<ListedProposal>> ListedSinceAsync(DateTimeOffset since, CancellationToken cancellationToken);
 
     /// <summary>The proposal a vote was on (design 8.18); null for a vote on something else, and when it may have been on another.</summary>
     Task<VotedProposalFact?> OfVoteAsync(long voteId, CancellationToken cancellationToken);

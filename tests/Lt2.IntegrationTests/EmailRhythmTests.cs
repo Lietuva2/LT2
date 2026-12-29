@@ -365,7 +365,7 @@ public sealed class EmailRhythmTests(DatabaseFixture database) : ApiTest(databas
                 var follower = await FollowerAsync(frequency);
                 people.Add(follower);
                 using var off = await follower.Browser.SendAsync(
-                    HttpMethod.Put, FollowRoutes.Notices, new NoticeSettingsRequest { Planned = false, Voted = false, Statements = false, Responses = false, Members = false, Comments = false, Proposals = false });
+                    HttpMethod.Put, FollowRoutes.Notices, new NoticeSettingsRequest { Planned = false, Voted = false, Statements = false, Responses = false, Members = false, Comments = false, Proposals = false, NewProposals = false });
                 off.StatusCode.ShouldBe(HttpStatusCode.NoContent);
             }
 

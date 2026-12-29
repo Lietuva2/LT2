@@ -196,6 +196,24 @@ public sealed class FollowTemplateTests
         Templates().Voted(new FollowVotedEmail("r@pavyzdys.test", "XVP-0533", "Pataisa", "presentation", new DateOnly(2026, 3, 17), true, null, null, null, null, "/seimas/balsavimai/1", [], "/paskyra#followed-items"))
             .TextBody.ShouldContain("bendru sutarimu");
 
+    /// <summary>Design 8.33.9: how many proposals to change the followed bill are new, and nothing about supporting them.</summary>
+    [Theory]
+    [InlineData(1, "Lietuva 2.0: 1 naujas pasiūlymas, kaip keisti XVP-0412", "Seime užregistruotas 1 naujas pasiūlymas, kaip keisti jūsų sekamą projektą XVP-0412 · ", "\nUžregistruotas 2026-11-17.")]
+    [InlineData(3, "Lietuva 2.0: 3 nauji pasiūlymai, kaip keisti XVP-0412", "Seime užregistruoti 3 nauji pasiūlymai, kaip keisti jūsų sekamą projektą XVP-0412 · ", "\nPaskutinis užregistruotas 2026-11-17.")]
+    [InlineData(110, "Lietuva 2.0: 110 naujų pasiūlymų, kaip keisti XVP-0412", "Seime užregistruota 110 naujų pasiūlymų, kaip keisti jūsų sekamą projektą XVP-0412 · ", "\nPaskutinis užregistruotas 2026-11-17.")]
+    public void The_new_proposals_email_says_how_many_came_and_when_the_latest_was_registered(int count, string subject, string body, string day)
+    {
+        var email = Templates().NewProposals(new FollowProposalsEmail("ruta@pavyzdys.test", "XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa", count, new DateOnly(2026, 11, 17),
+            "/seimas/XVP-0412?pasiulymai=5#proposals-list", "/paskyra/sekimas#email-frequency"));
+        email.Subject.ShouldBe(subject);
+        email.TextBody.ShouldContain(body);
+        email.TextBody.ShouldContain(day);
+        email.TextBody.ShouldContain("Pasiūlymai: ");
+        email.TextBody.ShouldContain("Šį laišką gavote, nes sekate šį projektą");
+        email.TextBody.ShouldNotContain("palaik", Case.Insensitive);
+        email.TextBody.ShouldNotContain("{", Case.Sensitive);
+    }
+
     private static string Proposal(bool notKnown, params ProposalNewsLine[] lines) =>
         Templates().Proposal(new ProposalNewsEmail("ruta@pavyzdys.test", "XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa", "Mažesnis tarifas parduodant šeimos verslą", true,
             lines, notKnown, "/seimas/XVP-0412?pasiulymai=5#proposals-list", "/paskyra/sekimas#email-frequency")).TextBody;

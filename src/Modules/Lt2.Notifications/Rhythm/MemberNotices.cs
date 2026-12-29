@@ -8,14 +8,13 @@ namespace Lt2.Notifications.Rhythm;
 
 /// <summary>
 /// One kind of member email that goes in the person's rhythm (design 8.24): the four follow emails (planned, voted, an
-/// organisation's statement, MPs' answers), followed members' texts (8.25.5) and comments under one's arguments (8.23.9). A kind joins
+/// organisation's statement, MPs' answers), new proposals to followed bills (8.33.9), followed members' texts (8.25.5) and comments under one's arguments (8.23.9). A kind joins
 /// by declaring itself, with no change to the follow job:
 /// <list type="number">
 /// <item>a class implementing this interface, registered in <see cref="NotificationsModule.AddNotificationsModule"/> with
 /// <c>services.AddScoped&lt;IMemberNoticeKind, MyNotices&gt;()</c>;</item>
-/// <item>its part of the gathered email, registered in <see cref="NotificationsModule.AddNotificationsDispatcher"/> with
-/// <c>services.AddNoticePart&lt;MyEmail, MyTemplates&gt;(MessageKinds.MyEmail, order, t =&gt; t.MyPart)</c>, beside the
-/// <c>AddEmail</c> of the email it is alone;</item>
+/// <item>the email it is alone and its part of the gathered one, registered in <see cref="NotificationsModule.AddNotificationsDispatcher"/>
+/// with <c>services.AddNotice&lt;MyEmail, MyTemplates&gt;(MessageKinds.MyEmail, order, t =&gt; t.MyEmail, t =&gt; t.MyPart)</c>;</item>
 /// <item>its switch on <see cref="NoticeSetting"/>, read in <see cref="TakeAsync"/> through <see cref="NoticePass.Tells"/>.</item>
 /// </list>
 /// The emails it never covers (codes, account and moderation notices, feedback, MP mail) do not go through here: they go at
