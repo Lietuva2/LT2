@@ -67,6 +67,32 @@ public sealed class SquashedMigrationsTests(DatabaseFixture database)
         });
 
     /// <summary>
+    /// A partial restore: a module's tables without its history look like a new module's schema only until the first
+    /// <c>CREATE TABLE</c>. <c>audit</c> has no old migrations to replace, and its history covers <c>config</c> too.
+    /// </summary>
+    [Theory]
+    [InlineData("notify", "DELETE FROM notify.__ef_migrations_history")]
+    [InlineData("notify", "DROP TABLE notify.__ef_migrations_history")]
+    [InlineData("audit", "DROP TABLE audit.__ef_migrations_history, audit.event")]
+    public async Task Tables_without_their_migration_history_are_refused_and_left_as_they_were(string schema, string loss) =>
+        await WithOwnDatabaseAsync("lt2_squashed_lost", async (configuration, connection) =>
+        {
+            foreach (var (module, _, old) in SquashedMigrations.Modules)
+            {
+                await RewriteHistoryAsync(connection, module, old);
+            }
+
+            await ScalarAsync(connection, loss);
+            var before = await StateAsync(connection);
+
+            var refused = await Should.ThrowAsync<InvalidOperationException>(
+                () => MigrationRunner.RunAsync(configuration, [], TestContext.Current.CancellationToken));
+
+            refused.Message.ShouldContain($"its migration history ({schema}.__ef_migrations_history) is missing or empty. Nothing was changed.");
+            (await StateAsync(connection)).ShouldBe(before);
+        });
+
+    /// <summary>
     /// The upgrade a deploy tries with new passwords, while the previous version still runs: refused before the first change, so
     /// that version still signs in to the database. In a PostgreSQL of its own, since roles belong to the whole server.
     /// </summary>
@@ -178,7 +204,9 @@ public sealed class SquashedMigrationsTests(DatabaseFixture database)
         var state = new List<string>();
         foreach (var (schema, _, _) in SquashedMigrations.Modules)
         {
-            state.AddRange((await HistoryAsync(connection, schema)).Select(id => $"{schema} {id}"));
+            state.AddRange(await ScalarAsync(connection, $"SELECT to_regclass('{schema}.__ef_migrations_history') IS NOT NULL") is true
+                ? (await HistoryAsync(connection, schema)).Select(id => $"{schema} {id}")
+                : [$"{schema} without a history"]);
         }
 
         state.AddRange(await ColumnAsync(connection, "SELECT concat_ws(' ', rolname, rolcanlogin, rolpassword) FROM pg_authid WHERE rolname LIKE 'lt2%' ORDER BY 1"));
