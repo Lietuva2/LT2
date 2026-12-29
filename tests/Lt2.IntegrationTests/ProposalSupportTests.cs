@@ -300,7 +300,7 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
             searched.ShouldNotContain($"id=\"bill-{Other}\"");
             searched.ShouldContain("value=\"verslą\"");
             searched.ShouldContain("href=\"/projektai/pasiulymai?q=versl%C4%85&rikiuoti=palaikymas\"", Case.Sensitive, "an order keeps the search");
-            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai/pasiulymai?q=niekotokio")).ShouldContain("Pagal šią paiešką pasiūlymų nerasta.");
+            WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai/pasiulymai?q=niekotokio")).ShouldContain("Tokių pasiūlymų nerasta.");
 
             // A closed record has nothing left to support.
             await Database.ExecuteAsync("UPDATE appeals.bill_record SET status = 'closed' WHERE bill_number = @b", ("b", Other));
@@ -310,6 +310,75 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
         {
             await Database.ExecuteAsync("DELETE FROM parliament.planned_item WHERE bill_number = @b", ("b", Bill));
         }
+    }
+
+    /// <summary>
+    /// Design 8.33.4 (owner, 2026-12-29): "Mano" and "Komitetas" on the list of proposals, as on the lists of bills. "Mano" is the
+    /// member's own answer, never kept, and refused to a visitor, whose <c>mano=taip</c> the page ignores.
+    /// </summary>
+    [Fact]
+    public async Task The_list_of_all_proposals_narrows_to_the_members_bills_and_to_a_committees()
+    {
+        const string committee = "biudzeto-ir-finansu-komitetas";
+        var ct = TestContext.Current.CancellationToken;
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        using var visitor = NewBrowser();
+        await member.FollowBillAsync(Other);
+        await Database.ExecuteAsync(
+            """
+            UPDATE parliament.bill SET lead_committee_id = (
+                SELECT b.id FROM parliament.body b WHERE b.slug = @s AND b.term_id = (
+                    SELECT t.id FROM parliament.term t WHERE EXISTS (SELECT 1 FROM parliament.mandate m WHERE m.term_id = t.id)
+                    ORDER BY (t."to" IS NULL) DESC, t.id DESC LIMIT 1))
+            WHERE number = @b
+            """,
+            ("s", committee), ("b", Bill));
+
+        static List<string> Of(ProposalBillsResponse page) => page.Items.Select(i => i.Bill.Number).ToList();
+        using (var answer = await member.Client.GetAsync(ParliamentRoutes.Proposals + "?mine=true", ct))
+        {
+            answer.Headers.CacheControl!.NoStore.ShouldBeTrue("the member's own answer is never kept");
+            answer.Headers.ETag.ShouldBeNull();
+        }
+
+        var mine = await member.GetJsonAsync<ProposalBillsResponse>(ParliamentRoutes.Proposals + "?mine=true&limit=200");
+        (string.Join(',', Of(mine)), mine.Total).ShouldBe((Other, 1));
+        using (var refused = await visitor.Client.GetAsync(ParliamentRoutes.Proposals + "?mine=true", ct))
+        {
+            refused.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        }
+
+        var led = Of(await visitor.GetJsonAsync<ProposalBillsResponse>($"{ParliamentRoutes.Proposals}?committee={committee}&limit=200"));
+        led.ShouldContain(Bill);
+        led.ShouldNotContain(Other);
+        Of(await member.GetJsonAsync<ProposalBillsResponse>($"{ParliamentRoutes.Proposals}?committee={committee}&mine=true")).ShouldBeEmpty("both together");
+
+        async Task<string> PageAsync(TestBrowser browser, string query) => WebUtility.HtmlDecode(await browser.Client.GetStringAsync("/projektai/pasiulymai?" + query, ct));
+        var own = await PageAsync(member, "mano=taip");
+        own.ShouldContain($"id=\"bill-{Other}\"");
+        own.ShouldNotContain($"id=\"bill-{Bill}\"");
+        own.ShouldContain("<b aria-current=\"page\" id=\"interest-mine\">Mano <span class=\"num\">1</span></b>");
+        own.ShouldContain("<input type=\"hidden\" name=\"mano\" value=\"taip\"", customMessage: "a search stays in \"Mano\"");
+        own.ShouldContain("href=\"/projektai/pasiulymai?rikiuoti=naujausi&mano=taip\" id=\"sort-naujausi\"", customMessage: "an order keeps it");
+        own.ShouldContain("<a href=\"/projektai/pasiulymai\" id=\"to-all\">Visi projektai su pasiūlymais: ");
+        own.ShouldNotContain("id=\"proposal-clear\"", customMessage: "it is no filter to clear");
+
+        var ofCommittee = await PageAsync(visitor, $"rodyti=200&komitetas={committee}");
+        ofCommittee.ShouldContain($"id=\"bill-{Bill}\"");
+        ofCommittee.ShouldNotContain($"id=\"bill-{Other}\"");
+        ofCommittee.ShouldContain("Filtrai (1)");
+        ofCommittee.ShouldContain($"href=\"/projektai/pasiulymai?rikiuoti=naujausi&komitetas={committee}\" id=\"sort-naujausi\"");
+        ofCommittee.ShouldContain("href=\"/projektai/pasiulymai\" id=\"proposal-clear\"");
+
+        var both = await PageAsync(member, $"mano=taip&komitetas={committee}");
+        both.ShouldContain("Tokių pasiūlymų nerasta.");
+        both.ShouldContain("href=\"/projektai/pasiulymai?mano=taip\" id=\"proposal-clear\"", customMessage: "clearing stays in \"Mano\"");
+
+        var theirs = await PageAsync(visitor, "mano=taip&rodyti=200");
+        theirs.ShouldNotContain("id=\"interest-mine\"");
+        theirs.ShouldContain($"id=\"bill-{Bill}\"", customMessage: "a visitor's mano=taip is ignored");
+        (await PageAsync(visitor, "komitetas=nera-tokio&rodyti=200")).ShouldContain($"id=\"bill-{Other}\"", customMessage: "an unknown committee is none");
     }
 
     /// <summary>

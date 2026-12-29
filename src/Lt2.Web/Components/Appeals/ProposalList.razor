@@ -5,50 +5,57 @@
 @using Lt2.Web.Client.Parliament
 @inject Lt2.Web.Services.Islands Islands
 @inject IProposalsApi Proposals
+@inject IParliamentApi Parliament
 @inject IStringLocalizer<AppealText> T
 @inject IStringLocalizer<AppealUi> U
 @inject Formats F
 
 @* The proposals to active bills (design 8.33.4, GET /proposals), under their bill, since one bill may have hundreds and most have
    one: the bill's tags and titles as in every list of bills, then its three most supported proposals, the bill page's own rows
-   (ProposalRows, one island a bill), with "Palaikau". Server-rendered and readable without JavaScript; the orders, "Aktualūs" and
-   "Rodyti daugiau" are plain links, the address in Lithuanian. *@
+   (ProposalRows, one island a bill), with "Palaikau". Server-rendered and readable without JavaScript; the orders, the switch and
+   "Rodyti daugiau" are plain links, the address in Lithuanian. "Mano" and "Komitetas" as on the lists of bills (owner, 2026-12-29). *@
 <PageTitle>@T["ProposalList.Title"] · Lietuva 2.0</PageTitle>
 <LinkPreview Title="@T["ProposalList.Title"]" Description="@T["ProposalList.Lead"]" />
 
-<PageHeading Title="@T["List.Title"]" Hint="@T["ProposalList.Lead"]" />
-<div class="stack list-top">
+<div class="list-tabs">
+    <PageHeading Title="@T["List.Title"]" Hint="@ListPartWords.Explained(T["ProposalList.Lead"], Part, votes: false, T, U)" />
     <ProjectViews Current="ProjectView.Proposals" />
+    @if (_page is { } shown)
+    {
+        <ListSwitch Shown="Part" Marked="_marked" Mine="shown.Total" All="_all" Href="part => Link(Order, part)" />
+    }
+</div>
+
+<div class="sheet stack" id="proposal-results">
     @if (Islands.On)
     {
         <Lt2.Web.Client.Components.NeedsScript />
     }
-    @* The search looks in every bill's proposals, not only in "Aktualūs" (as the other lists' searches, design 8.12.5). *@
+    @* The search and the committee look in every bill's proposals, not only in "Aktualūs" (as on the other lists, design 8.12.5). *@
     <form class="list-filters" method="get" action="@MenuSections.ProposalsPath" data-enhance role="search" id="proposal-search">
         @if (Order != Orders[0])
         {
             <input type="hidden" name="rikiuoti" value="@Order" />
         }
-        <SearchBar Id="q" Label="@T["ProposalList.Search"]" Value="@Q" MaxLength="QueryMaxLength" ClearHref="@(Searching ? Link(Order, true, query: "") : null)" ClearId="proposal-clear" />
-        <FilterBox Id="proposal-orders" Tools="Sorting" />
+        @if (Part == ListPart.Mine)
+        {
+            @* "Mano" stays through a search and the filter. *@
+            <input type="hidden" name="@MineOnly.Parameter" value="@MineOnly.Value" />
+        }
+        <SearchBar Id="q" Label="@T["ProposalList.Search"]" Value="@Q" MaxLength="QueryMaxLength" ClearHref="@(Filtered ? Cleared : null)" ClearId="proposal-clear" />
+        <FilterBox Id="proposal-filters" Active="@(Committee is null ? 0 : 1)" Tools="Sorting">
+            <CommitteeSelect Id="committee" Committees="_committees" Selected="@Committee" />
+        </FilterBox>
     </form>
-    @if (_page is { } shown)
+    @if (_page is { } page)
     {
-        <ListSwitch Shown="@(_marked ? ListPart.Marked : ListPart.All)" Marked="shown.BroadInterestTotal" All="shown.AllTotal" OffersMine="false"
-                    Href="part => Link(Order, part == ListPart.Marked)" />
-    }
-</div>
-
-@if (_page is { } page)
-{
-    <div class="sheet stack" id="proposal-results">
         @if (page.Items.Count == 0)
         {
-            <p id="no-proposals">@T[Searching ? "ProposalList.NotFound" : "ProposalList.None"]</p>
+            <p id="no-proposals">@T[Filtered ? "ProposalList.NotFound" : Part == ListPart.Mine ? "Interest.MineNone" : "ProposalList.None"]</p>
         }
         else
         {
-            <p class="small num @(page.BroadInterestTotal > 0 ? "visually-hidden" : null)" role="status" id="found">@T.Format("ProposalList.Found", Display.Number(page.Total))</p>
+            <p class="small num @(_marked > 0 ? "visually-hidden" : null)" role="status" id="found">@T.Format("ProposalList.Found", Display.Number(page.Total))</p>
             <div id="proposal-bills">
                 @foreach (var item in page.Items)
                 {
@@ -83,16 +90,16 @@
                 }
             </div>
             <Lt2.Web.Client.Components.ShowMore Id="more" StatusId="shown" Shown="_offset + page.Items.Count" Total="page.Total" Controls="proposal-bills"
-                Href="@(BillListPaging.More(_shown, _offset, page.Total) is { } more ? Link(Order, _marked, more, _offset) : null)">
+                Href="@(BillListPaging.More(_shown, _offset, page.Total) is { } more ? Link(Order, Part, more, _offset) : null)">
                 @if (BillListPaging.Further(_shown, _offset, page.Total) is { } further)
                 {
-                    <a href="@Link(Order, _marked, from: further)" id="further">@T["List.Further"]</a>
+                    <a href="@Link(Order, Part, from: further)" id="further">@T["List.Further"]</a>
                 }
             </Lt2.Web.Client.Components.ShowMore>
         }
-        @if (_marked && !Searching && page.AllTotal > page.Total)
+        @if (!Filtered && _all > page.Total)
         {
-            <p class="num"><a href="@Link(Order, false)" id="to-all">@T.Format("ProposalList.ToAll", Display.Number(page.AllTotal))</a></p>
+            <p class="num"><a href="@Link(Order, ListPart.All)" id="to-all">@T.Format("ProposalList.ToAll", Display.Number(_all))</a></p>
         }
         <p class="fine">
             @if (page.Items.Any(i => ProposalWords.AnyByAi(i.Proposals)))
@@ -101,14 +108,14 @@
             }
             @T["ProposalList.Source"] <a href="/atsiliepimai">@U["Proposals.Report"]</a>
         </p>
-    </div>
-}
+    }
+</div>
 
 @code {
     /// <summary>The orders, in the look of every list's.</summary>
     private RenderFragment Sorting => __builder =>
     {
-        <SortBox Label="@T["List.Sort"]" Current="@Order" Options="@([.. Orders.Select(name => new SortBox.SortOption(name, Words(name), Link(name, _marked)))])" />
+        <SortBox Label="@T["List.Sort"]" Current="@Order" Options="@([.. Orders.Select(name => new SortBox.SortOption(name, Words(name), Link(name, Part)))])" />
     };
 
     /// <summary>The orders in the address; the first is the default, and any other value falls back to it.</summary>
@@ -117,7 +124,13 @@
     private ProposalBillsResponse? _page;
     private int _shown = BillListPaging.First;
     private int _offset;
-    private bool _marked;
+
+    /// <summary>What the same search and committee find in all, and among the marked bills.</summary>
+    private int _all;
+    private int _marked;
+
+    /// <summary>The current term's committees, for the select (design 8.32.4).</summary>
+    private IReadOnlyList<BodyListItem> _committees = [];
 
     private const int QueryMaxLength = 200;
 
@@ -127,11 +140,26 @@
 
     [SupplyParameterFromQuery(Name = BroadInterestOnly.Parameter)] public string? BroadInterestFlag { get; set; }
 
+    [SupplyParameterFromQuery(Name = MineOnly.Parameter)] public string? MineFlag { get; set; }
+
+    [SupplyParameterFromQuery(Name = "komitetas")] public string? CommitteeParameter { get; set; }
+
+    [CascadingParameter] private Task<AuthenticationState>? Auth { get; set; }
+
     [SupplyParameterFromQuery(Name = "rodyti")] public string? Show { get; set; }
 
     [SupplyParameterFromQuery(Name = "nuo")] public string? From { get; set; }
 
-    private bool Searching => !string.IsNullOrWhiteSpace(Q);
+    /// <summary>The part of the list shown; "Mano" only for a signed-in member.</summary>
+    private ListPart Part { get; set; }
+
+    /// <summary>The committee chosen: one of the term's, by its address; anything else is none.</summary>
+    private string? Committee => CommitteeParameter is { Length: > 0 } slug && _committees.Any(c => c.Slug == slug) ? slug : null;
+
+    private bool Filtered => !string.IsNullOrWhiteSpace(Q) || Committee is not null;
+
+    /// <summary>"Išvalyti": the order and "Mano" stay.</summary>
+    private string Cleared => Address(Order, Part == ListPart.Mine ? [MineOnly.Parameter + "=" + MineOnly.Value] : []);
 
     private string Order => Orders.Contains(SortParameter) ? SortParameter! : Orders[0];
 
@@ -149,32 +177,74 @@
         _ => T["List.Sort.data"],
     };
 
-    /// <summary>Opens with the marked bills, as the other lists do (design 8.12.5), and with every one while none is marked or for a search.</summary>
+    /// <summary>
+    /// Opens with the marked bills, as the other lists do (design 8.12.5), and with every one while none is marked or for a search
+    /// or a committee. A visitor's <c>mano=taip</c> is ignored, and so is a signed-in person's the API refuses it to.
+    /// </summary>
     protected override async Task OnParametersSetAsync()
     {
         _shown = BillListPaging.Shown(Show);
         _offset = BillListPaging.Offset(From);
-        var asked = BroadInterestOnly.Read(BroadInterestFlag);
-        var marked = asked ?? !Searching;
-        var page = await ReadAsync(marked);
-        if (marked && asked is null && page is { BroadInterestTotal: 0 })
+        _committees = (await Parliament.GetCommitteesAsync()).Value ?? [];
+        if (MineFlag == MineOnly.Value && Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true && await ReadAsync(ListPart.Mine) is { } mine)
         {
-            marked = false;
-            page = await ReadAsync(false);
+            // In "Mano" the other parts' numbers are of the list without it.
+            var whole = (await Proposals.GetProposalsAsync(Q, ApiSort, limit: 1, committee: Committee)).Value ?? mine;
+            (Part, _page, _all, _marked) = (ListPart.Mine, mine, whole.AllTotal, whole.BroadInterestTotal);
+            return;
         }
 
-        (_marked, _page) = (marked, page);
+        var asked = BroadInterestOnly.Read(BroadInterestFlag);
+        Part = asked ?? !Filtered ? ListPart.Marked : ListPart.All;
+        _page = await ReadAsync(Part);
+        if (Part == ListPart.Marked && asked is null && _page is { BroadInterestTotal: 0 })
+        {
+            Part = ListPart.All;
+            _page = await ReadAsync(Part);
+        }
+
+        (_all, _marked) = (_page?.AllTotal ?? 0, _page?.BroadInterestTotal ?? 0);
     }
 
-    private async Task<ProposalBillsResponse?> ReadAsync(bool marked) =>
-        (await Proposals.GetProposalsAsync(Q, ApiSort, marked, _shown, From)).Value;
+    private async Task<ProposalBillsResponse?> ReadAsync(ListPart part) =>
+        (await Proposals.GetProposalsAsync(Q, ApiSort, part == ListPart.Marked, _shown, From, Committee, part == ListPart.Mine)).Value;
 
     /// <summary>The list in an order and a part of it, from the first bill unless <paramref name="from"/> says where this page starts.</summary>
-    private string Link(string order, bool marked, int? shown = null, int from = 0, string? query = null)
+    private string Link(string order, ListPart part, int? shown = null, int from = 0)
     {
-        var search = (query ?? Q)?.Trim() ?? "";
+        var kept = new List<string>();
+        if (Committee is { } committee)
+        {
+            kept.Add("komitetas=" + Uri.EscapeDataString(committee));
+        }
+
+        // Only what the page does not show by itself: every bill for a search or a committee, the marked ones without; with no marked bill at all it needs nothing either.
+        if (part == ListPart.Mine)
+        {
+            kept.Add(MineOnly.Parameter + "=" + MineOnly.Value);
+        }
+        else if (part == ListPart.Marked == Filtered && _marked > 0)
+        {
+            kept.Add(BroadInterestOnly.Part(part == ListPart.Marked));
+        }
+
+        if (shown is { } n && n != BillListPaging.First)
+        {
+            kept.Add("rodyti=" + n.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        if (from > 0)
+        {
+            kept.Add("nuo=" + from.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        return Address(order, kept, Q);
+    }
+
+    private static string Address(string order, IEnumerable<string> kept, string? query = null)
+    {
         var parts = new List<string>();
-        if (search.Length > 0)
+        if (query?.Trim() is { Length: > 0 } search)
         {
             parts.Add("q=" + Uri.EscapeDataString(search));
         }
@@ -184,22 +254,7 @@
             parts.Add("rikiuoti=" + order);
         }
 
-        // Only what the page does not show by itself: every bill for a search, the marked ones without; with no marked bill at all it needs nothing either.
-        if (marked == search.Length > 0 && _page is { BroadInterestTotal: > 0 })
-        {
-            parts.Add(BroadInterestOnly.Part(marked));
-        }
-
-        if (shown is { } n && n != BillListPaging.First)
-        {
-            parts.Add("rodyti=" + n.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        }
-
-        if (from > 0)
-        {
-            parts.Add("nuo=" + from.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        }
-
+        parts.AddRange(kept);
         return parts.Count == 0 ? MenuSections.ProposalsPath : MenuSections.ProposalsPath + "?" + string.Join("&", parts);
     }
 }

@@ -171,12 +171,10 @@
 <data name="List.Found" xml:space="preserve"><value>Rasta projektų: {0}</value></data>
 <data name="List.Planned" xml:space="preserve"><value>Planuojami per 14 dienų</value></data>
 <data name="List.BroadInterest" xml:space="preserve"><value>Aktualūs</value></data>
-<data name="List.BroadInterest.Hint" xml:space="preserve"><value>Kas yra aktualūs daugeliui?</value></data>
 <data name="List.BroadInterest.Answer" xml:space="preserve"><value>Projektai, kurie tikriausiai rūpės daugeliui: jie keičia daugelio žmonių išlaidas, pajamas ar teises arba yra apie tai, dėl ko plačiai diskutuojama. DI tai įvertina pagal projekto pavadinimą ir aprašymą, o moderatorius gali šį vertinimą pataisyti. Projektai be aprašymo į šį sąrašą nepatenka.</value></data>
 <data name="Interest.Switch" xml:space="preserve"><value>Kurie projektai rodomi</value></data>
 <data name="Interest.All" xml:space="preserve"><value>Visi</value></data>
 <data name="Interest.Mine" xml:space="preserve"><value>Mano</value></data>
-<data name="Interest.Mine.Hint" xml:space="preserve"><value>Kas yra „Mano“?</value></data>
 <data name="Interest.MineNone" xml:space="preserve"><value>Čia dar nėra jūsų sekamų projektų.</value></data>
 <data name="Interest.MineNone.Votes" xml:space="preserve"><value>Balsavimų dėl jūsų sekamų projektų čia dar nėra.</value></data>
 <data name="Interest.Switch.Votes" xml:space="preserve"><value>Kurie balsavimai rodomi</value></data>
@@ -195,6 +193,7 @@
 <data name="List.SearchButton" xml:space="preserve"><value>Rodyti</value></data>
 <data name="List.Sort.aktyvumas" xml:space="preserve"><value>pagal aktyvumą</value></data>
 <data name="List.Sort.data" xml:space="preserve"><value>pagal planuojamą datą</value></data>
+<data name="List.Sort.sprendimas" xml:space="preserve"><value>pagal sprendimo datą</value></data>
 <data name="List.Tab.Agenda" xml:space="preserve"><value>Artimiausi</value></data>
 <data name="List.Tab.Active" xml:space="preserve"><value>Svarstomi</value></data>
 <data name="List.OtherActive" xml:space="preserve"><value>Rasta tarp svarstomų projektų: {0} →</value></data>
@@ -324,7 +323,7 @@
 <data name="ProposalList.Found" xml:space="preserve"><value>Projektų su pasiūlymais: {0}</value></data>
 <data name="ProposalList.None" xml:space="preserve"><value>Aprašytų svarstomų pasiūlymų nėra.</value></data>
 <data name="ProposalList.Search" xml:space="preserve"><value>Ieškoti pasiūlymų</value></data>
-<data name="ProposalList.NotFound" xml:space="preserve"><value>Pagal šią paiešką pasiūlymų nerasta.</value></data>
+<data name="ProposalList.NotFound" xml:space="preserve"><value>Tokių pasiūlymų nerasta.</value></data>
 <data name="ProposalList.All" xml:space="preserve"><value>Visi projekto pasiūlymai: {0}</value></data>
 <data name="ProposalList.Sort.palaikymas" xml:space="preserve"><value>pagal palaikymą</value></data>
 <data name="ProposalList.Sort.naujausi" xml:space="preserve"><value>pagal pateikimo datą</value></data>

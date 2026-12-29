@@ -145,14 +145,14 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
         opened.ShouldContain($"id=\"bill-{AppealSteps.SecondBill}\"");
         opened.ShouldNotContain($"id=\"bill-{AppealSteps.TaxBill}\"");
         opened.ShouldContain("<b aria-current=\"page\" id=\"interest-marked\">Aktualūs <span class=\"num\">1</span></b>");
-        AppealPageTests.HintOf(opened, "interest-what").Trigger.ShouldBe("Kas yra aktualūs daugeliui?");
+        AppealPageTests.HintOf(opened, "page-what").Answer.ShouldContain("\nProjektai, kurie tikriausiai rūpės daugeliui", customMessage: "the page's \"i\" says what the part shown is (owner, 2026-12-29)");
         opened.ShouldContain($"<a href=\"/projektai?rikiuoti=data&aktualus=visi\" id=\"interest-all\">Visi <span class=\"num\">{all}</span></a>");
         opened.ShouldContain($"<a href=\"/projektai?rikiuoti=data&aktualus=visi\" id=\"to-all\">Visi svarstomi projektai: {all} →</a>");
 
         var every = await PageAsync(visitor, "/projektai?aktualus=visi&rodyti=200");
         every.ShouldContain($"id=\"bill-{AppealSteps.TaxBill}\"");
         every.ShouldContain("<a href=\"/projektai\" id=\"interest-marked\">");
-        every.ShouldNotContain("id=\"interest-what\"", customMessage: "\"Visi\" needs no explanation, and the one of \"Aktualūs\" is not its own (owner, 2026-12-29)");
+        AppealPageTests.HintOf(every, "page-what").Answer.ShouldNotContain("\n", customMessage: "\"Visi\" needs no explanation, and the one of \"Aktualūs\" is not its own (owner, 2026-12-29)");
         every.ShouldContain("<a href=\"/projektai?rikiuoti=data&aktualus=visi\" id=\"sort-data\">", customMessage: "the orders stay on every bill");
         every.ShouldNotContain("id=\"to-all\"");
 
@@ -162,7 +162,7 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
         var mine = await PageAsync(member, "/projektai?mano=taip&aktualus=taip");
         mine.ShouldContain($"id=\"bill-{AppealSteps.TaxBill}\"", customMessage: "the member's own, marked or not");
         mine.ShouldNotContain($"id=\"bill-{AppealSteps.SecondBill}\"");
-        AppealPageTests.HintOf(mine, "interest-what").Trigger.ShouldBe("Kas yra „Mano“?");
+        AppealPageTests.HintOf(mine, "page-what").Answer.ShouldContain("\nRodo tik jūsų sekamus projektus.");
         mine.ShouldContain("<a href=\"/projektai\" id=\"interest-marked\">Aktualūs <span class=\"num\">1</span></a>");
         mine.ShouldContain("<b aria-current=\"page\" id=\"interest-mine\">Mano <span class=\"num\">1</span></b>");
         mine.ShouldContain($"<a href=\"/projektai?aktualus=visi\" id=\"interest-all\">Visi <span class=\"num\">{all}</span></a>");
@@ -308,7 +308,7 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
             page.ShouldContain("<a href=\"/darbotvarke\" id=\"sort-aktyvumas\">", customMessage: "the marked bills are what the page opens with");
             var whole = await PageAsync(visitor, "/darbotvarke?aktualus=visi");
             whole.ShouldContain("<a href=\"/darbotvarke\" id=\"interest-marked\">");
-            whole.ShouldNotContain("id=\"interest-what\"");
+            AppealPageTests.HintOf(whole, "page-what").Answer.ShouldNotContain("\n");
             whole.ShouldContain("<a href=\"/darbotvarke?rikiuoti=seimo&aktualus=visi\" id=\"sort-seimo\">", customMessage: "the orders stay on every bill");
             whole.ShouldNotContain("id=\"to-all\"");
             RowOf(whole, $"agenda-{day:yyyy-MM-dd}-{AppealSteps.SecondBill}").ShouldContain(Tag);

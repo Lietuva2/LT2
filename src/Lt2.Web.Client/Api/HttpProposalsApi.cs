@@ -8,11 +8,13 @@ namespace Lt2.Web.Client.Api;
 internal sealed class HttpProposalsApi(ApiHttp http) : IProposalsApi
 {
     public Task<ApiResult<ProposalBillsResponse>> GetProposalsAsync(
-        string? query = null, string? sort = null, bool broadInterest = false, int? limit = null, string? cursor = null, CancellationToken cancellationToken = default) =>
+        string? query = null, string? sort = null, bool broadInterest = false, int? limit = null, string? cursor = null, string? committee = null, bool mine = false,
+        CancellationToken cancellationToken = default) =>
         http.SendAsync<ProposalBillsResponse>(
             HttpMethod.Get,
             ParliamentRoutes.Proposals + HttpParliamentApi.Query(
-                ("q", query), ("sort", sort), ("broadInterest", broadInterest ? "true" : null), ("limit", limit?.ToString(CultureInfo.InvariantCulture)), ("cursor", cursor)),
+                ("q", query), ("sort", sort), ("broadInterest", broadInterest ? "true" : null), ("limit", limit?.ToString(CultureInfo.InvariantCulture)), ("cursor", cursor),
+                ("committee", committee), ("mine", mine ? "true" : null)),
             null, cancellationToken);
 
     public Task<ApiResult<MyProposalsResponse>> GetMineAsync(CancellationToken cancellationToken = default) =>

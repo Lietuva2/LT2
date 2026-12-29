@@ -114,7 +114,7 @@ without a name or a line. The menu has one level (owner, 2026-12-28): `a.top__li
 `details#bar-more`, closed by `js/lt2-account.js` like the account item through `data-nav-menu`). `--bar` in `lt2.css` is the bar's
 height, 0 on a wide screen: whatever is fixed at the bottom of the window stands above it. `MenuSections.CurrentMark` says
 `page` on an item's own address and `true` under it (a vote, a bill, a profile, a summary's date page). The five lists are headed by
-`Layout/PageHeading` (their own name and the "i" `#page-what`) with the views, search and filters in `div.stack.list-top`; "Projektai" has the views
+`Layout/PageHeading` (their own name and the "i" `#page-what`) with the views and the switch in `div.list-tabs` on the list's sheet, or the search and filters in `div.stack.list-top`; "Projektai" has the views
 "Artimiausi", "Svarstomi", "Pasiūlymai", "Baigti" (`<ProjectViews>`). The
 account item (`Layout/AccountMenu`) is a `<details>` with "Mano paskyra" and "Atsijungti" (the server-rendered sign-out form);
 `js/lt2-account.js` fills the name and the account's links (staff screens, an MP's projects, accepting changed terms; for a
@@ -492,7 +492,7 @@ support (`proposal_support`): `IProposalSupports` (`ProposalSupportService`: und
 `BillTextLinks.ToProposals`), its rows `ProposalRows.razor` (`#proposal-{id}`, `#support-{id}`, `#proposal-count-{id}`),
 the moderators' `ProposalDescriptionForm.razor` (`#describe-ai-{id}`) and `ProposalAiAll.razor` (`#proposals-ai-all`, `-progress`, `-stop`), and `SideProposalLine.razor` in `BillSides` (`#proposal-for`,
 `#proposal-against`) and the summaries. The list is `Components/Appeals/ProposalList.razor` (`/projektai/pasiulymai`, one
-`ProposalRows` island a bill, `#proposal-search`, the caller's own through `MyProposalState`). Summaries: `DigestSource.ProposalsAsync`,
+`ProposalRows` island a bill, `#proposal-search`, `#proposal-filters`, the caller's own through `MyProposalState`). Summaries: `DigestSource.ProposalsAsync`,
 `DigestProposalRules` (at most three, described before preparation; `DigestProposalMinimums` kept on `digest_run` at preparation), `digest_item.proposals`,
 `MpMailTemplates.Proposals`, `DigestProposalLines.razor`. Tests: unit `ProposalSupportRulesTests`, `ProposalVoteRulesTests`, `ProposalOpinionRulesTests`, `BillProposalsTests`,
 `MpMailTemplateTests`; integration `ProposalSupportTests`, `ProposalDescriptionRunTests`.
@@ -1103,7 +1103,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   `BillListQuery.BroadInterestOnly` (`broadInterest=true`). Both views of `/projektai`, `/darbotvarke`, `/seimas/balsavimai` and
   `/p/{slug}/balsavimai` open with the marked bills (`OpensMarked` of `AppealList`, `AgendaPage`, `VoteListState`:
   no search, no filter; `aktualus=visi` is everything, `BroadInterestOnly`) and have `<ListSwitch>`
-  (`#interest-marked`, `#interest-mine` for a member, `#interest-all`; `#to-all` after the last row, `#committees-to-all` on the agenda's second sheet) from
+  (`#interest-toggle` opens it; `#interest-marked`, `#interest-mine` for a member, `#interest-all`; `#to-all` after the last row, `#committees-to-all` on the agenda's second sheet) from
   `allTotal` and `broadInterestTotal`; the votes and an MP's votes count and narrow by the numbers of
   `IAppealsModule.BroadInterestBillsAsync` (`VoteHistoryFilter.Marked`, `MpVoteFilter.Marked`), the agenda page by
   `AgendaItemResponse.BroadInterest`, a planned day's head saying "3 iš 24 projektų" (`AgendaWords.BillsOf`). A link that
@@ -1326,7 +1326,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   orders a day's agenda, the front page and "Projektai be aprašymo"; owner, 2026-11-25: followers count, a bill without a
   record too, and no row shows their number; the default), planned date or the latest activity (owner, 2026-11-17: the page offers these
   three, `rikiuoti` = `aktyvumas`, `data`, `naujausia`; another value falls back to the default; the API's `sort` has
-  `activity`, `participants`, `arguments`, `planned`, `latest`), with a search (`IBillCards.SearchAsync`, design 8.12.5: the one search of every list of bills, over `appeals.bill_card`,
+  `activity`, `participants`, `arguments`, `planned`, `latest`; "Baigti" has `sprendimas`, the default, and `aktyvumas`, the API's `decided` and
+  `activity`: `BillSorts.OfClosed`, `BillListRules.OrderClosed`; owner, 2026-12-29), with a search (`IBillCards.SearchAsync`, design 8.12.5: the one search of every list of bills, over `appeals.bill_card`,
   read only; the first `SearchText.MaxWords` (8) words, one ANDed clause each with its queries as parameters, so the three GIN
   indexes serve it as bitmap scans; the votes' and the statistics' lists ask it too and filter by the numbers it returns) and the box "Planuojami per 14 dienų"
   (`input#planned-only` in the search form above "Rodyti", applied with it; owner 2026-11-21) and, for a member, "Mano" in the switch
@@ -1335,7 +1336,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   `BillListReads` narrows by them as by the committee filters; the page is server-rendered for the member, the one exception
   to the same served page, and the API answer skips `PublicJson`, so no ETag and no-store; `BillListMineTests`; owner
   2026-12-04). The same "Mano" is on the votes' lists (`VoteListFilterTests`, with "Komitetas" via
-  `ICommitteeReads.LedByAsync`), `/darbotvarke` (the page narrows the agenda answer by `IFollowsApi.GetMineAsync`), and as the box "Tik mano" on
+  `ICommitteeReads.LedByAsync`), `/projektai/pasiulymai` (with "Komitetas"; `ProposalReads.BillsAsync`; owner, 2026-12-29), `/darbotvarke` (the page narrows the agenda answer by `IFollowsApi.GetMineAsync`), and as the box "Tik mano" on
   `/seimo-nariai` (`MpFilter.Slugs`) and `/organizacijos` (`OrganisationReads.ListAsync`; `ListMineTests`); the statistics' closed
   bills take `committee=` (`AnalyticsBillQuery.Committee`, `komitetas`). The search form is `data-enhance`, as every list's GET filter form, so applying keeps the reader's place
   (owner 2026-12-04); each row has the figures of the agenda's rows (`RecordFigures`; nothing under the list: no note, hint or `#not-a-poll`, owner

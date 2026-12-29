@@ -77,7 +77,7 @@ public sealed partial class BillListMineTests(DatabaseFixture database) : ApiTes
         var all = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/projektai", ct));
         Rows(all).Count.ShouldBeGreaterThan(1);
         all.ShouldContain("<a href=\"/projektai?mano=taip\" id=\"interest-mine\">Mano</a>");
-        all.ShouldNotContain("id=\"interest-what\"", customMessage: "nothing marked: the list shows everything, which needs no explanation");
+        AppealPageTests.HintOf(all, "page-what").Answer.ShouldNotContain("\n", customMessage: "nothing marked: the list shows everything, which needs no explanation");
         WebUtility.HtmlDecode(await member.Client.GetStringAsync("/projektai/uzdaryti?mano=taip", ct)).ShouldContain("Čia dar nėra jūsų sekamų projektų.");
 
         // Owner, 2026-12-29: "Mano" alone does not name what the other view holds; with a search or another filter it does, of the member's own.

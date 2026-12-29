@@ -458,6 +458,46 @@ public sealed class RecordCloseTests(DatabaseFixture database) : ApiTest(databas
         }
     }
 
+    /// <summary>Design 8.12.5 (owner, 2026-12-29): "Baigti" by the latest decision, or by activity, on the API and on the page.</summary>
+    [Fact]
+    public async Task Closed_bills_come_by_the_latest_decision_or_by_activity()
+    {
+        const string quiet = "XVP-9861";
+        var moderator = (await ModeratorAsync()).Browser;
+        var (author, _) = await Factory.MemberAsync();
+        using var _a = author;
+        var record = await Database.PrepareBillAsync(author, moderator, Bill, "against");
+        try
+        {
+            (await CloseAsync(moderator, record.Id, Closing("withdrawn"))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            await Database.ExecuteAsync(
+                """
+                INSERT INTO parliament.bill (id, number, title) VALUES (gen_random_uuid(), @b, 'Bandomoji baigta pataisa');
+                INSERT INTO appeals.bill_record (id, bill_number, description, status, opened_at, published_at, closed_at, closed_reason, closed_decided_on, changed_at, sending, threshold_set_by)
+                VALUES (gen_random_uuid(), @b, '', 'closed', now(), now(), now(), 'withdrawn', @d, now(), 'automatic', 'default');
+                """,
+                ("b", quiet), ("d", DecidedOn.AddDays(1)));
+
+            using var visitor = NewBrowser();
+            async Task<List<string>> NumbersAsync(string? sort) =>
+                (await visitor.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(null, false, true, null, sort, BillListLimits.Max))).Items
+                    .Select(i => i.Bill.Number).Where(n => n is Bill or quiet).ToList();
+            (await NumbersAsync(null)).ShouldBe([quiet, Bill], "decided a day later");
+            (await NumbersAsync("decided")).ShouldBe([quiet, Bill]);
+            (await NumbersAsync("planned")).ShouldBe([quiet, Bill], "no order of closed bills");
+            (await NumbersAsync("activity")).ShouldBe([Bill, quiet], "somebody took part in it");
+
+            var page = await visitor.Client.GetStringAsync("/projektai/uzdaryti?rikiuoti=aktyvumas&rodyti=200");
+            page.IndexOf($"id=\"bill-{Bill}\"", StringComparison.Ordinal).ShouldBeInRange(0, page.IndexOf($"id=\"bill-{quiet}\"", StringComparison.Ordinal));
+        }
+        finally
+        {
+            await Database.FreeBillAsync(quiet);
+            await Database.DeleteBillsAsync(quiet);
+            await Database.FreeBillAsync(Bill);
+        }
+    }
+
     [Fact]
     public async Task The_page_of_a_record_a_moderator_closed_shows_what_happened_the_day_and_the_source_and_no_vote()
     {

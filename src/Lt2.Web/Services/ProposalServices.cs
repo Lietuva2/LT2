@@ -54,7 +54,7 @@ internal static class ProposalOrder
 /// </summary>
 internal sealed class ProposalReads(
     IBillProposals proposals, IParliamentQueries queries, IProposalSupports supports, IBillCatalogue bills, IPlannedAgenda agenda, IAppealsModule appeals,
-    IProposalMentions mentions, IMpDirectory mps, RecordOfRequest record, IHttpContextAccessor accessor)
+    IProposalMentions mentions, IMpDirectory mps, RecordOfRequest record, ICommitteeReads committees, FollowsOfRequest followsOfRequest, IHttpContextAccessor accessor)
 {
     private static readonly Error NotFound = Error.NotFound("not-found");
 
@@ -104,11 +104,22 @@ internal sealed class ProposalReads(
 
     /// <summary>
     /// The bills with described proposals still considered (design 8.33.4); a bill whose record is closed or hidden has none to
-    /// support, so it is not listed. With a <paramref name="query"/>, only the proposals it finds, and every number is of them.
+    /// support, so it is not listed. With a <paramref name="query"/>, only the proposals it finds; with a
+    /// <paramref name="committee"/>, only on the bills it leads as the main committee (8.32.4); with <paramref name="mine"/>
+    /// ("Mano"), only on those the caller follows, refused without a member's session. Every number is of what is left.
     /// </summary>
-    public async Task<Result<ProposalBillsResponse>> BillsAsync(string? query, string? sort, bool broadInterest, int limit, string? cursor, CancellationToken ct)
+    public async Task<Result<ProposalBillsResponse>> BillsAsync(
+        string? query, string? sort, bool broadInterest, int limit, string? cursor, string? committee, bool mine, CancellationToken ct)
     {
-        var open = await proposals.OpenDescribedAsync(ct);
+        var followed = mine ? await followsOfRequest.BillsAsync(ct) : null;
+        if (followed is { IsSuccess: false })
+        {
+            return followed.Error!;
+        }
+
+        var led = string.IsNullOrWhiteSpace(committee) ? null : await committees.LedByAsync(committee.Trim(), ct);
+        var open = (await proposals.OpenDescribedAsync(ct))
+            .Where(p => (led is null || led.Contains(p.BillNumber)) && (followed is null || followed.Value.Contains(p.BillNumber))).ToList();
         var numbers = open.Select(p => p.BillNumber).Distinct().ToList();
         var states = numbers.Count == 0 ? new Dictionary<string, BillRecordState>() : await appeals.BillStatesAsync(numbers, ct);
         var described = await SupportedAsync(await FoundAsync(open, numbers, states, SearchText.Words(query), ct), ct);
@@ -144,7 +155,7 @@ internal sealed class ProposalReads(
     /// proposal's own title, text or makers, as the search of bills folds them (<see cref="SearchText"/>). All of them for no words.
     /// </summary>
     private async Task<IReadOnlyList<ProposalFacts>> FoundAsync(
-        IReadOnlyList<ProposalFacts> open, IReadOnlyCollection<string> numbers, IReadOnlyDictionary<string, BillRecordState> states, IReadOnlyList<string> words, CancellationToken ct)
+        List<ProposalFacts> open, IReadOnlyCollection<string> numbers, IReadOnlyDictionary<string, BillRecordState> states, IReadOnlyList<string> words, CancellationToken ct)
     {
         if (words.Count == 0 || open.Count == 0)
         {
@@ -218,8 +229,9 @@ internal sealed class ProposalReads(
 internal sealed class ServerProposalsApi(ProposalReads reads, ErrorMapper errors) : IProposalsApi
 {
     public async Task<ApiResult<ProposalBillsResponse>> GetProposalsAsync(
-        string? query = null, string? sort = null, bool broadInterest = false, int? limit = null, string? cursor = null, CancellationToken cancellationToken = default) =>
-        errors.ToApiResult(await reads.BillsAsync(query, sort, broadInterest, BillListLimits.Of(limit), cursor, cancellationToken));
+        string? query = null, string? sort = null, bool broadInterest = false, int? limit = null, string? cursor = null, string? committee = null, bool mine = false,
+        CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.BillsAsync(query, sort, broadInterest, BillListLimits.Of(limit), cursor, committee, mine, cancellationToken));
 
     public async Task<ApiResult<MyProposalsResponse>> GetMineAsync(CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MineAsync(cancellationToken));

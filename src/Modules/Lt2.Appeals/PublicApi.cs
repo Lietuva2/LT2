@@ -214,7 +214,8 @@ public sealed record BillListPage(IReadOnlyList<BillListItem> Items, int Total, 
 
 /// <summary>
 /// What <c>/projektai</c> asks for (design 8.12.5): active bills (or, with <paramref name="Closed"/>, closed records), a
-/// search by number or title, only those planned soon, the order (<see cref="BillSorts"/>; activity by default) and the page:
+/// search by number or title, only those planned soon, the order (<see cref="BillSorts"/>; activity by default, of closed records
+/// the latest decision) and the page:
 /// <paramref name="Limit"/> bills (20 when none; 1 to 200) from <paramref name="Cursor"/> on.
 /// </summary>
 public sealed record BillListQuery(string? Search = null, bool PlannedOnly = false, bool Closed = false, string? Cursor = null, string? Sort = null, int? Limit = null)
@@ -256,6 +257,12 @@ public static class BillSorts
 
     /// <summary>An unknown or missing sort is activity, the default.</summary>
     public static string Of(string? sort) => sort is not null && All.Contains(sort) ? sort : Activity;
+
+    /// <summary>"Baigti" only: the bill the Seimas decided on last first, the default there.</summary>
+    public const string Decided = "decided";
+
+    /// <summary>The orders of closed records: an unknown or missing sort is <see cref="Decided"/>.</summary>
+    public static string OfClosed(string? sort) => sort == Activity ? Activity : Decided;
 }
 
 /// <summary>

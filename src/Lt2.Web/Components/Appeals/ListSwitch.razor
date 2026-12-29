@@ -1,17 +1,16 @@
 @inject IStringLocalizer<AppealText> T
-@inject IStringLocalizer<Lt2.Web.Client.Appeals.AppealUi> U
 
-@* "Aktualūs 34 · Mano · Visi 687" over a list of bills or votes (design 8.12.5; owner, 2026-12-22): which part of the list is
-   shown, how many each holds, and the way to the others, always in sight. The look of the tab's views; plain links that keep the
-   reader's place (data-keep-place). "Mano" is for a signed-in member and has its number only while it is shown: every other page
-   is the same for every member (8.16.1). "Aktualūs" is left out while nothing is marked; with nothing to choose there is no
-   switch. The "i" says what the part shown is, "Aktualūs" or "Mano"; "Visi" needs none (owner, 2026-12-29). *@
+@* "Aktualūs 34 ⌄" over a list of bills or votes (design 8.12.5; owner, 2026-12-22, 2026-12-29): which part of the list is shown
+   and, once pressed, the others with how many each holds. A white tab at the right end of the list's sheet; on a phone, where the
+   views take the whole width, all of them as one row of buttons on the sheet instead (the same links, of which CSS shows one set;
+   the row's ids end in "-phone"). The browser's own disclosure, no script needed (js/lt2-account.js closes it on Escape, on a press outside and when
+   focus leaves: data-nav-menu); plain links that keep the reader's place (data-keep-place). "Mano" is for a signed-in member and
+   has its number only while it is shown: every other page is the same for every member (8.16.1). "Aktualūs" is left out while
+   nothing is marked; with nothing to choose there is no switch. What the part shown is stands behind the "i" of the page's name
+   (ListPartWords). *@
 <AuthorizeView>
     <Authorized>
-        @if (OffersMine || OffersMarked)
-        {
-            @Switch(OffersMine)
-        }
+        @Switch(true)
     </Authorized>
     <NotAuthorized>
         @if (OffersMarked)
@@ -38,45 +37,57 @@
     /// <summary>A list of votes, not of bills.</summary>
     [Parameter] public bool Votes { get; set; }
 
-    /// <summary>"Mano" is among the parts; not on the list of proposals (design 8.33.4).</summary>
-    [Parameter] public bool OffersMine { get; set; } = true;
-
     private bool OffersMarked => Marked > 0 || Shown == ListPart.Marked;
+
+    private string NameOf(ListPart part) => part switch
+    {
+        ListPart.Marked => T["List.BroadInterest"],
+        ListPart.Mine => T["Interest.Mine"],
+        _ => T["Interest.All"],
+    };
+
+    private int? CountOf(ListPart part) => part switch
+    {
+        ListPart.Marked => Marked,
+        ListPart.Mine => Shown == ListPart.Mine ? Mine : null,
+        _ => All,
+    };
 
     private RenderFragment Switch(bool member) => __builder =>
     {
-        <div class="row check-line" id="interest-switch">
-            <nav class="views" aria-label="@T[Votes ? "Interest.Switch.Votes" : "Interest.Switch"]" data-keep-place>
-                @if (OffersMarked)
-                {
-                    @Part(ListPart.Marked, "interest-marked", T["List.BroadInterest"].Value, Marked)
-                }
-                @if (member)
-                {
-                    @Part(ListPart.Mine, "interest-mine", T["Interest.Mine"].Value, Shown == ListPart.Mine ? Mine : null)
-                }
-                @Part(ListPart.All, "interest-all", T["Interest.All"].Value, All)
+        <details class="part-box" id="interest-switch" data-nav-menu>
+            <summary id="interest-toggle"><span class="visually-hidden">@T[Votes ? "Interest.Switch.Votes" : "Interest.Switch"]: </span>@NameOf(Shown)@Number(CountOf(Shown))</summary>
+            <nav class="part-box__list" aria-label="@T[Votes ? "Interest.Switch.Votes" : "Interest.Switch"]" data-keep-place>
+                @Parts(member, "")
             </nav>
-            @if (Shown == ListPart.Mine)
-            {
-                <Lt2.Web.Client.Components.Hint Id="interest-what" Icon="true" Text="@T["Interest.Mine.Hint"]" Answer="@U[Votes ? "Mine.VotesHintAnswer" : "Mine.HintAnswer"]" />
-            }
-            else if (Shown == ListPart.Marked)
-            {
-                <Lt2.Web.Client.Components.Hint Id="interest-what" Icon="true" Text="@T["List.BroadInterest.Hint"]" Answer="@T["List.BroadInterest.Answer"]" />
-            }
-        </div>
+        </details>
+        <nav class="part-line" id="interest-line" aria-label="@T[Votes ? "Interest.Switch.Votes" : "Interest.Switch"]" data-keep-place>
+            @Parts(member, "-phone")
+        </nav>
     };
 
-    private RenderFragment Part(ListPart part, string id, string name, int? count) => __builder =>
+    private RenderFragment Parts(bool member, string suffix) => __builder =>
+    {
+        if (OffersMarked)
+        {
+            @Part(ListPart.Marked, "interest-marked" + suffix)
+        }
+        if (member)
+        {
+            @Part(ListPart.Mine, "interest-mine" + suffix)
+        }
+        @Part(ListPart.All, "interest-all" + suffix)
+    };
+
+    private RenderFragment Part(ListPart part, string id) => __builder =>
     {
         if (part == Shown)
         {
-            <b aria-current="page" id="@id">@name@Number(count)</b>
+            <b aria-current="page" id="@id">@NameOf(part)@Number(CountOf(part))</b>
         }
         else
         {
-            <a href="@Href(part)" id="@id">@name@Number(count)</a>
+            <a href="@Href(part)" id="@id">@NameOf(part)@Number(CountOf(part))</a>
         }
     };
 

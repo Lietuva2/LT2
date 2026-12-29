@@ -246,7 +246,7 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
             .ShouldBeTrue("the calendar button is hidden until js/lt2-dates.js shows it");
         html.ShouldNotContain("type=\"date\"");
         html.ShouldNotContain("votes-to-hint", customMessage: "no hint line under the date field: the placeholder shows the form");
-        html.IndexOf("id=\"votes-search\"", StringComparison.Ordinal).ShouldBeLessThan(html.IndexOf("id=\"votes\"", StringComparison.Ordinal), "the controls lie above the list's sheet");
+        html.IndexOf("id=\"votes-search\"", StringComparison.Ordinal).ShouldBeGreaterThan(html.IndexOf("id=\"votes\"", StringComparison.Ordinal), "the controls are the sheet's first row (owner, 2026-12-29)");
         var list = List(html);
         ListHeadSteps.Heading(html, "Balsavimai").ShouldNotContain("id=\"votes-search\"");
 

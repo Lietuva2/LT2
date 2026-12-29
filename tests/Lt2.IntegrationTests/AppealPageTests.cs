@@ -395,7 +395,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         head.ShouldNotContain("Lietuva 2.0");
         head.ShouldNotContain("id=\"tab-active\"");
         html.ShouldNotContain("<p class=\"label\">Lietuva 2.0</p>");
-        html.ShouldMatch("<div class=\"stack list-top\">\\s*<nav class=\"views\" aria-label=\"Projektų sąrašai\" data-keep-place>");
+        html.ShouldMatch("</div>\\s*<nav class=\"views\" aria-label=\"Projektų sąrašai\" data-keep-place>", "the views stand under the name, on the sheet");
         html.ShouldMatch("<p class=\"small num[^\"]*\" role=\"status\" id=\"found\">Rasta projektų: ");
 
         // Owner, 2026-11-23: the row is the agenda's: the sides' numbers stand in the side column with the bar (one number a
@@ -423,7 +423,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         form = form[..form.IndexOf("</form>", StringComparison.Ordinal)];
         form.ShouldContain("<label class=\"check small\"><input type=\"checkbox\" id=\"planned-only\" name=\"planuojami\" value=\"taip\" /><span>Planuojami per 14 dienų</span></label>");
         form.IndexOf("id=\"planned-only\"", StringComparison.Ordinal).ShouldBeLessThan(form.IndexOf("id=\"bill-filters-apply\"", StringComparison.Ordinal), "above the panel's button");
-        form.ShouldContain("id=\"q-search\">Ieškoti</button>", customMessage: "\"Ieškoti\" beside the search");
+        form.ShouldMatch("(?s)id=\"q-search\"><svg [^>]*>.*?</svg><span class=\"visually-hidden\">Ieškoti</span></button>", "\"Ieškoti\" is the magnifier at the field's end");
         html.ShouldNotContain("id=\"planned\"");
         var (_, oldSort) = await PageAsync(stranger, "/projektai?rikiuoti=argumentai");
         oldSort.ShouldContain("<b aria-current=\"true\" id=\"sort-aktyvumas\">", customMessage: "an old order falls back to the default");
@@ -502,7 +502,16 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         closed.ShouldContain("id=\"nav-projects\" aria-current=\"true\">Projektai</a>");
         closed.ShouldContain("<form class=\"list-filters\" method=\"get\" action=\"/projektai/uzdaryti\"");
         closed.ShouldNotContain("name=\"skirtukas\"");
-        closed.ShouldNotContain("id=\"sort\"", customMessage: "the closed view has no order");
+
+        // Owner, 2026-12-29: its own two orders, the latest decision the default; one of the active view's falls back to it.
+        closed.ShouldContain("<b aria-current=\"true\" id=\"sort-sprendimas\">pagal sprendimo datą</b>");
+        closed.ShouldContain("<a href=\"/projektai/uzdaryti?rikiuoti=aktyvumas\" id=\"sort-aktyvumas\">pagal aktyvumą</a>");
+        closed.ShouldNotContain("id=\"sort-data\"");
+        (await PageAsync(stranger, "/projektai/uzdaryti?rikiuoti=data")).Html.ShouldContain("<b aria-current=\"true\" id=\"sort-sprendimas\">");
+        var (_, byActivity) = await PageAsync(stranger, "/projektai/uzdaryti?rikiuoti=aktyvumas&q=XVP");
+        byActivity.ShouldContain("<b aria-current=\"true\" id=\"sort-aktyvumas\">pagal aktyvumą</b>");
+        byActivity.ShouldContain("<a href=\"/projektai/uzdaryti?q=XVP\" id=\"sort-sprendimas\">", customMessage: "an order keeps the search");
+        byActivity.ShouldContain("type=\"hidden\" name=\"rikiuoti\" value=\"aktyvumas\"", customMessage: "and a search the order");
 
         var (_, active) = await PageAsync(stranger, "/projektai");
         active.ShouldContain("<form class=\"list-filters\" method=\"get\" action=\"/projektai\"");

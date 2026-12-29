@@ -7,6 +7,7 @@
 @inject IMetaApi Meta
 @inject Formats F
 @inject IStringLocalizer<Lt2.Web.Components.Appeals.AppealText> A
+@inject IStringLocalizer<Lt2.Web.Client.Appeals.AppealUi> U
 
 @* Design 8.18: the history of the Seimas's votes, the long form of the start page's "Balsuota", "Balsavimai" in the menu (also reached
    by the links "Ankstesni balsavimai" of the start page). Public, server-rendered, the same for everyone: no island, no script, nothing about the caller and no
@@ -18,8 +19,12 @@
 <LinkPreview Title="@F.T["Votes.Title"]" />
 
 @* Design 8.21, 8.16.5: the page's name with what it holds behind an "i", then the search. *@
-<PageHeading Title="@F.T["Votes.Heading"]" Hint="@F.T["Votes.Lead"]" />
-<div class="stack list-top">
+<div class="list-tabs">
+    <PageHeading Title="@F.T["Votes.Heading"]" Hint="@ListPartWords.Explained(F.T["Votes.Lead"], _state.Part, votes: true, A, U)" />
+    <ListSwitch Votes="true" Shown="_state.Part" Marked="_marked" Mine="_total" All="_all" Href="_state.WithPart" />
+</div>
+
+<div class="sheet stack" id="@VoteList.Seimas.ListId">
     <form class="list-filters" method="get" action="@VoteList.Seimas.Path" data-enhance role="search" id="votes-search">
         @if (_state.Mine)
         {
@@ -49,10 +54,6 @@
             <Lt2.Web.Components.Appeals.CommitteeSelect Id="votes-committee" Committees="_committees" Selected="@_state.Committee" />
         </FilterBox>
     </form>
-    <ListSwitch Votes="true" Shown="_state.Part" Marked="_marked" Mine="_total" All="_all" Href="_state.WithPart" />
-</div>
-
-<div class="sheet stack" id="@VoteList.Seimas.ListId">
     @if (_items.Count == 0)
     {
         @if (_state.Filtered)

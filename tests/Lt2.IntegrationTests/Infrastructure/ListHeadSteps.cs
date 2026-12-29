@@ -54,11 +54,15 @@ public static partial class ListHeadSteps
         Regex.Count(html, "<h1[ >]").ShouldBe(1, "one heading");
         var start = html.IndexOf($"<div class=\"page-title\"><h1>{name}</h1>", StringComparison.Ordinal);
         start.ShouldBeGreaterThan(0, $"the page is headed \"{name}\"");
-        var end = html.IndexOf("class=\"stack list-top\"", start, StringComparison.Ordinal);
-        end.ShouldBeGreaterThan(start, "the views, the search and the filters follow");
+        // The views and the switch of a list's head (.list-tabs), the search on the ground, or the list's sheet: the first of them.
+        var end = NextPart().Match(html, start) is { Success: true } next ? next.Index : -1;
+        end.ShouldBeGreaterThan(start, "the views, the search or the list follow");
         html.ShouldNotContain("project-tabs");
         return html[start..end];
     }
+
+    [GeneratedRegex("class=\"(?:stack list-top|views|part-box|sheet)[\" ]")]
+    private static partial Regex NextPart();
 
     /// <summary>The first tag after a sheet's opening tag, with only white space before it.</summary>
     [GeneratedRegex("\\G\\s*(?<open><(?<tag>[a-z0-9]+)[^>]*?\\bclass=\"(?<class>[^\"]*)\"[^>]*>)")]

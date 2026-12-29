@@ -8,6 +8,8 @@
 @inject IMetaApi Meta
 @inject Formats F
 @inject IStringLocalizer<Lt2.Web.Components.Appeals.AppealText> A
+@inject IStringLocalizer<Lt2.Web.Client.Appeals.AppealUi> U
+@inject IStringLocalizer<PageText> P
 @inject NavigationManager Navigation
 
 @if (_mp is { } p && _votes is { } votes)
@@ -22,11 +24,19 @@
     </ol>
     <div class="page-head" id="page-head">
         <h1>@F.T.Format("Mp.Votes.Title", $"{p.Mp.FirstName} {p.Mp.LastName}")</h1>
+        @if (ListPartWords.Explained(null, _state.Part, votes: true, A, U) is { } what)
+        {
+            <Lt2.Web.Client.Components.Hint Id="page-what" Icon="true" Text="@P["Page.What"]" Answer="@what" />
+        }
     </div>
 
     @* Design 7.3, 8.18: filtered as the history of votes is, by one GET form on the ground above the list (8.16) and the
        ballot's links, so it works with JavaScript off and any view can be linked to; no island and no script. *@
-    <div class="stack page-head__rest">
+    <div class="list-tabs">
+        <ListSwitch Votes="true" Shown="_state.Part" Marked="_marked" Mine="votes.Total" All="_all" Href="_state.WithPart" />
+    </div>
+
+    <div class="sheet stack" id="@_state.List.ListId">
         <form class="list-filters" method="get" action="@_state.List.Path" data-enhance role="search" id="mp-votes-search">
             @if (_state.Mine)
             {
@@ -60,10 +70,6 @@
                 <Lt2.Web.Components.Appeals.CommitteeSelect Id="mp-votes-committee" Committees="_committees" Selected="@_state.Committee" />
             </FilterBox>
         </form>
-        <ListSwitch Votes="true" Shown="_state.Part" Marked="_marked" Mine="votes.Total" All="_all" Href="_state.WithPart" />
-    </div>
-
-    <div class="sheet stack" id="@_state.List.ListId">
         @if (votes.Items.Count == 0)
         {
             @if (_state.Filtered)

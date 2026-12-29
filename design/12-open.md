@@ -513,7 +513,7 @@ the site and the first notification work (owner, 2026-12-27).
   "Sutinku"; for the reader to word.
 - 8.25.9: the party box's sentence (`UiText` `Party.PublicText`), the page's line "Palaikoma partija: …", `Party.Text`.
 - 8.21, 8.12.5: the menu and the lists: "Daugiau", "Kas šiame puslapyje?" (`PageText` `Nav.More`, `Page.What`), the views
-  "Artimiausi", "Svarstomi", "Pasiūlymai", "Baigti", "Pasiūlymai projektams" and its lead, "Ieškoti pasiūlymų", the bar's name "Apatinis meniu" (`PageText` `Nav.Bar`), the tag "Aktualus", "Pavadinimas ar numeris", "Visi
+  "Artimiausi", "Svarstomi", "Pasiūlymai", "Baigti", "Pasiūlymai projektams" and its lead, "Ieškoti pasiūlymų", "Tokių pasiūlymų nerasta.", the order "pagal sprendimo datą", the bar's name "Apatinis meniu" (`PageText` `Nav.Bar`), the tag "Aktualus", "Pavadinimas ar numeris", "Visi
   svarstomi projektai: …", "Visi baigti svarstyti projektai: …", "Rasta tarp svarstomų projektų: …", "Rasta tarp baigtų
   svarstyti projektų: …" (`AppealText` `List.*`, `ProposalList.*`, `Interest.ToAll*`); a row's "4 argumentai" (`AppealUi` `Row.Arguments.*`).
 - 8.28: the lines' and the steps' texts, "Profilis išsaugotas." (8.28.2, 8.28.3, 8.28.5); "Kur ką
