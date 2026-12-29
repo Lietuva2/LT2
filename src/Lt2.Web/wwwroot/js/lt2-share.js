@@ -10,6 +10,9 @@
 (function () {
   'use strict';
 
+  // Nobody closes a share sheet this soon after the press, in milliseconds.
+  var NEVER_SHOWN = 400;
+
   function say(button, text) {
     var status = button.parentElement && button.parentElement.querySelector('[role="status"]');
     if (status) status.textContent = text;
@@ -30,12 +33,13 @@
     var url = new URL(button.getAttribute('data-share'), location.origin).href;
     say(button, '');
     if (typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches) {
+      var pressed = performance.now();
       try {
         await navigator.share({ title: button.getAttribute('data-share-title'), url: url });
         return;
       } catch (e) {
-        // Closed without sharing, or the sheet of an earlier press is still open: nothing more to do.
-        if (e.name === 'AbortError' || e.name === 'InvalidStateError') return;
+        // The person closed the sheet. One given up at once was never on the screen: the link is copied, so a press always shows something.
+        if (e.name === 'AbortError' && performance.now() - pressed > NEVER_SHOWN) return;
       }
     }
     await copy(button, url);

@@ -15,7 +15,7 @@ public sealed class ShareBillTests : E2ETest
 
     private const string Recorded = """
         window.shared = []; window.copied = [];
-        Object.defineProperty(navigator, 'share', { value: async d => { window.shared.push(d); if (window.refuse) throw new DOMException('', window.refuse); } });
+        Object.defineProperty(navigator, 'share', { value: async d => { window.shared.push(d); await new Promise(r => setTimeout(r, window.sheet ?? 0)); if (window.refuse) throw new DOMException('', window.refuse); } });
         Object.defineProperty(navigator, 'clipboard', { value: { writeText: async t => { if (window.noCopy) throw new DOMException('', 'NotAllowedError'); window.copied.push(t); } } });
         """;
 
@@ -40,15 +40,54 @@ public sealed class ShareBillTests : E2ETest
         (await page.EvaluateAsync<string>("() => shared[0].url")).ShouldBe(Base + Bill);
         (await page.EvaluateAsync<string>("() => shared[0].title")).ShouldStartWith("XVP-0412 · ");
 
-        await page.EvaluateAsync("() => { window.refuse = 'AbortError'; }");
+        await page.EvaluateAsync("() => { window.refuse = 'AbortError'; window.sheet = 600; }");
         await page.Locator("#share-bill").TapAsync();
         await page.WaitForFunctionAsync("() => shared.length === 2");
+        await page.WaitForTimeoutAsync(900);
         (await page.EvaluateAsync<int>("() => copied.length")).ShouldBe(0);
         await Assertions.Expect(page.Locator(".share-bill [role=status]")).ToHaveTextAsync("");
 
-        await page.EvaluateAsync("() => { window.refuse = 'NotAllowedError'; }");
-        await page.Locator("#share-bill").TapAsync();
+        // Refused, still busy with an earlier press, or given up before anything was on the screen: a press always shows something.
+        foreach (var (refused, copied) in new[] { ("NotAllowedError", 1), ("InvalidStateError", 2), ("AbortError", 3) })
+        {
+            await page.EvaluateAsync("name => { window.refuse = name; window.sheet = 0; }", refused);
+            await page.Locator("#share-bill").TapAsync();
+            await page.WaitForFunctionAsync("n => copied.length === n", copied);
+            await Assertions.Expect(page.Locator(".share-bill [role=status]")).ToHaveTextAsync("Nuoroda nukopijuota.");
+        }
+    }
+
+    /// <summary>
+    /// Design 8.21 (owner, 2026-12-29): a window open since before a deploy, here one whose first page had no share script, loads
+    /// the next page in full, once, so what the new version brought works.
+    /// </summary>
+    [E2EFact]
+    public async Task A_window_open_since_before_a_deploy_loads_the_next_page_in_full_once()
+    {
+        await using var context = await (await E2ERun.BrowserAsync()).NewContextAsync(new() { IgnoreHTTPSErrors = true });
+        await context.AddInitScriptAsync(Recorded);
+        var page = await context.NewPageAsync();
+        await page.RouteAsync(Base + "/projektai", async route =>
+        {
+            var answer = await route.FetchAsync();
+            var html = System.Text.RegularExpressions.Regex.Replace(await answer.TextAsync(), "<script src=\"[^\"]*lt2-share[^>]*></script>", "");
+            await route.FulfillAsync(new() { Response = answer, Body = html });
+        });
+        await page.GotoAsync(Base + "/projektai", new() { WaitUntil = WaitUntilState.Load });
+        await page.EvaluateAsync("() => { window.opened = true; }");
+
+        await page.Locator($"main a[href^='{Bill}']").First.ClickAsync();
+        await page.WaitForFunctionAsync("() => !window.opened && document.readyState === 'complete'");
+        await page.Locator("#share-bill").ClickAsync();
         await Assertions.Expect(page.Locator(".share-bill [role=status]")).ToHaveTextAsync("Nuoroda nukopijuota.");
+        (await page.EvaluateAsync<string>("() => copied.join()")).ShouldBe(Base + Bill);
+
+        // The window now runs this version: the next pages come in place again.
+        await page.EvaluateAsync("() => { window.opened = true; }");
+        await page.Locator(".crumbs a").First.ClickAsync();
+        await page.WaitForURLAsync(Base + "/projektai");
+        await page.Locator("#bill-search").WaitForAsync();
+        (await page.EvaluateAsync<bool>("() => window.opened === true")).ShouldBeTrue();
     }
 
     [E2EFact]
