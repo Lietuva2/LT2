@@ -1315,9 +1315,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   +50, up to 200, then "Tolesni projektai" `?nuo=`); the API's
   `limit` (`BillListLimits`, 20, 1–200). The list is composed in memory (`AppealsService.ListAsync`): the bills are the
   Parliament module's, the activity the Appeals module's; every order's keys are read for all active bills the search keeps,
-  and only the requested page becomes rows. With a search or "Mano", the answer's `OtherTotal` is the same search's count in the
+  and only the requested page becomes rows. With a search, or "Mano" with another filter (never "Mano" or "Aktualūs" alone; owner, 2026-12-29), the answer's `OtherTotal` is the same search's count in the
   other tab with only the filters `AppealList.OtherLink` carries (`BillListQuery.OtherOnly`: the committee and "Mano";
-  no planned or committee-day box), which `AppealList` shows as "Uždarytuose rasta" / "Aktyviuose rasta". An MP's votes (`/p/{slug}/balsavimai`, `VoteList.OfMp`, design 7.3) are by day,
+  no planned or committee-day box), which `AppealList` shows as "Rasta tarp baigtų svarstyti projektų" / "Rasta tarp svarstomų projektų". An MP's votes (`/p/{slug}/balsavimai`, `VoteList.OfMp`, design 7.3) are by day,
   filtered by `?q=`, `?kas=`, `?balsas=` (the ballot's links with counts) and `?iki=`, 50 then +50 by `?rodyti=` (rows
   `#vote-{n}`), at most 300, then "Ankstesni balsavimai" by `?iki=`; `GET /mps/{slug}/votes` takes `q`, `kind`, `choice`,
   `until`, `limit` (`MpVoteLimits`) and answers `Total` and `Counts`, counted in the database (`ParliamentQueries.MpVotesAsync`). Every "show more" is `<ShowMore>` (design 8.16.4, below); a press adds 50 rows or 20 texts (`ListPaging`,

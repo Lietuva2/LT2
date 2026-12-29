@@ -965,8 +965,9 @@
   <data name="Threshold.Next" xml:space="preserve"><value>Suvestinė Seimo nariams planuojama {0}.</value></data>
   <data name="Threshold.NextTrial" xml:space="preserve"><value>Suvestinė planuojama {0}; kol vyksta bandymas, Seimo nariams ji nesiunčiama.</value></data>
   <data name="Threshold.NextUnknown" xml:space="preserve"><value>Kitos suvestinės Seimo nariams data dar nežinoma.</value></data>
-  <data name="Threshold.LastSent" xml:space="preserve"><value>Suvestinė Seimo nariams išsiųsta {0}.</value></data>
-  <data name="Threshold.LastTrial" xml:space="preserve"><value>Bandomoji suvestinė sudaryta {0}; Seimo nariams ji nesiųsta.</value></data>
+  <data name="Threshold.LastSent" xml:space="preserve"><value>Suvestinė Seimo nariams išsiųsta {0}</value></data>
+  <data name="Threshold.LastTrial" xml:space="preserve"><value>Bandomoji suvestinė sudaryta {0}</value></data>
+  <data name="Threshold.LastTrial.Rest" xml:space="preserve"><value>; Seimo nariams ji nesiųsta.</value></data>
   <data name="Agenda.Ask" xml:space="preserve"><value>Prašau balsuoti</value></data>
   <data name="Agenda.Ask.for" xml:space="preserve"><value>Prašau balsuoti už projektą {0}</value></data>
   <data name="Agenda.Ask.against" xml:space="preserve"><value>Prašau balsuoti prieš projektą {0}</value></data>

@@ -147,9 +147,12 @@ public sealed class SidePickerTests : BunitContext
         unknown.Find("#threshold-summary").TextContent.ShouldBe("Kitos suvestinės Seimo nariams data dar nežinoma.");
 
         var went = Render<ThresholdLine>(p => p.Add(c => c.Threshold, reached with { Participants = 102 })
-            .Add(c => c.LastDay, new DateOnly(2026, 11, 16)).Add(c => c.LastSent, true));
+            .Add(c => c.LastDay, new DateOnly(2026, 11, 16)).Add(c => c.LastSent, true).Add(c => c.LastHref, "/suvestines/2026-11-16?projektas=XVP-0412"));
         went.Find("#threshold-reached").TextContent.ShouldBe("Riba pasiekta – balsuoti prašo 102 dalyviai.");
         went.Find("#threshold-summary").TextContent.ShouldBe("Suvestinė Seimo nariams išsiųsta 2026-11-16.");
+        // The last one that went opens at this bill (owner, 2026-12-29); a planned one has no page yet.
+        went.Find("#threshold-summary a").GetAttribute("href").ShouldBe("/suvestines/2026-11-16?projektas=XVP-0412");
+        planned.FindAll("#threshold-summary a").ShouldBeEmpty();
 
         var closed = Render<ThresholdLine>(p => p.Add(c => c.Threshold, reached).Add(c => c.Closed, true)
             .Add(c => c.NextDay, day).Add(c => c.LastDay, new DateOnly(2026, 11, 16)));

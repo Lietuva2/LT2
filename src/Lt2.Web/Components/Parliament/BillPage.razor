@@ -185,6 +185,7 @@
                                    ForProposal="_proposals?.For" AgainstProposal="_proposals?.Against"
                                    Frozen="@(a.Status == BillRecordStatuses.Closed && a.ClosedAt is { } closedAt ? A.Format(a.ClosingVoteId is null ? "Closed.Frozen.Ended" : "Closed.Frozen", F.Date(closedAt)) : null)"
                                    NextDay="_nextDigest" Trial="@(_sending == "off")" LastDay="@LastGone?.RunDate" LastSent="@(LastGone?.Status == DigestRunStatuses.Sent)"
+                                   LastHref="@(LastGone is { } gone ? DigestRoutes.PageAt(gone.RunDate, gone.RunId, gone.Item.BillNumber) : null)"
                                    @rendermode="Islands.Mode" />
                     </section>
                 </div>

@@ -71,7 +71,8 @@
         @if (_other > 0)
         {
             @* A search says what it found in the other view too (owner, 2026-11-23): one line, shown only when the other view
-               has a match; the committee, "Aktualūs" and "Mano" are carried over, the order and the active view's own boxes are not. *@
+               has a match; the committee, "Aktualūs" and "Mano" are carried over, the order and the active view's own boxes are not.
+               With only "Mano" or "Aktualūs" chosen there is no such line (owner, 2026-12-29). *@
             <p class="small num" id="@(Closed ? "other-active" : "other-closed")"><a href="@OtherLink()">@T.Format(Closed ? "List.OtherActive" : "List.OtherClosed", Display.Number(_other))</a></p>
         }
         @if (page.Items.Count == 0)

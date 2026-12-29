@@ -3,13 +3,18 @@
 
 @* How far the bill is from the summaries to MPs, in words (design 8.12.2): under the threshold how many participants are
    missing; reached, that it is and what is true of the summaries: the day the next one holding the bill is planned (with the
-   trial's "nesiunčiama" while sending is off), else the day the last one went, else that the next one's day is not known yet. A
+   trial's "nesiunčiama" while sending is off), else the day the last one went, a link to its public copy with this bill first
+   (owner, 2026-12-29), else that the next one's day is not known yet. A
    closed record says it in the past tense, with the last summary only; one that never reached the threshold only its
    numbers. The hint beside it says what the threshold is. *@
 @if (Threshold.Reached)
 {
     <span id="threshold-reached">@L.Format(ReachedKey + NumberForms.Of(Threshold.Participants), Display.Number(Threshold.Participants))</span>
-    @if (SummaryLine is { } line)
+    @if (ShownLast is { } last)
+    {
+        @(" ")<span id="threshold-summary"><a href="@LastHref">@L.Format(LastSent ? "Threshold.LastSent" : "Threshold.LastTrial", Display.Day(last))</a>@(LastSent ? "." : L["Threshold.LastTrial.Rest"])</span>
+    }
+    else if (SummaryLine is { } line)
     {
         @(" ")<span id="threshold-summary">@line</span>
     }
@@ -41,6 +46,9 @@ else
     /// <summary>The last summary was really sent to MPs (otherwise it was a dry run).</summary>
     [Parameter] public bool LastSent { get; set; }
 
+    /// <summary>The last summary's public page with this bill first (<c>DigestRoutes.PageAt</c>); given with <see cref="LastDay"/>.</summary>
+    [Parameter] public string? LastHref { get; set; }
+
     private int Missing => Math.Max(0, Threshold.Value - Threshold.Participants);
 
     /// <summary>
@@ -56,9 +64,11 @@ else
         (false, true) => "Threshold.ReachedClosed.",
     };
 
+    /// <summary>The last summary's day, said while the next one's is not known (a closed record has no next one).</summary>
+    private DateOnly? ShownLast => !Closed && NextDay is not null ? null : LastDay;
+
     private string? SummaryLine =>
         !Closed && NextDay is { } next ? L.Format(Trial ? "Threshold.NextTrial" : "Threshold.Next", Display.Day(next))
-        : LastDay is { } last ? L.Format(LastSent ? "Threshold.LastSent" : "Threshold.LastTrial", Display.Day(last))
         : Closed ? null
         : L["Threshold.NextUnknown"].Value;
 }

@@ -5,7 +5,7 @@
    shown, how many each holds, and the way to the others, always in sight. The look of the tab's views; plain links that keep the
    reader's place (data-keep-place). "Mano" is for a signed-in member and has its number only while it is shown: every other page
    is the same for every member (8.16.1). "Aktualūs" is left out while nothing is marked; with nothing to choose there is no
-   switch. The "i" says what the part shown is: "Mano" there, the mark elsewhere. *@
+   switch. The "i" says what the part shown is, "Aktualūs" or "Mano"; "Visi" needs none (owner, 2026-12-29). *@
 <AuthorizeView>
     <Authorized>
         @if (OffersMine || OffersMarked)
@@ -57,11 +57,11 @@
                 }
                 @Part(ListPart.All, "interest-all", T["Interest.All"].Value, All)
             </nav>
-            @if (Shown == ListPart.Mine || !OffersMarked)
+            @if (Shown == ListPart.Mine)
             {
                 <Lt2.Web.Client.Components.Hint Id="interest-what" Icon="true" Text="@T["Interest.Mine.Hint"]" Answer="@U[Votes ? "Mine.VotesHintAnswer" : "Mine.HintAnswer"]" />
             }
-            else
+            else if (Shown == ListPart.Marked)
             {
                 <Lt2.Web.Client.Components.Hint Id="interest-what" Icon="true" Text="@T["List.BroadInterest.Hint"]" Answer="@T["List.BroadInterest.Answer"]" />
             }
