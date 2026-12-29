@@ -1442,9 +1442,10 @@ a.mark:hover { text-decoration: underline; text-underline-offset: 3px; }
   .starter__short { display: flex; }
 }
 
-/* The agenda's first sheet (design 8.16): a sheet stands apart by itself, so it comes one step closer to what is above it,
-   which keeps its heading on the first screen at 1280 px (design 8.7). */
-.home-agenda { margin-block-start: calc(var(--sp-6) - var(--sp-7)); }
+/* The front page's two lists (design 8.7): one under the other, and side by side on a wide screen (owner, 2026-12-29; the
+   rules for the rows there are after the timeline's). They come one step closer to what is above them, which keeps their
+   headings on the first screen at 1280 px. */
+.home-lists { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-7); margin-block-start: calc(var(--sp-6) - var(--sp-7)); }
 
 /* A list's heading row (design 8.16.5, owner 2026-11-21): the sheet's first child, the heading and the link beside it,
    stays at the top of the screen while its own sheet scrolls past and leaves with it, on the sheet's colour with a rule
@@ -1679,6 +1680,30 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
   .tl-item:has(> .mine) { grid-template-rows: none; }
   .tl-item > .mine, .tl-item > :is(.mine, .mine-tag) ~ .tl-item__side { grid-column: auto; grid-row: auto; }
   .tl-item__side { max-width: 26rem; }
+}
+/* The front page's two lists side by side (design 8.7; owner, 2026-12-29). In half the width a day's head is the band above its
+   rows and a row is one column, as on a narrow screen, but the numbers under the title stand beside each other ("Seimas" and
+   "Dalyviai"; the bill's numbers and the sides to take), one under the other where a
+   column has no room for two. While one list has no day (a recess) the other keeps the whole width. */
+@media (min-width: 54.01rem) {
+  .home-lists--two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); align-items: start; }
+  .home-lists--two > .sheet {
+    --list-head: calc(0.98 * var(--fs-4) + 2 * var(--sp-3) + 1px);
+    --list-wrap: calc(0.98 * var(--fs-4) + 1.5 * var(--fs-2) + var(--sp-3));
+  }
+  .home-lists--two .list-head h2, .home-lists--two .tl-date b { font-size: var(--fs-4); }
+  .home-lists--two .tl-day { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+  .home-lists--two .tl-day + .tl-day { margin-block-start: var(--sp-4); }
+  .home-lists--two .tl-date {
+    position: static; flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: var(--sp-1) var(--sp-2);
+    padding: var(--sp-2) var(--sp-3); background: var(--sheet-2); border-inline-start: 4px solid var(--brand);
+  }
+  .home-lists--two .tl-past .tl-date { border-inline-start-color: var(--ink-3); }
+  .home-lists--two .tl-item { grid-template-columns: minmax(0, 1fr); }
+  .home-lists--two .tl-item:has(> .mine) { grid-template-rows: none; }
+  .home-lists--two .tl-item > .mine, .home-lists--two .tl-item > :is(.mine, .mine-tag) ~ .tl-item__side { grid-column: auto; grid-row: auto; }
+  .home-lists--two .tl-item__side { flex-flow: row wrap; gap: var(--sp-3) var(--sp-5); }
+  .home-lists--two .tl-item__side > :is(.tl-block, .tl-ask) { flex: 1 1 11rem; width: auto; margin-block-start: 0; }
 }
 @media (max-width: 36rem) {
   .home-head { grid-template-columns: 5.25rem minmax(0, 1fr); gap: var(--sp-4); }

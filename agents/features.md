@@ -1266,7 +1266,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   days of `FrontPerDay` (5), on two sheets (owner, 2026-11-21): `section#home-coming` (h2 `#h-home-coming`, "Visa
   darbotvarkė" `a#home-agenda-all` beside it) and `section#home-recent` (h2 `#h-home-recent` "Paskutiniai balsavimai",
   "Ankstesni balsavimai →" `a#home-votes-older` beside it; `#home-no-recent` under it when none), each heading row a
-  sticky `div.row.list-head` (design 8.16.5); and `/darbotvarke` `PagePerDay` (10), and only those (owner, 2026-11-18: the hidden rows are
+  sticky `div.row.list-head` (design 8.16.5), both in `div#home-lists.home-lists`, which has `home-lists--two` (two
+  columns over 54rem, CSS only) when both lists have a day (owner, 2026-12-29); and `/darbotvarke` `PagePerDay` (10), and only those (owner, 2026-11-18: the hidden rows are
   not in the HTML). A day grows by the shared `<ShowMore>` (owner, 2026-11-19, design 8.16.4; "Rodyti likusius" and
   `Agenda.ShowRest` gone): one day is `PlannedDay` / `VotedDay` (`Lt2.Web/Components/Agenda`, used by both pages), whose
   line `#{day}-more` (status `#{day}-shown`, "Rodoma N iš M") stands under a day with more rows than its first page
