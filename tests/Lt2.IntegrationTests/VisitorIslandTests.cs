@@ -41,4 +41,19 @@ public sealed class VisitorIslandTests(DatabaseFixture database) : ApiTest(datab
         bill.ShouldContain(Island);
         bill.ShouldContain("id=\"needs-script\"");
     }
+
+    /// <summary>Design 8.11.5 (owner, 2026-12-29): a bill's plain address can be shared by anyone, before a side is taken too.</summary>
+    [Fact]
+    public async Task A_visitor_and_a_member_without_a_side_can_share_a_bills_plain_address()
+    {
+        using var visitor = Factory.NewBrowser();
+        using var member = Factory.NewBrowser();
+        await member.RegisterAndSignInAsync();
+        foreach (var browser in new[] { visitor, member })
+        {
+            var html = await PageAsync(browser, "/seimas/XVP-0412");
+            html.ShouldContain("id=\"share-bill\" data-share=\"/seimas/XVP-0412\"");
+            html.ShouldContain("js/lt2-share");
+        }
+    }
 }
