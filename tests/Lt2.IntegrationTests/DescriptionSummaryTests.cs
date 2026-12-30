@@ -427,7 +427,7 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
             Summaries.Texts[AppealSteps.SecondBill] = null;
             Summaries.Texts[AppealSteps.ThirdBill] = [FakeBillTexts.Note(AppealSteps.ThirdBill)];
             Summaries.Assistant.Answers[AppealSteps.ThirdBill] = "„Iš pateikto teksto neaišku, ką projektas keičia.“";
-            Summaries.Texts[AppealSteps.TaxBill] = [new BillDocument(BillDocumentKinds.ExplanatoryNote, new string('a', 20_001), "https://e-seimas.lrs.lt/bandymas/ilgas")];
+            Summaries.Texts[AppealSteps.TaxBill] = [new BillDocument(BillDocumentKinds.ExplanatoryNote, new string('a', 200_001), "https://e-seimas.lrs.lt/bandymas/ilgas")];
 
             var asked = Summaries.Assistant.Asked.Count;
             (await RunAsync(Summaries)).ShouldBe(new SummaryRun("done", 1, 0));
