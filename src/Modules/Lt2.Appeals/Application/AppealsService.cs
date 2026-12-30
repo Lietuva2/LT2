@@ -29,6 +29,7 @@ internal sealed class AppealsService(
     ReportNotices notices,
     IFollowerCounts followers,
     RecordsOfRequest recordsOfRequest,
+    DescriptionCheckReads descriptionChecks,
     TimeProvider clock) : IAppealsModule
 {
     private const int PageSize = 20;
@@ -1179,6 +1180,7 @@ internal sealed class AppealsService(
         var (forPage, againstPage) = (pages[0], pages[1]);
 
         var reported = record.Description.Length > 0 && await DescriptionReportedAsync(db, record.Id, ct);
+        var fromNote = record.Description.Length > 0 && RecordRules.IsFromExplanatoryNote(record.DescriptionUrl, record.ExplanatoryNoteUrl);
 
         return new BillRecordInfo(
             record.Id,
@@ -1206,7 +1208,8 @@ internal sealed class AppealsService(
             record.Description.Length == 0 ? null : record.DescriptionCheckedAt,
             AppealReads.BroadInterestOf(record))
         {
-            DescriptionFromNote = record.Description.Length > 0 && RecordRules.IsFromExplanatoryNote(record.DescriptionUrl, record.ExplanatoryNoteUrl),
+            DescriptionFromNote = fromNote,
+            DescriptionCompared = await descriptionChecks.IsComparedAsync(db, record, ct),
         };
     }
 

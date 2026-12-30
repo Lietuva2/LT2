@@ -310,6 +310,9 @@ h1[tabindex="-1"]:focus { outline: none; }
 .lead { font-size: var(--fs-3); line-height: 1.4; }
 .small { font-size: var(--fs-1); color: var(--ink-2); }
 .fine { font-size: var(--fs-0); color: var(--ink-2); }
+/* Beside a description (design 8.13): who wrote it, its days, its links, a line each. */
+.source-lines { display: grid; gap: var(--sp-2); }
+.source-lines__line { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-5); }
 .voice { font-family: var(--font-voice); font-size: var(--fs-3); line-height: 1.38; }
 
 /* ---------- Sheets ---------- */

@@ -963,7 +963,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   when none can be read). The job stores the named document's address (the description's address rule) and the statement.
   Both keep the note's own address (`bill_record.explanatory_note_url`; a draft's in `ai_draft_request` until the description is saved),
   so `BillRecordResponse.DescriptionFromNote` lets `BillPage` name the link `#description-from` "Aiškinamasis raštas"
-  (`RecordRules.IsFromExplanatoryNote`; "Projekto tekstas" when it is the bill's own address, else `What.MadeFrom`).
+  (`RecordRules.IsFromExplanatoryNote`; "Projekto tekstas" when it is the bill's own address, else `What.MadeFrom`). An earlier version of the bill
+  (`OfficialTextAddress.IsBillText`) is `What.Earlier`, and has no link once `BillRecordResponse.DescriptionCompared`
+  (`DescriptionCheckRules.ComparedSince`: a checkpoint of 8.13.3 passed after the address was given, and the text was made anew or checked after it).
   The reader is `Lt2.Parliament` `Import/BillTexts/BillTextReader` (pure page reading in `BillTextPages`), added to both
   hosts by `AddParliamentBillTexts` (it replaces Appeals' `UnavailableBillTextSource`); `CanRead` = `ESeimas:BaseAddress`
   set. A bill without `e_seimas_url` is searched for by its number (`BillSearch`, the field ending `:paramAdoptionNo`; the TAP
@@ -1074,7 +1076,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   the Parliament module through `IBillCheckpoints` (`Infrastructure/BillCheckpointReads`, which finds acts with
   `LegalActLookup`, the same lookup as the bill page's act). Count `descriptionChecks` in the queue's counts. Rows
   `#description-check-{number}`: number, `ai` label (not on an unread row, whose reason says it), "Baigtas", `<BillTitleLink>`, "Parengta … · Patikrinta …"
-  (`#description-check-made-{number}`), and `#description-check-why-{number}` ("Po svarstymo {date}", "Paskelbta TAR
+  (`#description-check-made-{number}`), and `#description-check-why-{number}` ("Yra naujesnė projekto redakcija" (checkpoint `version`: `bill.version_changed_at`,
+  set by `ParliamentImporter.UpsertAgendaItems`, and `DescriptionCheckRules.Versions`), "Po svarstymo {date}", "Paskelbta TAR
   {date} · {kind} Nr. {number}" linking the act, or "DI tekstas neperžiūrėtas", with `#description-check-asks-{number}` and
   `#description-check-counts-{number}`). The bill page's action `check` ("Patikrinta, netikslumų nėra",
   `POST …/description/check`, `DescriptionCheckRequest` with the required statement and the hidden `writtenByAi` box,
@@ -1089,7 +1092,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   provider a Vilnius day (30; 0 = off; counted by the attempt's `asked_on` and `asks`), apart from the summaries. An answer is
   stored only while the same check is still due (`DescriptionCheckReads.IsSameAsync`: the same point, the same act); one that came
   to nothing meanwhile is `overtaken` too (`StandingAsync`), so it does not wait a day. The text comes through `INewestBillTexts`
-  (`NewestBillTextReader`: e-seimas after Svarstymas, the register's `tekstas_lt` by `BillCheckpoints.ActId` after publication).
+  (`NewestBillTextReader`: e-seimas before publication, the register's `tekstas_lt` by `BillCheckpoints.ActId` after publication).
   The provider answers `Ai/description-check.prompt.md` through `IAiAssistant.CheckDescriptionAsync`;
   `DescriptionCheckAnswers.Read` applies the named places exactly or refuses the whole answer, `DescriptionCheckTexts` writes
   the statement and the findings. `DescriptionCheckRules.MayCorrect` (`ai` only) decides between correcting and telling

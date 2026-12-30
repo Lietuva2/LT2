@@ -31,7 +31,7 @@ internal static class AppealMapping
         a.Id, Map(a.Bill), a.Status, a.Description, a.DescriptionSource, Map(a.Counts), Map(a.Threshold),
         a.Reasons.Select(Map).ToList(), Map(a.Surge), a.ClosingVoteId, a.ClosedAt, Map(a.Planned), a.HiddenStatement, a.DescriptionUrl, a.DescriptionAt,
         a.Cards?.Select(Map).ToList(), Map(a.ReasonTotals ?? ReasonTotals.None), a.ClosedReason, a.ClosedDecidedOn, a.ClosedSourceUrl, a.PlainTitle,
-        a.DescriptionReported, a.DescriptionCheckedAt, Map(a.BroadInterest)) { DescriptionFromNote = a.DescriptionFromNote };
+        a.DescriptionReported, a.DescriptionCheckedAt, Map(a.BroadInterest)) { DescriptionFromNote = a.DescriptionFromNote, DescriptionCompared = a.DescriptionCompared };
 
     public static BroadInterestResponse? Map(BroadInterestInfo? i) => i is null ? null : new(i.Reason, i.By);
 

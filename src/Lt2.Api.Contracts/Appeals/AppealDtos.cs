@@ -221,6 +221,12 @@ public sealed record BillRecordResponse(
     /// link "Aiškinamasis raštas". False also when the site does not know what the document is.
     /// </summary>
     public bool DescriptionFromNote { get; init; }
+
+    /// <summary>
+    /// Whether the description, made from the bill's text at <c>DescriptionUrl</c>, was compared with a newer one since (design 8.13): the page
+    /// then leaves out the link to an earlier version of the bill. False for one made from any other document.
+    /// </summary>
+    public bool DescriptionCompared { get; init; }
 }
 
 /// <summary>

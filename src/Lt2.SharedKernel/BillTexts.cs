@@ -11,6 +11,15 @@ public static class BillDocumentKinds
     public const string Pasted = "pasted";
 }
 
+/// <summary>The address of a bill's text on e-seimas: each version of a bill is a document with an address of its own.</summary>
+public static class BillTextAddresses
+{
+    private const string Prefix = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/";
+
+    /// <summary>Whether the address is a bill's text, of any version.</summary>
+    public static bool IsBillText(string? address) => address?.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) is true;
+}
+
 /// <summary>
 /// One official document a description may be made from (design 8.13): its kind (<see cref="BillDocumentKinds"/>), its
 /// plain text and the address it was read from (null for pasted text). Official text only: nothing users wrote, no
@@ -48,14 +57,14 @@ public interface IBillTextSource
 public sealed record NewestBillText(string Text, string Number, DateOnly? Day);
 
 /// <summary>
-/// The one way to read what a bill's description is checked against (design 8.13.3): after Svarstymas the bill's text on
+/// The one way to read what a bill's description is checked against (design 8.13.3): before publication the bill's text on
 /// e-seimas, after publication the adopted act's from the register. Worker only: the Parliament module reads them when
 /// <c>ESeimas:BaseAddress</c> and <c>LegalActs:BaseAddress</c> are set; elsewhere the Appeals module's "unavailable" source
 /// stands.
 /// </summary>
 public interface INewestBillTexts
 {
-    /// <summary>Whether the bills' texts after Svarstymas can be read here.</summary>
+    /// <summary>Whether the bills' current texts (a newer version, or after Svarstymas) can be read here.</summary>
     bool CanReadConsidered { get; }
 
     /// <summary>Whether the published acts' texts can be read here.</summary>

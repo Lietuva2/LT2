@@ -480,6 +480,8 @@ the site and the first notification work (owner, 2026-12-27).
   "Riba – dalyvių skaičius …".
 - 8.12.2: "Projektas jau buvo suvestinėje Seimo nariams – balsuoti prašo …" (`AppealUi` `Threshold.Summarised.*`,
   `Threshold.SummarisedClosed.*`).
+- 8.13, 8.13.3: "Ankstesnė projekto redakcija" beside a description; the list's reason "Yra naujesnė projekto redakcija", its lead,
+  and the words on a newer version in the methodology, the check's sentence and the setting's help.
 - 8.15: texts applied in the `.resx` files with no native reading recorded: the registration form's lead and its "Kaip
   tai veikia" items; the shortened lines of the bill's page (`Side.Private`, `Reasons.SimilarText`,
   `Org.Section`, `Org.Form`, `Org.Mine`); the organisation's profile and code texts; the account's texts

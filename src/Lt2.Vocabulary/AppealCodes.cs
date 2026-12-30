@@ -80,6 +80,7 @@ public static class ThresholdSetters
 public static class DescriptionCheckpoints
 {
     public const string Consideration = "consideration";
+    public const string Version = "version";
     public const string Act = "act";
     public const string Unread = "unread";
 }

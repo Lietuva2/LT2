@@ -127,36 +127,45 @@
                     {
                         @* Design 8.2, "A text's layout": paragraphs and lists. *@
                         <Lt2.Web.Client.Components.TypedText Text="@a.Description" />
-                        @* Design 8.13: always beside it the label, the day it was made, the official text it was made from
-                           when known, its history, and "Pranešti apie klaidą". *@
-                        <p class="fine" id="description-source">
-                            @if (a.DescriptionSource is DescriptionSources.AiDraft or DescriptionSources.Ai)
+                        @* Design 8.13: always beside it the label; the days it was made and checked; the documents and its
+                           history, each on a line of its own; and "Pranešti apie klaidą". *@
+                        <p class="fine source-lines" id="description-source">
+                            <span class="source-lines__line">
+                                @if (a.DescriptionSource is DescriptionSources.AiDraft or DescriptionSources.Ai)
+                                {
+                                    <span class="tag" id="ai-label">@A["What.Source.Full." + a.DescriptionSource]</span>
+                                }
+                                else
+                                {
+                                    <span>@A["What.Source.moderator"]</span>
+                                }
+                            </span>
+                            @if (a.DescriptionAt is not null || a.DescriptionCheckedAt is not null)
                             {
-                                <span class="tag" id="ai-label">@A["What.Source.Full." + a.DescriptionSource]</span>
+                                <span class="source-lines__line">
+                                    @if (a.DescriptionAt is { } madeAt)
+                                    {
+                                        <span id="description-made">@A.Format("What.MadeOn", F.Date(madeAt))</span>
+                                    }
+                                    @if (a.DescriptionCheckedAt is { } checkedAt && (a.DescriptionAt is null || checkedAt > a.DescriptionAt))
+                                    {
+                                        @* Design 8.13.3: the last check against the Seimas's newer text, when later than the text's day. *@
+                                        <span id="description-checked">@A.Format("What.CheckedOn", F.Date(checkedAt))</span>
+                                    }
+                                </span>
                             }
-                            else
-                            {
-                                @A["What.Source.moderator"]
-                            }
-                            @if (a.DescriptionAt is { } madeAt)
-                            {
-                                @(" · ")<span id="description-made">@A.Format("What.MadeOn", F.Date(madeAt))</span>
-                            }
-                            @if (a.DescriptionCheckedAt is { } checkedAt && (a.DescriptionAt is null || checkedAt > a.DescriptionAt))
-                            {
-                                @* Design 8.13.3: the last check against the Seimas's newer text, when later than the text's day. *@
-                                @(" · ")<span id="description-checked">@A.Format("What.CheckedOn", F.Date(checkedAt))</span>
-                            }
-                            @if (a.DescriptionUrl is { } from)
-                            {
-                                @* Design 8.13 (owner, 2026-12-30): each link is named by what it opens. *@
-                                @(" · ")<Lt2.Web.Client.Components.OfficialLink Href="@from" Id="description-from">@(from == b.ESeimasUrl ? A["What.ESeimas"] : a.DescriptionFromNote ? A["What.Note"] : A["What.MadeFrom"])</Lt2.Web.Client.Components.OfficialLink>
-                            }
-                            @(" · ")<a href="/seimas/@Uri.EscapeDataString(b.Number)/istorija">@A["History.Link"]</a>
-                            @if (b.ESeimasUrl is { } link && link != a.DescriptionUrl)
-                            {
-                                @(" · ")<Lt2.Web.Client.Components.OfficialLink Href="@link">@A["What.ESeimas"]</Lt2.Web.Client.Components.OfficialLink>
-                            }
+                            <span class="source-lines__line">
+                                @if (a.DescriptionUrl is { } from && MadeFrom(a, b) is { } madeFrom)
+                                {
+                                    @* Design 8.13 (owner, 2026-12-30): each link is named by what it opens. *@
+                                    <Lt2.Web.Client.Components.OfficialLink Href="@from" Id="description-from">@madeFrom</Lt2.Web.Client.Components.OfficialLink>
+                                }
+                                @if (b.ESeimasUrl is { } link && link != a.DescriptionUrl)
+                                {
+                                    <Lt2.Web.Client.Components.OfficialLink Href="@link">@A["What.ESeimas"]</Lt2.Web.Client.Components.OfficialLink>
+                                }
+                                <a href="/seimas/@Uri.EscapeDataString(b.Number)/istorija">@A["History.Link"]</a>
+                            </span>
                         </p>
                         @if (a.BroadInterest is { } interest)
                         {
@@ -663,6 +672,30 @@
                 <p class="fine"><Lt2.Web.Client.Components.OfficialLink Href="@documents">@F.T["Bill.ESeimas"]</Lt2.Web.Client.Components.OfficialLink></p>
             }
         </section>;
+
+    /// <summary>
+    /// The name of the link to the document the description was made from (design 8.13); null for an earlier version of the bill once the
+    /// description was compared with a newer text: that version then no longer tells what it rests on, and the history keeps its address.
+    /// </summary>
+    private string? MadeFrom(BillRecordResponse a, BillResponse b)
+    {
+        if (a.DescriptionUrl == b.ESeimasUrl)
+        {
+            return A["What.ESeimas"];
+        }
+
+        if (a.DescriptionFromNote)
+        {
+            return A["What.Note"];
+        }
+
+        if (b.ESeimasUrl is null || !Lt2.SharedKernel.BillTextAddresses.IsBillText(a.DescriptionUrl))
+        {
+            return A["What.MadeFrom"];
+        }
+
+        return a.DescriptionCompared ? null : A["What.Earlier"].Value;
+    }
 
     /// <summary>The stages with a result.</summary>
     private static HashSet<string?> VotedStages(BillResponse b) =>
