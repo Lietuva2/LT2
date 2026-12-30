@@ -919,7 +919,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   `/metodika#arguments`; the same served markup for everyone, gone for the MP's own account once the island runs.
 - **The bill's page (design 8.12.1, owner 2026-11-17).** The header: "Projektai / Įstatymo projektas XVP-0412" (no label
   line), the title, one `.follow-line` of two groups (`__what`: the stage tags, `OfficialTitle`; `__do`: `FollowButton`, `BillModeration`, `ShareButton`); header and body in a
-  `.stack--snug` (16px apart, owner 2026-11-18). Then one `.bill-grid` whose parts stand in a phone's order (owner, 2026-12-28):
+  `.stack--snug` (8px apart, owner 2026-12-30). Then one `.bill-grid` whose parts stand in a phone's order (owner, 2026-12-28):
   `.bill-grid__about`, `.bill-grid__result`, `.bill-grid__sides` (round `#sides`, sticky), `.bill-grid__stages` (`#stages` with
   `#planned-source` and `DateFlagForm`); then in one `.stack`
   `BillSidesAgain`, `BillDebates`, `BillProposals`, `WhatsNew`, `BillResponses`, `OrganisationPositions`, `RecordReasons`, the votes and `#digests` (side by side in `#bill-lists`), `SourceLine`; lt2.css places the first ones in two columns.

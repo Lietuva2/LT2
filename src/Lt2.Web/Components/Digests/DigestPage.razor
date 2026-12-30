@@ -33,10 +33,7 @@
             <p class="label">@T["Digests.Label"]</p>
             @* Owner, 2026-11-17: a day with one summary has one title, its kind and date; a day with several keeps the day's title
                and a heading per summary. *@
-            <div class="share-line">
-                <h1 id="@(Single is { } single ? "h-" + single.Id : null)">@(Single is { } only ? RunTitle(only) : T.Format("Digests.Of", F.Date(runs[0].RunDate)))</h1>
-                <ShareButton Path="@($"/suvestines/{Display.Day(runs[0].RunDate)}")" Title="@PreviewTitle" />
-            </div>
+            <h1 id="@(Single is { } single ? "h-" + single.Id : null)">@(Single is { } only ? RunTitle(only) : T.Format("Digests.Of", F.Date(runs[0].RunDate)))</h1>
             @RunsIntro
         </div>
     }
@@ -56,13 +53,25 @@
                     {
                         <p class="small" id="run-statement-@run.Id">@T.Format("Digests.Statement", statement)</p>
                     }
-                    <div class="row">
-                        <span class="tag num">@T.Format("Digests.Items", Display.Number(run.Items.Count))</span>
-                        @if (Date is null)
-                        {
+                    @if (Date is null)
+                    {
+                        <div class="row">
+                            <span class="tag num">@T.Format("Digests.Items", Display.Number(run.Items.Count))</span>
                             <a href="/suvestines/@Display.Day(run.RunDate)">@T["Digests.Open"]</a>
-                        }
-                    </div>
+                        </div>
+                    }
+                    else if (run == runs[0])
+                    {
+                        @* Design 8.11.5 (owner, 2026-12-30): "Dalintis" for the day's page, right above its first bill. *@
+                        <div class="share-line">
+                            <div class="row"><span class="tag num">@T.Format("Digests.Items", Display.Number(run.Items.Count))</span></div>
+                            <ShareButton Path="@($"/suvestines/{Display.Day(run.RunDate)}")" Title="@PreviewTitle" />
+                        </div>
+                    }
+                    else
+                    {
+                        <p><span class="tag num">@T.Format("Digests.Items", Display.Number(run.Items.Count))</span></p>
+                    }
                     @foreach (var item in ItemsOf(run))
                     {
                         <section class="sheet stack" aria-label="@item.BillNumber" id="@DigestRoutes.ItemAnchor(run.Id, item.BillNumber)">

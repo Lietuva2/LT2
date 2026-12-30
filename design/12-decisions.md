@@ -352,7 +352,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   plain link in the final-vote and closed emails; no automatic unfollow and no unfollow token in emails (8.11.2,
   2026-12-05).
 - The page header's follow line: the tags (and a bill's official title) and, apart from them, one compact line with "Sekti", "Sekėjai: n" and the hint "Kas yra
-  sekimas?", on a bill's, an MP's, an organisation's and a member's page "Dalintis" too, an icon at the line's right end, on a bill's with a moderator's "Moderuoti", a shield, beside it: over the right column on a wide screen, and under the tags on a narrow one (2026-12-30); the same compact follow control on a bill's, an MP's, an organisation's and a member's page and for
+  sekimas?", on a bill's, an MP's and an organisation's page "Dalintis" too, an icon at the line's right end, on a bill's with a moderator's "Moderuoti", a shield, beside it: over the right column on a wide screen, and under the tags on a narrow one (2026-12-30); the same compact follow control on a bill's, an MP's, an organisation's and a member's page and for
   "Nebesekti" in the account's list (8.11.2, 8.16.3, 2026-11-18).
 - What is new on followed bills (8.11.8): no server-side record of a visit on a page read; a statement or response edited
   after the visit is new again, a restored argument or a withdrawn response is not; the member's own texts include their
@@ -362,7 +362,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   komentarai"), statements reading "organizacijos pozicija" (2026-11-17; the timeline's rows 2026-11-19).
 - "Jūsų projektai" has no share line; the bill's page keeps it (8.11.5, 2026-11-19).
 - A bill's link can be shared from its page without taking a side first (8.11.5, 2026-12-29); the other pages about one thing have
-  the same icon, "Dalintis", and lists have none (8.11.5, 2026-12-30).
+  the same icon, "Dalintis", at one small distance right above the page's first part, and lists have none (8.11.5, 2026-12-30).
 
 ## 8.12 One object: every bill is open
 

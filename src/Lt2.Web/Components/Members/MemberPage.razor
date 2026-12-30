@@ -30,7 +30,10 @@ else if (_profile is { } p)
        never "Apie mane" or anything else the member wrote. *@
     <LinkPreview Title="@p.DisplayName" Description="@P["Preview.Member"]" Path="@p.Address" />
     <div class="stack">
-        <p class="label">@L["Member.Label"]</p>
+        <div class="share-line">
+            <p class="label">@L["Member.Label"]</p>
+            <ShareButton Path="@p.Address" Title="@p.DisplayName" />
+        </div>
     </div>
 
     <div class="cols">
@@ -58,10 +61,7 @@ else if (_profile is { } p)
                     <Lt2.Web.Client.Components.NeedsScript />
                 }
                 @* Owner, 2026-11-17: "Sekti" and how many follow in one compact line under the name, as on every followed page. *@
-                <div class="share-line">
-                    <FollowButton Kind="@FollowButton.Member" Key="@p.ProfileId" Followers="p.Followers" @rendermode="Islands.Mode" />
-                    <ShareButton Path="@p.Address" Title="@p.DisplayName" />
-                </div>
+                <FollowButton Kind="@FollowButton.Member" Key="@p.ProfileId" Followers="p.Followers" @rendermode="Islands.Mode" />
                 @if (p.Party is { } party)
                 {
                     @* Design 8.25.9: only while the member ticked "Rodyti viešame profilyje"; the name after a colon, never declined. *@

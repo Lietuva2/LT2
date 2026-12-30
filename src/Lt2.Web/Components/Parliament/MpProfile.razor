@@ -16,7 +16,7 @@
     <LinkPreview Title="@($"{p.Mp.FirstName} {p.Mp.LastName}")" Path="@($"/p/{p.Mp.Slug}")"
                  Description="@(p.Mp.Faction is { } previewFaction ? P.Format("Preview.Mp.Faction", Label(p.Mp), previewFaction.Name) : P.Format("Preview.Mp", Label(p.Mp)))" />
 
-    @* Owner, 2026-11-18: the header one step (--sp-4) above the record, as on a bill's page (.stack--snug, design 8.12.1). *@
+    @* Owner, 2026-11-18: the header right above the record, as on a bill's page (.stack--snug, design 8.12.1). *@
     <div class="stack stack--snug">
         <div class="stack">
             <ol class="crumbs">
@@ -43,7 +43,7 @@
                 <Lt2.Web.Client.Components.NeedsScript />
             }
             @* The MP's faction and committee links (design 7.3), then "Sekti" and the follower count (design 8.11.2), and "Dalintis" (design 8.11.5). *@
-            <div class="follow-line">
+            <div class="follow-line follow-line--cut">
                 <div class="row follow-line__what">
                     @if (p.Memberships.Where(m => m.Current && m.Body.Kind is BodyKinds.Faction or BodyKinds.Committee).ToList() is { Count: > 0 } tags)
                     {

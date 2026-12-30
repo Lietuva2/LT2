@@ -209,8 +209,9 @@ h1[tabindex="-1"]:focus { outline: none; }
 .stack { display: flex; flex-direction: column; gap: var(--sp-5); }
 .stack--tight { gap: var(--sp-3); }
 .stack--loose { gap: var(--sp-7); }
-/* A followed thing's page (owner, 2026-11-18, option A): its header one step above the page's first part. */
-.stack--snug { gap: var(--sp-4); }
+/* A page about one thing: its header's last line, with "Dalintis", stands right above the page's first part (owner, 2026-12-30), the same
+   small distance on every such page (.share-line below is the same). */
+.stack--snug { gap: var(--sp-2); }
 .cols {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
@@ -2075,10 +2076,14 @@ a.said__name { color: inherit; font-weight: 700; }
 .share > .live { display: block; text-align: end; overflow-wrap: anywhere; }
 .share > .live:empty { position: absolute; }
 /* "Dalintis" on a page without the follow line's two groups (a vote, a faction or a committee, a member, a summary, the support campaign):
-   at the end of the line under the title, or of the title where nothing stands under it, on its first line's middle. */
+   at the end of the header's last line, right above the page's first part, as .stack--snug has it (owner, 2026-12-30). Beside a title it
+   stands at the title's foot, and the title keeps its own distance from what follows. */
 .share-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2) var(--sp-5); align-items: start; }
 .share-line > .share > .icon-button { grid-area: 1 / 2; }
-.share-line > h1 + .share > .icon-button { margin-block-start: calc(0.49 * var(--fs-6) - 0.75rem); }
+.share-line > h1 { padding-block-end: var(--sp-4); }
+.share-line > h1 + .share > .icon-button { align-self: end; }
+main > :has(> .share-line:last-child) + * { margin-block-start: calc(var(--sp-2) - var(--sp-7)); }
+.stack > .share-line + .sheet { margin-block-start: calc(var(--sp-2) - var(--sp-5)); }
 /* An icon alone, named by its aria-label and title; a number may stand beside it. The box is 24px, its press target 44px, as the compact button's. */
 .icon-button {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-1); min-inline-size: 1.5rem; block-size: 1.5rem;
@@ -2088,8 +2093,11 @@ a.said__name { color: inherit; font-weight: 700; }
 .icon-button .icon { inline-size: 1.375rem; block-size: 1.375rem; margin: 0; }
 .icon-button.menu__trigger:has(+ .menu:popover-open) .icon { transform: none; }
 @media (hover: hover) and (pointer: fine) { .icon-button:hover:not(:has(+ .menu:popover-open)) { background: var(--slate-tint); } }
-/* Over the voting's sheet the line ends where the sheet's top edge does, before the cut corner. */
+/* Over a sheet with a cut corner the line ends where the sheet's top edge does: over the voting, an MP's record on a narrow screen
+   (.follow-line--cut), and a vote's result when it is the page's first part (.share-line--cut). */
+.share-line--cut { padding-inline-end: calc(var(--cut) * 1.4142); }
 @media (min-width: 54.01rem) { .bill-page:has(> .bill-grid) .follow-line__do { padding-inline-end: calc(var(--cut) * 1.4142); } }
+@media (max-width: 54rem) { .follow-line--cut .follow-line__do { padding-inline-end: calc(var(--cut) * 1.4142); } }
 @media (scripting: none) { .share { display: none; } }
 /* Design 8.23.6: "Komentarai" lies on its target's sheet, below it and set in; the list is not a sheet, the writing box a quiet one.
    Owner, 2026-11-30: a comment answers the argument above it, so it reads quieter: the interface's own font at body size in a
