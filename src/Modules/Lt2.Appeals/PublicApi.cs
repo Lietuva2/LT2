@@ -124,6 +124,9 @@ public sealed record BillRecordInfo(
 {
     /// <summary>Whether <see cref="DescriptionUrl"/> is the bill's explanatory note, as far as the site knows (design 8.13).</summary>
     public bool DescriptionFromNote { get; init; }
+
+    /// <summary>Whether the description was compared with a newer text since it was made from <see cref="DescriptionUrl"/> (design 8.13); false for a note's.</summary>
+    public bool DescriptionCompared { get; init; }
 }
 
 /// <summary>

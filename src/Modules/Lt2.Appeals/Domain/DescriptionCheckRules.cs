@@ -32,6 +32,28 @@ internal static class DescriptionCheckRules
             return null;
         }
 
+        var points = Points(consideredAt, actPublishedOn, actReadAt);
+        if (points.Count == 0)
+        {
+            return null;
+        }
+
+        var latest = points.MaxBy(p => p.After)!;
+        var looked = Later(describedAt, checkedAt);
+        return looked is { } at && at >= latest.After ? null : latest;
+    }
+
+    /// <summary>
+    /// Whether a description was compared with a newer text since it was given the address of the text it was made from (design 8.13):
+    /// Svarstymas passed, or the act reached the site, after that, and it was made anew or checked later still.
+    /// </summary>
+    public static bool ComparedSince(
+        DateTimeOffset addressedAt, DateTimeOffset? describedAt, DateTimeOffset? checkedAt, DateTimeOffset? consideredAt, DateOnly? actPublishedOn, DateTimeOffset? actReadAt) =>
+        Later(describedAt, checkedAt) is { } looked && Points(consideredAt, actPublishedOn, actReadAt).Any(p => p.After > addressedAt && p.After <= looked);
+
+    /// <summary>The points a bill has passed after which its description is compared with a newer text.</summary>
+    private static List<Due> Points(DateTimeOffset? consideredAt, DateOnly? actPublishedOn, DateTimeOffset? actReadAt)
+    {
         var points = new List<Due>(2);
         if (consideredAt is { } considered)
         {
@@ -44,14 +66,7 @@ internal static class DescriptionCheckRules
             points.Add(new Due(DescriptionCheckpoints.Act, start, actReadAt is { } read && read > start ? read : start));
         }
 
-        if (points.Count == 0)
-        {
-            return null;
-        }
-
-        var latest = points.MaxBy(p => p.After)!;
-        var looked = Later(describedAt, checkedAt);
-        return looked is { } at && at >= latest.After ? null : latest;
+        return points;
     }
 
     /// <summary>The longest official text sent whole to the provider for a check; a longer one is left to a moderator, never cut.</summary>

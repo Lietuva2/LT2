@@ -328,7 +328,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
     /// moderators' queue, where a moderator confirms the text; the label becomes "Sukurta DI · taisė žmonės". A second report
     /// shows beside the description on the bill's page, where the moderator corrects the description with the official
     /// text's address (decided by the owner on 2026-11-14), refused first for a host that is not lrs.lt; the page then links
-    /// "Oficialus tekstas, iš kurio parengta". Neither can be taken back through the product, so the test puts the demonstration summary
+    /// "Ankstesnė projekto redakcija". Neither can be taken back through the product, so the test puts the demonstration summary
     /// back itself, before and after (<see cref="ResetDemonstrationSummaryAsync"/>).
     /// </summary>
     [E2EFact]
@@ -444,7 +444,7 @@ public sealed class AppealFlowTests(AppealFlowTests.ModeratorFixture moderator) 
         await Assertions.Expect(r.Locator("#about")).ToContainTextAsync(corrected);
         await Assertions.Expect(r.Locator("#ai-label")).ToHaveTextAsync("Sukurta dirbtinio intelekto (DI) · taisė žmonės");
         var from = r.Locator("#description-from");
-        await Assertions.Expect(from).ToHaveTextAsync("Oficialus tekstas, iš kurio parengta");
+        await Assertions.Expect(from).ToHaveTextAsync("Ankstesnė projekto redakcija");
         await Assertions.Expect(from).ToHaveAttributeAsync("href", official);
         await Assertions.Expect(r.Locator("#moderate-bill, #moderate-description")).ToHaveCountAsync(0);
         await r.Locator("#about").ScreenshotAsync(new() { Path = Shot("visitor-after-save-1280.png") });

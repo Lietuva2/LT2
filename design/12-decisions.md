@@ -468,7 +468,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   moderator's draft without pasted text), so the methodology says AI summaries are made once the provider and e-seimas
   are both set (8.13, 2026-12-21).
 - The links beside a description are named by what they open: "Aiškinamasis raštas" and "Projekto tekstas"; a description made from
-  any other document keeps the general "Oficialus tekstas, iš kurio parengta" (8.13, 2026-12-30).
+  a document the site does not recognise keeps the general "Oficialus tekstas, iš kurio parengta" (8.13, 2026-12-30).
 - An AI agent writing a description in a moderator's form ticks a box hidden from sight for agents only; the text is
   then `ai`, "Sukurta DI · žmonių neperžiūrėta", until a person confirms or corrects it (8.13, 2026-11-25).
 - A description may be up to 3 000 characters, not 1 500 (8.13, 2026-11-25).

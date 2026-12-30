@@ -54,6 +54,24 @@ public sealed class DescriptionCheckRuleTests
     }
 
     [Fact]
+    public void A_description_is_compared_with_a_newer_text_once_it_is_looked_at_after_a_point_that_passed_since_its_address_was_given()
+    {
+        var made = Considered.AddDays(-30);
+        bool Compared(DateTimeOffset addressed, DateTimeOffset? described, DateTimeOffset? checkedAt, DateTimeOffset? considered = null, DateOnly? published = null, DateTimeOffset? read = null) =>
+            DescriptionCheckRules.ComparedSince(addressed, described, checkedAt, considered, published, read);
+
+        Compared(made, made, null, Considered).ShouldBeFalse("nobody looked since");
+        Compared(made, made, Considered.AddDays(1), Considered).ShouldBeTrue("checked");
+        Compared(made, Considered.AddDays(1), null, Considered).ShouldBeTrue("corrected");
+        Compared(made, made.AddDays(1), null, Considered).ShouldBeFalse("corrected before there was a newer text");
+        Compared(made, made.AddDays(1), null).ShouldBeFalse("no point has passed");
+        Compared(Considered.AddDays(1), Considered.AddDays(2), null, Considered).ShouldBeFalse("made after the Svarstymas and only reworded");
+        Compared(made, made, Considered.AddDays(1), Considered, Published).ShouldBeTrue("a comparison made after the Svarstymas stands when the law is published");
+        Compared(made, made, PublishedStart.AddDays(1), published: Published, read: PublishedStart.AddDays(2)).ShouldBeFalse("the site had not read the act yet");
+        Compared(made, made, PublishedStart.AddDays(3), published: Published, read: PublishedStart.AddDays(2)).ShouldBeTrue();
+    }
+
+    [Fact]
     public void A_check_after_the_site_read_the_act_answers_it() =>
         Due(Considered.AddDays(-30), checkedAt: PublishedStart.AddDays(2), considered: Considered, published: Published, read: PublishedStart.AddDays(2)).ShouldBeNull();
 

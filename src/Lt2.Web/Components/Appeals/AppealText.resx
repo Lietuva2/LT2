@@ -167,6 +167,7 @@
 <data name="What.MadeOn" xml:space="preserve"><value>Aprašymas parengtas {0}</value></data>
 <data name="What.CheckedOn" xml:space="preserve"><value>Patikrintas {0}</value></data>
 <data name="What.Note" xml:space="preserve"><value>Aiškinamasis raštas</value></data>
+<data name="What.Earlier" xml:space="preserve"><value>Ankstesnė projekto redakcija</value></data>
 <data name="What.MadeFrom" xml:space="preserve"><value>Oficialus tekstas, iš kurio parengta</value></data>
 <data name="List.Clear" xml:space="preserve"><value>Išvalyti</value></data>
 <data name="List.EmptyClosed" xml:space="preserve"><value>Uždarytų projektų dar nėra.</value></data>

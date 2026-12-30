@@ -91,6 +91,47 @@ public sealed class DescriptionChecksTests(DatabaseFixture database) : Descripti
     }
 
     /// <summary>
+    /// Design 8.13: a description made from an earlier version of the bill links to that version until it was compared
+    /// with a newer text; then the page has the bill's own address alone, and the history still has the old one.
+    /// </summary>
+    [Fact]
+    public async Task An_earlier_version_of_the_bill_is_linked_only_until_the_description_was_compared_with_a_newer_text()
+    {
+        const string Earlier = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/bandymas-9891";
+        const string Now = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/bandymas-9891-2";
+        var moderator = (await ModeratorAsync()).Browser;
+        await Database.ExecuteAsync("UPDATE parliament.bill SET e_seimas_url = @u WHERE number = @n", ("u", Now), ("n", Considered));
+        using (var described = await moderator.SendAsync(HttpMethod.Put, AppealRoutes.BillDescriptionOf(Considered),
+            new ModeratorDescriptionRequest { Description = "Projektas keičia bandomojo įstatymo 2 straipsnį.", Statement = "Bandymas.", DescriptionUrl = Earlier }))
+        {
+            described.StatusCode.ShouldBe(HttpStatusCode.NoContent, await described.Content.ReadAsStringAsync());
+        }
+
+        await MadeEarlyAsync(Considered);
+        await Database.ExecuteAsync(
+            "UPDATE appeals.revision SET changed_at = timestamptz '2026-09-01 08:00:00+00' WHERE entity_id = (SELECT id FROM appeals.bill_record WHERE bill_number = @n)", ("n", Considered));
+        using var visitor = NewBrowser();
+        (await visitor.RecordAsync(Considered)).DescriptionCompared.ShouldBeFalse();
+        var before = await PageAsync();
+        before.ShouldContain($"<a href=\"{Earlier}\" id=\"description-from\" target=\"_blank\" rel=\"external noopener\">Ankstesnė projekto redakcija</a>");
+        before.ShouldContain($"<a href=\"{Now}\" target=\"_blank\" rel=\"external noopener\">Projekto tekstas</a>");
+
+        using (var compared = await moderator.SendAsync(HttpMethod.Post, AppealRoutes.CheckDescriptionOf(Considered), new DescriptionCheckRequest { Statement = "Palyginta su XVP-9891(2)." }))
+        {
+            compared.StatusCode.ShouldBe(HttpStatusCode.NoContent, await compared.Content.ReadAsStringAsync());
+        }
+
+        (await visitor.RecordAsync(Considered)).DescriptionCompared.ShouldBeTrue();
+        var after = await PageAsync();
+        after.ShouldNotContain("id=\"description-from\"");
+        after.ShouldNotContain(Earlier + "\"");
+        after.ShouldContain($"<a href=\"{Now}\" target=\"_blank\" rel=\"external noopener\">Projekto tekstas</a>");
+        WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + Considered + "/istorija")).ShouldContain(Earlier);
+
+        async Task<string> PageAsync() => WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + Considered));
+    }
+
+    /// <summary>
     /// The register lists an act some days after its publication: a description looked at in between was not compared with the
     /// act, so it is due once the site has read the act, and the row still names the publication day.
     /// </summary>
