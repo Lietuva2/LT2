@@ -70,8 +70,8 @@
         }
     </div>
 
-    @* Design 8.18 (owner, 2026-12-30): on a wide screen the result stands at the right of what was voted on and the factions; what was
-       said and the MPs' votes take the page's width under them, as on a bill's page. In the markup the parts are in a phone's order. *@
+    @* Design 8.18 (owner, 2026-12-30): on a wide screen two equal columns, what was voted on beside the result and the seat map beside the
+       factions; the MPs' votes and then what was said take the page's width under them. In the markup the parts are in a phone's order. *@
     <div class="@(sides ? "vote-grid" : "stack stack--loose")">
         @* Design 8.18 (owner, 2026-11-27): what was voted on, the vote's wording, and the way to the bill's page share one
            sheet above the result; the breadcrumb keeps the bill's number too. *@
@@ -169,54 +169,59 @@
                 }
             </section>
         }
-        <div class="vote-grid__result">
-            <section class="sheet sheet--cut stack" aria-labelledby="h-result">
-                <h2 id="h-result" class="visually-hidden">@F.T["Vote.Result"]</h2>
-                @if (!subject)
+        <section class="sheet sheet--cut stack" aria-labelledby="h-result">
+            <h2 id="h-result" class="visually-hidden">@F.T["Vote.Result"]</h2>
+            @if (!subject)
+            {
+                @Held(vote)
+            }
+            @if (vote.IsConsensus)
+            {
+                <p><VoteMajorityTag IsConsensus="true" /></p>
+                <p>@F.T["Vote.ConsensusText"]</p>
+            }
+            else if (!vote.HasResult)
+            {
+                <p>@F.T["NoResult"]</p>
+            }
+            else
+            {
+                @* Design 8.18, "The majority": the majority of those who voted, with what it is one click away. *@
+                <p class="row result-line" id="vote-majority"><VoteMajorityTag For="totals.For" Against="totals.Against" Abstain="totals.Abstain" Wording="@vote.Wording" /><MajorityHint Icon="true" /></p>
+                @if (v.Ballots.Count > 0 || v.Debate is not null)
                 {
-                    @Held(vote)
+                    @* The two long parts far down the page, one press away. *@
+                    <p class="row small" id="vote-jumps">
+                        @if (v.Ballots.Count > 0) { <a href="@(Lt2.Vocabulary.VoteLinks.Page(vote.Id))#ballots" id="to-ballots">@F.T["Vote.Ballots"] <span aria-hidden="true">→</span></a> }
+                        @if (v.Debate is not null) { <a href="@(Lt2.Vocabulary.VoteLinks.Page(vote.Id))#debate" id="to-speeches">@F.T["Debate.Title"] <span aria-hidden="true">→</span></a> }
+                    </p>
                 }
-                @if (vote.IsConsensus)
+                <div class="totals">
+                    <div class="figure figure--m figure--for"><span class="label">@F.Choice(BallotChoices.For)</span><span class="figure__num">@Display.Number(totals.For)</span></div>
+                    <div class="figure figure--m figure--against"><span class="label">@F.Choice(BallotChoices.Against)</span><span class="figure__num">@Display.Number(totals.Against)</span></div>
+                    <div class="figure figure--m"><span class="label">@F.Choice(BallotChoices.Abstain)</span><span class="figure__num">@Display.Number(totals.Abstain)</span></div>
+                </div>
+                <SplitBar For="totals.For" Against="totals.Against" Abstain="totals.Abstain" />
+                @if (totals.Voted is { } voted)
                 {
-                    <p><VoteMajorityTag IsConsensus="true" /></p>
-                    <p>@F.T["Vote.ConsensusText"]</p>
+                    <p class="small num">@(totals.Seats is { } seats ? F.T.Format("Vote.Voted", Display.Number(voted), Display.Number(seats)) : F.T.Format("Vote.VotedOnly", Display.Number(voted)))</p>
                 }
-                else if (!vote.HasResult)
+                @if (v.Summary.OfficialNote is { } note)
                 {
-                    <p>@F.T["NoResult"]</p>
+                    <p class="note" role="note" id="official-note">@F.T["Vote.Note"] @note</p>
                 }
-                else
-                {
-                    @* Design 8.18, "The majority": the majority of those who voted, with what it is one click away. *@
-                    <p class="row result-line" id="vote-majority"><VoteMajorityTag For="totals.For" Against="totals.Against" Abstain="totals.Abstain" Wording="@vote.Wording" /><MajorityHint Icon="true" />@if (v.Ballots.Count > 0) { <a href="@(Lt2.Vocabulary.VoteLinks.Page(vote.Id))#ballots" id="to-ballots">@F.T["Vote.Ballots"] <span aria-hidden="true">→</span></a> }</p>
-                    <div class="totals">
-                        <div class="figure figure--m figure--for"><span class="label">@F.Choice(BallotChoices.For)</span><span class="figure__num">@Display.Number(totals.For)</span></div>
-                        <div class="figure figure--m figure--against"><span class="label">@F.Choice(BallotChoices.Against)</span><span class="figure__num">@Display.Number(totals.Against)</span></div>
-                        <div class="figure figure--m"><span class="label">@F.Choice(BallotChoices.Abstain)</span><span class="figure__num">@Display.Number(totals.Abstain)</span></div>
-                    </div>
-                    <SplitBar For="totals.For" Against="totals.Against" Abstain="totals.Abstain" />
-                    @if (totals.Voted is { } voted)
-                    {
-                        <p class="small num">@(totals.Seats is { } seats ? F.T.Format("Vote.Voted", Display.Number(voted), Display.Number(seats)) : F.T.Format("Vote.VotedOnly", Display.Number(voted)))</p>
-                    }
-                    @if (v.Summary.OfficialNote is { } note)
-                    {
-                        <p class="note" role="note" id="official-note">@F.T["Vote.Note"] @note</p>
-                    }
-                }
-                @if (v.Ballots.Count > 0)
-                {
-                    @* Design 8.18 (owner, 2026-12-29): the hall right under the numbers it shows, before what was said. *@
-                    <h2 id="h-seats" class="visually-hidden">@F.T["Vote.SeatMap"]</h2>
-                    <SeatMap Ballots="v.Ballots" />
-                }
-                <SourceLine UpdatedAt="@_updatedAt" />
-            </section>
-        </div>
+            }
+            <SourceLine UpdatedAt="@_updatedAt" />
+        </section>
 
         @if (v.Ballots.Count > 0)
         {
-            <section class="sheet stack" aria-labelledby="h-factions">
+            @* Design 8.18 (owner, 2026-12-29, 2026-12-30): the hall follows the numbers it shows, beside the factions. *@
+            <section class="sheet stack" id="vote-seats" aria-labelledby="h-seats">
+                <div class="row list-head"><h2 id="h-seats">@F.T["Vote.SeatMap"]</h2></div>
+                <SeatMap Ballots="v.Ballots" />
+            </section>
+            <section class="sheet stack" id="vote-factions" aria-labelledby="h-factions">
                 <div class="row list-head"><h2 id="h-factions">@F.T["Vote.Factions"]</h2></div>
                 <div class="table-wrap">
                     <table class="table">
@@ -236,9 +241,14 @@
             </section>
         }
 
+        @if (v.Ballots.Count > 0)
+        {
+            <VoteBallots VoteId="vote.Id" Ballots="v.Ballots" Factions="v.Factions" />
+        }
+
         @if (v.Debate is { } debate)
         {
-            @* Design 8.29.3: who spoke on the vote's item and what they said, at the page's width, after all that says how the Seimas voted but the MPs' names. *@
+            @* Design 8.29.3: who spoke on the vote's item and what they said, at the page's width, after all that says how the Seimas voted. *@
             <VoteDebate Debate="debate" Stage="@vote.Stage" Kind="@vote.Kind" />
         }
         else if (v.DebateVote is { } stands)
@@ -248,11 +258,6 @@
                 <h2 id="h-debate">@F.T["Debate.Title"]</h2>
                 <p>@F.T["Debate.Elsewhere"] <a href="@Lt2.Vocabulary.VoteLinks.Page(stands.Id)#debate" id="to-debate">@DebateVoteName(stands)</a></p>
             </section>
-        }
-
-        @if (v.Ballots.Count > 0)
-        {
-            <VoteBallots VoteId="vote.Id" Ballots="v.Ballots" Factions="v.Factions" />
         }
     </div>
 

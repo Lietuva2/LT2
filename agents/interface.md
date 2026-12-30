@@ -19,7 +19,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   not a row gap); the right one holds only `.bill-grid__sides`, sticky by its foot with a least height, so it works in any window without script. The voting
   repeated under the two columns and all after it share one `.stack`, in which `.ask-again` is sticky, slim on a phone and in a low window; `.bill-page` on the page's box keeps its `.list-head` and `.tl-date` from sticking. The votes and the summaries, short lists both, stand side by side in `#bill-lists.lists.lists--two`, the
   front page's lists' own classes. A new part of the page is full-width unless it gets such a class. A vote's page is `.vote-grid`
-  (design 8.18): `.vote-grid__result` at the right over two rows, the subject and the factions at the left, `#debate`, `#debate-elsewhere` and `#ballots` full-width; a new full-width part is named there.
+  (design 8.18): two equal columns filled in the markup's order (`#vote-subject`, the result, `#vote-seats`, `#vote-factions`), `#ballots`, `#debate` and `#debate-elsewhere` full-width; a new full-width part is named there.
 - **A server page's reads stop with its request.** The server's clients (`Server*Api`) are registered with `AddServerApi`
   (`Services/RequestCancellation`): a call that passes no token reads with the GET's `RequestAborted`, and a read stopped
   that way ends the render with `RequestEndedException` (answered 499 by `PageLoad`, nothing logged as an error; 503 when the page's time ran out), never

@@ -243,19 +243,10 @@ h1[tabindex="-1"]:focus { outline: none; }
 }
 /* In a column the voting's heading is the column's size. */
 .bill-grid__sides h2 { font-size: var(--fs-4); line-height: 1.05; }
-/* A vote's page (design 8.18; owner, 2026-12-30): its result at the right, what was voted on and the factions at the left of it; what was said
-   and the MPs' votes under them take the width. The second row takes what the result is longer by. */
-.vote-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
-  grid-template-rows: auto 1fr;
-  column-gap: var(--sp-6);
-  align-items: start;
-}
-.vote-grid > * { grid-column: 1; margin-block-start: var(--sp-6); }
-.vote-grid > .vote-grid__result { grid-column: 2; grid-row: 1 / 3; margin-block-start: 0; }
-.vote-grid > :is(#debate, #debate-elsewhere, #ballots) { grid-column: 1 / -1; margin-block-start: var(--sp-7); }
-.vote-grid > :first-child, .vote-grid > .vote-grid__result:first-child + * { margin-block-start: 0; }
+/* A vote's page (design 8.18; owner, 2026-12-30): two equal columns, a row's two sheets of one height; the MPs' votes, what was said and a
+   sheet left without a pair (the factions of a vote with nothing on its subject) take both. */
+.vote-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-6); }
+.vote-grid > :is(#ballots, #debate, #debate-elsewhere), .vote-grid:not(:has(> #vote-subject)) > #vote-factions { grid-column: 1 / -1; }
 /* Design 8.13.1 (owner, 2026-12-28): the official title one press away, in the row under the heading. Opened, its text takes
    the whole next line of that row, so the press moves nothing beside it; a browser that cannot place it so opens it under its link.
    A vote's page opens the bill's description the same way (design 8.18). */
@@ -514,11 +505,6 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
 .figure--for .figure__num { color: var(--for); }
 .figure--against .figure__num { color: var(--against); }
 .figure--m .figure__num { font-size: clamp(2.5rem, 6vw, 3.5rem); }
-/* A vote's three numbers in its right column. */
-@media (min-width: 54.01rem) {
-  .vote-grid .totals { gap: var(--sp-3); }
-  .vote-grid .figure--m .figure__num { font-size: 2.5rem; }
-}
 /* Figures side by side line up at the top (owner, 2026-11-18: on an MP's profile at 375 px they stood on their bottoms, so
    a wrapped label pushed its neighbour down): the labels share a line across, the numbers the next, the lines under them
    the next ones, each as tall as the tallest of the row (a subgrid of up to five lines); without subgrid, top-aligned. */
@@ -602,10 +588,7 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
   .bill-grid > :is(.bill-grid__result, .bill-grid__sides, .bill-grid__stages) { grid-column: 1; grid-row: auto; margin-block-start: var(--sp-7); }
   .bill-grid > .bill-grid__about { grid-row: auto; }
   .bill-grid > .bill-grid__sides { position: static; min-block-size: 0; }
-  .vote-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
-  .vote-grid > .vote-grid__result { grid-column: 1; grid-row: auto; }
-  .vote-grid > * { margin-block-start: var(--sp-7); }
-  .vote-grid > .vote-grid__result:not(:first-child), .vote-grid > .vote-grid__result:first-child + * { margin-block-start: var(--sp-7); }
+  .vote-grid { grid-template-columns: minmax(0, 1fr); gap: var(--sp-7); }
 }
 @media (max-width: 36rem) {
   .pair { grid-template-columns: minmax(0, 1fr); }
