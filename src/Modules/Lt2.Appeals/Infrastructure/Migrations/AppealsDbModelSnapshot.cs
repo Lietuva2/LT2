@@ -235,6 +235,10 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("description_checked_at");
 
+                    b.Property<DateTimeOffset?>("DescriptionComparedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("description_compared_at");
+
                     b.Property<string>("DescriptionSource")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)")

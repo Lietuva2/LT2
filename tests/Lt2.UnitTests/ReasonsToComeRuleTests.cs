@@ -144,6 +144,36 @@ public sealed class AiDraftRuleTests
         AiPrompts.DescriptionSummary.ShouldContain("never over 2,500 characters");
         AppealRules.DescriptionMaxLength.ShouldBeGreaterThan(2_500);
     }
+
+    /// <summary>A line for each change is asked for an ordinary bill only: for a large one it would undo the grouping and pass the limit.</summary>
+    [Fact]
+    public void Both_prompts_ask_a_line_for_each_change_of_an_ordinary_bill_only_and_count_the_whole_description()
+    {
+        foreach (var prompt in new[] { AiPrompts.DescriptionDraft, AiPrompts.DescriptionSummary })
+        {
+            var lines = prompt.Split('\n').Select(l => l.Trim()).ToList();
+            lines.Where(l => l.Contains("each change the source names", StringComparison.Ordinal)).ShouldHaveSingleItem().ShouldStartWith("- An ordinary bill:");
+            var large = lines.Where(l => l.StartsWith("- A large bill", StringComparison.Ordinal)).ShouldHaveSingleItem();
+            large.ShouldContain("only its main changes, related ones grouped on one line");
+            large.ShouldNotContain("each change");
+            lines.Where(l => l.Contains("2,500", StringComparison.Ordinal)).ShouldHaveSingleItem()
+                .ShouldBe("The whole description, with the opening sentence, the changes, the aim and the costs, is never over 2,500 characters.");
+        }
+    }
+
+    [Fact]
+    public void A_large_bills_grouped_answer_is_taken_and_one_with_a_line_for_each_change_over_the_limit_is_refused_by_its_length()
+    {
+        static string Answer(int lines) =>
+            "Keičiama rinkliavų tvarka\n\nProjektas keičia rinkliavų nustatymą.\n"
+            + string.Join('\n', Enumerable.Range(1, lines).Select(i => $"- Savivaldybės galėtų nustatyti {i} rinkliavą pagal sąnaudas."))
+            + "\n\nŠaltinis: 1\nPaaiškinimas: Perskaitytas projekto tekstas.";
+
+        DraftAnswers.Read(Answer(20), 1).Kind.ShouldBe(DraftAnswerKind.Valid);
+        var refused = DraftAnswers.Read(Answer(100), 1);
+        refused.Kind.ShouldBe(DraftAnswerKind.Invalid);
+        refused.Problem.ShouldNotBeNull().ShouldStartWith("description: ");
+    }
 }
 
 /// <summary>Design 8.11.2: which follow events are sent, when, and to whom.</summary>

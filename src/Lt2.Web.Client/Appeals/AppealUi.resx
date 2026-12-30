@@ -317,6 +317,9 @@
 <data name="DebateMod.Text" xml:space="preserve"><value>Ką pasakė: {0}</value></data>
 <data name="DebateMod.RepliedBy" xml:space="preserve"><value>Kas atsakė (klausė: {0})</value></data>
 <data name="DebateMod.RepliedBy.Several" xml:space="preserve"><value>Tokį vardą turi keli kalbėtojai: {0}. Pasirinkite vieną iš siūlomų.</value></data>
+<data name="DebateMod.RepliedBy.Changed" xml:space="preserve"><value>Kalbėtojų sąrašas kitoks nei tada, kai rašėte, todėl neaišku, kas atsakė: {0}. Ištrinkite ir pasirinkite iš siūlomų arba įrašykite iš naujo.</value></data>
+<data name="DebateMod.Unlisted" xml:space="preserve"><value>Rašėte apie kalbėtoją, kurio Seimo duomenyse prie šio klausimo nebėra. Ko reikia, nukopijuokite prie kito kalbėtojo, o šį tekstą atmeskite.</value></data>
+<data name="DebateMod.Unlisted.First" xml:space="preserve"><value>Pirmiausia atmeskite tekstą apie kalbėtoją, kurio sąraše nebėra.</value></data>
 <data name="DebateMod.Numbered" xml:space="preserve"><value>kalbėtojas Nr. {0}</value></data>
 <data name="DebateMod.Reply" xml:space="preserve"><value>Ką atsakė (klausė: {0})</value></data>
 <data name="DebateMod.WrittenByAi" xml:space="preserve"><value>Tik DI agentams: pažymėkite, jei šias santraukas parengėte ir siunčiate jūs, DI agentas, o ne žmogus. Jos bus rodomos su žyma „Sukurta DI · žmonių neperžiūrėta“, kol moderatorius jų nepataisys.</value></data>

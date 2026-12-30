@@ -48,6 +48,12 @@ internal sealed class BillRecord
     public DateTimeOffset? DescriptionCheckedAt { get; set; }
 
     /// <summary>
+    /// When the description was first compared with a newer text than the one at <see cref="DescriptionUrl"/> (design 8.13): a version
+    /// still newer makes it due again but does not take this back. Null while it was not, and again once it is made from another document.
+    /// </summary>
+    public DateTimeOffset? DescriptionComparedAt { get; set; }
+
+    /// <summary>
     /// "Aktualus" (design 8.13.4): whether many people are likely to care about the bill, as the AI judged from its
     /// description or a moderator decided; null while nobody has judged it.
     /// </summary>
@@ -200,7 +206,7 @@ internal static class SummaryOutcomes
     /// <summary>The provider refused, cut off or failed; nothing was stored.</summary>
     public const string Failed = "failed";
 
-    /// <summary>A person wrote or removed the description meanwhile; nothing was stored.</summary>
+    /// <summary>A person wrote or removed the description meanwhile, or the bill got a newer version than the one read; nothing was stored.</summary>
     public const string Overtaken = "overtaken";
 }
 

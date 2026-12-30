@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace Lt2.SharedKernel;
 
 /// <summary>
@@ -13,13 +15,37 @@ public static class BillDocumentKinds
     public const string Pasted = "pasted";
 }
 
-/// <summary>The address of a bill's text on e-seimas: each version of a bill is a document with an address of its own.</summary>
-public static class BillTextAddresses
+/// <summary>
+/// The address of a document on e-seimas (<c>…/portal/legalAct/lt/{category}/{id}</c>): each version of a bill (category TAP) is a
+/// document with an address of its own. The Seimas's data can put a slash, a query or a fragment after the id: which document an
+/// address names is asked here and nowhere else, and the address itself stays as it was given.
+/// </summary>
+public static partial class BillTextAddresses
 {
-    private const string Prefix = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/";
+    private const string BillCategory = "tap/";
 
     /// <summary>Whether the address is a bill's text, of any version.</summary>
-    public static bool IsBillText(string? address) => address?.StartsWith(Prefix, StringComparison.OrdinalIgnoreCase) is true;
+    public static bool IsBillText(string? address) => DocumentOf(address)?.StartsWith(BillCategory, StringComparison.Ordinal) is true;
+
+    /// <summary>The id of the bill's text the address names, in the form e-seimas's documents are read by, or null.</summary>
+    public static string? BillDocumentId(string? address) =>
+        DocumentOf(address) is { } document && document.StartsWith(BillCategory, StringComparison.Ordinal) && ReadableId().IsMatch(document[BillCategory.Length..])
+            ? document[BillCategory.Length..]
+            : null;
+
+    /// <summary>Whether two addresses are one document: the same e-seimas document, or the same address of anything else.</summary>
+    public static bool Same(string? one, string? other) =>
+        one is not null && other is not null && (one == other || (DocumentOf(one) is { } document && document == DocumentOf(other)));
+
+    /// <summary>The e-seimas document an address names, "{category}/{id}" in lower case; null for any other address.</summary>
+    private static string? DocumentOf(string? address) =>
+        address is not null && Document().Match(address) is { Success: true } m ? m.Groups["document"].Value.ToLowerInvariant() : null;
+
+    [GeneratedRegex(@"^https://e-seimas\.lrs\.lt/portal/legalAct/lt/(?<document>[A-Z]+/[^/?#\s]+)(?:[/?#]|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Document();
+
+    [GeneratedRegex("^[0-9a-f]{32}$", RegexOptions.CultureInvariant)]
+    private static partial Regex ReadableId();
 }
 
 /// <summary>

@@ -29,6 +29,9 @@ public sealed class SummaryAssistant : IAiAssistant
     /// <summary>The answers to a request that holds the bill's comparison version, before <see cref="Answers"/>.</summary>
     public ConcurrentDictionary<string, string> AnswersWithComparison { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>What happens while the provider is answering on a bill, once, by bill.</summary>
+    public ConcurrentDictionary<string, Func<Task>> WhileAnswering { get; } = new(StringComparer.Ordinal);
+
     public bool IsConfigured => true;
 
     /// <summary>The fake's summary of a bill; the marker lets tests find it anywhere it might leak.</summary>
@@ -46,14 +49,18 @@ public sealed class SummaryAssistant : IAiAssistant
     /// <summary>What follows the summary in the fake's answer: the document it rests on (from 1) and the statement.</summary>
     public static string Tail(string bill, int source = 1) => $"\n\nŠaltinis: {source}\nPaaiškinimas:\n{Statement(bill)}";
 
-    public Task<Result<string>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken)
+    public async Task<Result<string>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken)
     {
         Asked.Enqueue(request);
-        return Task.FromResult<Result<string>>(
-            (request.Documents.Any(d => d.Kind == BillDocumentKinds.Comparison) && AnswersWithComparison.TryGetValue(request.BillNumber, out var answer))
+        if (WhileAnswering.TryRemove(request.BillNumber, out var happens))
+        {
+            await happens();
+        }
+
+        return (request.Documents.Any(d => d.Kind == BillDocumentKinds.Comparison) && AnswersWithComparison.TryGetValue(request.BillNumber, out var answer))
             || Answers.TryGetValue(request.BillNumber, out answer)
             ? answer
-            : Title(request.BillNumber) + "\n\n" + Summary(request.BillNumber) + Tail(request.BillNumber));
+            : Title(request.BillNumber) + "\n\n" + Summary(request.BillNumber) + Tail(request.BillNumber);
     }
 
     /// <summary>The bills given to judge for "Aktualus" (design 8.13.4), a request each.</summary>
@@ -718,6 +725,42 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
         }
     }
 
+    /// <summary>
+    /// Design 8.13, 8.13.3: a newer version of the bill that comes while the provider answers was not read, also when the answer rests on
+    /// the explanatory note, whose address tells no version: nothing is stored, and the next run reads the bill as it is now.
+    /// </summary>
+    [Fact]
+    public async Task A_version_that_comes_while_the_provider_answers_is_read_before_anything_is_stored()
+    {
+        const string Second = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/00000000000000000000000000989112";
+        var bill = AppealSteps.ThirdBill;
+        await FreshAsync();
+        var before = await Database.ScalarAsync<string>("SELECT e_seimas_url FROM parliament.bill WHERE number = @b", ("b", bill)) ?? "";
+        using var visitor = Summaries.NewBrowser();
+        try
+        {
+            Summaries.Texts[bill] = [FakeBillTexts.Note(bill), FakeBillTexts.Text(bill)];
+            Summaries.Assistant.WhileAnswering[bill] = () =>
+                Database.ExecuteAsync("UPDATE parliament.bill SET e_seimas_url = @u, version_changed_at = clock_timestamp() WHERE number = @b", ("u", Second), ("b", bill));
+            var asked = Summaries.Assistant.Asked.Count;
+            (await RunAsync(Summaries)).Made.ShouldBe(0);
+            (await visitor.RecordAsync(bill)).Description.ShouldBeEmpty();
+            (await Database.ScalarAsync<string>("SELECT outcome FROM appeals.summary_attempt WHERE bill_number = @b", ("b", bill))).ShouldBe("overtaken");
+
+            // The next run asks again at once, and with no version coming meanwhile stores the answer.
+            (await RunAsync(Summaries)).Made.ShouldBe(1);
+            (Summaries.Assistant.Asked.Count - asked).ShouldBe(2);
+            (await visitor.RecordAsync(bill)).DescriptionFromNote.ShouldBeTrue();
+        }
+        finally
+        {
+            await Database.ExecuteAsync("UPDATE parliament.bill SET e_seimas_url = @u, version_changed_at = NULL WHERE number = @b", ("u", before), ("b", bill));
+            Summaries.Assistant.WhileAnswering.Clear();
+            Summaries.Texts.Clear();
+            await FreshAsync();
+        }
+    }
+
     [Fact]
     public async Task A_reported_summary_reaches_the_queue_and_is_confirmed_corrected_or_removed()
     {
@@ -936,6 +979,17 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
             (await RunAsync(Summaries)).Made.ShouldBe(1);
             (await visitor.RecordAsync(bill)).DescriptionFromNote.ShouldBeTrue();
             (await SourceLinksAsync(visitor, bill)).ShouldBe([(FakeBillTexts.Note(bill).Address!, "Aiškinamasis raštas"), (await ESeimasAsync(visitor, bill), "Projekto tekstas")]);
+
+            // A later draft reads the note of another version; the description, corrected, still rests on the first one.
+            const string Other = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/bandymas-kitas-rastas";
+            Summaries.Texts[bill] = [FakeBillTexts.Note(bill) with { Address = Other }, FakeBillTexts.Text(bill)];
+            using (var again = await moderator.Browser.PostAsync(AppealRoutes.DescriptionDraftOf(bill), new DescriptionDraftRequest { SourceText = "" }))
+            {
+                (await again.ReadAsync<DescriptionDraftResponse>()).DescriptionUrl.ShouldBe(Other);
+            }
+
+            await WriteAsync(bill, FakeBillTexts.Note(bill).Address!);
+            (await SourceLinksAsync(visitor, bill))[0].ShouldBe((FakeBillTexts.Note(bill).Address!, "Aiškinamasis raštas"));
 
             // A bill without a record: the draft reads the note, the description saved with its address is known to be made from it.
             var drafted = AppealSteps.ThirdBill;

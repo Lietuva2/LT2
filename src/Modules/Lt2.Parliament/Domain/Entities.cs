@@ -205,6 +205,12 @@ internal sealed class AgendaItem
     /// never is.
     /// </summary>
     public bool Listed { get; set; }
+
+    /// <summary>
+    /// The e-seimas document of the bill its agenda last gave (design 8.13.3), by its id; null when the agenda never gave one: such an
+    /// item says nothing of the bill's version.
+    /// </summary>
+    public string? BillDocumentId { get; set; }
 }
 
 /// <summary>A vote of an agenda item. Consensus votes have no ballots.</summary>

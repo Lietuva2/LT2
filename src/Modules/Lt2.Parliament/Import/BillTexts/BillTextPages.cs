@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
+using Lt2.SharedKernel;
 
 namespace Lt2.Parliament.Import.BillTexts;
 
@@ -29,9 +30,6 @@ internal static partial class BillTextPages
 
     /// <summary>The kind of a comparison version in the related-documents tab.</summary>
     public const string ComparisonKind = "Lyginamasis variantas";
-
-    [GeneratedRegex(@"(?i)/legalAct/lt/TAP/(?<id>[0-9a-f]{32})(?:[/?#]|$)", RegexOptions.CultureInvariant)]
-    private static partial Regex BillAddress();
 
     [GeneratedRegex(@"^[0-9a-f]{32}$", RegexOptions.CultureInvariant)]
     private static partial Regex HexId();
@@ -76,8 +74,7 @@ internal static partial class BillTextPages
     private static partial Regex Spaces();
 
     /// <summary>The id of the bill's text in its e-seimas address (<c>…/portal/legalAct/lt/TAP/{id}</c>), or null.</summary>
-    public static string? BillDocumentId(string? address) =>
-        address is not null && BillAddress().Match(address) is { Success: true } m ? m.Groups["id"].Value.ToLowerInvariant() : null;
+    public static string? BillDocumentId(string? address) => BillTextAddresses.BillDocumentId(address);
 
     /// <summary>The registration number as a bill's portal page gives it, with its revision ("XVP-2135(2)"), and its day; null for what the page does not say.</summary>
     public static (string? Number, DateOnly? Day) Registration(string page)

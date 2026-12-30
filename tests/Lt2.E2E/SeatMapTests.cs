@@ -50,6 +50,29 @@ public sealed class SeatMapTests : E2ETest
     }
 
     [E2EFact]
+    public async Task On_a_screen_with_a_mouse_too_a_tap_names_its_own_seat_whatever_the_resting_mouse_named()
+    {
+        await using var context = await (await E2ERun.BrowserAsync()).NewContextAsync(new() { IgnoreHTTPSErrors = true, HasTouch = true });
+        var page = await OpenAsync(context);
+        var tip = page.Locator(".seat-tip");
+        var (one, other, third) = (await SeatAsync(page, 40), await SeatAsync(page, 90), await SeatAsync(page, 20));
+
+        await page.Mouse.MoveAsync(one.X, one.Y);
+        await Assertions.Expect(tip).ToHaveTextAsync(one.Name);
+        await page.Touchscreen.TapAsync(other.X, other.Y);
+        await Assertions.Expect(tip).ToHaveTextAsync(other.Name);
+        (await page.Locator(".seat--named title").AllTextContentsAsync()).ShouldBe([other.Name]);
+
+        // The mouse names what it is over again once it moves, and the tapped seat's name is back when it leaves.
+        await page.Mouse.MoveAsync(third.X, third.Y);
+        await Assertions.Expect(tip).ToHaveTextAsync(third.Name);
+        await page.Mouse.MoveAsync(5, 5);
+        await Assertions.Expect(tip).ToHaveTextAsync(other.Name);
+        await page.Touchscreen.TapAsync(other.X, other.Y);
+        await Assertions.Expect(tip).ToBeHiddenAsync();
+    }
+
+    [E2EFact]
     public async Task On_a_phone_a_tap_or_a_held_finger_names_seats_and_a_swipe_scrolls()
     {
         await using var context = await (await E2ERun.BrowserAsync()).NewContextAsync(new()

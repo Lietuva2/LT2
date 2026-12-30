@@ -83,10 +83,16 @@ internal sealed class DescriptionCheckReads(
 
     /// <summary>
     /// Whether a description made from a bill's text was compared with a newer one since (<see cref="DescriptionCheckRules.ComparedSince"/>),
-    /// for the bill's page. Most descriptions were not looked at since they got their address, and are answered by that alone.
+    /// for the bill's page: once it was, it stays so (<see cref="BillRecord.DescriptionComparedAt"/>). Most descriptions were not looked at
+    /// since they got their address, and are answered by that alone.
     /// </summary>
     public async Task<bool> IsComparedAsync(AppealsDb db, BillRecord record, CancellationToken cancellationToken)
     {
+        if (record.DescriptionComparedAt is not null)
+        {
+            return true;
+        }
+
         if (record.Description.Length == 0
             || (await AddressedAsync(db, [record], cancellationToken)).GetValueOrDefault(record.Id) is not { } at
             || !(DescriptionCheckRules.Later(record.DescriptionAt, record.DescriptionCheckedAt) > at))
@@ -97,6 +103,15 @@ internal sealed class DescriptionCheckReads(
         return (await checkpoints.ForBillsAsync([record.BillNumber], cancellationToken)).GetValueOrDefault(record.BillNumber) is { } p
             && DescriptionCheckRules.ComparedSince(
                 at, record.DescriptionAt, record.DescriptionCheckedAt, p.ConsideredAt, p.ActPublishedOn, p.ActReadAt, VersionsOf(record, p, at));
+    }
+
+    /// <summary>After a look at the description, its new day or check already on the record: keeps that it was compared with a newer text, if it was.</summary>
+    public async Task KeepComparedAsync(AppealsDb db, BillRecord record, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (await IsComparedAsync(db, record, cancellationToken))
+        {
+            record.DescriptionComparedAt ??= now;
+        }
     }
 
     /// <summary>When each description made from a bill's text was given its address, from the history; none for another document's.</summary>

@@ -104,6 +104,108 @@ public sealed class DebateDialogTests : BunitContext
         panel.WaitForAssertion(() => Saved().RepliedBy.ShouldBe(ByNumber));
     }
 
+    private IRenderedComponent<VoteModeration> Listed(params DebateSpeakerResponse[] speakers)
+    {
+        Api.On("GetDebateAsync", ApiResult<DebateModerationResponse>.Ok(
+            new DebateModerationResponse(5, "https://seimas.test/posedis", new DebateResponse(null, null, null, "moderator", DateTimeOffset.UnixEpoch, speakers))));
+        return Render<VoteModeration>(p => p.Add(x => x.VoteId, 5).Add(x => x.HasDebate, true));
+    }
+
+    private List<DebateSpeakerSave> AllSaved() => [.. ((DebateSaveRequest)Api.Arguments[Api.Calls.ToList().LastIndexOf("SaveDebateAsync")][1]!).Speakers];
+
+    /// <summary>The list may be read from the Seimas again between closing the form and opening it.</summary>
+    [Fact]
+    public void Text_typed_about_a_speaker_no_longer_listed_waits_to_be_copied_or_discarded()
+    {
+        var ona = Speaker("mp:7", "Ona Jonaitienė", "Pilietinė sąjunga");
+        var jonas = Speaker(ByNumber, "Jonas Petraitis", "Reformų partija");
+        var panel = Listed(ona, jonas);
+        panel.Find("#debate-edit").Click();
+        panel.Find("#debate-text-0").Input("Pristatė projektą.");
+        panel.Find("#debate-text-1").Input("Klausė, kada įsigalios.");
+        panel.Find("#debate-close").Click();
+
+        for (var opened = 0; opened < 2; opened++)
+        {
+            panel = Listed(ona);
+            panel.Find("#draft-continue-summaries-vote").Click();
+            panel.Find("#debate-text-0").GetAttribute("value").ShouldBe("Pristatė projektą.");
+            var left = panel.Find("#debate-unlisted").TextContent;
+            left.ShouldContain("Jonas Petraitis");
+            left.ShouldContain("Klausė, kada įsigalios.");
+            panel.Find("#debate-form").Submit();
+            panel.Markup.ShouldContain(L["DebateMod.Unlisted.First"]);
+            Api.Calls.CountOf("SaveDebateAsync").ShouldBe(0, "saving would lose it");
+            panel.Find("#debate-close").Click();
+        }
+
+        // Listed again: the text is back beside its speaker.
+        panel = Listed(jonas, ona);
+        panel.Find("#draft-continue-summaries-vote").Click();
+        panel.FindAll("#debate-unlisted").ShouldBeEmpty();
+        panel.Find("#debate-text-0").GetAttribute("value").ShouldBe("Klausė, kada įsigalios.");
+        panel.Find("#debate-close").Click();
+
+        panel = Listed(ona);
+        panel.Find("#draft-continue-summaries-vote").Click();
+        panel.Find("#debate-unlisted button").Click();
+        panel.FindAll("#debate-unlisted").ShouldBeEmpty();
+        panel.Find("#debate-form").Submit();
+        panel.WaitForAssertion(() => AllSaved().ShouldHaveSingleItem().Text.ShouldBe("Pristatė projektą."));
+    }
+
+    [Fact]
+    public void A_kept_answer_stays_with_its_namesake_when_the_list_is_in_another_order()
+    {
+        const string Faction = "Reformų partija";
+        var (ona, one, other) = (Speaker("mp:7", "Ona Jonaitienė"), Speaker("mp:101", "Jonas Petraitis", Faction), Speaker("mp:102", "Jonas Petraitis", Faction));
+        var panel = Listed(ona, one, other);
+        panel.Find("#debate-edit").Click();
+        panel.Find("#debate-replied-by-0").Input($"Jonas Petraitis ({Faction}, kalbėtojas Nr. 2)");
+        panel.Find("#debate-text-0").Input("Klausė, kada įsigalios.");
+        panel.Find("#debate-reply-0").Input("Atsakė, kad sausį.");
+        panel.Find("#debate-close").Click();
+
+        panel = Listed(ona, other, one);
+        panel.Find("#draft-continue-summaries-vote").Click();
+        panel.Find("#debate-replied-by-0").GetAttribute("value").ShouldBe($"Jonas Petraitis ({Faction}, kalbėtojas Nr. 3)");
+        panel.Find("#debate-form").Submit();
+        panel.WaitForAssertion(() => AllSaved()[0].RepliedBy.ShouldBe("mp:101"));
+    }
+
+    [Theory]
+    [InlineData(true)] // only the other namesake is left, so the bare name would now be theirs
+    [InlineData(false)] // nobody of the name is left
+    public void A_kept_answer_of_a_speaker_no_longer_listed_is_asked_about_again(bool otherLeft)
+    {
+        var (ona, one, other) = (Speaker("mp:7", "Ona Jonaitienė"), Speaker("mp:101", "Jonas Petraitis"), Speaker("mp:102", "Jonas Petraitis"));
+        var panel = Listed(ona, one);
+        panel.Find("#debate-edit").Click();
+        panel.Find("#debate-replied-by-0").Input("Jonas Petraitis");
+        panel.Find("#debate-text-0").Input("Klausė, kada įsigalios.");
+        panel.Find("#debate-reply-0").Input("Atsakė, kad sausį.");
+        panel.Find("#debate-close").Click();
+
+        for (var opened = 0; opened < 2; opened++)
+        {
+            panel = otherLeft ? Listed(ona, other) : Listed(ona);
+            panel.Find("#draft-continue-summaries-vote").Click();
+            var asked = L.Format("DebateMod.RepliedBy.Changed", "Jonas Petraitis");
+            panel.Find("#debate-replied-by-0-error").TextContent.ShouldContain(asked);
+            panel.Find("#debate-reply-0").GetAttribute("value").ShouldBe("Atsakė, kad sausį.");
+            panel.Find("#debate-form").Submit();
+            panel.Find("#debate-replied-by-0-error").TextContent.ShouldContain(asked);
+            Api.Calls.CountOf("SaveDebateAsync").ShouldBe(0);
+            panel.Find("#debate-close").Click();
+        }
+
+        panel.Find("#draft-continue-summaries-vote").Click();
+        panel.Find("#debate-replied-by-0").Input("");
+        panel.Find("#debate-replied-by-0").Input("Jonas Petraitis");
+        panel.Find("#debate-form").Submit();
+        panel.WaitForAssertion(() => AllSaved()[0].RepliedBy.ShouldBe(otherLeft ? "mp:102" : ByName));
+    }
+
     [Fact]
     public void Namesakes_with_the_same_words_beside_them_are_told_apart_by_their_number()
     {

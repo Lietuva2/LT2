@@ -100,6 +100,7 @@ internal static partial class SummaryRules
     public static DateTimeOffset RetryAfter(string outcome, DateTimeOffset triedAt) =>
         triedAt + outcome switch
         {
+            SummaryOutcomes.Overtaken => TimeSpan.Zero,
             SummaryOutcomes.Failed => RetryWhenFailed,
             SummaryOutcomes.NoAddress => RetryWhenNoAddress,
             _ => RetryWhenNoText,

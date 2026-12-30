@@ -147,11 +147,20 @@ internal static class RecordRules
             : null;
 
     /// <summary>
+    /// The note kept on a record when a description is saved with <paramref name="descriptionUrl"/>: the note at that address, whichever the
+    /// server read there (the one kept, or a draft's), since versions of a bill can have notes of their own; otherwise the one kept, or
+    /// the last draft's (<paramref name="drafts"/>, newest first).
+    /// </summary>
+    public static string? NoteOf(string? descriptionUrl, string? kept, IReadOnlyList<string> drafts) =>
+        IsFromExplanatoryNote(descriptionUrl, kept) ? kept
+            : drafts.FirstOrDefault(d => IsFromExplanatoryNote(descriptionUrl, d)) ?? kept ?? (drafts.Count > 0 ? drafts[0] : null);
+
+    /// <summary>
     /// Whether a description was made from the bill's explanatory note (design 8.13): its address is the one the server read the note
     /// at. An address alone does not tell: e-seimas gives notes, conclusions and agendas the same form ("…/TAK/…").
     /// </summary>
     public static bool IsFromExplanatoryNote(string? descriptionUrl, string? explanatoryNoteUrl) =>
-        descriptionUrl is not null && descriptionUrl == explanatoryNoteUrl;
+        BillTextAddresses.Same(descriptionUrl, explanatoryNoteUrl);
 
     /// <summary>The longest source address of a moderator's close (<c>record.closed_source_url</c>): the description's rule.</summary>
     public const int ClosingUrlMaxLength = DescriptionUrlMaxLength;

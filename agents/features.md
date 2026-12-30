@@ -614,7 +614,8 @@ audited `debate.summary.written`/`removed` with the vote and the source, never a
 `#debate-against`, whose headings are only read out, `#debate-other`) with the client's `DebateSpeakers`, `DebateSource` and `DebateCard` (an answer, `.debate__reply`, stands under its question in the
 asker's card: `debate_speaker.reply` and `replied_by`, `DebateRules.IsReply`, `DebateReplyResponse`); moderators:
 `Lt2.Web.Client/Parliament/DebateDialog` (from `VoteModeration`'s menu, `#debate-edit`; `#debate-dialog`, form `#debate-form`, hidden `#debate-by-ai`; who
-answered goes between its text and the speaker's key through `DebateSpeakerNames`, which tells namesakes apart) and `DebateQueueList` (tab `kalbos`). The skill
+answered goes between its text and the speaker's key through `DebateSpeakerNames`, which tells namesakes apart; a kept draft holds that key, and
+text about a speaker no longer listed waits in `#debate-unlisted`) and `DebateQueueList` (tab `kalbos`). The skill
 `.claude/skills/seimas-debate-summaries` fills the form from the stenogram (the fallback). The server writes them
 (design 8.29.4, "Summaries from the stenogram"): `Import/Debates/DebateSummaryReader` (`IDebateSummaryRun`, run by
 `DebateSummaryJob` `debate-summaries`, hourly at :50, 10–22 Vilnius) reads `sitting.stenogram_url` (parsed from
@@ -968,9 +969,12 @@ The line of what the approval changed, on the agenda page and the front page (de
   when none can be read). The job stores the named document's address (the description's address rule) and the statement.
   Both keep the note's own address (`bill_record.explanatory_note_url`; a draft's in `ai_draft_request` until the description is saved),
   so `BillRecordResponse.DescriptionFromNote` lets `BillPage` name the link `#description-from` "Aiškinamasis raštas"
-  (`RecordRules.IsFromExplanatoryNote`; "Projekto tekstas" when it is the bill's own address, else `What.MadeFrom`). An earlier version of the bill
-  (`OfficialTextAddress.IsBillText`) is `What.Earlier`, and has no link once `BillRecordResponse.DescriptionCompared`
-  (`DescriptionCheckRules.ComparedSince`: a checkpoint of 8.13.3 passed after the address was given, and the text was made anew or checked after it).
+  (`RecordRules.IsFromExplanatoryNote`, `NoteOf` on a moderator's save; "Projekto tekstas" when it is the bill's own address, else `What.MadeFrom`). An earlier version of the bill
+  (`BillTextAddresses.IsBillText`) is `What.Earlier`, and has no link once `BillRecordResponse.DescriptionCompared`
+  (`DescriptionCheckRules.ComparedSince`: a checkpoint of 8.13.3 passed after the address was given, and the text was made anew or checked after it;
+  kept in `bill_record.description_compared_at` by `DescriptionCheckReads.KeepComparedAsync`, so a third version does not undo it).
+  Whether two addresses are one e-seimas document is `BillTextAddresses.Same` (SharedKernel), never a comparison of the strings.
+  A version that comes while the provider answers (`BillCheckpoints.VersionChangedAt`) makes the summary `overtaken`, asked again on the next run.
   The reader is `Lt2.Parliament` `Import/BillTexts/BillTextReader` (pure page reading in `BillTextPages`), added to both
   hosts by `AddParliamentBillTexts` (it replaces Appeals' `UnavailableBillTextSource`); `CanRead` = `ESeimas:BaseAddress`
   set. A bill without `e_seimas_url` is searched for by its number (`BillSearch`, the field ending `:paramAdoptionNo`; the TAP
@@ -1083,7 +1087,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   `LegalActLookup`, the same lookup as the bill page's act). Count `descriptionChecks` in the queue's counts. Rows
   `#description-check-{number}`: number, `ai` label (not on an unread row, whose reason says it), "Baigtas", `<BillTitleLink>`, "Parengta … · Patikrinta …"
   (`#description-check-made-{number}`), and `#description-check-why-{number}` ("Yra naujesnė projekto redakcija" (checkpoint `version`: `bill.version_changed_at`,
-  set by `ParliamentImporter.UpsertAgendaItems`, and `DescriptionCheckRules.Versions`), "Po svarstymo {date}", "Paskelbta TAR
+  set by `ParliamentImporter.UpsertAgendaItems`, which keeps each item's `agenda_item.bill_document_id`, and `DescriptionCheckRules.Versions`), "Po svarstymo {date}", "Paskelbta TAR
   {date} · {kind} Nr. {number}" linking the act, or "DI tekstas neperžiūrėtas", with `#description-check-asks-{number}` and
   `#description-check-counts-{number}`). The bill page's action `check` ("Patikrinta, netikslumų nėra",
   `POST …/description/check`, `DescriptionCheckRequest` with the required statement and the hidden `writtenByAi` box,
