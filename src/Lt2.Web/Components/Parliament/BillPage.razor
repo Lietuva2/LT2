@@ -144,7 +144,8 @@
                             }
                             @if (a.DescriptionUrl is { } from)
                             {
-                                @(" · ")<Lt2.Web.Client.Components.OfficialLink Href="@from" Id="description-from">@A["What.MadeFrom"]</Lt2.Web.Client.Components.OfficialLink>
+                                @* Design 8.13 (owner, 2026-12-30): each link is named by what it opens. *@
+                                @(" · ")<Lt2.Web.Client.Components.OfficialLink Href="@from" Id="description-from">@(from == b.ESeimasUrl ? A["What.ESeimas"] : a.DescriptionFromNote ? A["What.Note"] : A["What.MadeFrom"])</Lt2.Web.Client.Components.OfficialLink>
                             }
                             @(" · ")<a href="/seimas/@Uri.EscapeDataString(b.Number)/istorija">@A["History.Link"]</a>
                             @if (b.ESeimasUrl is { } link && link != a.DescriptionUrl)
@@ -652,8 +653,7 @@
             @if (!inGrid && b.ESeimasUrl is { } documents)
             {
                 @* Design 8.12.1 (owner, 2026-11-18): the bill's e-seimas address once on the page. With the voting the
-                   page has "Apie ką projektas", whose small line always carries it ("Projekto tekstas e. seime", or
-                   "Oficialus tekstas, iš kurio parengta" when that is the same address); without one (a hidden record, a
+                   page has "Apie ką projektas", whose small line always carries it ("Projekto tekstas"); without one (a hidden record, a
                    finished bill nobody took part in) this sheet does. *@
                 <p class="fine"><Lt2.Web.Client.Components.OfficialLink Href="@documents">@F.T["Bill.ESeimas"]</Lt2.Web.Client.Components.OfficialLink></p>
             }

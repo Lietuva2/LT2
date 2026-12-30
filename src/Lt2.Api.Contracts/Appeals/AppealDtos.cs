@@ -214,7 +214,14 @@ public sealed record BillRecordResponse(
     string? PlainTitle = null,
     bool DescriptionReported = false,
     DateTimeOffset? DescriptionCheckedAt = null,
-    BroadInterestResponse? BroadInterest = null);
+    BroadInterestResponse? BroadInterest = null)
+{
+    /// <summary>
+    /// Whether <c>DescriptionUrl</c> is the bill's explanatory note, as the server read it (design 8.13): the page then names the
+    /// link "Aiškinamasis raštas". False also when the site does not know what the document is.
+    /// </summary>
+    public bool DescriptionFromNote { get; init; }
+}
 
 /// <summary>
 /// The bill is marked "Aktualus" (design 8.13.4): many people are likely to care about it. <c>Reason</c> says why, in

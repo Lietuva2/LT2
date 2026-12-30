@@ -124,7 +124,7 @@ internal sealed class DescriptionSummaries(
                 continue;
             }
 
-            if (await StoreAsync(bill.Number, read, documents[read.Source - 1].Address, wanted, cancellationToken))
+            if (await StoreAsync(bill.Number, read, documents, wanted, cancellationToken))
             {
                 made++;
             }
@@ -195,10 +195,11 @@ internal sealed class DescriptionSummaries(
     /// in the public history with it (design 8.13). Audited with the system as the actor: the bill, the model, the time;
     /// never the text.
     /// </summary>
-    private async Task<bool> StoreAsync(string billNumber, DraftAnswer answer, string? documentAddress, bool asked, CancellationToken ct)
+    private async Task<bool> StoreAsync(string billNumber, DraftAnswer answer, IReadOnlyList<BillDocument> documents, bool asked, CancellationToken ct)
     {
         var title = answer.Title!;
         var summary = answer.Description!;
+        var documentAddress = documents[answer.Source - 1].Address;
         var address = documentAddress is not null && RecordRules.CheckDescriptionUrl(documentAddress) is null ? RecordRules.NormaliseDescriptionUrl(documentAddress) : null;
         var model = await settings.GetAsync(SettingKeys.AiDraftModel, ct);
         await using var db = await contexts.CreateDbContextAsync(ct);
@@ -227,6 +228,7 @@ internal sealed class DescriptionSummaries(
         record.PlainTitle = title;
         record.DescriptionSource = DescriptionSources.Ai;
         record.DescriptionUrl = address;
+        record.ExplanatoryNoteUrl = RecordRules.ExplanatoryNoteUrl(documents) ?? record.ExplanatoryNoteUrl;
         record.DescriptionAt = now;
         record.ChangedAt = now;
         await BillCards.WriteAsync(db, bills, billNumber, title, ct); // the search copy holds the readable title (design 8.12.5)

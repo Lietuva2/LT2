@@ -470,6 +470,13 @@ internal sealed class ModerationService(
 
         db.Revisions.Add(AppealsService.Revise("record", record.Id, "statement", null, request.Statement.Trim(), moderator.UserId, now));
         record.DescriptionUrl = address;
+
+        // The explanatory note's address from the last draft that read one (design 8.13): the bill may have had no record then.
+        record.ExplanatoryNoteUrl = await db.AiDraftRequests.AsNoTracking()
+            .Where(d => d.BillNumber == record.BillNumber && d.ExplanatoryNoteUrl != null)
+            .OrderByDescending(d => d.RequestedAt)
+            .Select(d => d.ExplanatoryNoteUrl)
+            .FirstOrDefaultAsync(cancellationToken) ?? record.ExplanatoryNoteUrl;
         record.ChangedAt = now;
 
         // A person's description answers the members' "Prašau aprašymo" (design 8.13.2): their asks go, in this transaction,
@@ -869,7 +876,7 @@ internal sealed class ModerationService(
             }
 
             // Audited: who, which bill, when; never the source text or the draft (design 8.11.4).
-            db.AiDraftRequests.Add(new AiDraftRequest { Id = Ids.New(clock), ModeratorUserId = moderator.UserId, BillNumber = bill.Number, RequestedAt = now });
+            db.AiDraftRequests.Add(new AiDraftRequest { Id = Ids.New(clock), ModeratorUserId = moderator.UserId, BillNumber = bill.Number, RequestedAt = now, ExplanatoryNoteUrl = RecordRules.ExplanatoryNoteUrl(documents) });
             await db.SaveChangesAsync(cancellationToken);
             await audit.WriteAsync(
                 new AuditEntry("moderation.draft.requested", moderator.UserId, moderator.Role, "bill:" + bill.Number, null, moderator.IpHash),

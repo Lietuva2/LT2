@@ -1,5 +1,6 @@
 using Lt2.Api.Contracts.Appeals;
 using Lt2.Appeals.Domain;
+using Lt2.SharedKernel;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -69,6 +70,21 @@ public sealed class OfficialTextAddressTests
         RecordRules.CheckDescriptionUrl(longest).ShouldBeNull();
         RecordRules.CheckDescriptionUrl(longest + "a").ShouldBe("description-url.invalid");
         AppealLimits.DescriptionUrlMaxLength.ShouldBe(RecordRules.DescriptionUrlMaxLength);
+    }
+
+    [Fact]
+    public void A_description_is_made_from_the_explanatory_note_only_when_its_address_is_the_one_the_note_was_read_at()
+    {
+        const string Note = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/rastas";
+        var bill = new BillDocument(BillDocumentKinds.BillText, "Tekstas.", "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/projektas");
+        RecordRules.ExplanatoryNoteUrl([new(BillDocumentKinds.ExplanatoryNote, "Raštas.", Note), bill]).ShouldBe(Note);
+        RecordRules.ExplanatoryNoteUrl([bill]).ShouldBeNull();
+        RecordRules.ExplanatoryNoteUrl([new(BillDocumentKinds.ExplanatoryNote, "Raštas.", "https://pavyzdys.test/rastas")]).ShouldBeNull("the description's address rule refuses it");
+
+        RecordRules.IsFromExplanatoryNote(Note, Note).ShouldBeTrue();
+        RecordRules.IsFromExplanatoryNote("https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/isvada", Note).ShouldBeFalse("a conclusion's address has the same form");
+        RecordRules.IsFromExplanatoryNote(Note, null).ShouldBeFalse("nobody read the bill's note");
+        RecordRules.IsFromExplanatoryNote(null, null).ShouldBeFalse();
     }
 
     [Fact]

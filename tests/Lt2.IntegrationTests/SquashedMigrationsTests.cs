@@ -1,3 +1,4 @@
+using Lt2.Appeals.Infrastructure;
 using Lt2.Identity.Infrastructure;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Migrator;
@@ -39,12 +40,43 @@ public sealed class SquashedMigrationsTests(DatabaseFixture database)
                         "notify" => MigrationsOf(Notify),
                         "identity" => MigrationsOf(Identity),
                         "parliament" => MigrationsOf(Parliament),
+                        "appeals" => MigrationsOf(Appeals),
                         _ => [initial],
                     }, $"{schema}, {run}");
                 }
 
                 (await ScalarAsync(connection, "SELECT count(*) FROM identity.invitation")).ShouldBe(1L, run);
             }
+        });
+
+    /// <summary>
+    /// Design 8.13: a description the summary job made from the explanatory note before its address was kept is known to be; one with
+    /// an address a person gave is not, since a conclusion's address has the same form.
+    /// </summary>
+    [Fact]
+    public async Task The_upgrade_knows_the_explanatory_notes_the_summary_job_named_before() =>
+        await WithOwnDatabaseAsync("lt2_squashed_notes", async (configuration, connection) =>
+        {
+            foreach (var (number, address, byPerson) in new[] { ("XVP-1", "TAK/rastas", false), ("XVP-2", "TAK/isvada", true), ("XVP-3", "TAP/projektas", false) })
+            {
+                await using var command = new NpgsqlCommand(
+                    """
+                    WITH record AS (
+                        INSERT INTO appeals.bill_record (id, bill_number, description, description_url, status, opened_at, sending, threshold_set_by, changed_at)
+                        VALUES (gen_random_uuid(), @number, 'Aprašymas.', @address, 'open', now(), 'auto', 'system', now()) RETURNING id)
+                    INSERT INTO appeals.revision (id, entity_kind, entity_id, field, new_value, changed_by_user_id, changed_at)
+                    SELECT gen_random_uuid(), 'record', id, 'description_url', @address, CASE WHEN @person THEN gen_random_uuid() END, now() FROM record
+                    """, connection);
+                command.Parameters.AddWithValue("number", number);
+                command.Parameters.AddWithValue("address", "https://e-seimas.lrs.lt/portal/legalAct/lt/" + address);
+                command.Parameters.AddWithValue("person", byPerson);
+                await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+            }
+
+            await MigrationRunner.RunAsync(configuration, [], TestContext.Current.CancellationToken);
+
+            (await ColumnAsync(connection, "SELECT concat_ws(' ', bill_number, explanatory_note_url) FROM appeals.bill_record ORDER BY 1"))
+                .ShouldBe(["XVP-1 https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/rastas", "XVP-2", "XVP-3"]);
         });
 
     [Theory]
@@ -163,6 +195,7 @@ public sealed class SquashedMigrationsTests(DatabaseFixture database)
             await BackToInitialAsync(Notify, InOwn(database.MigratorConnectionString));
             await BackToInitialAsync(Identity, InOwn(database.MigratorConnectionString));
             await BackToInitialAsync(Parliament, InOwn(database.MigratorConnectionString));
+            await BackToInitialAsync(Appeals, InOwn(database.MigratorConnectionString));
 
             await using var connection = new NpgsqlConnection(InOwn(database.AdminConnectionString));
             await connection.OpenAsync(TestContext.Current.CancellationToken);
@@ -193,6 +226,13 @@ public sealed class SquashedMigrationsTests(DatabaseFixture database)
         var options = new DbContextOptionsBuilder<ParliamentDb>();
         options.UseLt2Npgsql(connectionString, "parliament");
         return new ParliamentDb(options.Options);
+    }
+
+    private static AppealsDb Appeals(string connectionString)
+    {
+        var options = new DbContextOptionsBuilder<AppealsDb>();
+        options.UseLt2Npgsql(connectionString, "appeals");
+        return new AppealsDb(options.Options);
     }
 
     /// <summary>For the modules with migrations after their <c>Initial</c>: one that gets its first is taken back to its Initial above too.</summary>

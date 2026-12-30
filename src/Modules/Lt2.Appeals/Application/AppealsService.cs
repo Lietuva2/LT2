@@ -1204,7 +1204,10 @@ internal sealed class AppealsService(
             record.Description.Length == 0 ? null : record.PlainTitle,
             reported,
             record.Description.Length == 0 ? null : record.DescriptionCheckedAt,
-            AppealReads.BroadInterestOf(record));
+            AppealReads.BroadInterestOf(record))
+        {
+            DescriptionFromNote = record.Description.Length > 0 && RecordRules.IsFromExplanatoryNote(record.DescriptionUrl, record.ExplanatoryNoteUrl),
+        };
     }
 
     public async Task<Result<ReasonPage>> ReasonsAsync(string billNumber, string side, string? cursor, int? limit, CancellationToken cancellationToken)

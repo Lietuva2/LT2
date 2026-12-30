@@ -137,6 +137,22 @@ internal static class RecordRules
         return host.Equals("lrs.lt", StringComparison.OrdinalIgnoreCase) || host.EndsWith(".lrs.lt", StringComparison.OrdinalIgnoreCase) ? null : "description-url.invalid";
     }
 
+    /// <summary>
+    /// The explanatory note's address among a bill's documents as read (design 8.13), kept on the record so that a description made
+    /// from it can say so; null without one, or when the description's address rule refuses it.
+    /// </summary>
+    public static string? ExplanatoryNoteUrl(IEnumerable<BillDocument> documents) =>
+        documents.FirstOrDefault(d => d.Kind == BillDocumentKinds.ExplanatoryNote)?.Address is { } address && CheckDescriptionUrl(address) is null
+            ? NormaliseDescriptionUrl(address)
+            : null;
+
+    /// <summary>
+    /// Whether a description was made from the bill's explanatory note (design 8.13): its address is the one the server read the note
+    /// at. An address alone does not tell: e-seimas gives notes, conclusions and agendas the same form ("…/TAK/…").
+    /// </summary>
+    public static bool IsFromExplanatoryNote(string? descriptionUrl, string? explanatoryNoteUrl) =>
+        descriptionUrl is not null && descriptionUrl == explanatoryNoteUrl;
+
     /// <summary>The longest source address of a moderator's close (<c>record.closed_source_url</c>): the description's rule.</summary>
     public const int ClosingUrlMaxLength = DescriptionUrlMaxLength;
 
