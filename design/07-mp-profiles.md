@@ -59,7 +59,7 @@ stands only on the profile, orders no list and is never added up per faction or 
   every run while the vote is under `Seimas:ResultRefetchDays` (2) old (the sitting day and the next), then never; a
   result still missing on every run within `Seimas:RefetchDays`, then daily while the vote is under 60 days old and
   weekly after that. The agendas and proceedings are walked oldest sitting first, then the agendas of the sittings ahead
-  (a bill's title and link are the latest agenda's), then the day's approved agenda is applied (8.4), then the results
+  (a bill's title and link are the latest agenda's; an earlier sitting's agenda that changes afterwards does not bring its older link back), then the day's approved agenda is applied (8.4), then the results
   newest vote first, so a sitting day's results come early in the run. An answer identical to the one stored is only
   marked as fetched again. The first run on an empty database reads the whole term; a run that broke off is resumed by
   the next one. Statistics are recomputed after each run that changed anything, and after one that follows a run that broke off.

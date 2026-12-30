@@ -71,6 +71,46 @@ public sealed class DescriptionCheckRuleTests
         Compared(made, made, PublishedStart.AddDays(3), published: Published, read: PublishedStart.AddDays(2)).ShouldBeTrue();
     }
 
+    private const string First = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/pirma";
+    private const string Second = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/antra";
+
+    [Fact]
+    public void A_description_made_from_an_earlier_version_is_due_a_check_as_soon_as_the_site_is_given_a_newer_one()
+    {
+        var made = Considered.AddDays(-30);
+        var changed = Considered.AddDays(-10);
+        DescriptionCheckRules.Due? DueOf(DateTimeOffset? checkedAt, DescriptionCheckRules.Versions versions, DateTimeOffset? considered = null, DateOnly? published = null) =>
+            DescriptionCheckRules.Of(BillRecordStatuses.Open, "Aprašymas.", made, checkedAt, considered, published, null, versions);
+
+        var newer = new DescriptionCheckRules.Versions(First, made, Second, changed);
+        DueOf(null, newer).ShouldBe(new DescriptionCheckRules.Due(DescriptionCheckpoints.Version, changed, changed));
+        DueOf(changed.AddDays(1), newer).ShouldBeNull("compared since");
+        DueOf(changed.AddDays(1), newer with { ChangedAt = changed.AddDays(5) })!.Checkpoint.ShouldBe(DescriptionCheckpoints.Version, "a third version came after the check");
+        DueOf(null, new(null, null, Second, changed))!.Checkpoint.ShouldBe(DescriptionCheckpoints.Version, "one made from the explanatory note too");
+        DueOf(null, new(null, null, Second, null)).ShouldBeNull("the bill has had one version");
+        DueOf(null, newer with { MadeFrom = Second }).ShouldBeNull("made from the current version");
+
+        // Made from an earlier version when the site had the newer one, or before the site kept when it came: due until anyone looks again.
+        foreach (var at in new DateTimeOffset?[] { made.AddDays(-5), null })
+        {
+            DueOf(null, newer with { ChangedAt = at })!.Checkpoint.ShouldBe(DescriptionCheckpoints.Version);
+            DueOf(made.AddDays(1), newer with { ChangedAt = at }).ShouldBeNull();
+        }
+
+        DueOf(changed.AddDays(1), newer, considered: Considered)!.Checkpoint.ShouldBe(DescriptionCheckpoints.Consideration, "the Svarstymas came later");
+        DueOf(null, newer with { ChangedAt = PublishedStart.AddDays(3) }, published: Published)!.Checkpoint.ShouldBe(DescriptionCheckpoints.Act, "the published act is the text adopted");
+    }
+
+    [Fact]
+    public void A_check_against_a_newer_version_leaves_the_earlier_one_behind_also_once_the_law_is_published()
+    {
+        var made = Considered.AddDays(-30);
+        var newer = new DescriptionCheckRules.Versions(First, made, Second, Considered.AddDays(-10));
+        DescriptionCheckRules.ComparedSince(made, made, null, null, null, null, newer).ShouldBeFalse();
+        DescriptionCheckRules.ComparedSince(made, made, Considered, null, null, null, newer).ShouldBeTrue();
+        DescriptionCheckRules.ComparedSince(made, made, Considered, null, Published, null, newer).ShouldBeTrue();
+    }
+
     [Fact]
     public void A_check_after_the_site_read_the_act_answers_it() =>
         Due(Considered.AddDays(-30), checkedAt: PublishedStart.AddDays(2), considered: Considered, published: Published, read: PublishedStart.AddDays(2)).ShouldBeNull();

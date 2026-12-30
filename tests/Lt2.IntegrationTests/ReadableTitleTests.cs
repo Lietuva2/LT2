@@ -284,7 +284,7 @@ public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTe
                 labelled.ShouldContain($"<h1>{Title}</h1>", customMessage: value);
                 labelled.ShouldNotContain("id=\"title-source\"", customMessage: value);
                 Regex.Count(labelled, Regex.Escape(label)).ShouldBe(1, value);
-                Regex.Match(labelled, "<p class=\"fine\" id=\"description-source\">(.*?)</p>", RegexOptions.Singleline).Groups[1].Value
+                Regex.Match(labelled, "<p class=\"fine source-lines\" id=\"description-source\">(.*?)</p>", RegexOptions.Singleline).Groups[1].Value
                     .ShouldContain($"<span class=\"tag\" id=\"ai-label\">{label}</span>", customMessage: value);
             }
         }

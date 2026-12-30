@@ -3,6 +3,7 @@ using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
 using Lt2.Parliament.Domain;
 using Lt2.Parliament.Import.Agenda;
+using Lt2.Parliament.Import.BillTexts;
 using Lt2.Parliament.Import.Client;
 using Lt2.Parliament.Import.Parsing;
 using Lt2.Parliament.Infrastructure;
@@ -860,6 +861,8 @@ internal sealed class ParliamentImporter(
 
         var numbers = parsed.Where(i => i.BillNumber is not null).Select(i => i.BillNumber!).Distinct().ToList();
         var bills = await db.Bills.Where(b => numbers.Contains(b.Number)).ToDictionaryAsync(b => b.Number, ct);
+        var laterAgenda = fromAgenda ? await ListedLaterAsync(sittingId, bills.Values.Select(b => b.Id).ToList(), ct) : [];
+        var addresses = bills.Values.ToDictionary(b => b.Id, b => b.ESeimasUrl);
         var position = 0;
         foreach (var i in parsed)
         {
@@ -879,7 +882,12 @@ internal sealed class ParliamentImporter(
                 {
                     bill.Title = i.Title;
                 }
-                bill.ESeimasUrl = i.BillUrl ?? bill.ESeimasUrl;
+
+                // An earlier sitting's agenda, read again after a later one, does not bring back the bill's earlier version.
+                if (string.IsNullOrEmpty(bill.ESeimasUrl) || !laterAgenda.Contains(bill.Id))
+                {
+                    bill.ESeimasUrl = i.BillUrl ?? bill.ESeimasUrl;
+                }
             }
 
             if (!items.TryGetValue(i.Id, out var item))
@@ -904,6 +912,31 @@ internal sealed class ParliamentImporter(
             item.Position = fromAgenda ? position : null;
             item.Listed = fromAgenda;
         }
+
+        // Design 8.13.3: another document in place of the one before is the bill's newer version, which its description is compared with.
+        foreach (var bill in bills.Values)
+        {
+            if (addresses.TryGetValue(bill.Id, out var before) && BillTextPages.BillDocumentId(before) is { } earlier
+                && BillTextPages.BillDocumentId(bill.ESeimasUrl) is { } current && current != earlier)
+            {
+                bill.VersionChangedAt = clock.GetUtcNow();
+            }
+        }
+    }
+
+    /// <summary>Which of the bills the agenda of a sitting later than this one lists.</summary>
+    private async Task<HashSet<Guid>> ListedLaterAsync(long sittingId, List<Guid> billIds, CancellationToken ct)
+    {
+        var sitting = await db.Sittings.FirstAsync(s => s.Id == sittingId, ct);
+        if ((sitting.StartsAt ?? sitting.PlannedStartsAt) is not { } start)
+        {
+            return [];
+        }
+
+        return await (from i in db.AgendaItems
+                      join s in db.Sittings on i.SittingId equals s.Id
+                      where i.Listed && i.BillId != null && billIds.Contains(i.BillId.Value) && (s.StartsAt ?? s.PlannedStartsAt) > start
+                      select i.BillId!.Value).ToHashSetAsync(ct);
     }
 
     private async Task ApplyProceedings(long sittingId, byte[] body, CancellationToken ct)

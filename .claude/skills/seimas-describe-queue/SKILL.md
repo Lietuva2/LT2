@@ -39,7 +39,7 @@ open, so with no address given, ask for it (the full address: the site varies). 
   with the vote history instead, as step 1 says.
 
 - **Check mode:** `https://<site>/moderavimas?skiltis=tikrinti` ("Tikrintini aprašymai"). It lists first
-  the described bills whose description was made or last checked before their Svarstymas or before their adopted law was
+  the described bills whose description was made or last checked before their Svarstymas, before a newer version of the bill or before their adopted law was
   published in TAR, then the AI texts no person has read. Only the first kind is this skill's work. Work it with section 5 below instead of sections 1 to 4.
 
 **Invoking this skill is the user's approval to save descriptions** for the bills collected in step 1 during this run,
@@ -187,7 +187,7 @@ in a row and report.
 
 ## 5. Check mode: "Tikrintini aprašymai"
 
-Design 8.13.3 (owner, 2026-12-16): a description is checked again after the bill's Svarstymas and after its adopted law
+Design 8.13.3 (owner, 2026-12-16): a description is checked again when the bill has a newer version, after its Svarstymas and after its adopted law
 is published, and corrected **in place**: only what is no longer accurate changes; the rest stays word for word.
 
 The server's own job does this every hour (owner, 2026-12-22). Work the list by hand only when the user asks: it is for the
@@ -197,7 +197,7 @@ patikrinkite patys." (compare it yourself), or the places that look wrong in a t
 1. **Collect:** the rows of `#description-checks` in page order (`#description-checks-none`: nothing to do;
    `#description-checks-cut`: only the first hundred are shown). For each `li[id^="description-check-"]`: the number (its
    `a[href^="/seimas/"]` tag), the label tag, and what the check is for, from `#description-check-why-<NUMBER>`:
-   "Po svarstymo <date>" or "Paskelbta TAR <date>" with the act's link ("Įstatymas Nr. XV-…", an `e-tar.lt` address).
+   "Yra naujesnė projekto redakcija", "Po svarstymo <date>" or "Paskelbta TAR <date>" with the act's link ("Įstatymas Nr. XV-…", an `e-tar.lt` address).
    Leave out every row that says "DI tekstas neperžiūrėtas": it waits for a person to read it, which you cannot do for
    them. They come after the others; with none before them there is nothing to do.
    Make the task list as in step 1, then use one tab for the bill pages and one for e-seimas / e-tar.lt.
@@ -207,7 +207,7 @@ patikrinkite patys." (compare it yourself), or the places that look wrong in a t
    - **Paskelbta TAR:** open the act's link (from the row or the card "Įsigaliojimas") and read the act's whole text: what
      it changes, the dates in its last article (įsigaliojimas, exceptions, deadlines for implementing acts), amounts,
      who does what. e-tar.lt may show a security check: wait, never try to get past it; if it does not clear, skip.
-   - **Po svarstymo:** open the bill's e-seimas page ("Projekto tekstas"), take the newest revision of the bill's
+   - **Yra naujesnė projekto redakcija, Po svarstymo:** open the bill's e-seimas page ("Projekto tekstas"), take the newest revision of the bill's
      text (the highest "(n)" in its Reg. Nr., usually the main committee's version) and the main committee's conclusion,
      as seimas-project-description reads documents.
 4. **Compare** each sentence of the description and the short title with that text. Wrong is: a date, number, amount,

@@ -29,7 +29,7 @@ internal sealed class AppealsService(
     ReportNotices notices,
     IFollowerCounts followers,
     RecordsOfRequest recordsOfRequest,
-    IBillCheckpoints checkpoints,
+    DescriptionCheckReads descriptionChecks,
     TimeProvider clock) : IAppealsModule
 {
     private const int PageSize = 20;
@@ -1209,31 +1209,8 @@ internal sealed class AppealsService(
             AppealReads.BroadInterestOf(record))
         {
             DescriptionFromNote = fromNote,
-            DescriptionCompared = !fromNote && await ComparedAsync(db, record, ct),
+            DescriptionCompared = await descriptionChecks.IsComparedAsync(db, record, ct),
         };
-    }
-
-    /// <summary>
-    /// Whether the description was compared with a newer text since it was given its address (<see cref="DescriptionCheckRules.ComparedSince"/>);
-    /// the address's own time is in the history. Most descriptions were not touched since, and are answered by that alone.
-    /// </summary>
-    private async Task<bool> ComparedAsync(AppealsDb db, BillRecord record, CancellationToken ct)
-    {
-        if (record.Description.Length == 0 || record.DescriptionUrl is null)
-        {
-            return false;
-        }
-
-        var addressedAt = await db.Revisions.AsNoTracking()
-            .Where(r => r.EntityKind == "record" && r.EntityId == record.Id && r.Field == "description_url")
-            .MaxAsync(r => (DateTimeOffset?)r.ChangedAt, ct);
-        if (addressedAt is not { } at || !(DescriptionCheckRules.Later(record.DescriptionAt, record.DescriptionCheckedAt) > at))
-        {
-            return false;
-        }
-
-        return (await checkpoints.ForBillsAsync([record.BillNumber], ct)).GetValueOrDefault(record.BillNumber) is { } p
-            && DescriptionCheckRules.ComparedSince(at, record.DescriptionAt, record.DescriptionCheckedAt, p.ConsideredAt, p.ActPublishedOn, p.ActReadAt);
     }
 
     public async Task<Result<ReasonPage>> ReasonsAsync(string billNumber, string side, string? cursor, int? limit, CancellationToken cancellationToken)

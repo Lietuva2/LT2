@@ -50,11 +50,6 @@ public static class OfficialTextAddress
 {
     private const string Host = "lrs.lt";
 
-    private const string BillTexts = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/";
-
-    /// <summary>Whether the address is a bill's text on e-seimas: any version of it, each has an address of its own.</summary>
-    public static bool IsBillText(string? address) => address?.StartsWith(BillTexts, StringComparison.OrdinalIgnoreCase) is true;
-
     /// <summary>What is stored: the trimmed address, or null for an empty field (which clears the address).</summary>
     public static string? Normalise(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
@@ -228,8 +223,8 @@ public sealed record BillRecordResponse(
     public bool DescriptionFromNote { get; init; }
 
     /// <summary>
-    /// Whether the description was compared with the Seimas's newer text since it was made from <c>DescriptionUrl</c> (design 8.13): the page
-    /// then leaves out the link to an earlier version of the bill. False for one made from the explanatory note, whose link stays.
+    /// Whether the description, made from the bill's text at <c>DescriptionUrl</c>, was compared with a newer one since (design 8.13): the page
+    /// then leaves out the link to an earlier version of the bill. False for one made from any other document.
     /// </summary>
     public bool DescriptionCompared { get; init; }
 }

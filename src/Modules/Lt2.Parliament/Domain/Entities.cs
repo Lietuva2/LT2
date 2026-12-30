@@ -159,6 +159,9 @@ internal sealed class Bill
 
     public string? ESeimasUrl { get; set; }
 
+    /// <summary>When the agenda last gave another version's address in place of <see cref="ESeimasUrl"/> (design 8.13.3); null while the first one stands.</summary>
+    public DateTimeOffset? VersionChangedAt { get; set; }
+
     /// <summary>The day the bill's first text was registered, from its e-seimas chronology (design 7.2); null while not known.</summary>
     public DateOnly? RegisteredOn { get; set; }
 

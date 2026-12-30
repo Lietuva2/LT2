@@ -7,7 +7,7 @@ namespace Lt2.Appeals.Application;
 
 /// <summary>
 /// "Tikrintini aprašymai" (design 8.13.3, owner 2026-12-16, 2026-12-22): descriptions a person should read. First those that
-/// may be out of date, made or last checked before their Svarstymas or before their adopted law reached the site; then the AI
+/// may be out of date, made or last checked before their Svarstymas, a newer version of the bill or their adopted law reached the site; then the AI
 /// texts nobody has read. The descriptions are this module's, the points the Parliament module's
 /// (<see cref="IBillCheckpoints"/>); which bills are listed and why is <see cref="DescriptionCheckRules"/>, the order of the AI
 /// texts that of "Projektai be aprašymo" (<see cref="UndescribedRules.Order"/>). The first kind is also the queue of the check
@@ -70,7 +70,7 @@ internal sealed class DescriptionCheckReads(
     }
 
     /// <summary>Why the description of a record is due a check now, or null: the rule of the list, for one record.</summary>
-    public async Task<DescriptionCheckRules.Due?> DueAsync(BillRecord record, CancellationToken cancellationToken)
+    public async Task<DescriptionCheckRules.Due?> DueAsync(AppealsDb db, BillRecord record, CancellationToken cancellationToken)
     {
         if (record.Description.Length == 0)
         {
@@ -78,21 +78,55 @@ internal sealed class DescriptionCheckReads(
         }
 
         var points = await checkpoints.ForBillsAsync([record.BillNumber], cancellationToken);
-        return Due(record, points.GetValueOrDefault(record.BillNumber));
+        return Due(record, points.GetValueOrDefault(record.BillNumber), await AddressedAsync(db, [record], cancellationToken));
     }
 
+    /// <summary>
+    /// Whether a description made from a bill's text was compared with a newer one since (<see cref="DescriptionCheckRules.ComparedSince"/>),
+    /// for the bill's page. Most descriptions were not looked at since they got their address, and are answered by that alone.
+    /// </summary>
+    public async Task<bool> IsComparedAsync(AppealsDb db, BillRecord record, CancellationToken cancellationToken)
+    {
+        if (record.Description.Length == 0
+            || (await AddressedAsync(db, [record], cancellationToken)).GetValueOrDefault(record.Id) is not { } at
+            || !(DescriptionCheckRules.Later(record.DescriptionAt, record.DescriptionCheckedAt) > at))
+        {
+            return false;
+        }
+
+        return (await checkpoints.ForBillsAsync([record.BillNumber], cancellationToken)).GetValueOrDefault(record.BillNumber) is { } p
+            && DescriptionCheckRules.ComparedSince(
+                at, record.DescriptionAt, record.DescriptionCheckedAt, p.ConsideredAt, p.ActPublishedOn, p.ActReadAt, VersionsOf(record, p, at));
+    }
+
+    /// <summary>When each description made from a bill's text was given its address, from the history; none for another document's.</summary>
+    private static async Task<Dictionary<Guid, DateTimeOffset?>> AddressedAsync(AppealsDb db, IReadOnlyCollection<BillRecord> records, CancellationToken cancellationToken)
+    {
+        var ids = records.Where(r => BillTextAddresses.IsBillText(r.DescriptionUrl)).Select(r => r.Id).ToList();
+        return ids.Count == 0
+            ? []
+            : await db.Revisions.AsNoTracking()
+                .Where(r => r.EntityKind == "record" && r.Field == "description_url" && ids.Contains(r.EntityId))
+                .GroupBy(r => r.EntityId)
+                .Select(g => new { g.Key, At = g.Max(r => r.ChangedAt) })
+                .ToDictionaryAsync(g => g.Key, g => (DateTimeOffset?)g.At, cancellationToken);
+    }
+
+    private static DescriptionCheckRules.Versions? VersionsOf(BillRecord record, BillCheckpoints points, DateTimeOffset? addressedAt) =>
+        points.VersionUrl is { } current ? new(record.DescriptionUrl, addressedAt, current, points.VersionChangedAt) : null;
+
     /// <summary>Whether the record is still due the very check taken: the same point and, for a published act, the same act.</summary>
-    public async Task<bool> IsSameAsync(DueCheck taken, BillRecord record, CancellationToken cancellationToken)
+    public async Task<bool> IsSameAsync(AppealsDb db, DueCheck taken, BillRecord record, CancellationToken cancellationToken)
     {
         var points = (await checkpoints.ForBillsAsync([record.BillNumber], cancellationToken)).GetValueOrDefault(record.BillNumber);
-        return Due(record, points) == taken.Due && (taken.Due.Checkpoint != DescriptionCheckpoints.Act || points?.ActId == taken.Points.ActId);
+        return Due(record, points, await AddressedAsync(db, [record], cancellationToken)) == taken.Due && (taken.Due.Checkpoint != DescriptionCheckpoints.Act || points?.ActId == taken.Points.ActId);
     }
 
     /// <summary>What the check job said of a description still due a check, for the moderators' part beside the description on the bill's page; null when nothing.</summary>
     public async Task<(string Note, string? Findings)?> NoteAsync(AppealsDb db, BillRecord record, CancellationToken cancellationToken)
     {
         var attempt = await db.DescriptionCheckAttempts.AsNoTracking().FirstOrDefaultAsync(a => a.BillNumber == record.BillNumber, cancellationToken);
-        return attempt is null ? null : Note(await DueAsync(record, cancellationToken), attempt);
+        return attempt is null ? null : Note(await DueAsync(db, record, cancellationToken), attempt);
     }
 
     private static (string Note, string? Findings)? Note(DescriptionCheckRules.Due? due, DescriptionCheckAttempt? attempt) =>
@@ -106,8 +140,9 @@ internal sealed class DescriptionCheckReads(
     private static IReadOnlyList<Listed> Outdated(IEnumerable<Listed> listed) =>
         DescriptionCheckRules.Order(listed.Where(l => l.Due is not null), l => l.Due!.Since, l => l.Record.BillNumber);
 
-    private static DescriptionCheckRules.Due? Due(BillRecord r, BillCheckpoints? p) =>
-        p is null ? null : DescriptionCheckRules.Of(r.Status, r.Description, r.DescriptionAt, r.DescriptionCheckedAt, p.ConsideredAt, p.ActPublishedOn, p.ActReadAt);
+    private static DescriptionCheckRules.Due? Due(BillRecord r, BillCheckpoints? p, Dictionary<Guid, DateTimeOffset?> addressed) =>
+        p is null ? null : DescriptionCheckRules.Of(
+            r.Status, r.Description, r.DescriptionAt, r.DescriptionCheckedAt, p.ConsideredAt, p.ActPublishedOn, p.ActReadAt, VersionsOf(r, p, addressed.GetValueOrDefault(r.Id)));
 
     /// <summary>A description on the list: due a check against newer text, or (without <c>Due</c>) an AI text nobody has read.</summary>
     private sealed record Listed(BillRecord Record, BillCheckpoints? Points, DescriptionCheckRules.Due? Due);
@@ -121,11 +156,12 @@ internal sealed class DescriptionCheckReads(
             .Where(r => r.Description != "")
             .ToListAsync(cancellationToken);
         var points = await checkpoints.ForBillsAsync(described.Select(r => r.BillNumber).ToList(), cancellationToken);
+        var addressed = await AddressedAsync(db, described, cancellationToken);
         return described
             .Select(r =>
             {
                 var p = points.GetValueOrDefault(r.BillNumber);
-                return new Listed(r, p, Due(r, p));
+                return new Listed(r, p, Due(r, p, addressed));
             })
             .Where(l => l.Due is not null || DescriptionCheckRules.IsUnread(l.Record.Status, l.Record.Description, l.Record.DescriptionSource))
             .ToList();

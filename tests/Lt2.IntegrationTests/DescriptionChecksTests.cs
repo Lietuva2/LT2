@@ -97,8 +97,8 @@ public sealed class DescriptionChecksTests(DatabaseFixture database) : Descripti
     [Fact]
     public async Task An_earlier_version_of_the_bill_is_linked_only_until_the_description_was_compared_with_a_newer_text()
     {
-        const string Earlier = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/bandymas-9891";
-        const string Now = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/bandymas-9891-2";
+        const string Earlier = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/00000000000000000000000000989101";
+        const string Now = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/00000000000000000000000000989102";
         var moderator = (await ModeratorAsync()).Browser;
         await Database.ExecuteAsync("UPDATE parliament.bill SET e_seimas_url = @u WHERE number = @n", ("u", Now), ("n", Considered));
         using (var described = await moderator.SendAsync(HttpMethod.Put, AppealRoutes.BillDescriptionOf(Considered),
@@ -129,6 +129,43 @@ public sealed class DescriptionChecksTests(DatabaseFixture database) : Descripti
         WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + Considered + "/istorija")).ShouldContain(Earlier);
 
         async Task<string> PageAsync() => WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + Considered));
+    }
+
+    /// <summary>
+    /// Design 8.13.3 (owner, 2026-12-30): a newer version of the bill puts its description on the list at once, before any Svarstymas,
+    /// until it is compared; one made from the current version is not there.
+    /// </summary>
+    [Fact]
+    public async Task A_description_is_listed_as_soon_as_the_bill_has_a_newer_version()
+    {
+        const string First = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/00000000000000000000000000989101";
+        const string Second = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/00000000000000000000000000989102";
+        var moderator = (await ModeratorAsync()).Browser;
+        async Task<DescriptionCheckResponse?> RowAsync() =>
+            (await moderator.GetJsonAsync<DescriptionChecksResponse>(AppealRoutes.DescriptionChecks)).Bills.SingleOrDefault(b => b.Bill.Number == Considered);
+
+        await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id = 99405001");
+        await Database.ExecuteAsync("UPDATE parliament.bill SET e_seimas_url = @u WHERE number = @n", ("u", First), ("n", Considered));
+        using (var described = await moderator.SendAsync(HttpMethod.Put, AppealRoutes.BillDescriptionOf(Considered),
+            new ModeratorDescriptionRequest { Description = "Projektas keičia bandomojo įstatymo 2 straipsnį.", Statement = "Bandymas.", DescriptionUrl = First }))
+        {
+            described.StatusCode.ShouldBe(HttpStatusCode.NoContent, await described.Content.ReadAsStringAsync());
+        }
+
+        (await RowAsync()).ShouldBeNull("made from the current version");
+
+        await Database.ExecuteAsync("UPDATE parliament.bill SET e_seimas_url = @u, version_changed_at = clock_timestamp() WHERE number = @n", ("u", Second), ("n", Considered));
+        (await RowAsync()).ShouldNotBeNull().Checkpoint.ShouldBe(DescriptionCheckpoints.Version);
+        WebUtility.HtmlDecode(await moderator.Client.GetStringAsync("/moderavimas?skiltis=tikrinti")).ShouldContain("Yra naujesnė projekto redakcija");
+
+        using (var compared = await moderator.SendAsync(HttpMethod.Post, AppealRoutes.CheckDescriptionOf(Considered), new DescriptionCheckRequest { Statement = "Palyginta su XVP-9891(2)." }))
+        {
+            compared.StatusCode.ShouldBe(HttpStatusCode.NoContent, await compared.Content.ReadAsStringAsync());
+        }
+
+        (await RowAsync()).ShouldBeNull();
+        using var visitor = NewBrowser();
+        (await visitor.RecordAsync(Considered)).DescriptionCompared.ShouldBeTrue();
     }
 
     /// <summary>

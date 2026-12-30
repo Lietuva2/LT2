@@ -206,6 +206,10 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("title");
 
+                    b.Property<DateTimeOffset?>("VersionChangedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("version_changed_at");
+
                     b.HasKey("Id")
                         .HasName("pk_bill");
 
