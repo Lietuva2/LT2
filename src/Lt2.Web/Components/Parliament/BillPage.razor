@@ -75,7 +75,7 @@
                             {
                                 <span class="tag">@F.Stage(plannedStage)</span>
                             }
-                            <span class="tag" id="planned">@A.Format("Bill.Planned", F.Date(plan.Date))</span>
+                            <span class="tag" id="planned">@A.Format("Bill.Planned", Display.Day(plan.Date))</span>
                         }
                         else if (LastStage(b) is { } done)
                         {
@@ -94,7 +94,7 @@
                         <OfficialTitle Title="@b.Title" />
                     }
                 </div>
-                <div class="row follow-line__do">
+                <div class="follow-line__do">
                     <FollowButton Kind="@FollowButton.Bill" Key="@b.Number" Followers="_followers" @rendermode="Islands.Mode" />
                     @if (_moderator && _record is not null)
                     {

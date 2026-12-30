@@ -54,7 +54,7 @@
                         }
                     </p>
                 </div>
-                <div class="row follow-line__do">
+                <div class="follow-line__do">
                     @if (p.Status == OrganisationStatuses.Active)
                     {
                         <FollowButton Kind="@FollowButton.Organisation" Key="@p.Slug" Followers="p.Followers" @rendermode="Islands.Mode" />
