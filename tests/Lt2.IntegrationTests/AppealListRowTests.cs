@@ -12,7 +12,7 @@ namespace Lt2.IntegrationTests;
 /// answer behind it carries what that row needs (the stage, the record's public numbers, the organisations with a public
 /// statement); a visitor's row offers "Prašau balsuoti" as links to sign in, a closed record's row offers no sides, a member's
 /// row carries the islands of their own mark and side column, and the served page is the same for every member and holds nothing
-/// of anyone's own.
+/// of anyone's own but the number beside "Mano".
 /// </summary>
 public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(database)
 {
@@ -215,7 +215,8 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
             firstPage.ShouldMatch($"<button type=\"button\" class=\"btn btn--for cta\" id=\"home-for-{Empty}\" aria-pressed=\"false\"[^>]* data-early-press");
             firstPage.ShouldContain("id=\"needs-script\"", customMessage: "the served page says JavaScript is needed");
             firstPage.ShouldNotContain($"<a class=\"btn btn--for cta\" id=\"home-for-{Empty}\"", customMessage: "a member's sides are buttons, not links to sign in");
-            FrontPageTests.Frameless(firstPage).ShouldBe(FrontPageTests.Frameless(secondPage), "the same page for every member, apart from the frame");
+            FrontPageTests.WithoutMineNumber(FrontPageTests.Frameless(firstPage)).ShouldBe(
+                FrontPageTests.WithoutMineNumber(FrontPageTests.Frameless(secondPage)), "the same page for every member, apart from the frame and the number beside \"Mano\"");
 
             // A visitor's page has neither the islands nor the note.
             using var visitor = NewBrowser();

@@ -76,7 +76,9 @@ public sealed partial class BillListMineTests(DatabaseFixture database) : ApiTes
         // Elsewhere the member's list is everyone's, with the way to their own.
         var all = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/projektai", ct));
         Rows(all).Count.ShouldBeGreaterThan(1);
-        all.ShouldContain("<a href=\"/projektai?mano=taip\" id=\"interest-mine\">Mano</a>");
+        all.ShouldContain("<a href=\"/projektai?mano=taip\" id=\"interest-mine\">Mano <span class=\"num\">1</span></a>", customMessage: "its number stays in every part (owner, 2026-12-30)");
+        WebUtility.HtmlDecode(await member.Client.GetStringAsync("/projektai?q=" + AppealSteps.TaxBill, ct))
+            .ShouldContain($"<a href=\"/projektai?q={AppealSteps.TaxBill}&mano=taip\" id=\"interest-mine\">Mano <span class=\"num\">0</span></a>", customMessage: "of what the same search finds");
         AppealPageTests.HintOf(all, "page-what").Answer.ShouldNotContain("\n", customMessage: "nothing marked: the list shows everything, which needs no explanation");
         WebUtility.HtmlDecode(await member.Client.GetStringAsync("/projektai/uzdaryti?mano=taip", ct)).ShouldContain("Čia dar nėra jūsų sekamų projektų.");
 

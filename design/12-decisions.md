@@ -389,7 +389,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - "Mano" is a member's third choice in the switch over the bills, the proposals, the agenda and the votes, "Aktualūs · Mano · Visi", not a
   box under "Filtrai" (8.12.5, 2026-12-22). It combines (`mano=taip`) with the search, filters and order in the same rows,
   and is rendered by the server for the member: the one exception to the same served page for every member
-  (8.12.5, 8.16.1, 2026-12-04); the lists of votes have "Komitetas" too (8.18), the MPs' and the organisations'
+  (8.12.5, 8.16.1, 2026-12-04), with the number beside "Mano", which shows in every part (2026-12-30); the lists of votes have "Komitetas" too (8.18), the MPs' and the organisations'
   lists have a box "Tik mano" (7, 8.14.14), and the statistics' closed bills "Komitetas" (8.26). Applying a list's filters keeps the
   reader's place, and the filters beyond the search fold under "Filtrai", closed until one is set (8.12.5, 8.18, 2026-12-04).
   One layout for every list's form (2026-12-05): the search with "Ieškoti" as a magnifier at its end; beside it "Filtrai" with the closed control "Rikiuoti" (2026-12-28) or the list's links

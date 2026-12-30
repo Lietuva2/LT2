@@ -20,9 +20,9 @@
 <div class="list-tabs">
     <PageHeading Title="@T["List.Title"]" Hint="@ListPartWords.Explained(T["ProposalList.Lead"], Part, votes: false, T, U)" />
     <ProjectViews Current="ProjectView.Proposals" />
-    @if (_page is { } shown)
+    @if (_page is not null)
     {
-        <ListSwitch Shown="Part" Marked="_marked" Mine="shown.Total" All="_all" Href="part => Link(Order, part)" />
+        <ListSwitch Shown="Part" Marked="_marked" Mine="_mine" All="_all" Href="part => Link(Order, part)" />
     }
 </div>
 
@@ -128,6 +128,7 @@
     /// <summary>What the same search and committee find in all, and among the marked bills.</summary>
     private int _all;
     private int _marked;
+    private int? _mine;
 
     /// <summary>The current term's committees, for the select (design 8.32.4).</summary>
     private IReadOnlyList<BodyListItem> _committees = [];
@@ -186,11 +187,12 @@
         _shown = BillListPaging.Shown(Show);
         _offset = BillListPaging.Offset(From);
         _committees = (await Parliament.GetCommitteesAsync()).Value ?? [];
-        if (MineFlag == MineOnly.Value && Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true && await ReadAsync(ListPart.Mine) is { } mine)
+        var member = Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true;
+        if (MineFlag == MineOnly.Value && member && await ReadAsync(ListPart.Mine) is { } mine)
         {
             // In "Mano" the other parts' numbers are of the list without it.
             var whole = (await Proposals.GetProposalsAsync(Q, ApiSort, limit: 1, committee: Committee)).Value ?? mine;
-            (Part, _page, _all, _marked) = (ListPart.Mine, mine, whole.AllTotal, whole.BroadInterestTotal);
+            (Part, _page, _all, _marked, _mine) = (ListPart.Mine, mine, whole.AllTotal, whole.BroadInterestTotal, mine.Total);
             return;
         }
 
@@ -204,6 +206,7 @@
         }
 
         (_all, _marked) = (_page?.AllTotal ?? 0, _page?.BroadInterestTotal ?? 0);
+        _mine = member ? (await Proposals.GetProposalsAsync(Q, ApiSort, limit: 1, committee: Committee, mine: true)).Value?.Total : null;
     }
 
     private async Task<ProposalBillsResponse?> ReadAsync(ListPart part) =>

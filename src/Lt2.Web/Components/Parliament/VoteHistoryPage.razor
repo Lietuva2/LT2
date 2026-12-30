@@ -21,7 +21,7 @@
 @* Design 8.21, 8.16.5: the page's name with what it holds behind an "i", then the search. *@
 <div class="list-tabs">
     <PageHeading Title="@F.T["Votes.Heading"]" Hint="@ListPartWords.Explained(F.T["Votes.Lead"], _state.Part, votes: true, A, U)" />
-    <ListSwitch Votes="true" Shown="_state.Part" Marked="_marked" Mine="_total" All="_all" Href="_state.WithPart" />
+    <ListSwitch Votes="true" Shown="_state.Part" Marked="_marked" Mine="_mine" All="_all" Href="_state.WithPart" />
 </div>
 
 <div class="sheet stack" id="@VoteList.Seimas.ListId">
@@ -102,6 +102,7 @@
     /// <summary>What the same search and filters find in all, and on the marked bills (design 8.18).</summary>
     private int _all;
     private int _marked;
+    private int? _mine;
 
     private DateTimeOffset? _updatedAt;
 
@@ -134,7 +135,8 @@
             _state = _state with { Committee = null };
         }
 
-        if (_state.Mine && (Auth is null || (await Auth).User.Identity?.IsAuthenticated != true))
+        var member = Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true;
+        if (_state.Mine && !member)
         {
             // A visitor's mano=taip is ignored.
             _state = _state with { Mine = false };
@@ -167,11 +169,13 @@
             (_all, _marked) = (whole.AllTotal, whole.BroadInterestTotal);
         }
 
+        _mine = _state.Mine ? _total : member ? (await ReadAsync(mine: true))?.Total : null;
+
         _updatedAt = (await Meta.GetImportsAsync()).Value?.Sources.FirstOrDefault()?.LastSuccessAt;
     }
 
-    private async Task<VoteListResponse?> ReadAsync(bool whole = false) =>
+    private async Task<VoteListResponse?> ReadAsync(bool whole = false, bool mine = false) =>
         (await Api.GetVotesAsync(
-            _state.Query, _state.ApiKind, _state.Until, whole ? 1 : _state.Shown, committee: _state.Committee, mine: _state.Mine && !whole,
-            broadInterest: _state.Part == ListPart.Marked)).Value;
+            _state.Query, _state.ApiKind, _state.Until, whole || mine ? 1 : _state.Shown, committee: _state.Committee, mine: mine || (_state.Mine && !whole),
+            broadInterest: !mine && _state.Part == ListPart.Marked)).Value;
 }

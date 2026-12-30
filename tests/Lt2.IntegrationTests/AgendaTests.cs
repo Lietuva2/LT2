@@ -324,7 +324,8 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
             firstPage.ShouldContain($"id=\"home-side-{place}\"");
             firstPage.ShouldMatch($"<button type=\"button\" class=\"btn btn--for cta\" id=\"home-for-{place}\" aria-pressed=\"false\"[^>]* data-early-press");
             firstPage.ShouldContain("id=\"needs-script\"");
-            FrontPageTests.Frameless(firstPage).ShouldBe(FrontPageTests.Frameless(secondPage), "the same page for every member, apart from the frame");
+            FrontPageTests.WithoutMineNumber(FrontPageTests.Frameless(firstPage)).ShouldBe(
+                FrontPageTests.WithoutMineNumber(FrontPageTests.Frameless(secondPage)), "the same page for every member, apart from the frame and the number beside \"Mano\"");
             foreach (var page in new[] { firstPage, secondPage })
             {
                 var text = WebUtility.HtmlDecode(page);

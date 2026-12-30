@@ -31,9 +31,9 @@
 <div class="list-tabs">
     <PageHeading Title="@T["List.Title"]" Hint="@ListPartWords.Explained(Closed ? T["List.Lead.Closed"] : T["List.Lead.Active"], Part, votes: false, T, U)" />
     <ProjectViews Current="@(Closed ? ProjectView.Closed : ProjectView.Active)" />
-    @if (_page is { } shown)
+    @if (_page is not null)
     {
-        <ListSwitch Shown="Part" Marked="_marked" Mine="shown.Total" All="_all" Href="part => Link(null, Sort, Planned, part: part)" />
+        <ListSwitch Shown="Part" Marked="_marked" Mine="_mine" All="_all" Href="part => Link(null, Sort, Planned, part: part)" />
     }
 </div>
 
@@ -237,6 +237,7 @@
     /// <summary>What the same search and filters find in all, and among the marked bills.</summary>
     private int _all;
     private int _marked;
+    private int? _mine;
 
     /// <summary>
     /// What the view shows without <c>aktualus</c> in its address: the marked bills, or every bill once there is a search
@@ -251,7 +252,8 @@
         _shown = BillListPaging.Shown(Show);
         _offset = BillListPaging.Offset(From);
         _committees = (await Parliament.GetCommitteesAsync()).Value ?? [];
-        Mine = MineFlag == "taip" && Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true;
+        var member = Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true;
+        Mine = MineFlag == "taip" && member;
         var sort = ApiSorts[Sort];
         BroadInterest = !Mine && (Lt2.Web.Client.Parliament.BroadInterestOnly.Read(BroadInterestFlag) ?? OpensMarked);
         _page = (await Appeals.GetAppealsAsync(Q, Planned, Closed, From, sort, _shown, Committee, InCommittee, Mine, BroadInterest)).Value;
@@ -273,6 +275,9 @@
         var whole = Mine ? (await Appeals.GetAppealsAsync(Q, Planned, Closed, null, sort, 1, Committee, InCommittee)).Value ?? _page : _page;
         (_all, _marked) = (whole?.AllTotal ?? 0, whole?.BroadInterestTotal ?? 0);
         _other = _page?.OtherTotal ?? 0;
+        _mine = Mine ? _page?.Total
+            : member ? (await Appeals.GetAppealsAsync(Q, Planned, Closed, null, sort, 1, Committee, InCommittee, mine: true)).Value?.Total
+            : null;
     }
 
     /// <summary>

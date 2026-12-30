@@ -77,6 +77,13 @@ public sealed partial class VoteListFilterTests(DatabaseFixture database) : ApiT
 
         var historyPage = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/seimas/balsavimai?mano=taip", ct));
         historyPage.ShouldContain("<b aria-current=\"page\" id=\"interest-mine\">Mano <span class=\"num\">");
+
+        // Owner, 2026-12-30: its number stays when another part is shown, of what the same search and filters find.
+        async Task<string> Page(string path) => WebUtility.HtmlDecode(await member.Client.GetStringAsync(path, ct));
+        var ofHistory = (await member.GetJsonAsync<VoteListResponse>(ParliamentRoutes.Votes + "?limit=1&mine=true")).Total;
+        (await Page("/seimas/balsavimai?aktualus=visi")).ShouldContain($"id=\"interest-mine\">Mano <span class=\"num\">{ofHistory}</span></a>");
+        (await Page($"/p/{Slug}/balsavimai?aktualus=visi")).ShouldContain($"id=\"interest-mine\">Mano <span class=\"num\">{mine.Total}</span></a>");
+        (await Page($"/p/{Slug}/balsavimai?aktualus=visi&q=XVP-0000-niekur")).ShouldContain("id=\"interest-mine\">Mano <span class=\"num\">0</span></a>");
         WebUtility.HtmlDecode(await other.Client.GetStringAsync("/seimas/balsavimai?mano=taip", ct)).ShouldContain("Balsavimų dėl jūsų sekamų projektų čia dar nėra.");
     }
 
