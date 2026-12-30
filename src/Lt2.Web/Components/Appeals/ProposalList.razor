@@ -93,14 +93,14 @@
                 }
             </Lt2.Web.Client.Components.ShowMore>
         }
-        @if (!Filtered && _all > page.Total)
+        @if (_all > page.Total)
         {
-            <p class="num"><a href="@Link(Order, ListPart.All)" id="to-all">@T.Format("ProposalList.ToAll", Display.Number(_all))</a></p>
+            <p class="num"><a href="@Link(Order, ListPart.All)" id="to-all">@T.Format(Filtered ? "ProposalList.ToAll.Found" : "ProposalList.ToAll", Display.Number(_all))</a></p>
         }
         <p class="fine">
             @if (page.Items.Any(i => ProposalWords.AnyByAi(i.Proposals)))
             {
-                <span class="tag">@U["Mod.Source.ai"]</span>@(" · ")
+                @U["Proposals.ByAi"]@(" ")
             }
             @T["ProposalList.Source"] <a href="/atsiliepimai">@U["Proposals.Report"]</a>
         </p>

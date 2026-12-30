@@ -183,10 +183,15 @@
 <data name="Interest.MineNone.Votes" xml:space="preserve"><value>Balsavimų dėl jūsų sekamų projektų čia dar nėra.</value></data>
 <data name="Interest.Switch.Votes" xml:space="preserve"><value>Kurie balsavimai rodomi</value></data>
 <data name="Interest.ToAll" xml:space="preserve"><value>Visi svarstomi projektai: {0} →</value></data>
+<data name="Interest.ToAll.Found" xml:space="preserve"><value>Rasti svarstomi projektai: {0} →</value></data>
 <data name="Interest.ToAll.Closed" xml:space="preserve"><value>Visi baigti svarstyti projektai: {0} →</value></data>
+<data name="Interest.ToAll.Closed.Found" xml:space="preserve"><value>Rasti baigti svarstyti projektai: {0} →</value></data>
 <data name="Interest.ToAll.Votes" xml:space="preserve"><value>Visi balsavimai: {0} →</value></data>
+<data name="Interest.ToAll.Votes.Stages" xml:space="preserve"><value>Visi projektų etapų balsavimai: {0} →</value></data>
+<data name="Interest.ToAll.Votes.Found" xml:space="preserve"><value>Rasti balsavimai: {0} →</value></data>
 <data name="Interest.ToAll.Planned" xml:space="preserve"><value>Visi Seimo posėdžių projektai: {0} →</value></data>
 <data name="Interest.ToAll.Committees" xml:space="preserve"><value>Visi komitetų posėdžių projektai: {0} →</value></data>
+<data name="Interest.ToAll.Committee" xml:space="preserve"><value>Visi šio komiteto posėdžių projektai: {0} →</value></data>
 <data name="Interest.Tag" xml:space="preserve"><value>Aktualus</value></data>
 <data name="Interest.By.ai" xml:space="preserve"><value>Įvertino dirbtinis intelektas</value></data>
 <data name="Interest.By.moderator" xml:space="preserve"><value>Pažymėjo moderatorius</value></data>
@@ -331,7 +336,8 @@
 <data name="ProposalList.All" xml:space="preserve"><value>Visi projekto pasiūlymai: {0}</value></data>
 <data name="ProposalList.Sort.palaikymas" xml:space="preserve"><value>pagal palaikymą</value></data>
 <data name="ProposalList.Sort.naujausi" xml:space="preserve"><value>pagal pateikimo datą</value></data>
-<data name="ProposalList.ToAll" xml:space="preserve"><value>Visi projektai su pasiūlymais: {0} →</value></data>
+<data name="ProposalList.ToAll" xml:space="preserve"><value>Visi svarstomi projektai su pasiūlymais: {0} →</value></data>
+<data name="ProposalList.ToAll.Found" xml:space="preserve"><value>Rasti svarstomi projektai su pasiūlymais: {0} →</value></data>
 <data name="ProposalList.Source" xml:space="preserve"><value>Šaltinis: data.gov.lt (CC BY 4.0). Trumpi aprašymai parengti iš e. Seime skelbiamų pasiūlymų.</value></data>
 <data name="Method.Digests.Proposals" xml:space="preserve"><value>Pasiūlymai</value></data>
 <data name="Method.Digests.ProposalsValue" xml:space="preserve"><value>labiausiai palaikomi svarstomi pasiūlymai, vienam projektui – ne daugiau kaip {0}. Mažiausias kiekvieno pasiūlymo palaikytojų skaičius – {1}. Prie kiekvienos pusės dalyvių skaičiaus nurodome ir tai, kurį iš šią ribą pasiekusių pasiūlymų ta pusė palaiko labiausiai (jo gali nebūti tarp išvardytų). Mažiausias tos pusės palaikytojų skaičius – {2}</value></data>

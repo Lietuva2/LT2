@@ -140,7 +140,7 @@
         }
         @if (hidden > 0)
         {
-            <p class="num"><a href="@List(ListPart.All, committees: true)" id="committees-to-all">@A.Format("Interest.ToAll.Committees", Display.Number(planned.Sum(d => d.Bills.Count)))</a></p>
+            <p class="num"><a href="@List(ListPart.All, committees: true)" id="committees-to-all">@A.Format(Committee is { Length: > 0 } ? "Interest.ToAll.Committee" : "Interest.ToAll.Committees", Display.Number(planned.Sum(d => d.Bills.Count)))</a></p>
         }
     </section>
 }

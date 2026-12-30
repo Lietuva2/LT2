@@ -111,7 +111,7 @@
         }
         @if (_all > votes.Total)
         {
-            <p class="num"><a href="@_state.WithPart(ListPart.All)" id="to-all">@A.Format("Interest.ToAll.Votes", Display.Number(_all))</a></p>
+            <p class="num"><a href="@_state.WithPart(ListPart.All)" id="to-all">@Lt2.Web.Components.Appeals.ListPartWords.ToAllVotes(_state, _all, A)</a></p>
         }
     </div>
 

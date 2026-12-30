@@ -68,6 +68,13 @@ public sealed class BillProposalsTests : BunitContext
     private IRenderedComponent<BillProposals> Section(BillProposalsResponse? page = null) =>
         Render<BillProposals>(p => p.Add(c => c.Number, Bill).Add(c => c.Proposals, page ?? Page()));
 
+    [Fact]
+    public void Under_the_rows_a_sentence_says_that_an_AI_wrote_the_texts_while_one_shown_is_its_own()
+    {
+        Section().Find("#proposals-source").TextContent.Trim().ShouldStartWith("Pasiūlymų pavadinimus ir aprašymus sukūrė DI. Pranešti apie klaidą");
+        Section(new([Proposal(First, "Mažesnis tarifas") with { Source = "moderator" }], 1)).Find("#proposals-source").TextContent.ShouldNotContain("DI");
+    }
+
     private static readonly Guid Argument = Guid.Parse("0193a1b2-0000-7000-8000-0000000000a1");
     private static readonly Guid Comment = Guid.Parse("0193a1b2-0000-7000-8000-0000000000c1");
 

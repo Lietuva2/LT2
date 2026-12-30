@@ -99,6 +99,6 @@ public static class ProposalWords
         return part is null ? l.Format("Proposal.RefusedOn", Display.Day(on)) : l.Format("Proposal.RefusedOn.Part", Display.Day(on), part);
     }
 
-    /// <summary>Whether a shown description is an AI's nobody has corrected, so the label "Sukurta DI" stands with the rows.</summary>
+    /// <summary>Whether a shown description is an AI's nobody has corrected, so the sentence that an AI wrote them stands under the rows.</summary>
     public static bool AnyByAi(IEnumerable<BillProposalResponse> proposals) => proposals.Any(p => p.Source == DescriptionSources.Ai);
 }

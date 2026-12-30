@@ -106,7 +106,7 @@
         @if (_all > page.Total)
         {
             @* The end of the marked bills, or of the member's own, is not the end of the list (owner, 2026-12-22: "a clear way to see all"). *@
-            <p class="num"><a href="@Link(null, Sort, Planned, part: ListPart.All)" id="to-all">@T.Format(Closed ? "Interest.ToAll.Closed" : "Interest.ToAll", Display.Number(_all))</a></p>
+            <p class="num"><a href="@Link(null, Sort, Planned, part: ListPart.All)" id="to-all">@ToAll</a></p>
         }
     }
 </div>
@@ -245,6 +245,14 @@
     /// </summary>
     private bool OpensMarked => !Filtered;
 
+    /// <summary>The words of the link to all: "Visi" only while nothing narrows the list, since the number is of what is found (design 8.12.5).</summary>
+    private string ToAll => (Closed, Filtered) switch
+    {
+        (true, true) => T.Format("Interest.ToAll.Closed.Found", Display.Number(_all)),
+        (true, false) => T.Format("Interest.ToAll.Closed", Display.Number(_all)),
+        (false, true) => T.Format("Interest.ToAll.Found", Display.Number(_all)),
+        (false, false) => T.Format("Interest.ToAll", Display.Number(_all)),
+    };
 
     protected override async Task OnParametersSetAsync()
     {

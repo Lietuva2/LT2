@@ -12,6 +12,19 @@ public sealed class VoteHistoryTests
 {
     private static readonly VoteListState Plain = VoteList.Seimas.Read(null, null, null, null);
 
+    [Fact]
+    public void The_link_to_all_says_every_vote_only_when_it_leads_to_every_vote()
+    {
+        Plain.Whole.ShouldBe(VotesWhole.StageResults);
+        VoteList.Seimas.Read(kindSlug: "visi").Whole.ShouldBe(VotesWhole.Every);
+        VoteList.OfMp("jonas-petraitis").Read(mine: "taip").Whole.ShouldBe(VotesWhole.Every, "a part of the list is no filter");
+        VoteList.Seimas.Read(kindSlug: "priemimai").Whole.ShouldBe(VotesWhole.Found);
+        VoteList.Seimas.Read(q: "pajamu", kindSlug: "visi").Whole.ShouldBe(VotesWhole.Found);
+        VoteList.Seimas.Read(until: "2026-05-19").Whole.ShouldBe(VotesWhole.Found);
+        VoteList.Seimas.Read(committee: "biudzeto-ir-finansu-komitetas").Whole.ShouldBe(VotesWhole.Found);
+        VoteList.OfMp("jonas-petraitis").Read(ballot: "pries").Whole.ShouldBe(VotesWhole.Found);
+    }
+
     private static DateTimeOffset HeldAt(VoteListItem vote) => vote.Summary.Vote.HeldAt;
 
     /// <summary>A vote held at a Vilnius time (in November Vilnius is UTC+2).</summary>
