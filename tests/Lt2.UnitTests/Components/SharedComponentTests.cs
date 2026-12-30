@@ -269,7 +269,7 @@ public sealed class SharedComponentTests : BunitContext
     /// cancels nothing, and a refusal opens the dialog again, so it is seen; at any other time it is the same as "Atšaukti".
     /// </summary>
     [Fact]
-    public void A_dialog_the_browser_closed_while_the_consent_was_recorded_opens_again_to_say_the_refusal()
+    public async Task A_dialog_the_browser_closed_while_the_consent_was_recorded_opens_again_to_say_the_refusal()
     {
         var module = JSInterop.SetupModule("./js/lt2-dialog.js");
         module.Mode = JSRuntimeMode.Loose;
@@ -288,7 +288,8 @@ public sealed class SharedComponentTests : BunitContext
         form.Find("#r-consent [role=alert]").TextContent.ShouldBe("Pabandykite vėliau.");
         (given, cancelled).ShouldBe((0, 0));
 
-        form.Find("#r-consent").TriggerEvent("onclose", EventArgs.Empty);
+        // Awaited: the renderer may still be finishing the render that opened the dialog, and the event waits for it.
+        await form.Find("#r-consent").TriggerEventAsync("onclose", EventArgs.Empty);
         (given, cancelled).ShouldBe((0, 1), "with nothing under way, closing it is \"Atšaukti\"");
     }
 
