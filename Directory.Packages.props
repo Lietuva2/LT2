@@ -35,7 +35,7 @@
     <PackageVersion Include="Hangfire.Core" Version="1.8.25" />
     <PackageVersion Include="Hangfire.NetCore" Version="1.8.25" />
     <PackageVersion Include="Hangfire.PostgreSql" Version="1.21.1" />
-    <PackageVersion Include="MailKit" Version="5.2.0" />
+    <PackageVersion Include="MailKit" Version="5.2.1" />
     <!-- The Claude API (design 8.11.4: the AI draft of a description; provider decided by the owner on 2026-11-13). -->
     <PackageVersion Include="Anthropic" Version="13.25.0" />
     <!-- Pinned above the vulnerable version Hangfire references transitively. -->
@@ -48,7 +48,7 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="$(OpenTelemetryVersion)" />
     <PackageVersion Include="Npgsql.OpenTelemetry" Version="10.0.4" />
     <!-- Design 6.2: checks the signature of Smart-ID's and Mobile-ID's answer (Authentigate, OpenID Connect; MIT). -->
-    <PackageVersion Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.25.0" />
+    <PackageVersion Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" Version="8.26.0" />
     <!-- Pinned above the vulnerable version the package above references transitively. -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="$(AspNetCoreVersion)" />
     <!-- Design 8.22.5: a vote's link-preview image (MIT). -->
@@ -61,7 +61,7 @@
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
     <PackageVersion Include="System.Formats.Cbor" Version="10.0.16" />
     <PackageVersion Include="Shouldly" Version="4.3.0" />
-    <PackageVersion Include="bunit" Version="2.15.2" />
+    <PackageVersion Include="bunit" Version="2.16.3" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.17.0" />
     <PackageVersion Include="NetArchTest.Rules" Version="1.3.2" />
     <PackageVersion Include="Microsoft.Playwright" Version="1.66.1" />
