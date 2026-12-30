@@ -928,7 +928,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   `#planned-source` and `DateFlagForm`); then in one `.stack`
   `BillSidesAgain`, `BillDebates`, `BillProposals`, `WhatsNew`, `BillResponses`, `OrganisationPositions`, `RecordReasons`, the votes and `#digests` (side by side in `#bill-lists`), `SourceLine`; lt2.css places the first ones in two columns.
   `#sides` is one island, `Lt2.Web.Client/Appeals/BillSides`: `SidePicker` (after a side `#side-write`, which raises
-  `MyBillState.WriteAsked` for `RecordReasons`, and `#side-invite`, which opens the share sheet, `lt2Share.sheet` of `js/lt2-share.js`, or `ShareLine`), `SideCounts` (`#count-for`,
+  `MyBillState.WriteAsked` for `RecordReasons`, and `#side-invite`, which opens the share sheet or copies the link, `lt2Share` of `js/lt2-share.js`, said in `#side-invited`; `ShareLine` only when neither worked), `SideCounts` (`#count-for`,
   `#count-against`; the Seimas's too, `#seimas-numbers`, from `SeimasVoteView`), `SidesNote`, `SideProposalLine`, `ThresholdLine` in
   `#threshold`, `#not-a-poll`. `BillSidesAgain` (`#sides-again`, ids prefixed `again-`; right under the two columns, first in the box it is sticky in) shows while `BillPage._askAgain`: an open record with
   speeches, proposals, statements or arguments. The e-seimas link stands once: in `#description-source` or under `#no-description`
@@ -1187,7 +1187,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   `Vote.AdoptedByStatus`); one stored before its vote was read is marked by `BillOutcomeWrites.MarkStoredAsync`, in every
   import after the votes. `LegalActLookup` takes the act by its number first. The same chronology gives `bill.registered_on`
   (`BillOutcomeRules.RegisteredOn`; `IBillStatuses.RegistrationsAsync`, second in the same job, fills the bills without one, 100 a run, tried
-  again after `RegistrationAgain`), shown as `#registered` in the bill page's way back. Tests: `BillOutcomeRuleTests` (unit),
+  again after `RegistrationAgain`), shown as `#registered` among the bill page's tags. Tests: `BillOutcomeRuleTests` (unit),
   `BillStatusPageTests`, `ImportTests.A_status_in_the_tais_projects_*` (import), `BillStatusReadingTests`, `RecordCloseTests`,
   `LegalActsTests` (integration).
 - **Closing a rejected or withdrawn bill (design 8.1 step 6).** `BillCatalogue.RejectionsAsync` reads an explicit

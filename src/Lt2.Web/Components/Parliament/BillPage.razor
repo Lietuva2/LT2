@@ -47,23 +47,16 @@
     <div class="stack stack--snug bill-page">
         <div class="stack">
             @* Owner, 2026-11-17: the kind and the number in the way back, no label line of their own. *@
-            <div class="row">
-                <ol class="crumbs">
-                    <li><a href="/projektai">@A["Nav.Appeals"]</a></li>
-                    <li>@F.T["Bill.Label"] <span class="num">@b.Number</span></li>
-                </ol>
-                @if (b.RegisteredOn is { } registered)
-                {
-                    @* Owner, 2026-12-29: how old the bill is stands beside its number, apart from the day of our description. *@
-                    <span class="small num nowrap" id="registered">@A.Format("Bill.Registered", Display.Day(registered))</span>
-                }
-            </div>
+            <ol class="crumbs">
+                <li><a href="/projektai">@A["Nav.Appeals"]</a></li>
+                <li>@F.T["Bill.Label"] <span class="num">@b.Number</span></li>
+            </ol>
             <h1>@(PlainTitle ?? b.Title)</h1>
             @if (Islands.On)
             {
                 <Lt2.Web.Client.Components.NeedsScript />
             }
-            @* Under the title (owner, 2026-12-30; lt2.css, ".follow-line"): what the bill is, its stage tags and the official title, and apart
+            @* Under the title (owner, 2026-12-30; lt2.css, ".follow-line"): what the bill is, its stage tags, the day it was registered and the official title, and apart
                from it what can be done, "Sekti" with "Sekėjai: n" (design 8.11.2: how many follow, apart from the sides' figures, kept
                current by the button) and "Dalintis". On a wide screen the second group stands over the voting's column, edge to edge. *@
             <div class="follow-line">
@@ -84,6 +77,12 @@
                         @if (_record?.Status == BillRecordStatuses.Closed)
                         {
                             <span class="tag" id="appeal-status">@A["Status.closed"]</span>
+                        }
+                        @if (b.RegisteredOn is { } registered)
+                        {
+                            @* Owner, 2026-12-30: how old the bill is stands with its stage and planned day, not beside the number; on a phone the two
+                               days share a line (lt2.css, ".follow-line__what"). *@
+                            <span class="tag" id="registered">@A.Format("Bill.Registered", Display.Day(registered))</span>
                         }
                     </p>
                     @if (PlainTitle is not null)

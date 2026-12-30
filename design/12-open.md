@@ -474,7 +474,7 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.7, 8.12.1: "Paspaudę dar kartą, atsiimsite." (`AppealUi` `Side.PressAgain`), the pressed button's title.
 - 8.12.1, 8.12.2, 8.11.5: the bill's page: "Ko prašote Seimo narių?", "Ko prašote?", "Pakviesti kitus", "Palaukite, puslapis dar kraunamas.", "Iš jų
   paskyros, senesnės nei 30 d.: …", "Iš jų patvirtinti asmenys: …", "Iki suvestinės Seimo nariams trūksta … dalyvių." (`AppealUi`
-  `Sides.*`, `Side.Invite`, `Side.Early`, `Threshold.ToGo.*`).
+  `Sides.*`, `Side.Invite`, `Side.Invite.Copied` ("Nuoroda nukopijuota."), `Side.Early`, `Threshold.ToGo.*`).
 - 6.2: the passkey button's line while it cannot work yet, "Palaukite, puslapis dar kraunamas." (`UiText` `SignIn.PasskeyWait`).
 - 8.10: the feedback texts.
 - 9.5: the page answered when the site is too busy (503): "Svetainė šiuo metu užimta" and "Puslapių prašoma daugiau, nei

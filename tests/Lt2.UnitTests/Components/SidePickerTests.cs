@@ -457,8 +457,8 @@ public sealed class SidePickerTests : BunitContext
     private string Text(string key) => Services.GetRequiredService<Microsoft.Extensions.Localization.IStringLocalizer<AppealUi>>()[key];
 
     /// <summary>
-    /// Owner, 2026-12-28: once a side is taken two quiet links offer what can follow, in the pair by the arguments too. Inviting
-    /// opens the link in place; writing asks the arguments' island for its form.
+    /// Owner, 2026-12-28 and 2026-12-30: once a side is taken two quiet links offer what can follow, in the pair by the arguments too.
+    /// Inviting copies the invitation link and says so beside the button; writing asks the arguments' island for its form.
     /// </summary>
     [Fact]
     public void With_a_side_two_links_offer_an_argument_and_an_invitation()
@@ -470,35 +470,44 @@ public sealed class SidePickerTests : BunitContext
 
         var again = Render<SidePicker>(p => p.Add(c => c.Number, Bill).Add(c => c.IdPrefix, "again-").Add(c => c.Short, true));
 
-        again.FindAll("#again-share-line").ShouldBeEmpty();
+        var copy = JSInterop.Setup<bool>("lt2Share.copy", _ => true).SetResult(true);
+
+        again.Find("#again-side-invited").TextContent.ShouldBeEmpty();
         again.Find("#again-side-invite").Click();
-        again.WaitForElement("#again-share-link").GetAttribute("href").ShouldBe("/seimas/XVP-0412#kodas=ABCD-EFGH");
-        again.Find("#again-side-invite").GetAttribute("aria-expanded").ShouldBe("true");
+        again.WaitForAssertion(() => again.Find("#again-side-invited").TextContent.ShouldBe("Nuoroda nukopijuota."));
+        copy.VerifyInvoke("lt2Share.copy").Arguments.ShouldHaveSingleItem().ShouldBe("/seimas/XVP-0412#kodas=ABCD-EFGH");
+        JSInterop.Invocations.Select(i => i.Identifier).Where(i => i.StartsWith("lt2Share.", StringComparison.Ordinal))
+            .ShouldBe(["lt2Share.begin", "lt2Share.sheet", "lt2Share.copy"], "the copy is begun during the press, before the link is read");
+        again.FindAll("#again-share-line").ShouldBeEmpty("the link itself is not shown");
         again.Find("#again-side-write").Click();
         asked.ShouldBe(Bill);
     }
 
     /// <summary>
-    /// Design 8.11.5 (owner, 2026-12-29): on a phone inviting opens its share sheet, as "Dalintis" does, with the invitation link;
-    /// the line opens only when the sheet was not on the screen, or to say why a link has no code.
+    /// Design 8.11.5 (owner, 2026-12-29 and 2026-12-30): inviting works as "Dalintis" does, with the invitation link: a phone's share
+    /// sheet, else a copied link; the text beside the button says it was copied, and why a link has no code. The line with the link opens
+    /// only when it could not be copied.
     /// </summary>
     [Theory]
-    [InlineData(true, true, false)]
-    [InlineData(true, false, true)]
-    [InlineData(false, true, true)]
-    public void On_a_phone_inviting_opens_the_share_sheet_with_the_invitation_link(bool usable, bool shown, bool line)
+    [InlineData(true, true, false, "")]
+    [InlineData(false, true, false, "Jūsų kvietimo kodas šiuo metu neveikia, todėl nuoroda atveria projektą be jo. Daugiau – paskyros puslapyje.")]
+    [InlineData(true, false, true, "Nuoroda nukopijuota.")]
+    [InlineData(false, false, true, "Nuoroda nukopijuota. Jūsų kvietimo kodas šiuo metu neveikia, todėl nuoroda atveria projektą be jo. Daugiau – paskyros puslapyje.")]
+    [InlineData(true, false, false, "Nepavyko nukopijuoti: pažymėkite nuorodą ir nukopijuokite patys.")]
+    public void Inviting_opens_the_phones_share_sheet_or_copies_the_invitation_link(bool usable, bool shown, bool copied, string said)
     {
         _appeals.On("GetMineAsync", Mine("for"));
         _me.On("GetInvitationAsync", ApiResult<MyInvitationResponse>.Ok(new MyInvitationResponse("ABCD-EFGH", "/prisijungti#kodas=ABCD-EFGH", 0, usable, null, usable)));
-        JSInterop.Setup<bool>("lt2Share.ready").SetResult(true);
+        JSInterop.Setup<bool>("lt2Share.copy", _ => true).SetResult(copied);
         var sheet = JSInterop.Setup<bool>("lt2Share.sheet", _ => true).SetResult(shown);
 
         var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
         picker.Find("#side-invite").Click();
 
-        picker.WaitForAssertion(() => picker.FindAll("#share-line").Count.ShouldBe(line ? 1 : 0));
+        picker.WaitForAssertion(() => picker.Find("#side-invited").TextContent.ShouldBe(said));
+        picker.FindAll("#share-line").Count.ShouldBe(shown || copied ? 0 : 1);
+        JSInterop.Invocations["lt2Share.copy"].Count.ShouldBe(shown ? 0 : 1);
         sheet.VerifyInvoke("lt2Share.sheet").Arguments.ShouldHaveSingleItem().ShouldBe(usable ? "/seimas/XVP-0412#kodas=ABCD-EFGH" : "/seimas/XVP-0412");
-        picker.FindAll("#share-no-link").Count.ShouldBe(usable ? 0 : 1);
     }
 
     /// <summary>Before the island runs a press on either link would be lost, so both wait disabled, as every island control does.</summary>
@@ -518,25 +527,20 @@ public sealed class SidePickerTests : BunitContext
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void An_invitation_that_cannot_open_the_sheet_opens_the_line(bool scripted)
+    public void An_invitation_that_cannot_be_read_or_copied_opens_the_line(bool scripted)
     {
         _appeals.On("GetMineAsync", Mine("for"));
         _me.On("GetInvitationAsync", ApiResult<MyInvitationResponse>.Fail(new ApiProblem { Status = 503, Code = "unavailable", Detail = "Bandykite vėliau." }));
-        var ready = JSInterop.Setup<bool>("lt2Share.ready");
-        if (scripted)
+        if (!scripted)
         {
-            ready.SetResult(true);
-        }
-        else
-        {
-            ready.SetException(new Microsoft.JSInterop.JSException("lt2Share is undefined"));
+            JSInterop.SetupVoid("lt2Share.begin").SetException(new Microsoft.JSInterop.JSException("lt2Share is undefined"));
         }
 
         var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
         picker.Find("#side-invite").Click();
 
         picker.WaitForAssertion(() => picker.Markup.ShouldContain("Bandykite vėliau."));
-        picker.Find("#side-invite").GetAttribute("aria-expanded").ShouldBe("true");
+        picker.Find("#side-invited").TextContent.ShouldBeEmpty("nothing was copied");
     }
 
     /// <summary>

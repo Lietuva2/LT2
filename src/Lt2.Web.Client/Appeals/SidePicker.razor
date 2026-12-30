@@ -11,7 +11,7 @@
 @* Taking a side (design 8.12.1): the two buttons under the counts, on any active bill, the first side creating the bill's
    record. A visitor gets links to sign in, which also work without JavaScript. The side shown is only ever the visitor's
    own. Once a side is taken two quiet links offer what can follow (owner, 2026-12-28): writing an argument, whose form the
-   arguments' island opens, and inviting others, which opens the phone's share sheet or, elsewhere, the link in place (8.11.5). Right after the press, until the page is left, one
+   arguments' island opens, and inviting others, which opens the phone's share sheet or, elsewhere, copies the link (8.11.5). Right after the press, until the page is left, one
    line under them invites whoever can confirm their identity and has not (6.2; owner, 2026-12-29). It stands twice on the page, in the
    voting sheet and again by the arguments (Short, without the lines), told apart by IdPrefix. The MP's own account takes no
    side (design 8.5.4, owner 2026-11-17): once the island runs it shows one line pointing to the MP's response instead. *@
@@ -43,9 +43,10 @@
                 {
                     <button type="button" class="linkish" id="@(IdPrefix)side-write" disabled="@Locked" @onclick="() => State.AskToWrite(Number)">@L["Reasons.Write"]</button>
                 }
-                <button type="button" class="linkish" id="@(IdPrefix)side-invite" disabled="@Locked" aria-expanded="@(_inviting ? "true" : "false")" @onclick="InviteAsync">@L["Side.Invite"]</button>
+                <button type="button" class="linkish" id="@(IdPrefix)side-invite" disabled="@Locked" @onclick="InviteAsync">@L["Side.Invite"]</button>
+                <span class="small live" role="status" id="@(IdPrefix)side-invited">@_invited</span>
             </p>
-            @if (_inviting)
+            @if (_inviteLine)
             {
                 <ShareLine Path="@BillPath" IdPrefix="@IdPrefix" />
             }
@@ -69,7 +70,12 @@
 
     private bool _signedIn;
     private bool _mpAccount;
-    private bool _inviting;
+
+    /// <summary>What the last press on "Pakviesti kitus" did, beside it.</summary>
+    private string? _invited;
+
+    /// <summary>The link itself stands in place: it could not be read, or neither shared nor copied.</summary>
+    private bool _inviteLine;
 
     /// <summary>A side was just taken on the page by someone who can confirm their identity and has not: never on a later visit, so it is said once a press.</summary>
     private bool _inviteIdentity;
@@ -113,34 +119,44 @@
     }
 
     /// <summary>
-    /// "Pakviesti kitus" (design 8.11.5; owner, 2026-12-29): on a phone its share sheet, as "Dalintis" opens it, with the person's
-    /// invitation link. The line opens in place where there is no sheet, when the sheet or the link failed (the line then reads it
-    /// again and says so), and beside the sheet when the code does not work now, since only the line says why.
+    /// "Pakviesti kitus" (design 8.11.5; owner, 2026-12-30) works as "Dalintis" does, with the person's invitation link: on a phone its
+    /// share sheet; elsewhere, or where the sheet was never on the screen, the link is copied and the text beside the button says so, and
+    /// why the link has no code when the code does not work now. The line with the link opens only when it could not be read (the line
+    /// then reads it again and says so) or copied.
     /// </summary>
     private async Task InviteAsync()
     {
-        if (_inviting)
-        {
-            _inviting = false;
-            return;
-        }
-
+        _invited = null;
+        _inviteLine = false;
         try
         {
-            if (await JS.InvokeAsync<bool>("lt2Share.ready")
-                && await MeApi.GetInvitationAsync() is { IsSuccess: true, Value: { } mine }
-                && await JS.InvokeAsync<bool>("lt2Share.sheet", LandingPath.ShareLink(mine.Usable ? mine.Code : null, BillPath)))
+            // Before the link is read: some browsers let a page copy only what it began to copy during the press itself.
+            await JS.InvokeVoidAsync("lt2Share.begin");
+            if (await MeApi.GetInvitationAsync() is { IsSuccess: true, Value: { } mine })
             {
-                _inviting = !mine.Usable;
-                return;
+                var link = LandingPath.ShareLink(mine.Usable ? mine.Code : null, BillPath);
+                var noCode = mine.Usable ? null : L["Share.NoLink"].Value;
+                if (await JS.InvokeAsync<bool>("lt2Share.sheet", link))
+                {
+                    _invited = noCode;
+                    return;
+                }
+
+                if (await JS.InvokeAsync<bool>("lt2Share.copy", link))
+                {
+                    _invited = noCode is null ? L["Side.Invite.Copied"] : $"{L["Side.Invite.Copied"]} {noCode}";
+                    return;
+                }
+
+                _invited = L["Share.CopyFailed"];
             }
         }
         catch (Exception failure) when (failure is JSException or HttpRequestException or TaskCanceledException)
         {
-            // The line stands in for the sheet.
+            // The line stands in for the sheet and the copy.
         }
 
-        _inviting = true;
+        _inviteLine = true;
     }
 
     /// <summary>

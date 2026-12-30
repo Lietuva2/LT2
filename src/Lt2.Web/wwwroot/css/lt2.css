@@ -2128,13 +2128,16 @@ a.said__name { color: inherit; font-weight: 700; }
   .follow-line__what:not(:has(> * > *)) { display: none; }
   .follow-line__do { grid-column: 1; }
 }
-/* On a phone the tags and the official title keep one line, from 360px up: beside a planned date the title's link is its first word. */
+/* On a phone, from 360px up, the tags and the official title keep one line: beside a planned date the title's link is its first word. With the
+   day a bill was registered too they keep two: the two days on the first (owner, 2026-12-30), the stage and the title's link on the second. */
 .official__name--short { display: none; }
 @media (max-width: 30rem) {
   .follow-line__what { column-gap: var(--sp-3); }
   .follow-line__what > .row { column-gap: var(--sp-2); }
-  .follow-line__what:has(#planned) .official__name { display: none; }
-  .follow-line__what:has(#planned) .official__name--short { display: inline; }
+  .follow-line__what:has(#planned):not(:has(#registered)) .official__name:not(.official__name--short) { display: none; }
+  .follow-line__what:has(#planned):not(:has(#registered)) .official__name--short { display: inline; }
+  .follow-line__what:has(#planned):has(#registered) > .row { display: contents; }
+  .follow-line__what:has(#planned):has(#registered) :is(#planned, #registered) { order: -1; }
 }
 .follow { gap: var(--sp-2) var(--sp-3); }
 /* The icons at the right end of the line (owner, 2026-12-30): a moderator's "Moderuoti", then "Dalintis" (js/lt2-share.js; nothing to press
