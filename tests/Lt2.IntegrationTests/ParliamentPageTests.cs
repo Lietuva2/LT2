@@ -276,7 +276,6 @@ public sealed partial class ParliamentPageTests(DatabaseFixture database) : ApiT
         At("class=\"seatmap\"").ShouldBeLessThan(At("id=\"debate\""));
         At("id=\"debate\"").ShouldBeLessThan(At("id=\"h-factions\""));
         At("id=\"h-factions\"").ShouldBeLessThan(At("id=\"h-ballots\""));
-        html[At("id=\"h-result\"")..At("id=\"h-seats\"")].ShouldContain("#debate\" id=\"to-speeches\">", customMessage: "the speeches are one press away");
     }
 
     [Fact]

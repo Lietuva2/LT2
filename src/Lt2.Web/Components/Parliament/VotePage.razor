@@ -188,14 +188,6 @@
             {
                 @* Design 8.18, "The majority": the majority of those who voted, with what it is one click away. *@
                 <p class="row result-line" id="vote-majority"><VoteMajorityTag For="totals.For" Against="totals.Against" Abstain="totals.Abstain" Wording="@vote.Wording" /><MajorityHint Icon="true" /></p>
-                @if (v.Ballots.Count > 0 || v.Debate is not null)
-                {
-                    @* The two parts far down the page on a phone, one press away. *@
-                    <p class="row small" id="vote-jumps">
-                        @if (v.Ballots.Count > 0) { <a href="@(Lt2.Vocabulary.VoteLinks.Page(vote.Id))#ballots" id="to-ballots">@F.T["Vote.Ballots"] <span aria-hidden="true">→</span></a> }
-                        @if (v.Debate is not null) { <a href="@(Lt2.Vocabulary.VoteLinks.Page(vote.Id))#debate" id="to-speeches">@F.T["Debate.Title"] <span aria-hidden="true">→</span></a> }
-                    </p>
-                }
                 <div class="totals">
                     <div class="figure figure--m figure--for"><span class="label">@F.Choice(BallotChoices.For)</span><span class="figure__num">@Display.Number(totals.For)</span></div>
                     <div class="figure figure--m figure--against"><span class="label">@F.Choice(BallotChoices.Against)</span><span class="figure__num">@Display.Number(totals.Against)</span></div>
