@@ -10,27 +10,37 @@
    the name (an MP's linked to the profile) with the faction of their ballot, and the summary in a grey bubble: an AI's
    summary of a speech, never the MP's own words (that is the dark bubble of a response, 8.5.6); a question's answer stands
    under it, in the asker's card. *@
-<section class="sheet stack" id="debate" aria-labelledby="h-debate">
-    <div class="stack stack--tight">
-        <h2 id="h-debate">@F.T["Debate.Title"]</h2>
-        <p class="small num" id="debate-when">@string.Join(" · ", When())</p>
-        @if (Debate.Source is not null)
-        {
-            <DebateSource Debate="Debate" Id="debate">
-                <Lt2.Web.Client.Components.Hint Id="debate-how" Text="@U["Debate.How"]" Answer="@U["Debate.How.Answer"]" />
-            </DebateSource>
-        }
-        else
-        {
+@if (Debate.Source is null)
+{
+    <section class="sheet stack" id="debate" aria-labelledby="h-debate">
+        <div class="stack stack--tight">
+            @Head
             <p class="small" id="debate-none">@F.T["Debate.NoSummaries"]</p>
-        }
-    </div>
-    <DebateSpeakers Debate="Debate" Kind="@Kind" Id="debate" />
-    @if (Debate.Source is not null)
-    {
-        <p class="small"><a href="/atsiliepimai" id="debate-report">@U["Debate.Report"]</a></p>
-    }
-</section>
+        </div>
+        <DebateSpeakers Debate="Debate" Kind="@Kind" Id="debate" />
+    </section>
+}
+else
+{
+    @* Summaries are long, two or three phone screens for four who spoke: closed at first, as on the bill's page (owner, 2026-12-30). A link to
+       the section opens it (js/lt2-disclosures.js). *@
+    <section class="sheet" id="debate" aria-labelledby="h-debate">
+        <details class="props" id="debate-details" data-opened-by-link>
+            <summary>
+                <span class="props__what">@Head</span>
+                <span class="btn btn--plain when-closed">@U["Debates.Show"]</span>
+                <span class="btn btn--plain when-open">@U["Debates.Hide"]</span>
+            </summary>
+            <div class="stack props__body">
+                <DebateSource Debate="Debate" Id="debate">
+                    <Lt2.Web.Client.Components.Hint Id="debate-how" Text="@U["Debate.How"]" Answer="@U["Debate.How.Answer"]" />
+                </DebateSource>
+                <DebateSpeakers Debate="Debate" Kind="@Kind" Id="debate" />
+                <p class="small"><a href="/atsiliepimai" id="debate-report">@U["Debate.Report"]</a></p>
+            </div>
+        </details>
+    </section>
+}
 
 @code {
     [Parameter, EditorRequired] public DebateResponse Debate { get; set; } = default!;
@@ -40,6 +50,12 @@
 
     /// <summary>The vote's kind (<c>VoteKinds</c>): at a vote on an amendment or a date, a line says the speeches are about the whole item.</summary>
     [Parameter] public string? Kind { get; set; }
+
+    private RenderFragment Head =>
+        @<text>
+            <h2 id="h-debate">@F.T["Debate.Title"]</h2>
+            <span class="small num" id="debate-when">@string.Join(" · ", When())</span>
+        </text>;
 
     private IEnumerable<string> When()
     {
