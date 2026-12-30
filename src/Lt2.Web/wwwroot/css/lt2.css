@@ -1690,6 +1690,13 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 .tl-item > .mine-tag { grid-column: 1; grid-row: 1; justify-self: end; align-self: start; }
 .tl-item:has(> .mine-tag) > .tl-item__main > .row { padding-inline-end: 4.25rem; }
 .tl-item > .mine-tag ~ .tl-item__side { grid-column: 2; grid-row: 1; }
+/* On a phone the tags stand closer, so the longest number, stage, "Aktualus" and "Sekate" share one line from 360px (owner,
+   2026-12-30). A planned day beside them still takes the next line. */
+@media (max-width: 30rem) {
+  .tl-item .tag { padding-inline: 0.3125rem; }
+  .tl-item__main > .row { column-gap: 0.375rem; }
+  .tl-item:has(> .mine-tag) > .tl-item__main > .row { padding-inline-end: 3.5rem; }
+}
 .tl-item:has(> .mine) { grid-template-rows: auto 1fr; }
 .tl-item > .mine { grid-column: 1; grid-row: 2; align-self: start; margin-block-start: calc(var(--sp-2) - var(--sp-3)); }
 .tl-item > .mine ~ .tl-item__side { grid-column: 2; grid-row: 1 / span 2; }
