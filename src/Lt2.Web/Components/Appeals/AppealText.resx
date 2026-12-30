@@ -338,7 +338,6 @@
 <data name="ProposalList.Sort.naujausi" xml:space="preserve"><value>pagal pateikimo datą</value></data>
 <data name="ProposalList.ToAll" xml:space="preserve"><value>Visi svarstomi projektai su pasiūlymais: {0} →</value></data>
 <data name="ProposalList.ToAll.Found" xml:space="preserve"><value>Rasti svarstomi projektai su pasiūlymais: {0} →</value></data>
-<data name="ProposalList.ByAi" xml:space="preserve"><value>Pasiūlymų pavadinimus ir aprašymus sukūrė DI.</value></data>
 <data name="ProposalList.Source" xml:space="preserve"><value>Šaltinis: data.gov.lt (CC BY 4.0). Trumpi aprašymai parengti iš e. Seime skelbiamų pasiūlymų.</value></data>
 <data name="Method.Digests.Proposals" xml:space="preserve"><value>Pasiūlymai</value></data>
 <data name="Method.Digests.ProposalsValue" xml:space="preserve"><value>labiausiai palaikomi svarstomi pasiūlymai, vienam projektui – ne daugiau kaip {0}. Mažiausias kiekvieno pasiūlymo palaikytojų skaičius – {1}. Prie kiekvienos pusės dalyvių skaičiaus nurodome ir tai, kurį iš šią ribą pasiekusių pasiūlymų ta pusė palaiko labiausiai (jo gali nebūti tarp išvardytų). Mažiausias tos pusės palaikytojų skaičius – {2}</value></data>

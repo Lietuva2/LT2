@@ -100,7 +100,7 @@
         <p class="fine">
             @if (page.Items.Any(i => ProposalWords.AnyByAi(i.Proposals)))
             {
-                @T["ProposalList.ByAi"]@(" ")
+                @U["Proposals.ByAi"]@(" ")
             }
             @T["ProposalList.Source"] <a href="/atsiliepimai">@U["Proposals.Report"]</a>
         </p>

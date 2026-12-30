@@ -1564,6 +1564,7 @@
 <data name="Proposals.What.Answer" xml:space="preserve"><value>Tai Seime užregistruoti siūlymai keisti projektą. Trumpus aprašymus pagal pasiūlymų tekstus parengia DI, o moderatorius gali juos pataisyti. Ar pasiūlymui pritarti, sprendžia Seimas. Žymą „įtrauktas“ arba „atmestas“ rodome tik tada, kai iš balsavimo duomenų aišku, dėl kurio pasiūlymo balsuota. Palaikyti galima tebesvarstomus pasiūlymus, kol dėl projekto dar galima pareikšti poziciją.</value></data>
 <data name="Proposals.Decided" xml:space="preserve"><value>Nebesvarstomi: {0}</value></data>
 <data name="Proposals.Report" xml:space="preserve"><value>Pranešti apie klaidą</value></data>
+<data name="Proposals.ByAi" xml:space="preserve"><value>Pasiūlymų pavadinimus ir aprašymus sukūrė DI.</value></data>
 <data name="Proposals.Source" xml:space="preserve"><value>Šaltinis: data.gov.lt (CC BY 4.0)</value></data>
 <data name="Proposals.Ai.All" xml:space="preserve"><value>Parengti trūkstamus aprašymus su DI ir rasti komiteto išvadą</value></data>
 <data name="Proposals.Ai.Conclusions" xml:space="preserve"><value>E. Seime ieškoma pagrindinio komiteto išvados. Neuždarykite puslapio.</value></data>

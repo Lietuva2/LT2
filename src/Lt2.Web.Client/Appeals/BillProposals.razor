@@ -59,7 +59,7 @@
             <p class="fine" id="proposals-source">
                 @if (ProposalWords.AnyByAi(_page.Items.Concat(_page.Decided)))
                 {
-                    <span class="tag">@L["Mod.Source.ai"]</span>@(" · ")
+                    @L["Proposals.ByAi"]@(" ")
                 }
                 <a href="/atsiliepimai">@L["Proposals.Report"]</a> · @L["Proposals.Source"]
             </p>
