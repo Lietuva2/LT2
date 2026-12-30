@@ -208,6 +208,7 @@ public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTe
             var about = votePage[votePage.IndexOf("id=\"vote-bill-about\"", StringComparison.Ordinal)..];
             about.ShouldContain("Apie ką projektas", customMessage: "the bill's description is on the vote's page");
             votePage.ShouldContain("<details class=\"more more--line\" id=\"vote-bill-about\">", customMessage: "closed until pressed (design 8.18; owner, 2026-12-29)");
+            about[..about.IndexOf("</details>", StringComparison.Ordinal)].ShouldContain("id=\"to-bill\"", customMessage: "the link to the bill opens with it (owner, 2026-12-30)");
 
             // A vote without a bill keeps its wording; a bill without a readable title keeps its official one (VoteRow).
             await Database.FreeBillAsync(Votes);
@@ -216,6 +217,7 @@ public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTe
             bare.ShouldNotContain("id=\"official-title\"");
             bare.ShouldNotContain($"<h1>{Title}</h1>");
             bare.ShouldNotContain("id=\"vote-bill-about\"", customMessage: "a bill without a description has none to show");
+            bare.ShouldContain("id=\"to-bill\"", customMessage: "then the link to the bill stands by itself");
         }
         finally
         {

@@ -41,6 +41,7 @@ public sealed class OrganisationApiTests(DatabaseFixture database) : ApiTest(dat
         // The page is server-rendered: the profile and the list read without JavaScript.
         var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/o/" + created.Slug));
         html.ShouldContain(name);
+        html.ShouldContain($"data-share=\"/o/{created.Slug}\"", customMessage: "\"Dalintis\" (design 8.11.5)");
         html.ShouldContain("Nepatvirtinta");
         // Design 8.16.5 (owner, 2026-11-21): the statements' heading row stays at the top of the screen; "about" is not a list.
         ListHeadSteps.StickyRow(html, "id=\"h-statements\"").ShouldBe("<div class=\"row list-head\"><h2 id=\"h-statements\">Pozicijos dėl projektų</h2></div>");

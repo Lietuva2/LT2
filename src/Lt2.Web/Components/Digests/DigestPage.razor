@@ -15,7 +15,7 @@
 {
     <PageTitle>@(Single is { } one ? RunTitle(one) : T["Digests.Title"] + " " + (Date ?? "")) · Lietuva 2.0</PageTitle>
     @* Design 8.22.5: the summaries' public copy; never the numbers in the preview. *@
-    <LinkPreview Title="@(Single is { } shared ? RunTitle(shared) : (T["Digests.Title"] + " " + (Date ?? "")).Trim())" Description="@P["Preview.Digest"]" />
+    <LinkPreview Title="@PreviewTitle" Description="@P["Preview.Digest"]" />
     @if (Date is null)
     {
         <PageHeading Title="@T["Digests.Title"]" />
@@ -53,13 +53,25 @@
                     {
                         <p class="small" id="run-statement-@run.Id">@T.Format("Digests.Statement", statement)</p>
                     }
-                    <div class="row">
-                        <span class="tag num">@T.Format("Digests.Items", Display.Number(run.Items.Count))</span>
-                        @if (Date is null)
-                        {
+                    @if (Date is null)
+                    {
+                        <div class="row">
+                            <span class="tag num">@T.Format("Digests.Items", Display.Number(run.Items.Count))</span>
                             <a href="/suvestines/@Display.Day(run.RunDate)">@T["Digests.Open"]</a>
-                        }
-                    </div>
+                        </div>
+                    }
+                    else if (run == runs[0])
+                    {
+                        @* Design 8.11.5 (owner, 2026-12-30): "Dalintis" for the day's page, right above its first bill. *@
+                        <div class="share-line">
+                            <div class="row"><span class="tag num">@T.Format("Digests.Items", Display.Number(run.Items.Count))</span></div>
+                            <ShareButton Path="@($"/suvestines/{Display.Day(run.RunDate)}")" Title="@PreviewTitle" />
+                        </div>
+                    }
+                    else
+                    {
+                        <p><span class="tag num">@T.Format("Digests.Items", Display.Number(run.Items.Count))</span></p>
+                    }
                     @foreach (var item in ItemsOf(run))
                     {
                         <section class="sheet stack" aria-label="@item.BillNumber" id="@DigestRoutes.ItemAnchor(run.Id, item.BillNumber)">
@@ -212,6 +224,8 @@ else
 
     /// <summary>The day's only summary on a date's page, which then has one title; null on the list or a day with several.</summary>
     private DigestRunResponse? Single => Date is not null && _runs is { Count: 1 } runs ? runs[0] : null;
+
+    private string PreviewTitle => Single is { } run ? RunTitle(run) : (T["Digests.Title"] + " " + (Date ?? "")).Trim();
 
     /// <summary>"Savaitinė suvestinė · 2026 m. lapkričio 16 d."</summary>
     private string RunTitle(DigestRunResponse run) => T["Digests.Kind." + run.Kind] + " · " + F.Date(run.RunDate);

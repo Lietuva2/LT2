@@ -25,7 +25,8 @@
     <PageTitle>@F.T["Vote.Label"] · @(plainTitle ?? heading) · Lietuva 2.0</PageTitle>
     @* Design 8.22.5 (owner, 2026-11-26): the day and the Seimas's numbers with the bill's description, and the seat map as
        the image, drawn when first asked for (Previews/VotePreviewImages); a vote without ballots keeps the site's image. *@
-    <LinkPreview Title="@($"{F.T["Vote.Label"]} · {Lt2.Web.Previews.VotePreview.TitleOf(v, _reported)}")" Description="@Lt2.Web.Previews.VotePreview.Description(v, v.Proposal?.Text ?? _billDescription, P)"
+    var previewTitle = $"{F.T["Vote.Label"]} · {Lt2.Web.Previews.VotePreview.TitleOf(v, _reported)}";
+    <LinkPreview Title="@previewTitle" Description="@Lt2.Web.Previews.VotePreview.Description(v, v.Proposal?.Text ?? _billDescription, P)"
                  DrawnImage="@_preview?.Path" ImageAlt="@_preview?.Alt(P)" />
 
     <div class="stack">
@@ -40,14 +41,26 @@
         @* Design 7.2: a classification a moderator corrected says so beside the stage, never who. *@
         <p class="label num">@string.Join(" · ", Label(vote))@if (v.ClassificationCorrected)
             {<text> · </text><Lt2.Web.Client.Components.Hint Id="classification-corrected" Text="@F.T["Vote.Corrected"]" Answer="@F.T["Vote.Corrected.Answer"]" More="/metodika#stages" />}</p>
-        <h1>@(plainTitle ?? heading)</h1>
-        @if (plainTitle is not null)
-        {
-            <OfficialTitle Title="@vote.Bill!.Title" />
-        }
+        @* Design 8.11.5 (owner, 2026-12-30): "Dalintis" at the end of the line under the title, as on the bill's page, or beside
+           the title when nothing stands under it; the header's last line, right above the page's first sheet. *@
         @if (_moderator)
         {
             <Lt2.Web.Client.Components.NeedsScript />
+        }
+        @if (plainTitle is not null)
+        {
+            <h1>@plainTitle</h1>
+            <div class="share-line">
+                <div class="row"><OfficialTitle Title="@vote.Bill!.Title" /></div>
+                <ShareButton Path="@Lt2.Vocabulary.VoteLinks.Page(vote.Id)" Title="@previewTitle" />
+            </div>
+        }
+        else
+        {
+            <div class="share-line @(lead is null && vote.Bill is null ? "share-line--cut" : "")">
+                <h1>@heading</h1>
+                <ShareButton Path="@Lt2.Vocabulary.VoteLinks.Page(vote.Id)" Title="@previewTitle" />
+            </div>
         }
     </div>
 
@@ -102,29 +115,29 @@
                             <p><a href="@Lt2.Vocabulary.BillTextLinks.ToProposals(proposal.BillNumber)" id="to-proposals">@F.T["Vote.Proposal.All"]</a></p>
                         </div>
                     }
-                    @if (vote.Bill is not null || _billDescription is not null)
+                    @if (_billDescription is { } about)
                     {
+                        @* Design 8.18 (owner, 2026-12-29): the bill's description, one press away with its label, so the votes
+                           stand higher; who comes from the bill's page has read it. In the page, so it opens without script. The
+                           link to the bill opens with it (owner, 2026-12-30). *@
                         <div class="row">
-                            @if (vote.Bill is { } toBill)
-                            {
-                                <a class="btn btn--plain" href="/seimas/@toBill.Number" id="to-bill">@F.T.Format("Vote.ToBill", toBill.Number)</a>
-                            }
-                            @if (_billDescription is { } about)
-                            {
-                                @* Design 8.18 (owner, 2026-12-29): the bill's description, one press away with its label, so the votes
-                                   stand higher; who comes from the bill's page has read it. In the page, so it opens without script. *@
-                                <details class="more more--line" id="vote-bill-about">
-                                    <summary class="linkish small">@A["What.Heading"]</summary>
-                                    <div class="stack">
-                                        <Lt2.Web.Client.Components.TypedText Text="@about" />
-                                        @if (_descriptionSource is DescriptionSources.AiDraft or DescriptionSources.Ai)
-                                        {
-                                            <p class="fine"><span class="tag">@A["What.Source.Full." + _descriptionSource]</span></p>
-                                        }
-                                    </div>
-                                </details>
-                            }
+                            <details class="more more--line" id="vote-bill-about">
+                                <summary class="linkish small">@A["What.Heading"]</summary>
+                                <div class="stack">
+                                    <Lt2.Web.Client.Components.TypedText Text="@about" />
+                                    @if (_descriptionSource is DescriptionSources.AiDraft or DescriptionSources.Ai)
+                                    {
+                                        <p class="fine"><span class="tag">@A["What.Source.Full." + _descriptionSource]</span></p>
+                                    }
+                                    @ToBill(vote.Bill)
+                                </div>
+                            </details>
                         </div>
+                    }
+                    else
+                    {
+                        @* No description to open: the link stands by itself. *@
+                        @ToBill(vote.Bill)
                     }
                     @if (v.Bills is { Count: > 1 } together)
                     {
@@ -248,6 +261,15 @@
     private Lt2.Web.Previews.VotePreview? _preview;
 
     [Parameter] public long Id { get; set; }
+
+    /// <summary>The way to the bill's page, an ordinary link (owner, 2026-12-30); nothing for a vote without a bill.</summary>
+    private RenderFragment ToBill(BillLink? bill) => __builder =>
+    {
+        if (bill is not null)
+        {
+            <p class="small"><a href="/seimas/@bill.Number" id="to-bill">@F.T.Format("Vote.ToBill", bill.Number)</a></p>
+        }
+    };
 
     protected override async Task OnInitializedAsync()
     {

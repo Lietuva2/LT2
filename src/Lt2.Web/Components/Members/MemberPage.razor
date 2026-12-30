@@ -30,7 +30,10 @@ else if (_profile is { } p)
        never "Apie mane" or anything else the member wrote. *@
     <LinkPreview Title="@p.DisplayName" Description="@P["Preview.Member"]" Path="@p.Address" />
     <div class="stack">
-        <p class="label">@L["Member.Label"]</p>
+        <div class="share-line">
+            <p class="label">@L["Member.Label"]</p>
+            <ShareButton Path="@p.Address" Title="@p.DisplayName" />
+        </div>
     </div>
 
     <div class="cols">

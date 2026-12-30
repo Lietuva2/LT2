@@ -101,7 +101,7 @@
                         @* Design 8.12.3 (owner, 2026-12-29): the moderators' actions that are not about the description. *@
                         <BillModeration Number="@b.Number" @rendermode="Islands.Mode" />
                     }
-                    <ShareBill Number="@b.Number" Title="@($"{b.Number} · {preview.Title}")" />
+                    <ShareButton Path="@($"/seimas/{Uri.EscapeDataString(b.Number)}")" Title="@($"{b.Number} · {preview.Title}")" />
                 </div>
             </div>
         </div>

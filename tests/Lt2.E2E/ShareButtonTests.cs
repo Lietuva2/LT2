@@ -7,7 +7,7 @@ namespace Lt2.E2E;
 /// sheet (its call recorded here, as a native sheet cannot be driven), any other the copied link; both get the bill's plain
 /// address, whatever the address bar holds. A browser that refuses to copy shows the address.
 /// </summary>
-public sealed class ShareBillTests : E2ETest
+public sealed class ShareButtonTests : E2ETest
 {
     private const string Bill = "/seimas/XVP-0412";
 
@@ -35,25 +35,25 @@ public sealed class ShareBillTests : E2ETest
             IgnoreHTTPSErrors = true, IsMobile = true, HasTouch = true, ViewportSize = new() { Width = 390, Height = 844 },
         });
         var page = await OpenAsync(context);
-        await page.Locator("#share-bill").TapAsync();
+        await page.Locator("#share").TapAsync();
         await page.WaitForFunctionAsync("() => shared.length === 1");
         (await page.EvaluateAsync<string>("() => shared[0].url")).ShouldBe(Base + Bill);
         (await page.EvaluateAsync<string>("() => shared[0].title")).ShouldStartWith("XVP-0412 · ");
 
         await page.EvaluateAsync("() => { window.refuse = 'AbortError'; window.sheet = 600; }");
-        await page.Locator("#share-bill").TapAsync();
+        await page.Locator("#share").TapAsync();
         await page.WaitForFunctionAsync("() => shared.length === 2");
         await page.WaitForTimeoutAsync(900);
         (await page.EvaluateAsync<int>("() => copied.length")).ShouldBe(0);
-        await Assertions.Expect(page.Locator(".share-bill [role=status]")).ToHaveTextAsync("");
+        await Assertions.Expect(page.Locator(".share [role=status]")).ToHaveTextAsync("");
 
         // Refused, still busy with an earlier press, or given up before anything was on the screen: a press always shows something.
         foreach (var (refused, copied) in new[] { ("NotAllowedError", 1), ("InvalidStateError", 2), ("AbortError", 3) })
         {
             await page.EvaluateAsync("name => { window.refuse = name; window.sheet = 0; }", refused);
-            await page.Locator("#share-bill").TapAsync();
+            await page.Locator("#share").TapAsync();
             await page.WaitForFunctionAsync("n => copied.length === n", copied);
-            await Assertions.Expect(page.Locator(".share-bill [role=status]")).ToHaveTextAsync("Nuoroda nukopijuota.");
+            await Assertions.Expect(page.Locator(".share [role=status]")).ToHaveTextAsync("Nuoroda nukopijuota.");
         }
     }
 
@@ -78,8 +78,8 @@ public sealed class ShareBillTests : E2ETest
 
         await page.Locator($"main a[href^='{Bill}']").First.ClickAsync();
         await page.WaitForFunctionAsync("() => !window.opened && document.readyState === 'complete'");
-        await page.Locator("#share-bill").ClickAsync();
-        await Assertions.Expect(page.Locator(".share-bill [role=status]")).ToHaveTextAsync("Nuoroda nukopijuota.");
+        await page.Locator("#share").ClickAsync();
+        await Assertions.Expect(page.Locator(".share [role=status]")).ToHaveTextAsync("Nuoroda nukopijuota.");
         (await page.EvaluateAsync<string>("() => copied.join()")).ShouldBe(Base + Bill);
 
         // The window now runs this version: the next pages come in place again.
@@ -95,14 +95,14 @@ public sealed class ShareBillTests : E2ETest
     {
         await using var context = await (await E2ERun.BrowserAsync()).NewContextAsync(new() { IgnoreHTTPSErrors = true });
         var page = await OpenAsync(context);
-        var status = page.Locator(".share-bill [role=status]");
-        await page.Locator("#share-bill").ClickAsync();
+        var status = page.Locator(".share [role=status]");
+        await page.Locator("#share").ClickAsync();
         await Assertions.Expect(status).ToHaveTextAsync("Nuoroda nukopijuota.");
         (await page.EvaluateAsync<string>("() => copied.join()")).ShouldBe(Base + Bill);
         (await page.EvaluateAsync<int>("() => shared.length")).ShouldBe(0);
 
         await page.EvaluateAsync("() => { window.noCopy = true; }");
-        await page.Locator("#share-bill").ClickAsync();
+        await page.Locator("#share").ClickAsync();
         await Assertions.Expect(status).ToHaveTextAsync("Nepavyko nukopijuoti. Nuoroda: " + Base + Bill);
     }
 }

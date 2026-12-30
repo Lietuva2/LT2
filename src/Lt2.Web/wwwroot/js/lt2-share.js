@@ -1,9 +1,9 @@
 /*
- * Sharing a bill's link. window.lt2Share.sheet, for an island: on a touch screen it opens the system's own share sheet with a
+ * Sharing a page's link. window.lt2Share.sheet, for an island: on a touch screen it opens the system's own share sheet with a
  * path of this site, and answers whether that was on the screen ("Pakviesti kitus", SidePicker.razor; owner, 2026-12-29); ready
  * says beforehand whether there is one to open.
  *
- * "Dalintis" on a bill's page (component Lt2.Web/Components/Parliament/ShareBill.razor; design 8.11.5; owner, 2026-12-29).
+ * "Dalintis" on a page about one thing (component Lt2.Web/Components/Layout/ShareButton.razor; design 8.11.5; owner, 2026-12-29).
  * On a touch screen a press opens the system's own share sheet (navigator.share), so the link goes to whichever app the person
  * picks. Elsewhere, or where the browser has no share sheet or refuses it, the link is copied and the status beside the button
  * says so; when copying is refused too, the status shows the address to copy by hand.

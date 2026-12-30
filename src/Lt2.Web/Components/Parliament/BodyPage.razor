@@ -17,7 +17,10 @@
         </ol>
         <p class="label">@F.T[$"Body.{b.Body.Kind}"]</p>
         <h1>@b.Body.Name</h1>
-        <p class="small num">@b.Term.Name · @F.T.Format("Body.Count", Display.Number(b.Body.Members))</p>
+        <div class="share-line">
+            <p class="small num">@b.Term.Name · @F.T.Format("Body.Count", Display.Number(b.Body.Members))</p>
+            <ShareButton Path="@($"/{(IsFaction ? "frakcijos" : "komitetai")}/{b.Body.Slug}")" Title="@b.Body.Name" />
+        </div>
     </div>
 
     <div class="cols">

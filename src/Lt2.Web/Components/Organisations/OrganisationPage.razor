@@ -23,7 +23,7 @@
         <LinkPreview Title="@p.Name" Path="@($"/o/{p.Slug}")"
                      Description="@(p.Status == OrganisationStatuses.Active && !string.IsNullOrWhiteSpace(p.Description) ? p.Description : P["Preview.Organisation"])" />
     }
-    @* Owner, 2026-11-18: the header one step (--sp-4) above the page's first part, as on a bill's page; the parts below it
+    @* Owner, 2026-11-18: the header right above the page's first part, as on a bill's page; the parts below it
        a loose stack apart (.stack--snug, design 8.12.1). *@
     <div class="stack stack--snug">
         <div class="stack">
@@ -62,6 +62,11 @@
                     else
                     {
                         <Lt2.Web.Client.Components.FollowerLine Count="p.Followers" />
+                    }
+                    @if (p.Status != OrganisationStatuses.Blocked)
+                    {
+                        @* Design 8.11.5: a blocked organisation's page has no link preview, and nothing to share. *@
+                        <ShareButton Path="@($"/o/{p.Slug}")" Title="@p.Name" />
                     }
                 </div>
             </div>

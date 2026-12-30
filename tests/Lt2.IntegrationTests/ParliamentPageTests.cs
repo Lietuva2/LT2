@@ -240,7 +240,7 @@ public sealed partial class ParliamentPageTests(DatabaseFixture database) : ApiT
 
         html.ShouldContain("<h1>Dėl posėdžio darbotvarkės patvirtinimo</h1>");
         html.ShouldNotContain("id=\"vote-wording\"");
-        Regex.Count(html[html.IndexOf("<main", StringComparison.Ordinal)..], "Dėl posėdžio darbotvarkės").ShouldBe(1);
+        Regex.Count(html[html.IndexOf("<main", StringComparison.Ordinal)..], ">[^<]*Dėl posėdžio darbotvarkės").ShouldBe(1, "in the text shown; \"Dalintis\" carries the title in an attribute");
     }
 
     [Fact]

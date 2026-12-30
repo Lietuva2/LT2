@@ -14,9 +14,16 @@
 <LinkPreview Title="@(_campaign?.Title ?? T["PageTitle"])" Description="@T["Preview"]" />
 
 <section class="stack" aria-labelledby="pledge-title" id="pledge-page">
-    <h1 id="pledge-title">@(_campaign?.Title ?? T["PageTitle"])</h1>
-    @if (_campaign is null)
+    @if (_campaign is { } shared)
     {
+        <div class="share-line">
+            <h1 id="pledge-title">@shared.Title</h1>
+            <ShareButton Path="@PledgeRoutes.Page" Title="@shared.Title" />
+        </div>
+    }
+    else
+    {
+        <h1 id="pledge-title">@T["PageTitle"]</h1>
         <p class="lead" id="pledge-none">@T["None"]</p>
     }
 </section>
