@@ -35,51 +35,32 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
     }
 
     [Fact]
-    public async Task The_list_answer_carries_each_bills_stage_record_and_organisations_and_stays_public()
+    public async Task The_list_answer_carries_each_bills_stage_and_record_and_stays_public()
     {
         await Database.FreeBillAsync(Empty);
         await Database.ClearStatementsAsync(Empty);
         var moderator = (await ModeratorAsync()).Browser;
         var (author, _) = await Factory.MemberAsync();
         using var _a = author;
-        var (rep, _) = await Factory.MemberAsync();
-        using var _r = rep;
         var record = await Database.PrepareBillAsync(author, moderator, Open, "for");
         var today = ReasonsToComeSteps.VilniusToday();
         await Database.PlanAsync(Empty, today.AddDays(5), "adoption");
         try
         {
-            var organisation = await rep.RegisterOrganisationAsync();
-            await rep.PublishStatementAsync(Empty, organisation.Slug, "against", "Pozicija sąrašo eilutei (bandymas).");
-
             using var visitor = NewBrowser();
             var open = await visitor.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(null, false, false, null, limit: 200));
 
-            // A bill nobody took part in: no record, open, zeros; its planned item's stage; and the organisation with a public statement.
+            // A bill nobody took part in: no record, open, zeros; its planned item's stage.
             var empty = open.Items.Single(i => i.Bill.Number == Empty);
             (empty.Id, empty.Status).ShouldBe(((Guid?)null, "open"));
             empty.Planned.ShouldNotBeNull().Stage.ShouldBe("adoption");
             empty.Counts.ShouldBe(new SideCountsResponse(0, 0, 0, 0));
-            var listed = empty.Organisations.ShouldHaveSingleItem();
-            (listed.Slug, listed.Stance).ShouldBe((organisation.Slug, "against"));
-            listed.Name.ShouldNotBeNullOrEmpty();
-            listed.Label.ShouldNotBeNull();
 
-            // A bill with an open record: its public numbers, no organisations, no stage while nothing is planned.
+            // A bill with an open record: its public numbers, no stage while nothing is planned.
             var withRecord = open.Items.Single(i => i.Bill.Number == Open);
             (withRecord.Id, withRecord.Status, withRecord.Counts.For).ShouldBe((record.Id, "open", 1));
-            withRecord.Organisations.ShouldBeEmpty();
 
-            // The statement is withdrawn: the row names no organisation any more.
-            await Database.ClearStatementsAsync(Empty);
-            (await visitor.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(null, false, false, null, limit: 200)))
-                .Items.Single(i => i.Bill.Number == Empty).Organisations.ShouldBeEmpty();
-
-            // A closed record, on the closed tab: closed, its frozen numbers, and still the organisations with a statement on it.
-            var otherRep = (await Factory.MemberAsync()).Browser;
-            using var _o = otherRep;
-            var other = await otherRep.RegisterOrganisationAsync();
-            await otherRep.PublishStatementAsync(Open, other.Slug, "for", "Pozicija uždaromam projektui (bandymas).");
+            // A closed record, on the closed tab: closed, and its frozen numbers.
             using (var closing = await moderator.PostAsync(
                 AppealRoutes.With(AppealRoutes.CloseRecord, record.Id),
                 new CloseRecordRequest { Reason = "withdrawn", DecidedOn = today.AddDays(-1), SourceUrl = Source, Statement = "Iniciatoriai atsiėmė." }))
@@ -89,7 +70,6 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
 
             var closed = (await visitor.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(null, false, true, null, limit: 200))).Items.Single(i => i.Bill.Number == Open);
             (closed.Id, closed.Status, closed.Counts.For).ShouldBe((record.Id, "closed", 1));
-            closed.Organisations.Select(o => (o.Slug, o.Stance)).ShouldBe([(other.Slug, "for")]);
             (await visitor.GetJsonAsync<BillListResponse>(AppealRoutes.AppealsList(null, false, false, null, limit: 200))).Items.ShouldNotContain(i => i.Bill.Number == Open, "a closed record is not on the active tab");
 
             // Public and the same for everyone, with its validator.
@@ -111,7 +91,7 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
     }
 
     [Fact]
-    public async Task A_visitor_sees_the_sign_in_sides_on_an_open_row_the_stage_and_the_organisations_and_none_on_a_closed_row()
+    public async Task A_visitor_sees_the_sign_in_sides_on_an_open_row_and_the_stage_no_organisations_and_none_on_a_closed_row()
     {
         await Database.FreeBillAsync(Empty);
         await Database.ClearStatementsAsync(Empty);
@@ -133,8 +113,8 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
             row.ShouldContain($"<a class=\"tag tag--ink num\" href=\"/seimas/{Empty}\">{Empty}</a>");
             row.ShouldContain("<span class=\"tag\">Priėmimas</span>", customMessage: "the stage tag of the planned item");
             row.ShouldContain("<span class=\"tag\">Planuojama ", customMessage: "the planned date is a tag, the list has no day bands");
-            row.ShouldContain($"id=\"agenda-organisations-{Empty}\"");
-            row.ShouldContain($"href=\"/o/{organisation.Slug}\"");
+            row.ShouldNotContain("href=\"/o/", customMessage: "the organisations' statements are on the bill's page only (owner, 2026-12-30)");
+            (await PageAsync(visitor, "/seimas/" + Empty)).ShouldContain($"href=\"/o/{organisation.Slug}\"");
             row.ShouldContain("Prašau balsuoti");
             row.ShouldContain($"<a class=\"btn btn--for cta\" id=\"home-for-{Empty}\" href=\"/prisijungti#tikslas=%2Fseimas%2F{Empty}\"");
             row.ShouldContain($"<a class=\"btn btn--against cta\" id=\"home-against-{Empty}\" href=\"/prisijungti#tikslas=%2Fseimas%2F{Empty}\"");

@@ -1617,8 +1617,9 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 /* The row's tags stand close when they take two lines (owner, 2026-12-28: a row stays short). */
 .tl-item__main > .row { gap: var(--sp-1) var(--sp-2); }
 /* A block of numbers in the side column under the word that says whose they are ("Seimas", "Dalyviai"; owner, 2026-11-23);
-   the blocks stand a little further apart than the lines of one. */
-.tl-block { display: flex; flex-direction: column; gap: var(--sp-2); align-items: flex-start; align-self: stretch; min-width: 0; }
+   the blocks stand a little further apart than the lines of one. The word and the numbers share a line where they fit, over
+   the bar (owner, 2026-12-30). */
+.tl-block { display: flex; flex-flow: row wrap; gap: var(--sp-1) var(--sp-3); align-items: center; align-self: stretch; min-width: 0; }
 .tl-block .splitbar { width: 100%; }
 .tl-block + .tl-block { margin-block-start: var(--sp-2); }
 .tl-item .note { max-width: none; }
@@ -1643,16 +1644,6 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 .tl-changes__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-2); }
 .tl-changes__list > li { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--sp-2); }
 
-/* The organisations on a bill: names with their stance, never counted (design 8.7, "The row lines up"). The label on a
-   line of its own, then one organisation per line: the stances one column, the names another, so every name starts at
-   the same place; a long name wraps in its own column, with "Nepatvirtinta" after it. */
-.org-line { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: baseline; gap: var(--sp-1) var(--sp-2); }
-.org-line .label { grid-column: 1 / -1; }
-.org-item { display: contents; }
-.org-item__name { min-width: 0; }
-.org-item__name .tag { margin-inline-start: var(--sp-1); }
-.org-item a { color: var(--ink); overflow-wrap: anywhere; }
-
 /* A row's action (the votes' rows); the member's own mark under the title. */
 .cta { min-height: 2.25rem; padding: 0 var(--sp-3); font-size: var(--fs-1); }
 .mine { display: inline-flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
@@ -1673,6 +1664,26 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 .tl-item:has(> .mine) { grid-template-rows: auto 1fr; }
 .tl-item > .mine { grid-column: 1; grid-row: 2; align-self: start; margin-block-start: calc(var(--sp-2) - var(--sp-3)); }
 .tl-item > .mine ~ .tl-item__side { grid-column: 2; grid-row: 1 / span 2; }
+
+/* A row with sides to take, on a wide screen (owner, 2026-12-30): every part has its own place, so whose vote a bar is shows
+   without reading the word. The title, with the member's line under it, and at the right the sides; under both, in one grid row,
+   the Seimas's result at the left and the participants' numbers at the right, their bars at one height. A part that is not there
+   leaves its place empty. A row without sides (a vote, a finished bill) keeps its numbers beside the title. Margins, not a row
+   gap: an empty grid row takes no room. The front page's two columns have a rule of their own (.lists--two, below). */
+@media (min-width: 54.01rem) {
+  .tl-item:has(.tl-ask):not(.lists--two *) { grid-template-columns: minmax(0, 1fr) clamp(17rem, 24vw, 19rem); grid-template-rows: auto; row-gap: 0; }
+  /* A committee's page has a narrower sheet: never more than half of it. */
+  .tl--stacked .tl-item:has(.tl-ask):not(.lists--two *) { grid-template-columns: minmax(0, 1fr) min(17rem, 50% - var(--sp-5) / 2); }
+  .tl-item:has(.tl-ask):not(.lists--two *) > .tl-item__side { display: contents; }
+  .tl-item:has(.tl-ask):not(.lists--two *) > .tl-item__main { grid-column: 1; grid-row: 1; }
+  .tl-item:has(.tl-ask):not(.lists--two *) > .mine { margin-block-start: var(--sp-2); }
+  .tl-item:has(.tl-ask):not(.lists--two *) .tl-ask { grid-column: 2; grid-row: 1 / span 2; align-self: start; flex-direction: column; align-items: stretch; }
+  .tl-item:has(.tl-ask):not(.lists--two *) .tl-ask__sides { flex: none; }
+  .tl-item:has(.tl-ask):not(.lists--two *) .tl-block { grid-row: 3; align-self: end; margin-block-start: var(--sp-3); }
+  .tl-item:has(.tl-ask):not(.lists--two *) .tl-block:not(:has(> .splitbar)) { align-self: start; }
+  .tl-item:has(.tl-ask):not(.lists--two *) .tl-block--seimas { grid-column: 1; }
+  .tl-item:has(.tl-ask):not(.lists--two *) .tl-block--members { grid-column: 2; column-gap: var(--sp-2); }
+}
 
 /* "Jūsų projektai" (from variant C): the member's own bills, filled in the browser. */
 /* "Jūsų projektai" before the member's answer: the heading and the preloader's cards, about a panel with one row (heading, row, link), so the agenda below hardly moves. */
@@ -1745,9 +1756,17 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
   .lists--two .tl-item > .mine, .lists--two .tl-item > :is(.mine, .mine-tag) ~ .tl-item__side { grid-column: auto; grid-row: auto; }
   .lists--two .tl-item__side { flex-flow: row wrap; gap: var(--sp-3) var(--sp-5); }
   .lists--two .tl-item__side > :is(.tl-block, .tl-ask) { flex: 1 1 11rem; width: auto; margin-block-start: 0; }
-  /* Two bars beside each other stand at one height, each with its numbers right above it (owner, 2026-12-29): the block without the
-     majority's chip takes the room of that line under its label. */
-  .lists--two .tl-block:has(> .splitbar) > .label + * { margin-block-start: auto; }
+  /* Two bars beside each other stand at one height, each with its numbers right above it (owner, 2026-12-29): a block with
+     fewer lines stands at the foot of the room the other takes. */
+  .lists--two .tl-block:has(> .splitbar) { align-content: flex-end; }
+}
+/* Where a half has room for two parts, a row with sides to take keeps their places there too (owner, 2026-12-30): the Seimas's result at
+   the left, the participants' numbers at the right, and the sides on a line of their own, or at the right where nobody took part. */
+@media (min-width: 64rem) {
+  .lists--two .tl-item__side:has(> .tl-ask) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lists--two .tl-item__side > .tl-block--members { grid-column: 2; }
+  .lists--two .tl-item__side > .tl-ask { grid-column: 1 / -1; }
+  .lists--two .tl-item__side > .tl-block--seimas + .tl-ask { grid-column: 2; }
 }
 @media (max-width: 36rem) {
   .home-head { grid-template-columns: 5.25rem minmax(0, 1fr); gap: var(--sp-4); }
