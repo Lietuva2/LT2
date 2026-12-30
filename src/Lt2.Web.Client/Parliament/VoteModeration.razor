@@ -1,0 +1,154 @@
+@using Lt2.Api.Contracts.Parliament
+@inherits InteractiveBase<AppealUi>
+@inject IVoteModerationApi Votes
+@inject IDebateModerationApi Debates
+@inject ModerationDrafts Drafts
+@inject NavigationManager Navigation
+
+@* "Moderuoti" on a vote's page (design 7.2, 8.29.4; owner, 2026-12-30: an icon beside "Dalintis", as on a bill's page), rendered only
+   when the server found a moderator or an administrator in a staff-passkey session: "Pataisyti klasifikaciją" and, on a corrected
+   vote, "Grąžinti taisyklių klasifikaciją"; on the vote a debate stands on, its summaries too, removing them set apart. Each opens
+   its form in a dialog (VoteClassificationDialog, DebateDialog); one closed with something typed is kept and says so under the row.
+   The closing vote of a bill's record is not offered for correction: the menu says why. The state comes from the moderators' own
+   answers, asked for once while the server prerenders the page and not again in the browser; for anyone else the server refuses them
+   and nothing renders. After an action its answer is read again and the server's part of the page is read again in place (no
+   reload), so the page's label, its note and "Kas pasakyta posėdyje" show the result. *@
+@if (Classified is not null || Summarised is not null)
+{
+    <div class="moderate" id="moderate-vote">
+        <div class="stack stack--tight">
+            <ModerationMenu Id="vote-mod-more" Choices="Choices" Trigger="@L["ModReason.Open"]" Symbol="shield" Links="Closing" Locked="Locked" OnChoose="Open" />
+            @foreach (var choice in Choices.Where(c => c.Action != _open && Drafts.Has(Kept, c.Action)))
+            {
+                <p class="small" @key="choice.Action" id="draft-@choice.Action-vote">
+                    @L.Format("Mod.Draft.Kept", choice.Label)
+                    <button type="button" class="linkish" id="draft-continue-@choice.Action-vote" disabled="@Locked" @onclick="() => Open(choice.Action)">@L["Mod.Draft.Continue"]</button>
+                    <button type="button" class="linkish" id="draft-discard-@choice.Action-vote" disabled="@Locked" @onclick="() => Drafts.Drop(Kept, choice.Action)">@L["Mod.Draft.Discard"]</button>
+                </p>
+            }
+            @if (_open is Reclassify or Reset && Classified is { } classification)
+            {
+                <VoteClassificationDialog VoteId="VoteId" Action="@_open" State="classification" OnDone="ClassifiedAsync" OnClose="Close" />
+            }
+            else if (_open is Summaries or RemoveSummaries && Summarised is { } debate)
+            {
+                <DebateDialog VoteId="VoteId" Action="@_open" State="debate" OnDone="SummarisedAsync" OnClose="Close" />
+            }
+            @* Outside the dialog, so the confirmation stays after it closes. *@
+            <Messages Message="@Message" Info="@Info" />
+        </div>
+    </div>
+}
+
+@code {
+    /// <summary>The menu's actions, as the dialogs and the kept texts name them.</summary>
+    public const string Reclassify = "reclassify", Reset = "reset", Summaries = "summaries", RemoveSummaries = "remove-summaries";
+
+    private string? _open;
+    private long _shown;
+
+    [Parameter, EditorRequired] public long VoteId { get; set; }
+
+    /// <summary>What was said on the vote's item stands on this vote (design 8.29.3): its summaries are offered too.</summary>
+    [Parameter] public bool HasDebate { get; set; }
+
+    [PersistentState(AllowUpdates = true)] public VoteClassificationResponse? Classification { get; set; }
+
+    [PersistentState(AllowUpdates = true)] public DebateModerationResponse? Debate { get; set; }
+
+    /// <summary>Set once the server has asked, so the browser does not ask again.</summary>
+    [PersistentState(AllowUpdates = true)] public bool? Asked { get; set; }
+
+    private string Kept => VoteDialogBase<object>.DraftsOf(VoteId);
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Asked == true)
+        {
+            return;
+        }
+
+        Asked = true;
+        if (await IsSignedInAsync())
+        {
+            Classification = (await StartReadAsync(() => Votes.GetClassificationAsync(VoteId))).Value;
+            Debate = HasDebate ? (await StartReadAsync(() => Debates.GetDebateAsync(VoteId))).Value : null;
+        }
+    }
+
+    /// <summary>The way from one vote's page to another may keep this island: what was open belongs to the vote left behind.</summary>
+    protected override void OnParametersSet()
+    {
+        if (_shown != VoteId)
+        {
+            _shown = VoteId;
+            _open = null;
+            ClearMessages();
+        }
+    }
+
+    /// <summary>The answers, for this vote only.</summary>
+    private VoteClassificationResponse? Classified => Classification?.VoteId == VoteId ? Classification : null;
+
+    private DebateModerationResponse? Summarised => HasDebate && Debate?.VoteId == VoteId ? Debate : null;
+
+    /// <summary>Nothing waits on a vote, so no action stands out of the menu (design 8.3).</summary>
+    private List<ModerationChoice> Choices
+    {
+        get
+        {
+            var choices = new List<ModerationChoice>();
+            if (Classified is { ClosesRecord: false } classification)
+            {
+                choices.Add(new(Reclassify, "vote-action-reclassify", L["VoteMod.Action.reclassify"], L["VoteMod.Group"]));
+                if (classification.Corrected)
+                {
+                    choices.Add(new(Reset, "vote-action-reset", L["VoteMod.Action.reset"], L["VoteMod.Group"]));
+                }
+            }
+
+            if (Summarised is { } debate)
+            {
+                choices.Add(new(Summaries, "debate-edit", L[debate.Debate.Source is null ? "DebateMod.Write" : "DebateMod.Correct"], L["DebateMod.Title"]));
+                if (debate.Debate.Source is not null)
+                {
+                    choices.Add(new(RemoveSummaries, "debate-remove", L["DebateMod.Remove"], Apart: true));
+                }
+            }
+
+            return choices;
+        }
+    }
+
+    private RenderFragment? Closing => Classified is { ClosesRecord: true }
+        ? @<p class="menu__note" id="vote-classification-closing">@L["VoteMod.Closing"]</p>
+        : null;
+
+    private void Open(string action)
+    {
+        ClearMessages();
+        _open = action;
+    }
+
+    private void Close() => _open = null;
+
+    private async Task ClassifiedAsync(string done)
+    {
+        _open = null;
+        Classification = (await StartReadAsync(() => Votes.GetClassificationAsync(VoteId))).Value ?? Classification;
+        Shown(done);
+    }
+
+    private async Task SummarisedAsync(string done)
+    {
+        _open = null;
+        Debate = (await StartReadAsync(() => Debates.GetDebateAsync(VoteId))).Value ?? Debate;
+        Shown(done);
+    }
+
+    private void Shown(string done)
+    {
+        Info = done;
+        Navigation.Refresh();
+    }
+}

@@ -75,12 +75,11 @@ public sealed class VoteClassificationTests(DatabaseFixture database) : ApiTest(
             hint.Trigger.ShouldBe("Klasifikaciją pataisė moderatoriai");
             hint.More.ShouldBe("/metodika#stages");
             page.ShouldContain(" · Priėmimas · ");
-            page.ShouldNotContain("id=\"vote-moderation\"");
+            page.ShouldNotContain("id=\"moderate-vote\"");
             page.ShouldNotContain("Tai priėmimo balsavimas", Case.Sensitive, "the statement is the moderators'");
             var staffPage = await PageAsync(moderator.Browser, $"/seimas/balsavimai/{Amendment}");
-            staffPage.ShouldContain("id=\"vote-moderation\"");
-            staffPage.ShouldContain("Pataisė moderatorius ");
-            staffPage.ShouldContain("Taisyklių klasifikacija: Balsuota dėl pasiūlymo · Svarstymas.");
+            staffPage.ShouldContain("id=\"moderate-vote\"");
+            staffPage.ShouldContain("id=\"vote-action-reset\"", Case.Sensitive, "a corrected vote offers the way back");
 
             using (var reset = await moderator.Browser.SendAsync(HttpMethod.Delete, ParliamentRoutes.VoteClassificationOf(Amendment),
                 new VoteClassificationResetRequest { Statement = "Taisyklės buvo teisios." }))
@@ -108,41 +107,31 @@ public sealed class VoteClassificationTests(DatabaseFixture database) : ApiTest(
     }
 
     [Fact]
-    public async Task A_moderators_part_is_the_votes_side_column_and_nobody_else_has_one()
+    public async Task A_moderators_actions_are_an_icon_before_Dalintis_and_nobody_else_has_it()
     {
-        // Design 7.2 (owner, 2026-11-23): as on the bill's page, the part stands in a side column (an aside) that is last in the
-        // page's order, after the ballots, so on a phone it ends the page; only the closing line of the vote follows it.
+        // Design 7.2 (owner, 2026-12-30): as on the bill's page, "Moderuoti" stands in the header's last line; the page below it is the
+        // same for everyone.
         const string path = "/seimas/balsavimai/99100002";
         using var moderator = await ModeratorAsync();
         var staffPage = await PageAsync(moderator.Browser, path);
-        var body = staffPage.IndexOf("<div class=\"bill-body\">", StringComparison.Ordinal);
-        var main = staffPage.IndexOf("class=\"stack stack--loose bill-body__main\"", StringComparison.Ordinal);
-        var seats = staffPage.IndexOf("id=\"h-seats\"", StringComparison.Ordinal);
-        var factions = staffPage.IndexOf("aria-labelledby=\"h-factions\"", StringComparison.Ordinal);
-        var ballots = staffPage.IndexOf("id=\"ballots\"", StringComparison.Ordinal);
-        var aside = staffPage.IndexOf("<aside class=\"stack bill-body__aside\" aria-label=\"Moderavimas\">", StringComparison.Ordinal);
-        var panel = staffPage.IndexOf("id=\"vote-moderation\"", StringComparison.Ordinal);
-        var closing = staffPage.LastIndexOf("Posėdžio pradžia:", StringComparison.Ordinal);
-        body.ShouldBeGreaterThanOrEqualTo(0);
-        main.ShouldBeGreaterThan(body);
-        main.ShouldBeLessThan(seats, "the main column holds the result, the seat map and the factions");
-        seats.ShouldBeLessThan(factions);
-        factions.ShouldBeLessThan(ballots, "the ballots stand across both columns below the main one");
-        ballots.ShouldBeLessThan(aside, "the side column is last in the page's order");
-        aside.ShouldBeLessThan(panel, "the panel is inside the side column");
-        panel.ShouldBeLessThan(staffPage.IndexOf("</aside>", StringComparison.Ordinal));
-        staffPage.IndexOf("</aside>", StringComparison.Ordinal).ShouldBeLessThan(closing, "only the closing line follows the side column");
-        Regex.Count(staffPage, "<aside").ShouldBe(1);
+        var line = staffPage.IndexOf("class=\"share-line", StringComparison.Ordinal);
+        var icon = staffPage.IndexOf("id=\"vote-mod-more\"", StringComparison.Ordinal);
+        var share = staffPage.IndexOf("class=\"share\"", StringComparison.Ordinal);
+        line.ShouldBeGreaterThanOrEqualTo(0);
+        icon.ShouldBeGreaterThan(line);
+        icon.ShouldBeLessThan(share, "\"Dalintis\" is the last one");
+        share.ShouldBeLessThan(staffPage.IndexOf("aria-labelledby=\"h-result\"", StringComparison.Ordinal));
+        staffPage.ShouldContain("class=\"vote-grid\"", Case.Sensitive, "the result stands at the right, the rest at the left (design 8.18)");
+        staffPage.ShouldNotContain("<aside");
 
-        // A member and a visitor: one stack as before, no side column and no part.
+        // A member and a visitor: no icon.
         var (member, _) = await Factory.MemberAsync();
         using var _m = member;
         using var visitor = NewBrowser();
         foreach (var page in new[] { await PageAsync(member, path), await PageAsync(visitor, path) })
         {
             page.ShouldNotContain("<aside");
-            page.ShouldNotContain("<div class=\"bill-body\">", Case.Sensitive, "one stack, no grid");
-            page.ShouldNotContain("id=\"vote-moderation\"");
+            page.ShouldNotContain("id=\"moderate-vote\"");
             page.ShouldNotContain("id=\"needs-script\"");
             page.ShouldContain("aria-labelledby=\"h-result\"");
         }
@@ -171,7 +160,7 @@ public sealed class VoteClassificationTests(DatabaseFixture database) : ApiTest(
             }
         }
 
-        (await PageAsync(member, $"/seimas/balsavimai/{Amendment}")).ShouldNotContain("id=\"vote-moderation\"");
+        (await PageAsync(member, $"/seimas/balsavimai/{Amendment}")).ShouldNotContain("id=\"moderate-vote\"");
         (await GetAsync<VoteResponse>(member, ParliamentRoutes.VoteById(Amendment))).Summary.Vote.Kind.ShouldBe(VoteKinds.Amendment, "nothing changed");
 
         using (var noStatement = await moderator.Browser.SendAsync(HttpMethod.Put, route, procedural with { Statement = " " }))

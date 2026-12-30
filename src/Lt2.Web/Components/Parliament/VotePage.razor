@@ -22,6 +22,7 @@
        preview carries it too, whoever wrote it, unless a report about the bill's description is open (owner, 2026-11-26). *@
     var plainTitle = vote.Bill?.PlainTitle;
     var lead = plainTitle is null || wording is not null ? wording : heading == vote.Bill!.Title.Trim() ? null : heading;
+    var subject = lead is not null || vote.Bill is not null;
     <PageTitle>@F.T["Vote.Label"] · @(plainTitle ?? heading) · Lietuva 2.0</PageTitle>
     @* Design 8.22.5 (owner, 2026-11-26): the day and the Seimas's numbers with the bill's description, and the seat map as
        the image, drawn when first asked for (Previews/VotePreviewImages); a vote without ballots keeps the site's image. *@
@@ -38,11 +39,12 @@
                 <li><a href="/seimas/@bill.Number">@bill.Number</a></li>
             }
         </ol>
-        @* Design 7.2: a classification a moderator corrected says so beside the stage, never who. *@
+        @* Design 7.2: a classification a moderator corrected says so beside the stage, never who. The day is in the first section. *@
         <p class="label num">@string.Join(" · ", Label(vote))@if (v.ClassificationCorrected)
             {<text> · </text><Lt2.Web.Client.Components.Hint Id="classification-corrected" Text="@F.T["Vote.Corrected"]" Answer="@F.T["Vote.Corrected.Answer"]" More="/metodika#stages" />}</p>
-        @* Design 8.11.5 (owner, 2026-12-30): "Dalintis" at the end of the line under the title, as on the bill's page, or beside
-           the title when nothing stands under it; the header's last line, right above the page's first sheet. *@
+        @* Design 8.11.5 (owner, 2026-12-30): "Dalintis", and a moderator's "Moderuoti" before it (7.2), at the end of the line under the
+           title, as on the bill's page, or beside the title when nothing stands under it; the header's last line, right above the
+           page's first sheet. *@
         @if (_moderator)
         {
             <Lt2.Web.Client.Components.NeedsScript />
@@ -52,110 +54,115 @@
             <h1>@plainTitle</h1>
             <div class="share-line">
                 <div class="row"><OfficialTitle Title="@vote.Bill!.Title" /></div>
-                <ShareButton Path="@Lt2.Vocabulary.VoteLinks.Page(vote.Id)" Title="@previewTitle" />
+                @Buttons(v, previewTitle)
             </div>
         }
         else
         {
-            <div class="share-line @(lead is null && vote.Bill is null ? "share-line--cut" : "")">
+            <div class="share-line @(subject ? "" : "share-line--cut")">
                 <h1>@heading</h1>
-                <ShareButton Path="@Lt2.Vocabulary.VoteLinks.Page(vote.Id)" Title="@previewTitle" />
+                @Buttons(v, previewTitle)
             </div>
         }
     </div>
 
-    @* Design 7.2 and 8.18 (owner, 2026-11-23): as the bill's page has its side column, a moderator's part (correcting the
-       vote's classification) stands beside the main column on a wide screen and is the page's last part on a phone. Nobody
-       else has a side column; then the page is one stack, as before. The ballots span both columns below the main one. *@
-    <div class="@(_moderator ? "bill-body" : "stack stack--loose")">
-        <div class="stack stack--loose bill-body__main">
-            @* Design 8.18 (owner, 2026-11-27): what was voted on, the vote's wording, and the way to the bill's page share one
-               sheet above the result; the breadcrumb keeps the bill's number too. *@
-            @if (lead is not null || vote.Bill is not null)
-            {
-                <section class="sheet stack" id="vote-subject" aria-labelledby="h-subject">
-                    <h2 id="h-subject" class="visually-hidden">@F.T["Vote.Subject"]</h2>
-                    @if (lead is not null)
+    @* Design 8.18 (owner, 2026-12-30): on a wide screen the result stands at the right and stays in view, as the voting on a bill's page,
+       while what was said, the factions and the MPs' votes go by at the left. In the markup the parts are in a phone's order. A
+       vote with nothing more to read (a consensus nobody spoke on) keeps one column. *@
+    <div class="@(_sides ? "vote-grid" : "stack stack--loose")">
+        @* Design 8.18 (owner, 2026-11-27): what was voted on, the vote's wording, and the way to the bill's page share one
+           sheet above the result; the breadcrumb keeps the bill's number too. *@
+        @if (subject)
+        {
+            <section class="sheet stack" id="vote-subject" aria-labelledby="h-subject">
+                <h2 id="h-subject" class="visually-hidden">@F.T["Vote.Subject"]</h2>
+                @Held(vote)
+                @if (lead is not null)
+                {
+                    @* The wording "Pritarta – dėl pritarimo po svarstymo": the Seimas's outcome as a neutral tag, then
+                       what the motion was. *@
+                    var (outcome, motion) = Motion(lead);
+                    @* Design 7.2, 8.18 (owner, 2026-12-22): an adoption the open data words "Sprendimas nepriimtas" does not
+                       carry that outcome as its tag; a line says what the data has and why the vote counts as the adoption. *@
+                    var adopted = IsAdoption(v.Summary);
+                    @if (outcome is not null && !adopted)
                     {
-                        @* The wording "Pritarta – dėl pritarimo po svarstymo": the Seimas's outcome as a neutral tag, then
-                           what the motion was. *@
-                        var (outcome, motion) = Motion(lead);
-                        @* Design 7.2, 8.18 (owner, 2026-12-22): an adoption the open data words "Sprendimas nepriimtas" does not
-                           carry that outcome as its tag; a line says what the data has and why the vote counts as the adoption. *@
-                        var adopted = IsAdoption(v.Summary);
-                        @if (outcome is not null && !adopted)
+                        <p><span class="tag" id="vote-outcome">@outcome</span></p>
+                    }
+                    <p class="lead" id="vote-wording">@motion</p>
+                    @if (adopted)
+                    {
+                        <p class="small" id="vote-outcome-note">@(v.Summary.AdoptedByStatus ? F.T["Vote.AdoptedByStatus"] : F.T["Vote.AdoptedDespiteWording"])</p>
+                    }
+                }
+                @if (v.Proposal is { } proposal)
+                {
+                    @* Design 8.18 (owner, 2026-12-23): the proposal the vote was on, in place of the bill's description. *@
+                    <div class="stack stack--tight" id="vote-proposal">
+                        <h3 class="label">@F.T["Vote.Proposal"]</h3>
+                        @if (proposal.Title is { } proposed)
                         {
-                            <p><span class="tag" id="vote-outcome">@outcome</span></p>
+                            <p class="tl-item__title" id="vote-proposal-title">@proposed</p>
+                            <p>@proposal.Text</p>
                         }
-                        <p class="lead" id="vote-wording">@motion</p>
-                        @if (adopted)
+                        @if (proposal.Part is { } part)
                         {
-                            <p class="small" id="vote-outcome-note">@(v.Summary.AdoptedByStatus ? F.T["Vote.AdoptedByStatus"] : F.T["Vote.AdoptedDespiteWording"])</p>
+                            <p id="vote-proposal-part">@F.T.Format("Vote.Proposal.Part", part)</p>
                         }
-                    }
-                    @if (v.Proposal is { } proposal)
-                    {
-                        @* Design 8.18 (owner, 2026-12-23): the proposal the vote was on, in place of the bill's description. *@
-                        <div class="stack stack--tight" id="vote-proposal">
-                            <h3 class="label">@F.T["Vote.Proposal"]</h3>
-                            @if (proposal.Title is { } proposed)
-                            {
-                                <p class="tl-item__title" id="vote-proposal-title">@proposed</p>
-                                <p>@proposal.Text</p>
-                            }
-                            @if (proposal.Part is { } part)
-                            {
-                                <p id="vote-proposal-part">@F.T.Format("Vote.Proposal.Part", part)</p>
-                            }
-                            <p class="small"><Lt2.Web.Client.Appeals.ProposalMakersLine Authors="proposal.Authors" Institution="@proposal.Institution" /> · <time class="num" datetime="@Display.Day(proposal.RegisteredOn)">@Display.Day(proposal.RegisteredOn)</time> · <Lt2.Web.Client.Components.OfficialLink Href="@proposal.Url">@F.T["Vote.Proposal.Document"]</Lt2.Web.Client.Components.OfficialLink></p>
-                            @if (proposal.Source == DescriptionSources.Ai)
-                            {
-                                <p class="fine"><span class="tag">@A["What.Source.Full.ai"]</span></p>
-                            }
-                            <p><a href="@Lt2.Vocabulary.BillTextLinks.ToProposals(proposal.BillNumber)" id="to-proposals">@F.T["Vote.Proposal.All"]</a></p>
-                        </div>
-                    }
-                    @if (_billDescription is { } about)
-                    {
-                        @* Design 8.18 (owner, 2026-12-29): the bill's description, one press away with its label, so the votes
-                           stand higher; who comes from the bill's page has read it. In the page, so it opens without script. The
-                           link to the bill opens with it (owner, 2026-12-30). *@
-                        <div class="row">
-                            <details class="more more--line" id="vote-bill-about">
-                                <summary class="linkish small">@A["What.Heading"]</summary>
-                                <div class="stack">
-                                    <Lt2.Web.Client.Components.TypedText Text="@about" />
-                                    @if (_descriptionSource is DescriptionSources.AiDraft or DescriptionSources.Ai)
-                                    {
-                                        <p class="fine"><span class="tag">@A["What.Source.Full." + _descriptionSource]</span></p>
-                                    }
-                                    @ToBill(vote.Bill)
-                                </div>
-                            </details>
-                        </div>
-                    }
-                    else
-                    {
-                        @* No description to open: the link stands by itself. *@
-                        @ToBill(vote.Bill)
-                    }
-                    @if (v.Bills is { Count: > 1 } together)
-                    {
-                        @* Design 7.2, 8.18: a vote on a group of items is on each of its bills; the page names them all. *@
-                        <div class="stack" id="vote-bills">
-                            <h3 class="label">@F.T["Vote.Bills"]</h3>
-                            <ul class="stack stack--tight">
-                                @foreach (var b in together)
+                        <p class="small"><Lt2.Web.Client.Appeals.ProposalMakersLine Authors="proposal.Authors" Institution="@proposal.Institution" /> · <time class="num" datetime="@Display.Day(proposal.RegisteredOn)">@Display.Day(proposal.RegisteredOn)</time> · <Lt2.Web.Client.Components.OfficialLink Href="@proposal.Url">@F.T["Vote.Proposal.Document"]</Lt2.Web.Client.Components.OfficialLink></p>
+                        @if (proposal.Source == DescriptionSources.Ai)
+                        {
+                            <p class="fine"><span class="tag">@A["What.Source.Full.ai"]</span></p>
+                        }
+                        <p><a href="@Lt2.Vocabulary.BillTextLinks.ToProposals(proposal.BillNumber)" id="to-proposals">@F.T["Vote.Proposal.All"]</a></p>
+                    </div>
+                }
+                @if (_billDescription is { } about)
+                {
+                    @* Design 8.18 (owner, 2026-12-29): the bill's description, one press away with its label, so the votes
+                       stand higher; who comes from the bill's page has read it. In the page, so it opens without script. The
+                       link to the bill opens with it (owner, 2026-12-30). *@
+                    <div class="row">
+                        <details class="more more--line" id="vote-bill-about">
+                            <summary class="linkish small">@A["What.Heading"]</summary>
+                            <div class="stack">
+                                <Lt2.Web.Client.Components.TypedText Text="@about" />
+                                @if (_descriptionSource is DescriptionSources.AiDraft or DescriptionSources.Ai)
                                 {
-                                    <li><a href="/seimas/@b.Number">@b.Number</a> · @(b.PlainTitle ?? b.Title)</li>
+                                    <p class="fine"><span class="tag">@A["What.Source.Full." + _descriptionSource]</span></p>
                                 }
-                            </ul>
-                        </div>
-                    }
-                </section>
-            }
+                                @ToBill(vote.Bill)
+                            </div>
+                        </details>
+                    </div>
+                }
+                else
+                {
+                    @* No description to open: the link stands by itself. *@
+                    @ToBill(vote.Bill)
+                }
+                @if (v.Bills is { Count: > 1 } together)
+                {
+                    @* Design 7.2, 8.18: a vote on a group of items is on each of its bills; the page names them all. *@
+                    <div class="stack" id="vote-bills">
+                        <h3 class="label">@F.T["Vote.Bills"]</h3>
+                        <ul class="stack stack--tight">
+                            @foreach (var b in together)
+                            {
+                                <li><a href="/seimas/@b.Number">@b.Number</a> · @(b.PlainTitle ?? b.Title)</li>
+                            }
+                        </ul>
+                    </div>
+                }
+            </section>
+        }
+        <div class="vote-grid__result">
             <section class="sheet sheet--cut stack" aria-labelledby="h-result">
                 <h2 id="h-result" class="visually-hidden">@F.T["Vote.Result"]</h2>
+                @if (!subject)
+                {
+                    @Held(vote)
+                }
                 @if (vote.IsConsensus)
                 {
                     <p><VoteMajorityTag IsConsensus="true" /></p>
@@ -192,59 +199,47 @@
                 }
                 <SourceLine UpdatedAt="@_updatedAt" />
             </section>
-
-            @if (v.Debate is { } debate)
-            {
-                @* Design 8.29.3: who spoke on the vote's item and what they said, after the result and its seat map. *@
-                <VoteDebate Debate="debate" Stage="@vote.Stage" Kind="@vote.Kind" />
-            }
-            else if (v.DebateVote is { } stands)
-            {
-                @* Design 8.29.3, "On one vote": beside an amendment or a date the sides would read as being on that. *@
-                <section class="sheet stack stack--tight" id="debate-elsewhere" aria-labelledby="h-debate">
-                    <h2 id="h-debate">@F.T["Debate.Title"]</h2>
-                    <p>@F.T["Debate.Elsewhere"] <a href="@Lt2.Vocabulary.VoteLinks.Page(stands.Id)#debate" id="to-debate">@DebateVoteName(stands)</a></p>
-                </section>
-            }
-
-            @if (v.Ballots.Count > 0)
-            {
-                <section class="sheet stack" aria-labelledby="h-factions">
-                    <div class="row list-head"><h2 id="h-factions">@F.T["Vote.Factions"]</h2></div>
-                    <div class="table-wrap">
-                        <table class="table">
-                            <thead><tr><th scope="col">@F.T["Vote.FactionColumn"]</th><th scope="col">@F.T["Vote.PositionColumn"]</th><th scope="col">@F.T["Vote.CountsColumn"]</th></tr></thead>
-                            <tbody>
-                                @foreach (var f in v.Factions)
-                                {
-                                    <tr>
-                                        <td>@if (f.Faction is { } body) { <a href="/frakcijos/@body.Slug">@body.Name</a> } else { @f.Label }</td>
-                                        <td>@F.Position(f.Position)</td>
-                                        <td class="num">@F.Counts(f.For, f.Against, f.Abstain)</td>
-                                    </tr>
-                                }
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-            }
         </div>
+
+        @if (v.Debate is { } debate)
+        {
+            @* Design 8.29.3: who spoke on the vote's item and what they said, after the result and its seat map. *@
+            <VoteDebate Debate="debate" Stage="@vote.Stage" Kind="@vote.Kind" />
+        }
+        else if (v.DebateVote is { } stands)
+        {
+            @* Design 8.29.3, "On one vote": beside an amendment or a date the sides would read as being on that. *@
+            <section class="sheet stack stack--tight" id="debate-elsewhere" aria-labelledby="h-debate">
+                <h2 id="h-debate">@F.T["Debate.Title"]</h2>
+                <p>@F.T["Debate.Elsewhere"] <a href="@Lt2.Vocabulary.VoteLinks.Page(stands.Id)#debate" id="to-debate">@DebateVoteName(stands)</a></p>
+            </section>
+        }
+
+        @if (v.Ballots.Count > 0)
+        {
+            <section class="sheet stack" aria-labelledby="h-factions">
+                <div class="row list-head"><h2 id="h-factions">@F.T["Vote.Factions"]</h2></div>
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th scope="col">@F.T["Vote.FactionColumn"]</th><th scope="col">@F.T["Vote.PositionColumn"]</th><th scope="col">@F.T["Vote.CountsColumn"]</th></tr></thead>
+                        <tbody>
+                            @foreach (var f in v.Factions)
+                            {
+                                <tr>
+                                    <td>@if (f.Faction is { } body) { <a href="/frakcijos/@body.Slug">@body.Name</a> } else { @f.Label }</td>
+                                    <td>@F.Position(f.Position)</td>
+                                    <td class="num">@F.Counts(f.For, f.Against, f.Abstain)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        }
 
         @if (v.Ballots.Count > 0)
         {
             <VoteBallots VoteId="vote.Id" Ballots="v.Ballots" Factions="v.Factions" />
-        }
-
-        @if (_moderator)
-        {
-            <aside class="stack bill-body__aside" aria-label="@F.T["Vote.Moderation"]">
-                <Lt2.Web.Client.Parliament.VoteModerationPanel VoteId="vote.Id" @rendermode="Islands.Mode" />
-                @if (v.Debate is not null)
-                {
-                    @* Design 8.29.4: the summaries of what was said, written from the stenogram. *@
-                    <Lt2.Web.Client.Parliament.DebateModerationPanel VoteId="vote.Id" @rendermode="Islands.Mode" />
-                }
-            </aside>
         }
     </div>
 
@@ -255,12 +250,29 @@
     private VoteResponse? _vote;
     private DateTimeOffset? _updatedAt;
     private bool _moderator;
+    private bool _sides;
     private bool _reported;
     private string? _billDescription;
     private string? _descriptionSource;
     private Lt2.Web.Previews.VotePreview? _preview;
 
     [Parameter] public long Id { get; set; }
+
+    /// <summary>The icons at the end of the header's last line: "Moderuoti" for a moderator (design 7.2), then "Dalintis".</summary>
+    private RenderFragment Buttons(VoteResponse v, string title) => __builder =>
+    {
+        @if (_moderator)
+        {
+            <Lt2.Web.Client.Parliament.VoteModeration VoteId="v.Summary.Vote.Id" HasDebate="v.Debate is not null" @rendermode="Islands.Mode" />
+        }
+        <ShareButton Path="@Lt2.Vocabulary.VoteLinks.Page(v.Summary.Vote.Id)" Title="@title" />
+    };
+
+    /// <summary>When the vote was held, the first line of the page's first section, whichever that is (design 8.18; owner, 2026-12-30).</summary>
+    private RenderFragment Held(VoteLink vote) => __builder =>
+    {
+        <p class="vote-held num" id="vote-held"><time datetime="@Display.Day(Display.DayOf(vote.HeldAt))">@F.Time(vote.HeldAt)</time></p>
+    };
 
     /// <summary>The way to the bill's page, an ordinary link (owner, 2026-12-30); nothing for a vote without a bill.</summary>
     private RenderFragment ToBill(BillLink? bill) => __builder =>
@@ -280,6 +292,7 @@
             return;
         }
 
+        _sides = _vote.Ballots.Count > 0 || _vote.Debate is not null || _vote.DebateVote is not null;
         _updatedAt = (await Meta.GetImportsAsync()).Value?.Sources.FirstOrDefault()?.LastSuccessAt;
         if (_vote.Summary.Vote.Bill is { } bill)
         {
@@ -376,7 +389,5 @@
         {
             yield return F.Kind(vote.Kind);
         }
-
-        yield return F.Time(vote.HeldAt);
     }
 }

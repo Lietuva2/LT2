@@ -588,12 +588,15 @@ record is Appeals' `ClosingVotes` (`IClosingVotes` in SharedKernel: any record w
 `VoteClassificationRequest`/`VoteClassificationResetRequest` with their validators and `VoteClassificationResponse`
 (`Lt2.Api.Contracts/Parliament/VoteModerationDtos.cs`), `IVoteModerationApi` (`ServerVoteModerationApi` in
 `ParliamentServices.cs`, `HttpVoteModerationApi`). The page: `VotePage` asks whether the caller is a moderator and renders
-`Lt2.Web.Client/Parliament/VoteModerationPanel` (`#vote-moderation`, `ModerationMenu` `#vote-mod-more` with
-`reclassify`/`reset`, the form `#vote-action-form`, radios `#vote-kind-{code}`/`#vote-stage-{code}`, `#vote-statement`;
-`#vote-classification-closing` in place of the actions on a record's closing vote; `AppealUi` `VoteMod.*`); everyone sees
+`Lt2.Web.Client/Parliament/VoteModeration` in `.share-line` before `ShareButton` (`#moderate-vote`, `ModerationMenu` `#vote-mod-more`, a
+shield, with `reclassify`/`reset` and, where the debate stands, `summaries`/`remove-summaries`; the note
+`#vote-classification-closing` in the menu in place of the first two on a record's closing vote), which opens
+`VoteClassificationDialog` (`#vote-action-dialog`, the form `#vote-action-form`, radios `#vote-kind-{code}`/`#vote-stage-{code}`,
+`#vote-statement`; `AppealUi` `VoteMod.*`) or `DebateDialog`; both are a `VoteDialogBase<TDraft>`, which keeps typed text in
+`ModerationDrafts` (lines `#draft-{action}-vote`); everyone sees
 the hint `#classification-corrected` ("Klasifikaciją pataisė moderatoriai", `VoteResponse.ClassificationCorrected`,
 `ParliamentText` `Vote.Corrected*`) beside the stage, and `/metodika#stages` says so (`Method.Classification.2`). Tests:
-unit `VoteClassificationTests`; integration `VoteClassificationTests`; import
+unit `VoteClassificationTests`, `VoteModerationTests`; integration `VoteClassificationTests`; import
 `ImportTests.A_moderators_correction_of_a_votes_classification_survives_a_re_parse_and_a_full_re_import`.
 
 **What was said in the sitting (design 8.29, owner 2026-12-01).** The import keeps each speech of a discussion whose item
@@ -610,7 +613,7 @@ audited `debate.summary.written`/`removed` with the vote and the source, never a
 `ModerationCountsResponse.Debates`). Page: `Components/Parliament/VoteDebate` (`#debate`, `#debate-presenter`, columns `#debate-for`,
 `#debate-against`, `#debate-other`) with the client's `DebateSpeakers`, `DebateSource` and `DebateCard` (an answer, `.debate__reply`, stands under its question in the
 asker's card: `debate_speaker.reply` and `replied_by`, `DebateRules.IsReply`, `DebateReplyResponse`); moderators:
-`Lt2.Web.Client/Parliament/DebateModerationPanel` (`#debate-moderation`, form `#debate-form`, hidden `#debate-by-ai`; who
+`Lt2.Web.Client/Parliament/DebateDialog` (from `VoteModeration`'s menu, `#debate-edit`; `#debate-dialog`, form `#debate-form`, hidden `#debate-by-ai`; who
 answered goes between its text and the speaker's key through `DebateSpeakerNames`, which tells namesakes apart) and `DebateQueueList` (tab `kalbos`). The skill
 `.claude/skills/seimas-debate-summaries` fills the form from the stenogram (the fallback). The server writes them
 (design 8.29.4, "Summaries from the stenogram"): `Import/Debates/DebateSummaryReader` (`IDebateSummaryRun`, run by
@@ -1155,7 +1158,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   these three carry the `TextLayoutHint`) and `Mod.Statement.Staff` with `Mod.Statement.Staff.Hint`; an
   organisation's other actions keep `OrgMod.Statement`. `ModerationActions.StatementLabel`/`StatementHint` pick them for a
   bill's and an argument's actions; `RestoreForm.StatementHint`, `DigestModeration`'s `StatementForm` and
-  `VoteModerationPanel` carry the line under the label (`field__hint`, in `aria-describedby`). On the server one
+  `VoteClassificationDialog` carry the line under the label (`field__hint`, in `aria-describedby`). On the server one
   `StatementRequest` serves both: `StatementRequestValidator` (the shared `IValidator<StatementRequest>`) refuses a missing
   statement with `Statement.RequiredPlain` "Parašykite paaiškinimą.", and the endpoints whose statement goes to the author
   pick `StatementToAuthorRequestValidator` by type (`WithValidation<StatementRequest, StatementToAuthorRequestValidator>()`,
@@ -1354,7 +1357,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   and only the requested page becomes rows. With a search, or "Mano" with another filter (never "Mano" or "Aktualūs" alone; owner, 2026-12-29), the answer's `OtherTotal` is the same search's count in the
   other tab with only the filters `AppealList.OtherLink` carries (`BillListQuery.OtherOnly`: the committee and "Mano";
   no planned or committee-day box), which `AppealList` shows as "Rasta tarp baigtų svarstyti projektų" / "Rasta tarp svarstomų projektų". An MP's votes (`/p/{slug}/balsavimai`, `VoteList.OfMp`, design 7.3) are by day,
-  filtered by `?q=`, `?kas=`, `?balsas=` (the ballot's links with counts) and `?iki=`, 50 then +50 by `?rodyti=` (rows
+  filtered by `?q=`, `?kas=`, `?balsas=` ("Pagal balsą", a `SortBox` with counts) and `?iki=`, 50 then +50 by `?rodyti=` (rows
   `#vote-{n}`), at most 300, then "Ankstesni balsavimai" by `?iki=`; `GET /mps/{slug}/votes` takes `q`, `kind`, `choice`,
   `until`, `limit` (`MpVoteLimits`) and answers `Total` and `Counts`, counted in the database (`ParliamentQueries.MpVotesAsync`). Every "show more" is `<ShowMore>` (design 8.16.4, below); a press adds 50 rows or 20 texts (`ListPaging`,
   `ListPagingTests`). Every moderators' list keeps its hundred

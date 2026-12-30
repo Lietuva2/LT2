@@ -167,15 +167,15 @@ public sealed class ParliamentApiTests(DatabaseFixture database) : ApiTest(datab
 
         var page = await browser.Client.GetStringAsync($"/p/{Slug}/balsavimai", TestContext.Current.CancellationToken);
         page.ShouldContain($"<form class=\"list-filters\" method=\"get\" action=\"/p/{Slug}/balsavimai\" data-enhance role=\"search\" id=\"mp-votes-search\">");
-        page.ShouldContain($"<b aria-current=\"true\" id=\"mp-votes-all\">Visi <span class=\"num\">{all.Counts.All}</span></b>");
-        page.ShouldContain($"href=\"/p/{Slug}/balsavimai?balsas=pries\" id=\"mp-votes-against\"");
+        page.ShouldContain($"<b aria-current=\"true\" id=\"mp-votes-choice-all\">Visi <span class=\"num\">{all.Counts.All}</span></b>");
+        page.ShouldContain($"href=\"/p/{Slug}/balsavimai?balsas=pries\" id=\"mp-votes-choice-against\"");
         page.ShouldNotContain("id=\"mp-votes-clear\"");
 
         var against = await browser.Client.GetStringAsync($"/p/{Slug}/balsavimai?kas=etapai&balsas=pries", TestContext.Current.CancellationToken);
         against.ShouldContain("<input type=\"hidden\" name=\"balsas\" value=\"pries\" />");
         against.ShouldContain("<option value=\"etapai\" selected");
         against.ShouldContain($"href=\"/p/{Slug}/balsavimai\" id=\"mp-votes-clear\"");
-        against.ShouldContain("<b aria-current=\"true\" id=\"mp-votes-against\">");
+        against.ShouldContain("<b aria-current=\"true\" id=\"mp-votes-choice-against\">");
 
         var none = WebUtility.HtmlDecode(await browser.Client.GetStringAsync($"/p/{Slug}/balsavimai?q=XVP-9999", TestContext.Current.CancellationToken));
         none.ShouldContain("id=\"mp-votes-none\">Nerasta nė vieno balsavimo.");

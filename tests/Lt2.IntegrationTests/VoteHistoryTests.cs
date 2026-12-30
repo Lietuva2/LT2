@@ -431,6 +431,19 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
         (await OkAsync($"/seimas/balsavimai/{Procedural}")).ShouldNotContain("id=\"to-bill\"", customMessage: "a vote without a bill has none");
     }
 
+    [Fact]
+    public async Task The_day_of_a_vote_opens_the_first_section_of_its_page()
+    {
+        var page = await OkAsync($"/seimas/balsavimai/{Midnight}");
+        Regex.IsMatch(page, "id=\"vote-subject\"[^>]*>\\s*<h2[^>]*>[^<]*</h2>\\s*<p class=\"vote-held num\" id=\"vote-held\"><time datetime=\"\\d{4}-\\d\\d-\\d\\d\">\\d{4} m\\. ").ShouldBeTrue("the first line of what was voted on");
+        Regex.Count(page, "id=\"vote-held\"").ShouldBe(1);
+
+        // A procedural vote whose title is its wording has no such sheet: the result is the first section.
+        var own = await OkAsync("/seimas/balsavimai/99100101");
+        own.ShouldNotContain("id=\"vote-subject\"");
+        Regex.IsMatch(own, "<h2 id=\"h-result\"[^>]*>[^<]*</h2>\\s*<p class=\"vote-held num\" id=\"vote-held\">").ShouldBeTrue("the first line of the result");
+    }
+
     [Theory]
     [InlineData("Pritarta – dėl pritarimo po svarstymo", "Pritarta", "Dėl pritarimo po svarstymo")]
     [InlineData("Nepritarta – dėl Seimo nario pasiūlymo dėl 2 straipsnio", "Nepritarta", "Dėl Seimo nario pasiūlymo dėl 2 straipsnio")]

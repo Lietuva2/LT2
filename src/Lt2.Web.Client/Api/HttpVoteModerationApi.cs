@@ -3,7 +3,7 @@ using Lt2.Api.Contracts.Parliament;
 
 namespace Lt2.Web.Client.Api;
 
-/// <summary>The browser's <see cref="IVoteModerationApi"/> (design 7.2): the vote page's "Moderavimas" part.</summary>
+/// <summary>The browser's <see cref="IVoteModerationApi"/> (design 7.2): the vote page's "Moderuoti".</summary>
 internal sealed class HttpVoteModerationApi(ApiHttp http) : IVoteModerationApi
 {
     public Task<ApiResult<VoteClassificationResponse>> GetClassificationAsync(long voteId, CancellationToken cancellationToken = default) =>
