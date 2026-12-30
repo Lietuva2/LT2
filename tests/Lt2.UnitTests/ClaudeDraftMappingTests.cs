@@ -101,6 +101,7 @@ public sealed class ClaudeDraftMappingTests
     [Theory]
     [InlineData(BillDocumentKinds.ExplanatoryNote, "explanatory note (aiškinamasis raštas)")]
     [InlineData(BillDocumentKinds.BillText, "bill text (projekto tekstas)")]
+    [InlineData(BillDocumentKinds.Comparison, "comparison version (lyginamasis variantas)")]
     [InlineData(BillDocumentKinds.Pasted, "official text pasted by the moderator")]
     public void Each_kind_is_named_for_the_assistant(string kind, string name) => ClaudeDraftMapping.KindName(kind).ShouldBe(name);
 
