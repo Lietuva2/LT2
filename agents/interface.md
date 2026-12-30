@@ -19,7 +19,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   not a row gap); the right one holds only `.bill-grid__sides`, sticky by its foot with a least height, so it works in any window without script. The voting
   repeated under the two columns and all after it share one `.stack`, in which `.ask-again` is sticky, slim on a phone and in a low window; `.bill-page` on the page's box keeps its `.list-head` and `.tl-date` from sticking. The votes and the summaries, short lists both, stand side by side in `#bill-lists.lists.lists--two`, the
   front page's lists' own classes. A new part of the page is full-width unless it gets such a class. A vote's page is `.vote-grid`
-  (design 8.18): two equal columns, `#vote-subject` over `.vote-grid__side` at the left (its `.vote-grid__result` shares the voting's sticky rule) and `.vote-grid__votes` (`#vote-factions`, `#ballots`) at the right; `#debate` and `#debate-elsewhere`, before the votes in the markup as on a phone, are full-width in the third row, and a new full-width part is named there.
+  (design 8.18): two equal columns, `#vote-subject` over `.vote-grid__result` at the left and `.vote-grid__votes` (`#vote-factions`, `#ballots`) at the right; `#debate` and `#debate-elsewhere`, before the votes in the markup as on a phone, are full-width in the third row, and a new full-width part is named there.
 - **A server page's reads stop with its request.** The server's clients (`Server*Api`) are registered with `AddServerApi`
   (`Services/RequestCancellation`): a call that passes no token reads with the GET's `RequestAborted`, and a read stopped
   that way ends the render with `RequestEndedException` (answered 499 by `PageLoad`, nothing logged as an error; 503 when the page's time ran out), never
@@ -185,7 +185,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   first child (`position: sticky`, the sheet's colour, a `--rule` line under it, CSS only). The lengths are declared on
   every `.sheet`: `--list-head` (the row's height; an h3 row's sheet sets it itself through `:has`) places the wide
   screen's sticky `.tl-date` under it, and `--list-landing` (plus `--list-wrap` under 54rem) is the `scroll-margin-top`
-  of every element with an id after the row, so a new anchor in the list needs nothing. Not for prose, a record's
+  of every element with an id after the row, so a new anchor in the list needs nothing. On a bill's and a vote's page the row does not stick (`.bill-page`, `.vote-grid`). Not for prose, a record's
   details, forms or the bill page's side columns. **A list page whose list's sheet has no heading of its own** sticks
   its page head instead: `div.page-head#page-head` with the h1, a direct child of `main` (so it stays while the page's content scrolls past), on the ground's colour with the
   rule; a label or crumbs above it stay outside, and the lead and the filters follow in `div.stack.page-head__rest`. Its
