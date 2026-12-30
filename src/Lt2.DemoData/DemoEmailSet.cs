@@ -357,7 +357,7 @@ public static class DemoEmailSet
                     ],
                     3,
                     new SideProposal(Guid.Parse("0193a1b2-0000-7000-8000-0000000000e2"), "Pataisa įsigaliotų metais vėliau", true, 120),
-                    new SideProposal(Guid.Parse("0193a1b2-0000-7000-8000-0000000000e1"), "Mažesnis tarifas parduodant šeimos verslą", true, 310))) { ForConfirmed = 2041, AgainstConfirmed = 1283 },
+                    new SideProposal(Guid.Parse("0193a1b2-0000-7000-8000-0000000000e1"), "Mažesnis tarifas parduodant šeimos verslą", true, 310))) { PlainTitle = "Didinamas neapmokestinamųjų pajamų dydis", ForConfirmed = 2041, AgainstConfirmed = 1283 },
             new DeliveryParty(Bill, "Reformų partija", 410, 520),
             null);
         MpDigestBill Second() => new(

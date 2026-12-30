@@ -67,9 +67,10 @@ the changes below.
 - Collect with JS, keeping the output short (the tool cuts long results; read in parts if needed): for each
   `li.tl-item[id^="agenda-<date>-"]` of a taken day, the number from its `a.num[href^="/seimas/"]` and the title. A bill
   planned on several days is taken once, under its first day.
-- A row whose title link has the official title in fine print under it (`.tl-item__official`) has a readable title, and
-  a readable title only comes with a description (design 8.13.1): keep it, but put it after the rows without one. A row
-  without one may still have a description; step 2 decides either way.
+- A row's title link shows the bill's readable title alone when it has one, else the official title (which names a law:
+  "… įstatymo … pakeitimo įstatymo projektas"). A readable title only comes with a description (design 8.13.1): keep the
+  row, but put it after the rows with an official title. A row with an official title may still have a description;
+  step 2 decides either way.
 - On the agenda a described bill is normal, not a bug: in step 2 a person's description is skipped quietly
   ("jau aprašytas") rather than reported as a site bug.
 
@@ -81,8 +82,7 @@ the changes below.
   The sheet is not paged.
 - Collect with JS, keeping the output short: for each row of a taken committee day, the number from its
   `a.num[href^="/seimas/"]` and the title. A bill on several committee days, or also on the plenary agenda taken in the
-  same run, is taken once. A row with `.tl-item__official` under its title link has a readable title: put it last, as on
-  the agenda. A described bill is normal here too: "jau aprašytas", not a site bug.
+  same run, is taken once. A row whose title link is a readable title goes last, as on the agenda. A described bill is normal here too: "jau aprašytas", not a site bug.
 
 **From the latest votes:**
 
@@ -92,8 +92,7 @@ the changes below.
   `#home-voted-<date>-more` is left.
 - Collect with JS, keeping the output short: for each `li[id^="recent-"]` of a taken day, the bill's number from its
   `a.num[href^="/seimas/"]` and the title. A bill voted on several times (several stages, or both days) is taken once,
-  under its newest day. A row whose title link has `.tl-item__official` under it already has a readable title: put it
-  last, as on the agenda.
+  under its newest day. A row whose title link is a readable title goes last, as on the agenda.
 - Older days: the vote history `https://<site>/seimas/balsavimai?iki=<date>` lists days back from that date
   (`section` `#day-<date>`, rows `li.tl-item[id^="vote-"]` with the bill's `a[href^="/seimas/"]`); take only the days the
   user named, and the stage results only (the default list).
@@ -174,10 +173,10 @@ in a row and report.
 - From the queue: reload it. Bills saved in this run are gone from it: they wait on "Tikrintini aprašymai" as "DI tekstas
   neperžiūrėtas" until a moderator confirms or corrects them. Note any saved bill still in the queue.
 - From the agenda: reload it with the same grown days. Each bill saved in this run should now show its new short title
-  as the row's link, with the official title in fine print under it. Note any that does not. Also count, per day,
+  as the row's link, in place of the official title. Note any that does not. Also count, per day,
   those skipped as already described.
-- From the latest votes: reload the start page with the same grown days; each bill saved shows its new short title, the
-  official title in fine print under it. A finished bill saved in this run now has a closed record (its page says it is
+- From the latest votes: reload the start page with the same grown days; each bill saved shows its new short title
+  in place of the official one. A finished bill saved in this run now has a closed record (its page says it is
   closed, with nobody's side); that is expected.
 - Close both tabs.
 - Report in the user's language, one line per bill: the number (linked to `/seimas/<NUMBER>`), the short title saved,

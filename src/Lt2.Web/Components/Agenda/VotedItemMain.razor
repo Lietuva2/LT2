@@ -54,7 +54,7 @@
     /// <summary>The vote the row is: its page is where the title leads.</summary>
     [Parameter, EditorRequired] public long VoteId { get; set; }
 
-    /// <summary>The bill's readable title (design 8.13.1): the link, with <see cref="Title"/> under it; null for none.</summary>
+    /// <summary>The bill's readable title (design 8.13.1): the link, in place of <see cref="Title"/>; null for none.</summary>
     [Parameter] public string? PlainTitle { get; set; }
 
     [Parameter] public string? Stage { get; set; }

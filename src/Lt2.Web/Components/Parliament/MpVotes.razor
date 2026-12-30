@@ -128,13 +128,17 @@
         @* The MP's ballot, as on a vote's page (8.17): each counted within the search, the kind and the day, so they add up
            with the decisions by consensus and the votes without a result, which only "Visi" lists. With none, no link: nothing to open. *@
         <SortBox Id="mp-votes-choice" Label="@F.T["Ballots.ByChoice"]" Current="@(_state.Choice ?? "all")"
-                 Options="@([.. _choices.Select(c => new SortBox.SortOption(c.Choice ?? "all", ChoiceName(c.Choice), c.Count == 0 ? null : _state.WithBallot(c.Choice), c.Count))])" />
+                 Options="@([.. BallotCounts.Select(c => new SortBox.SortOption(c.Choice ?? "all", ChoiceName(c.Choice), c.Count == 0 ? null : _state.WithBallot(c.Choice), c.Count))])" />
     };
 
     private MpProfileResponse? _mp;
     private MpVotesResponse? _votes;
     private VoteListState _state = VoteList.OfMp("").Read();
-    private IReadOnlyList<(string? Choice, int Count)> _choices = [];
+
+    /// <summary>Read from the votes where it is drawn: the page is also drawn at a wait, before everything below is read.</summary>
+    private IEnumerable<(string? Choice, int Count)> BallotCounts => _votes?.Counts is not { } c ? [] :
+        [(null, c.All), (BallotChoices.For, c.For), (BallotChoices.Against, c.Against), (BallotChoices.Abstain, c.Abstain), (BallotChoices.DidNotVote, c.DidNotVote)];
+
     private DateTimeOffset? _updatedAt;
 
     /// <summary>What the same search, filters and ballot find in all, and on the marked bills (design 8.18).</summary>
@@ -211,8 +215,6 @@
         (_all, _marked) = (whole.AllTotal, whole.BroadInterestTotal);
         _mine = _state.Mine ? _votes.Total : member ? (await ReadAsync(mine: true))?.Total : null;
 
-        var c = _votes.Counts;
-        _choices = [(null, c.All), (BallotChoices.For, c.For), (BallotChoices.Against, c.Against), (BallotChoices.Abstain, c.Abstain), (BallotChoices.DidNotVote, c.DidNotVote)];
         _updatedAt = (await Meta.GetImportsAsync()).Value?.Sources.FirstOrDefault()?.LastSuccessAt;
     }
 

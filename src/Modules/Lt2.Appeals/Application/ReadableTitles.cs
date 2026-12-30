@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Lt2.Appeals.Application;
 
 /// <summary>
-/// <see cref="IReadableTitles"/> for members' emails (design 8.13.1, "Off the site"): an open or closed record's readable title
+/// <see cref="IReadableTitles"/> for members' emails and the summaries to MPs (design 8.13.1, "Off the site"): an open or closed record's readable title
 /// whatever its source, left out while a report about its description is open.
 /// </summary>
 internal sealed class ReadableTitles(IDbContextFactory<AppealsDb> contexts) : IReadableTitles

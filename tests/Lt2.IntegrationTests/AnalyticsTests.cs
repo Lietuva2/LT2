@@ -178,7 +178,6 @@ public sealed class AnalyticsTests(DatabaseFixture database) : ApiTest(database)
             plain.Bills.Single(b => b.Number == Bill).PlainTitle.ShouldBeNull();
             var withoutTitle = TableRow(WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/statistika")), Bill);
             withoutTitle.ShouldContain($"<a href=\"/seimas/{Bill}\">{official}</a>");
-            withoutTitle.ShouldNotContain("tl-item__official");
 
             // A correction of the closed record's title is a change of the record: the kept copy is made again.
             (await moderator.Browser.SendAsync(HttpMethod.Put, AppealRoutes.BillDescriptionOf(Bill),
@@ -189,7 +188,8 @@ public sealed class AnalyticsTests(DatabaseFixture database) : ApiTest(database)
             answer.Bills.Single(b => b.Number == Bill).Title.ShouldBe(official);
 
             var row = TableRow(WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/statistika")), Bill);
-            row.ShouldContain($"<a href=\"/seimas/{Bill}\">{Readable}</a><span class=\"fine tl-item__official\">{official}</span>");
+            row.ShouldContain($"<a href=\"/seimas/{Bill}\">{Readable}</a>");
+            row.ShouldNotContain(official, customMessage: "the readable title stands alone (owner, 2026-12-30)");
         }
         finally
         {

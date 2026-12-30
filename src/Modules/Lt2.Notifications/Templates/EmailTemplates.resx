@@ -74,6 +74,7 @@
 <data name="Digest.Subject" xml:space="preserve"><value>Lietuva 2.0 suvestinė Seimo nariams, {0}</value></data>
 <data name="Digest.SubjectBeforeCommittee" xml:space="preserve"><value>Lietuva 2.0 suvestinė prieš komiteto {0} posėdį</value></data>
 <data name="Digest.Intro" xml:space="preserve"><value>projektų šioje suvestinėje: {0}. Dėl jų į Seimo narius kreipiasi Lietuva 2.0 dalyviai.</value></data>
+<data name="Digest.OfficialTitle" xml:space="preserve"><value>Oficialus pavadinimas: {0}</value></data>
 <data name="Digest.Planned" xml:space="preserve"><value>Planuojama {0} d.</value></data>
 <data name="Digest.For" xml:space="preserve"><value>  Prašo balsuoti už: {0}</value></data>
 <data name="Digest.Against" xml:space="preserve"><value>  Prašo balsuoti prieš: {0}</value></data>

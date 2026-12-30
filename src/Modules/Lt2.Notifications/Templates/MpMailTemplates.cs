@@ -150,7 +150,7 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
 
     /// <summary>
     /// One bill (appendix A) as text and as a card modelled on the public copy (<c>DigestPage.razor</c>): the number muted
-    /// before the title, which links to the bill's page; the stage and planned day as one muted line; the two counts large in the
+    /// before the title (the readable one, with the official one small under it, design 8.13.1), which links to the bill's page; the stage and planned day as one muted line; the two counts large in the
     /// side's colour with a proportion bar and the "older than 30 days" figure as a small note; the party lines; each side's
     /// arguments under its heading; then one action: the MP's own response with its link, or the button to answer. The text part
     /// has the same lines, each address once.
@@ -164,10 +164,16 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         var html = new StringBuilder("<div style=\"margin:0 0 20px;padding:16px;border:1px solid #e2e8f0;border-radius:8px;background-color:#f8fafc;color:#1e293b\">");
         void Line(string line) => text.Append('\n').Append(line);
 
-        text.Append(CultureInfo.InvariantCulture, $"{item.BillNumber} · {item.BillTitle}");
+        text.Append(CultureInfo.InvariantCulture, $"{item.BillNumber} · {item.PlainTitle ?? item.BillTitle}");
         html.Append("<h3 style=\"margin:0 0 4px;font-size:18px;line-height:1.35;font-weight:700\"><span style=\"color:#64748b;font-weight:600\">")
             .Append(EmailLayout.Encode(item.BillNumber)).Append("</span> <a href=\"").Append(System.Net.WebUtility.HtmlEncode(billLink))
-            .Append("\" style=\"color:#1e293b\">").Append(EmailLayout.Encode(item.BillTitle)).Append("</a></h3>");
+            .Append("\" style=\"color:#1e293b\">").Append(EmailLayout.Encode(item.PlainTitle ?? item.BillTitle)).Append("</a></h3>");
+        if (item.PlainTitle is not null)
+        {
+            var official = l.Format("Digest.OfficialTitle", item.BillTitle);
+            Line(official);
+            html.Append("<p style=\"margin:0 0 4px;font-size:13px;line-height:1.4;color:#64748b\">").Append(EmailLayout.Encode(official)).Append("</p>");
+        }
 
         var stage = item.Stage is { } s && l["Stage." + s] is { ResourceNotFound: false } name ? Capital(name.Value) : null;
         string? when = null;

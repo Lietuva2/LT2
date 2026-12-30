@@ -1284,6 +1284,7 @@
   <data name="DigMod.Approved" xml:space="preserve"><value>Patvirtinta {0}</value></data>
   <data name="DigMod.Line.dropped" xml:space="preserve"><value>Suvestinė neišsiųsta, nes siuntimo metu joje nebebuvo projektų</value></data>
   <data name="DigMod.PerMp" xml:space="preserve"><value>Čia – visiems Seimo nariams bendra suvestinės dalis. Partijos rėmėjų skaičiai, paties Seimo nario atsakymas ir asmeninės nuorodos kiekvienam Seimo nariui skiriasi.</value></data>
+  <data name="DigMod.OfficialTitle" xml:space="preserve"><value>Oficialus pavadinimas: {0}</value></data>
   <data name="DigMod.Planned" xml:space="preserve"><value>Planuojama {0}</value></data>
   <data name="DigMod.Held" xml:space="preserve"><value>Siuntimas sulaikytas: į šią suvestinę nepateks</value></data>
   <data name="DigMod.Leaves.moved" xml:space="preserve"><value>Posėdžio darbotvarkėje nebėra: į šią suvestinę nepateks</value></data>

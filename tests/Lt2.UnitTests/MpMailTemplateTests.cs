@@ -41,6 +41,27 @@ public sealed class MpMailTemplateTests
         recipient == "official" ? null : MpMailPaths.StopCopies(Token),
         new DeliveryRef(Guid.NewGuid(), "laima-uosyte", recipient));
 
+    /// <summary>Design 8.4, 8.13.1 (owner, 2026-12-30): the readable title leads and links, the official one stands under it, in both parts.</summary>
+    [Fact]
+    public void A_bill_leads_with_its_readable_title_and_has_the_official_one_under_it()
+    {
+        const string Title = "Gyventojų pajamų mokesčio įstatymo pataisa";
+        var plain = Bill("XVP-0412");
+        var readable = plain with { Item = plain.Item with { PlainTitle = "Didinamas <b>neapmokestinamųjų</b> pajamų dydis" } };
+
+        var mail = Templates().Digest(Email() with { Bills = [readable] });
+        mail.TextBody.ShouldContain("XVP-0412 · Didinamas <b>neapmokestinamųjų</b> pajamų dydis\nOficialus pavadinimas: " + Title + "\n");
+        var html = System.Net.WebUtility.HtmlDecode(mail.HtmlBody!);
+        mail.HtmlBody!.ShouldNotContain("<b>neapmokestinamųjų</b>", customMessage: "plain text, encoded on output");
+        html.ShouldContain("pajamų dydis</a></h3>");
+        html.ShouldContain(">Oficialus pavadinimas: " + Title + "</p>");
+
+        var without = Templates().Digest(Email());
+        without.TextBody.ShouldContain("XVP-0412 · " + Title);
+        without.TextBody.ShouldNotContain("Oficialus pavadinimas");
+        without.HtmlBody!.ShouldNotContain("Oficialus pavadinimas");
+    }
+
     /// <summary>Design 8.33.7: an argument about a proposal to the bill says which in both parts, and that AI wrote the title when it did.</summary>
     [Fact]
     public void An_argument_about_a_proposal_says_which_one()

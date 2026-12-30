@@ -386,7 +386,7 @@
                                         <li class="small">
                                             @if (vote.PlainTitle is not null)
                                             {
-                                                @* Design 8.13.1: the readable title leads, the official one in fine print under it. *@
+                                                @* Design 8.13.1: the readable title is the link, alone; the number stands before it. *@
                                                 @(vote.BillNumber + " ")<BillTitleLink Class="" Href="@VoteLinks.Page(vote.VoteId)" Title="@vote.Title" PlainTitle="@vote.PlainTitle" />
                                             }
                                             else

@@ -3,7 +3,7 @@ using Lt2.Web.Client.Components;
 
 namespace Lt2.UnitTests.Components;
 
-/// <summary>Design 8.13.1: a bill's title in a list row, the readable title as the link with the official one in fine print under it.</summary>
+/// <summary>Design 8.13.1: a bill's title in a list row, the readable title as the link, alone, or the official one where there is none.</summary>
 public sealed class BillTitleLinkTests : BunitContext
 {
     private const string Official = "Gyventojų pajamų mokesčio įstatymo 20 straipsnio pakeitimo įstatymo projektas";
@@ -19,26 +19,23 @@ public sealed class BillTitleLinkTests : BunitContext
         });
 
     [Fact]
-    public void Without_a_readable_title_the_official_title_is_the_link_and_nothing_stands_under_it()
+    public void Without_a_readable_title_the_official_title_is_the_link()
     {
         var link = Render(null);
         var a = link.Find("a");
         a.TextContent.ShouldBe(Official);
         a.GetAttribute("href").ShouldBe("/seimas/XVP-0412");
         a.ClassList.ShouldContain("tl-item__title");
-        link.FindAll(".tl-item__official").ShouldBeEmpty();
+        link.FindAll("*").Count.ShouldBe(1, "the link is all there is");
     }
 
     [Fact]
-    public void With_a_readable_title_it_is_the_link_and_the_official_title_stands_under_it_in_fine_print()
+    public void With_a_readable_title_it_is_the_link_alone_without_the_official_title()
     {
         var link = Render("Didinamas neapmokestinamųjų pajamų dydis");
         link.Find("a").TextContent.ShouldBe("Didinamas neapmokestinamųjų pajamų dydis");
-        var official = link.Find("span.tl-item__official");
-        official.TextContent.ShouldBe(Official);
-        official.ClassList.ShouldContain("fine");
-        link.FindAll("a").Count.ShouldBe(1, "the official title is not a second link");
-        link.Markup.IndexOf("<span", StringComparison.Ordinal).ShouldBeGreaterThan(link.Markup.IndexOf("</a>", StringComparison.Ordinal));
+        link.FindAll("*").Count.ShouldBe(1, "the link is all there is");
+        link.Markup.ShouldNotContain(Official);
     }
 
     [Fact]
@@ -54,11 +51,12 @@ public sealed class BillTitleLinkTests : BunitContext
     [Fact]
     public void Both_titles_are_plain_text_encoded_on_output()
     {
-        var link = Render<BillTitleLink>(p => p.Add(c => c.Href, "/x").Add(c => c.Title, "<b>oficialus</b> & kita").Add(c => c.PlainTitle, "<script>alert(1)</script>"));
-        link.FindAll("script").ShouldBeEmpty();
-        link.FindAll("b").ShouldBeEmpty();
-        link.Find("a").TextContent.ShouldBe("<script>alert(1)</script>");
-        link.Find("span.tl-item__official").TextContent.ShouldBe("<b>oficialus</b> & kita");
-        link.Markup.ShouldContain("&lt;script&gt;");
+        var plain = Render<BillTitleLink>(p => p.Add(c => c.Href, "/x").Add(c => c.Title, "Oficialus").Add(c => c.PlainTitle, "<script>alert(1)</script>"));
+        plain.FindAll("script").ShouldBeEmpty();
+        plain.Find("a").TextContent.ShouldBe("<script>alert(1)</script>");
+        plain.Markup.ShouldContain("&lt;script&gt;");
+        var official = Render<BillTitleLink>(p => p.Add(c => c.Href, "/x").Add(c => c.Title, "<b>oficialus</b> & kita"));
+        official.FindAll("b").ShouldBeEmpty();
+        official.Find("a").TextContent.ShouldBe("<b>oficialus</b> & kita");
     }
 }

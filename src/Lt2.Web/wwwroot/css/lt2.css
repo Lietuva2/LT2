@@ -1635,8 +1635,6 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 #appeals > .tl-item:first-child { border-top: 0; padding-block-start: 0; }
 .tl-item__main { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; }
 .tl-item__title { font-weight: 700; color: var(--ink); overflow-wrap: break-word; }
-/* Design 8.13.1: the official title in fine print under a bill's readable title (BillTitleLink). */
-.tl-item__official { display: block; margin-top: 2px; overflow-wrap: break-word; }
 /* Design 8.13.1: on the description's history, a title change and a text change of one edit stand apart. */
 .history-title + .history-description, .history-url, .history-statement { margin-block-start: var(--sp-3); }
 .history-url a { overflow-wrap: anywhere; }

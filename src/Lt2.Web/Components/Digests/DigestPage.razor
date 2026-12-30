@@ -90,7 +90,14 @@
                                     <a class="tag" href="/komitetai/@Uri.EscapeDataString(committee.Committee)">@T.Format("InCommittee", committee.CommitteeName, F.T["Month." + committee.Day.Month], committee.Day.Day)</a>
                                 }
                             </div>
-                            <h3><a href="/seimas/@Uri.EscapeDataString(item.BillNumber)">@item.BillTitle</a></h3>
+                            <div class="stack stack--tight">
+                                <h3><a href="/seimas/@Uri.EscapeDataString(item.BillNumber)">@(item.PlainTitle ?? item.BillTitle)</a></h3>
+                                @if (item.PlainTitle is not null)
+                                {
+                                    @* Design 8.4, 8.13.1 (owner, 2026-12-30): only here the official title stands under the readable one, as in the email. *@
+                                    <p class="fine">@T.Format("Digests.OfficialTitle", item.BillTitle)</p>
+                                }
+                            </div>
                             <div class="pair pair--keep">
                                 <div class="figure figure--for figure--m">
                                     <span class="label">@U["Sides.for"]</span>

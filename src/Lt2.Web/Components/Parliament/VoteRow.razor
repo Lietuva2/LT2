@@ -6,7 +6,7 @@
     <div class="rows__main">
         @if (Vote.Bill is { } bill)
         {
-            @* Design 8.13.1: the bill's readable title leads, with the official title under it. *@
+            @* Design 8.13.1: the bill's readable title leads, alone, as in every list. *@
             <Lt2.Web.Client.Components.BillTitleLink Href="@VoteLinks.Page(Vote.Id)" Title="@bill.Title" PlainTitle="@bill.PlainTitle" />
         }
         else

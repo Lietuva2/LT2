@@ -117,9 +117,8 @@ hiding deletes them.
 version `2026-11-13`) is given against the form's text, which states the value of `Digest:PartyGroupMinimum` as it
 holds then; a later lower value changes what that consent described.
 
-**8.4 The readable title and the description in summaries to MPs.** Summaries and their public copy carry the
-official title and no description (8.13.1). Whether they may carry the readable title or the AI description is to be
-discussed with MPs first.
+**8.4 The description in summaries to MPs.** Summaries and their public copy carry the readable and the official title and
+no description (8.13.1). Whether they may carry the AI description is to be discussed with MPs first.
 
 **8.4 The entered agenda.** A sitting the Seimas cancels keeps its entered rows: an empty list is refused, and a
 moderator's correction moves a bill but cannot take it off the agenda. If needed: "Posėdis atšauktas" on the agenda's
@@ -365,7 +364,8 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.13.4: "Aktualūs": the filter and its hint (`AppealText` `List.BroadInterest*`), the switch over the lists (`Interest.Switch*`, `Interest.Mine*`, `Interest.All`, `Interest.ToAll*`), the agenda's days (`PageText` `Agenda.BillsOf.*`, `Agenda.DayFilteredNone`, `Agenda.CommitteesFilteredNone`), the bill page's tag (`Interest.*`), the
   methodology (`Method.Interest*`), the moderators' two actions (`AppealUi` `Mod.*interest`), the setting's help, the privacy
   notice's `Privacy.Others.2`, and the reasons the AI writes.
-- 8.13.1: "Trumpas pavadinimas", its hint, "Oficialus pavadinimas: …", "Oficialus" alone on a phone, and the readable-title rules in both prompts.
+- 8.13.1: "Trumpas pavadinimas", its hint, "Oficialus pavadinimas: …", "Oficialus" alone on a phone, the readable-title rules in both prompts, and the
+  methodology's sentence on what the summaries carry (`Method.Descriptions.NotSent`).
 - 7.2: how a bill ended: the vote page's line "Seimo duomenyse prie šio balsavimo parašyta „Sprendimas nepriimtas“, tačiau
   „e-seimas“ skelbia, kad tą dieną teisės aktas priimtas, todėl projektą laikome priimtu." (`ParliamentText`
   `Vote.AdoptedByStatus`), the row's "Būsena" with "Atmestas" or "Atsiimtas" (`PageText` `Row.State*`), the bill page's "Registruotas {0}"

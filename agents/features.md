@@ -990,7 +990,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   `DescriptionRevisionResponse.TextChanged`/`TitleChanged`). The moderator's form (`ModerationActions`, "describe") has the
   field `describe-title-{Key}` above the description (parameter `CurrentPlainTitle`; the draft fills it) and sends
   `ModeratorDescriptionRequest.PlainTitle`. A list row is `BillTitleLink` (`Lt2.Web.Client/Components`): the readable title as
-  the link, the official one in `span.tl-item__official` under it, the row's tags above; used by `TimelineItem` (front page,
+  the link, alone (the official one is only on the bill's and a vote's page), the row's tags above; used by `TimelineItem` (front page,
   agenda, `/projektai`), `VotedItemMain` (front page and `/seimas/balsavimai` through `VoteTimeline`), `VoteRow` (MP votes,
   MP profile, faction and committee pages), `MyBillRow` (`Mano projektai`, the front page's own bills) and the statistics
   list. The titles come from the Appeals module once per answer (open and closed records only): with each row's state where the
@@ -999,8 +999,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   states), `ParliamentReads` (`BillLink.PlainTitle` on every list of votes), `FollowReads` (`FollowedBillResponse.PlainTitle`),
   `AnalyticsReads` (`BillComparisonResponse` from the closed records, `SplitVoteResponse` from the discussed bills' states and
   `PlainTitlesAsync` for the rest); the Appeals lists carry `BillRefResponse.PlainTitle`. Inside the module every list's row
-  (active, closed tab, `BillStatesAsync`) is composed by one `AppealReads.RowStatesAsync` (counts, threshold, arguments). Not on the
-  summaries (`DigestPage`), MP responses, the moderation queues' bill lines or emails to MPs. Members' emails take it through
+  (active, closed tab, `BillStatesAsync`) is composed by one `AppealReads.RowStatesAsync` (counts, threshold, arguments). On the
+  summaries (email, `DigestPage`, `DigestModeration`) it leads with the official one small under it: `DigestCandidate.PlainTitle` from
+  `IReadableTitles`, kept in `digest_item.plain_title`. Not on MP responses, the moderation queues' bill lines or emails to MPs. Members' emails take it through
   `IReadableTitles` (SharedKernel, implemented by Appeals' `ReadableTitles`; none while a report about the description is
   open): the follow notices with `IBillCatalogue.FindManyAsync(titles, …)`, Appeals' notices with `AppealReads.MailBillAsync`. The bill's page (`BillPage`): the
   readable title is the `<h1>` and the `<PageTitle>`, then `OfficialTitle.razor` (`details#official-title`, last in `.follow-line__what`; owner, 2026-12-28 and 2026-12-30), with no

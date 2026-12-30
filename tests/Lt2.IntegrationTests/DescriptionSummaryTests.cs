@@ -975,7 +975,7 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
     }
 
     [Fact]
-    public async Task Summaries_to_MPs_and_their_public_copies_carry_no_description()
+    public async Task Summaries_to_MPs_and_their_public_copies_carry_the_readable_title_and_no_description()
     {
         await FreshAsync();
         using var admin = await StaffMembers.SharedAsync(Summaries, Database, "administrator");
@@ -1020,10 +1020,29 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
             var html = WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/suvestines/" + date));
             html.ShouldContain(AppealSteps.ThirdBill);
             html.ShouldNotContain(Marker, Case.Insensitive);
+
+            // Design 8.4, 8.13.1 (owner, 2026-12-30): the readable title leads, an AI one included, with the official one under it.
+            var item = weekly.Items.Single(i => i.BillNumber == AppealSteps.ThirdBill);
+            item.PlainTitle.ShouldBe(SummaryAssistant.Title(AppealSteps.ThirdBill));
+            item.BillTitle.ShouldNotBe(item.PlainTitle);
+            html.ShouldContain($"<h3><a href=\"/seimas/{AppealSteps.ThirdBill}\">{item.PlainTitle}</a></h3>");
+            html.ShouldContain($"<p class=\"fine\">Oficialus pavadinimas: {item.BillTitle}</p>");
             var screen = await moderator.Browser.GetJsonAsync<DigestModerationResponse>(DigestRoutes.Moderation);
             var shown = System.Text.Json.JsonSerializer.Serialize(screen.Runs.Single(r => r.Id == weekly.Id));
             shown.ShouldContain(AppealSteps.ThirdBill);
             shown.ShouldNotContain(Marker, Case.Insensitive);
+            screen.Runs.Single(r => r.Id == weekly.Id).Items.Single(i => i.BillNumber == AppealSteps.ThirdBill).PlainTitle.ShouldBe(item.PlainTitle);
+
+            // While a report about the description is open, a summary has the official title alone; one that went keeps what it said.
+            using (var reported = await member.PostAsync(AppealRoutes.Reports, new ReportRequest { TargetKind = "record", TargetId = record, Ground = "inaccurate", Text = "Netikslu." }))
+            {
+                reported.StatusCode.ShouldBe(HttpStatusCode.NoContent, await reported.Content.ReadAsStringAsync());
+            }
+
+            await using var later = Summaries.Services.CreateAsyncScope();
+            (await later.ServiceProvider.GetRequiredService<IDigestSource>().CandidateAsync(record, TestContext.Current.CancellationToken))!.PlainTitle.ShouldBeNull();
+            (await stranger.GetJsonAsync<List<DigestRunResponse>>(DigestRoutes.DigestOn(monday))).SelectMany(r => r.Items)
+                .Single(i => i.BillNumber == AppealSteps.ThirdBill).PlainTitle.ShouldBe(item.PlainTitle);
         }
         finally
         {

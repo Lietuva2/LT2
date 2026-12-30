@@ -105,6 +105,9 @@ internal sealed class DigestItem
 
     public string BillTitle { get; set; } = "";
 
+    /// <summary>The bill's readable title (design 8.13.1), which leads with the official one under it; null for none, and in a snapshot from before it was kept.</summary>
+    public string? PlainTitle { get; set; }
+
     public string? Stage { get; set; }
 
     public DateOnly? PlannedDate { get; set; }

@@ -192,6 +192,9 @@ public sealed record DigestItemInfo(
     DigestItemCommittee? Committee = null,
     Lt2.SharedKernel.DigestProposals? Proposals = null)
 {
+    /// <summary>The bill's readable title (design 8.13.1), which leads with the official one under it; null for none.</summary>
+    public string? PlainTitle { get; init; }
+
     /// <summary>Of each side, the confirmed persons (design 6.6); null when too few to say.</summary>
     public int? ForConfirmed { get; init; }
 
@@ -274,6 +277,9 @@ public sealed record DigestReviewItem(
     Lt2.SharedKernel.DigestProposals? Proposals = null,
     string? Leaves = null)
 {
+    /// <summary>The bill's readable title (design 8.13.1), which leads with the official one under it; null for none.</summary>
+    public string? PlainTitle { get; init; }
+
     /// <summary>Of each side, the confirmed persons (design 6.6); null when too few to say.</summary>
     public int? ForConfirmed { get; init; }
 

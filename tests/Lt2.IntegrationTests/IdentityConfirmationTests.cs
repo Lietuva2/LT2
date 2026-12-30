@@ -378,6 +378,8 @@ public sealed class IdentityConfirmationTests(DatabaseFixture database) : ApiTes
         finally
         {
             await mp.Browser.DeleteAccountAsync();
+            // The account's last email goes to the official address (design 8.5.2), which the MP mail tests share.
+            await Database.ExecuteAsync("DELETE FROM notify.outbox WHERE lower(payload->>'to') = lower(@a)", ("a", MpSteps.Uosyte.Address));
         }
     }
 
