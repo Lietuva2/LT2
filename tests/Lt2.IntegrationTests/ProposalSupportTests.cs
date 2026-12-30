@@ -361,7 +361,7 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
         own.ShouldContain("<b aria-current=\"page\" id=\"interest-mine\">Mano <span class=\"num\">1</span></b>");
         own.ShouldContain("<input type=\"hidden\" name=\"mano\" value=\"taip\"", customMessage: "a search stays in \"Mano\"");
         own.ShouldContain("href=\"/projektai/pasiulymai?rikiuoti=naujausi&mano=taip\" id=\"sort-naujausi\"", customMessage: "an order keeps it");
-        own.ShouldContain("<a href=\"/projektai/pasiulymai\" id=\"to-all\">Visi projektai su pasiūlymais: ");
+        own.ShouldContain("<a href=\"/projektai/pasiulymai\" id=\"to-all\">Visi svarstomi projektai su pasiūlymais: ");
         own.ShouldNotContain("id=\"proposal-clear\"", customMessage: "it is no filter to clear");
 
         // Owner, 2026-12-30: its number stays when another part is shown, of what the same search and filters find.
