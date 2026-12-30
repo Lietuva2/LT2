@@ -251,7 +251,7 @@ h1[tabindex="-1"]:focus { outline: none; }
 .vote-grid > .vote-grid__side:first-child { grid-row: 1 / 3; }
 .vote-grid .vote-grid__result { align-self: stretch; }
 .vote-grid > .vote-grid__votes { grid-column: 2; grid-row: 1 / 3; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); }
-.vote-grid > :is(#debate, #debate-elsewhere) { grid-column: 1 / -1; }
+.vote-grid > :is(#debate, #debate-elsewhere) { grid-column: 1 / -1; grid-row: 3; }
 /* Design 8.13.1 (owner, 2026-12-28): the official title one press away, in the row under the heading. Opened, its text takes
    the whole next line of that row, so the press moves nothing beside it; a browser that cannot place it so opens it under its link.
    A vote's page opens the bill's description the same way (design 8.18). */
@@ -594,7 +594,7 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
   .bill-grid > .bill-grid__about { grid-row: auto; }
   .bill-grid > .bill-grid__sides { position: static; min-block-size: 0; }
   .vote-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: var(--sp-7); }
-  .vote-grid > .vote-grid__side:first-child { grid-row: auto; }
+  .vote-grid > :is(.vote-grid__side:first-child, #debate, #debate-elsewhere) { grid-row: auto; }
   .vote-grid .vote-grid__result { position: static; min-block-size: 0; }
   .vote-grid > .vote-grid__votes { grid-column: 1; grid-row: auto; gap: var(--sp-7); }
 }

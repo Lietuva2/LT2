@@ -222,6 +222,20 @@
             </section>
         </div></div>
 
+        @if (v.Debate is { } debate)
+        {
+            @* Design 8.29.3: who spoke on the vote's item and what they said: right after the result on a phone, under both columns at the page's width on a wide screen (owner, 2026-12-30). *@
+            <VoteDebate Debate="debate" Stage="@vote.Stage" Kind="@vote.Kind" />
+        }
+        else if (v.DebateVote is { } stands)
+        {
+            @* Design 8.29.3, "On one vote": beside an amendment or a date the sides would read as being on that. *@
+            <section class="sheet stack stack--tight" id="debate-elsewhere" aria-labelledby="h-debate">
+                <h2 id="h-debate">@F.T["Debate.Title"]</h2>
+                <p>@F.T["Debate.Elsewhere"] <a href="@Lt2.Vocabulary.VoteLinks.Page(stands.Id)#debate" id="to-debate">@DebateVoteName(stands)</a></p>
+            </section>
+        }
+
         @if (v.Ballots.Count > 0)
         {
             <div class="vote-grid__votes">
@@ -245,20 +259,6 @@
                 </section>
                 <VoteBallots VoteId="vote.Id" Ballots="v.Ballots" Factions="v.Factions" />
             </div>
-        }
-
-        @if (v.Debate is { } debate)
-        {
-            @* Design 8.29.3: who spoke on the vote's item and what they said, at the page's width, after all that says how the Seimas voted. *@
-            <VoteDebate Debate="debate" Stage="@vote.Stage" Kind="@vote.Kind" />
-        }
-        else if (v.DebateVote is { } stands)
-        {
-            @* Design 8.29.3, "On one vote": beside an amendment or a date the sides would read as being on that. *@
-            <section class="sheet stack stack--tight" id="debate-elsewhere" aria-labelledby="h-debate">
-                <h2 id="h-debate">@F.T["Debate.Title"]</h2>
-                <p>@F.T["Debate.Elsewhere"] <a href="@Lt2.Vocabulary.VoteLinks.Page(stands.Id)#debate" id="to-debate">@DebateVoteName(stands)</a></p>
-            </section>
         }
     </div>
 
