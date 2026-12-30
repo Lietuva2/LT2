@@ -918,7 +918,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   2026-11-18), "Plačiau" to
   `/metodika#arguments`; the same served markup for everyone, gone for the MP's own account once the island runs.
 - **The bill's page (design 8.12.1, owner 2026-11-17).** The header: "Projektai / Įstatymo projektas XVP-0412" (no label
-  line), the title, one `.follow-line` (the stage tags, "Planuojama …", then `FollowButton`); header and body in a
+  line), the title, one `.follow-line` of two groups (`__what`: the stage tags, `OfficialTitle`; `__do`: `FollowButton`, `BillModeration`, `ShareBill`); header and body in a
   `.stack--snug` (16px apart, owner 2026-11-18). Then one `.bill-grid` whose parts stand in a phone's order (owner, 2026-12-28):
   `.bill-grid__about`, `.bill-grid__result`, `.bill-grid__sides` (round `#sides`, sticky), `.bill-grid__stages` (`#stages` with
   `#planned-source` and `DateFlagForm`); then in one `.stack`
@@ -998,7 +998,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   summaries (`DigestPage`), MP responses, the moderation queues' bill lines or emails to MPs. Members' emails take it through
   `IReadableTitles` (SharedKernel, implemented by Appeals' `ReadableTitles`; none while a report about the description is
   open): the follow notices with `IBillCatalogue.FindManyAsync(titles, …)`, Appeals' notices with `AppealReads.MailBillAsync`. The bill's page (`BillPage`): the
-  readable title is the `<h1>` and the `<PageTitle>`, then `OfficialTitle.razor` (`details#official-title`, last in `.follow-line`; owner, 2026-12-28), with no
+  readable title is the `<h1>` and the `<PageTitle>`, then `OfficialTitle.razor` (`details#official-title`, last in `.follow-line__what`; owner, 2026-12-28 and 2026-12-30), with no
   label of its own (the source's label is the description's, `#description-source`, owner 2026-11-29); the link preview carries it
   and the description whatever their source, unless a report about the description is open
   (`BillRecordResponse.DescriptionReported`, owner, 2026-11-26). The vote's page (`VotePage`, `ParliamentReads.VoteAsync` titles `VoteResponse`'s bill too):
@@ -1389,7 +1389,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   front page and the moderators' "Projektai be aprašymo" (the one list of bills that shows the number); nothing at zero (`FollowerLine`, inside `FollowButton` (`Followers`) so the person's own "Sekti" moves it at once). Counted from `notify.follow` when the answer is made, through `IFollowerCounts` (SharedKernel,
   Notifications): a number only. The last three points are the designer's proposals awaiting the owner.
 - **One compact follow line (owner, 2026-11-17)** under the title of a bill, an MP, an organisation and a member: the page's
-  tags in a `.follow-line` row, then `FollowButton`: "Sekti" (a visitor's a sign-in link back), "Sekėjai: n", and one hint
+  tags in `.follow-line__what`, then in `.follow-line__do` `FollowButton`: "Sekti" (a visitor's a sign-in link back), "Sekėjai: n", and one hint
   "Kas yra sekimas?" (`Follow.Hint`); the button and the account list's "Nebesekti" are `.btn--compact` (owner, 2026-11-18) whose answer is the kind's `Follow.What.*` (a visitor's `Follow.SignIn.*`) and
   `Follow.Private` (nobody sees who follows; what the number is), "Plačiau" to `/metodika#following`. `FollowerLine` keeps its
   own "Kas yra sekėjai?" only where it stands without the button (`WithHint`: a closed organisation, the member's own page).

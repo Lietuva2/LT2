@@ -52,7 +52,7 @@ public sealed class VisitorIslandTests(DatabaseFixture database) : ApiTest(datab
         foreach (var browser in new[] { visitor, member })
         {
             var html = await PageAsync(browser, "/seimas/XVP-0412");
-            html.ShouldContain("id=\"share-bill\" data-share=\"/seimas/XVP-0412\"");
+            html.ShouldContain("id=\"share-bill\" aria-label=\"Dalintis\" title=\"Dalintis\" data-share=\"/seimas/XVP-0412\"");
             html.ShouldContain("js/lt2-share");
         }
     }

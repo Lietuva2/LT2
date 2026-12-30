@@ -43,17 +43,21 @@
                 <Lt2.Web.Client.Components.NeedsScript />
             }
             @* The MP's faction and committee links (design 7.3), then "Sekti" and the follower count (design 8.11.2). *@
-            <div class="row follow-line">
-                @if (p.Memberships.Where(m => m.Current && m.Body.Kind is BodyKinds.Faction or BodyKinds.Committee).ToList() is { Count: > 0 } tags)
-                {
-                    <p class="row">
-                        @foreach (var m in tags)
-                        {
-                            <a class="tag @(m.Body.Kind == BodyKinds.Faction ? "tag--ink" : "")" href="/@(m.Body.Kind == BodyKinds.Faction ? "frakcijos" : "komitetai")/@m.Body.Slug">@m.Body.Name</a>
-                        }
-                    </p>
-                }
-                <Lt2.Web.Client.Appeals.FollowButton Kind="@Lt2.Web.Client.Appeals.FollowButton.Mp" Key="@p.Mp.Slug" Followers="p.Followers" @rendermode="Islands.Mode" />
+            <div class="follow-line">
+                <div class="row follow-line__what">
+                    @if (p.Memberships.Where(m => m.Current && m.Body.Kind is BodyKinds.Faction or BodyKinds.Committee).ToList() is { Count: > 0 } tags)
+                    {
+                        <p class="row">
+                            @foreach (var m in tags)
+                            {
+                                <a class="tag @(m.Body.Kind == BodyKinds.Faction ? "tag--ink" : "")" href="/@(m.Body.Kind == BodyKinds.Faction ? "frakcijos" : "komitetai")/@m.Body.Slug">@m.Body.Name</a>
+                            }
+                        </p>
+                    }
+                </div>
+                <div class="row follow-line__do">
+                    <Lt2.Web.Client.Appeals.FollowButton Kind="@Lt2.Web.Client.Appeals.FollowButton.Mp" Key="@p.Mp.Slug" Followers="p.Followers" @rendermode="Islands.Mode" />
+                </div>
             </div>
         </div>
 

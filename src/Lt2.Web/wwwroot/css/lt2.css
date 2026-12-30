@@ -252,7 +252,7 @@ h1[tabindex="-1"]:focus { outline: none; }
   align-items: start;
 }
 .bill-body > * { grid-column: 1 / -1; }
-/* Design 8.13.1 (owner, 2026-12-28): the official title one press away, last in the row under the heading. Opened, its text takes
+/* Design 8.13.1 (owner, 2026-12-28): the official title one press away, in the row under the heading. Opened, its text takes
    the whole next line of that row, so the press moves nothing beside it; a browser that cannot place it so opens it under its link.
    A vote's page opens the bill's description the same way (design 8.18). */
 @supports selector(::details-content) {
@@ -2045,11 +2045,33 @@ a.said__name { color: inherit; font-weight: 700; }
    button (owner, 2026-11-18, option A: about a link's height beside the small text around it). Pressed, it keeps the
    plain button's outline, so "Nebesekti" still reads as a button. */
 .followers { display: inline-flex; gap: var(--sp-2); align-items: center; }
-/* Owner, 2026-11-17: one compact line under a followed thing's title: its tags, "Sekti", "Sekėjai: n" and the hint. */
-.follow-line { gap: var(--sp-2) var(--sp-5); }
+/* Under a followed thing's title, two groups (owner, 2026-12-30): what it is (its tags, a bill's official title) and what can be done ("Sekti"
+   with "Sekėjai: n" and the hint, "Dalintis"). On a wide screen the second stands over the page's right column, from its left edge to its
+   right one, so the columns are .cols' and .bill-grid's; on a narrow one it is the line under the first. */
+.follow-line { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); gap: var(--sp-3) var(--sp-6); align-items: start; }
+.follow-line__what { min-block-size: 1.5rem; gap: var(--sp-2) var(--sp-5); }
+.follow-line__do { grid-column: 2; justify-content: space-between; }
+@media (max-width: 54rem) {
+  .follow-line { grid-template-columns: minmax(0, 1fr); }
+  .follow-line__what:not(:has(> * > *)) { display: none; }
+  .follow-line__do { grid-column: 1; }
+}
 .follow { gap: var(--sp-2) var(--sp-3); }
-/* "Dalintis" (js/lt2-share.js): nothing to press without script; a link that could not be copied wraps on a phone. */
-.share-bill { gap: var(--sp-2) var(--sp-3); overflow-wrap: anywhere; }
+/* "Dalintis" (js/lt2-share.js), an icon at the right end of the line (owner, 2026-12-30): nothing to press without script. What it says stands
+   on a line of its own under it, so the button does not move; a link that could not be copied wraps there. The box is 24px, its press
+   target 44px, as the compact button's. */
+.share-bill { display: contents; }
+.share-bill > .live { display: block; flex: 1 0 100%; text-align: end; overflow-wrap: anywhere; }
+.share-bill > .live:empty { position: absolute; }
+.share-bill__button {
+  position: relative; display: grid; place-items: center; inline-size: 1.5rem; block-size: 1.5rem;
+  padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer;
+}
+.share-bill__button::after { content: ""; position: absolute; inset: -0.5rem -0.625rem -0.75rem; }
+.share-bill__button .icon { inline-size: 1.375rem; block-size: 1.375rem; }
+@media (hover: hover) and (pointer: fine) { .share-bill__button:hover { background: var(--slate-tint); } }
+/* Over the voting's sheet the line ends where the sheet's top edge does, before the cut corner. */
+@media (min-width: 54.01rem) { .bill-page:has(> .bill-grid) .follow-line__do { padding-inline-end: calc(var(--cut) * 1.4142); } }
 @media (scripting: none) { .share-bill { display: none; } }
 /* Design 8.23.6: "Komentarai" lies on its target's sheet, below it and set in; the list is not a sheet, the writing box a quiet one.
    Owner, 2026-11-30: a comment answers the argument above it, so it reads quieter: the interface's own font at body size in a
