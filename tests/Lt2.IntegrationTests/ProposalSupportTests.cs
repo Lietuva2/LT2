@@ -281,6 +281,7 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
             item.Proposals[0].Id.ShouldBe(Id(1));
 
             var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/projektai/pasiulymai?rodyti=200"));
+            page.ShouldContain("Pasiūlymų pavadinimus ir aprašymus sukūrė DI. Šaltinis: ");
             page.ShouldContain($"id=\"bill-{Bill}\"");
             page.ShouldContain(Family);
             page.ShouldContain("Visi projekto pasiūlymai: 4");
@@ -363,6 +364,8 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
         own.ShouldContain("href=\"/projektai/pasiulymai?rikiuoti=naujausi&mano=taip\" id=\"sort-naujausi\"", customMessage: "an order keeps it");
         own.ShouldContain("<a href=\"/projektai/pasiulymai\" id=\"to-all\">Visi svarstomi projektai su pasiūlymais: ");
         own.ShouldNotContain("id=\"proposal-clear\"", customMessage: "it is no filter to clear");
+
+        (await PageAsync(member, $"mano=taip&komitetas={committee}")).ShouldContain("id=\"to-all\">Rasti svarstomi projektai su pasiūlymais: ", customMessage: "the number is of the committee's bills only");
 
         // Owner, 2026-12-30: its number stays when another part is shown, of what the same search and filters find.
         (await PageAsync(member, "aktualus=visi")).ShouldContain("id=\"interest-mine\">Mano <span class=\"num\">1</span></a>");

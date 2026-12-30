@@ -182,6 +182,7 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
         var marked = await PageAsync(visitor, "/projektai?q=XVP-0&aktualus=taip");
         marked.ShouldNotContain($"id=\"bill-{AppealSteps.TaxBill}\"");
         marked.ShouldContain("<a href=\"/projektai?q=XVP-0\" id=\"interest-all\">");
+        marked.ShouldContain("<a href=\"/projektai?q=XVP-0\" id=\"to-all\">Rasti svarstomi projektai: ", customMessage: "the number is of what the search finds, not of every bill");
         (await PageAsync(visitor, "/projektai?q=" + AppealSteps.TaxBill)).ShouldNotContain("id=\"interest-switch\"", customMessage: "nothing marked is found");
 
         var day = ReasonsToComeSteps.VilniusToday().AddDays(7);
@@ -357,7 +358,7 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
             opened.ShouldContain(Link(AppealSteps.SecondBill));
             opened.ShouldNotContain(Link(AppealSteps.TaxBill));
             opened.ShouldContain("<span class=\"num\">1 iš 2 projektų</span>");
-            opened.ShouldContain("<a href=\"/darbotvarke?aktualus=visi&komitetas=biudzeto-ir-finansu-komitetas#agenda-committees\" id=\"committees-to-all\">Visi komitetų posėdžių projektai: 2 →</a>");
+            opened.ShouldContain("<a href=\"/darbotvarke?aktualus=visi&komitetas=biudzeto-ir-finansu-komitetas#agenda-committees\" id=\"committees-to-all\">Visi šio komiteto posėdžių projektai: 2 →</a>");
             var every = Sheet(await PageAsync(visitor, "/darbotvarke?aktualus=visi&komitetas=biudzeto-ir-finansu-komitetas"));
             every.ShouldContain(Link(AppealSteps.TaxBill));
             every.ShouldContain("<span class=\"num\">2 projektai</span>");
@@ -410,7 +411,9 @@ public sealed class BroadInterestTests(DatabaseFixture database) : ApiTest(datab
         Regex.Count(page, "class=\"tl-item\"").ShouldBe(Regex.Count(page, Tag), "every row is on a marked bill");
         page.ShouldContain($"id=\"interest-marked\">Aktualūs <span class=\"num\">{stages.Total}</span></b>");
         page.ShouldContain($"<a href=\"/seimas/balsavimai?aktualus=visi\" id=\"interest-all\">Visi <span class=\"num\">{stages.AllTotal}</span></a>");
-        page.ShouldContain($"<a href=\"/seimas/balsavimai?aktualus=visi\" id=\"to-all\">Visi balsavimai: {stages.AllTotal} →</a>");
+        page.ShouldContain($"<a href=\"/seimas/balsavimai?aktualus=visi\" id=\"to-all\">Visi projektų etapų balsavimai: {stages.AllTotal} →</a>", customMessage: "the history opens with the stage results, not every vote");
+        (await PageAsync(visitor, "/seimas/balsavimai?kas=visi&aktualus=taip")).ShouldContain("id=\"to-all\">Visi balsavimai: ");
+        (await PageAsync(visitor, "/seimas/balsavimai?q=XVP-0&aktualus=taip")).ShouldContain("id=\"to-all\">Rasti balsavimai: ");
         (await PageAsync(visitor, "/seimas/balsavimai?kas=visi")).ShouldContain("<a href=\"/seimas/balsavimai?kas=visi&aktualus=taip\" id=\"interest-marked\">", customMessage: "a filter looks in every vote");
 
         var against = await visitor.GetJsonAsync<MpVotesResponse>(mpVotes + "&broadInterest=true&choice=against");

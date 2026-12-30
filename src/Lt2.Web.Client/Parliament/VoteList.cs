@@ -82,6 +82,19 @@ public sealed record VoteList(string Path, int First, string ListId, IReadOnlyLi
     public static string Row(int number) => "vote-" + number.ToString(CultureInfo.InvariantCulture);
 }
 
+/// <summary>What the votes of a list are when no part of them is chosen, for the words of the link to them (design 8.18).</summary>
+public enum VotesWhole
+{
+    /// <summary>Every vote of the page.</summary>
+    Every,
+
+    /// <summary>Every stage result, which the history opens with: not every vote.</summary>
+    StageResults,
+
+    /// <summary>What a search or a filter finds.</summary>
+    Found,
+}
+
 /// <summary>What a list of votes shows, as its address says it (<see cref="VoteList.Read"/>).</summary>
 /// <param name="List">The page.</param>
 /// <param name="Query">The search as used (trimmed), null when none.</param>
@@ -106,6 +119,16 @@ public sealed record VoteListState(
 
     /// <summary>Anything chosen in the form or the ballot's links (a search, a kind other than the default, a day, a committee, a ballot).</summary>
     public bool Filtered => Query is not null || Active > 0 || Choice is not null;
+
+    /// <summary>What all of the list's votes are: every one or every stage result while only the kind is chosen, else what is found.</summary>
+    public VotesWhole Whole =>
+        Query is not null || Until is not null || Committee is not null || Choice is not null ? VotesWhole.Found
+        : ApiKind switch
+        {
+            VoteListQuery.All => VotesWhole.Every,
+            VoteListQuery.StageResults => VotesWhole.StageResults,
+            _ => VotesWhole.Found,
+        };
 
     /// <summary>
     /// What the list shows when the address does not say: the votes on the marked bills (owner, 2026-12-22), or every vote once
