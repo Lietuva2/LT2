@@ -1,9 +1,14 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Reflection;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Meta;
 using Lt2.Api.Contracts.Parliament;
 using Lt2.IntegrationTests.Infrastructure;
+using Lt2.Web.Services;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Lt2.IntegrationTests;
 
@@ -179,6 +184,72 @@ public sealed class ParliamentApiTests(DatabaseFixture database) : ApiTest(datab
 
         var none = WebUtility.HtmlDecode(await browser.Client.GetStringAsync($"/p/{Slug}/balsavimai?q=XVP-9999", TestContext.Current.CancellationToken));
         none.ShouldContain("id=\"mp-votes-none\">Nerasta nė vieno balsavimo.");
+    }
+
+    [Fact]
+    public async Task The_page_of_an_mps_votes_opens_when_only_its_second_read_has_to_wait()
+    {
+        // The page is drawn once at its first wait: the first answer is there by then, and everything drawn from it has to be.
+        await using var factory = new SecondReadWaitsFactory(Database);
+        using var browser = factory.NewBrowser();
+
+        using var response = await browser.Client.GetAsync("/p/jonas-petraitis/balsavimai", TestContext.Current.CancellationToken);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).ShouldContain("id=\"mp-votes-choice-all\">Visi <span");
+    }
+
+    private sealed class SecondReadWaitsFactory(DatabaseFixture database) : Lt2Factory(database)
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.ConfigureTestServices(services => services.AddScoped<IParliamentApi>(provider =>
+                SecondReadWaits.Wrap(provider.GetRequiredService<ServerParliamentApi>())));
+        }
+    }
+
+    /// <summary>
+    /// Every read is answered at once, as one already kept is, except an MP's votes read again: that one waits. The first answer
+    /// about the votes says none is on a marked bill, so the page does read them again.
+    /// </summary>
+#pragma warning disable CA1852 // DispatchProxy makes its proxy as a subclass at run time
+    private class SecondReadWaits : DispatchProxy
+#pragma warning restore CA1852
+    {
+        private IParliamentApi _inner = null!;
+        private int _votesReads;
+
+        public static IParliamentApi Wrap(IParliamentApi inner)
+        {
+            var proxy = Create<IParliamentApi, SecondReadWaits>();
+            ((SecondReadWaits)(object)proxy)._inner = inner;
+            return proxy;
+        }
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        {
+            var read = Task.Run(async () =>
+            {
+                var task = (Task)targetMethod!.Invoke(_inner, args)!;
+                await task;
+                return task;
+            }).GetAwaiter().GetResult();
+            if (read is not Task<ApiResult<MpVotesResponse>> votes)
+            {
+                return read;
+            }
+
+            return ++_votesReads == 1
+                ? Task.FromResult(ApiResult<MpVotesResponse>.Ok(votes.Result.Value! with { BroadInterestTotal = 0 }))
+                : LaterAsync(votes);
+        }
+
+        private static async Task<ApiResult<MpVotesResponse>> LaterAsync(Task<ApiResult<MpVotesResponse>> votes)
+        {
+            await Task.Delay(50);
+            return await votes;
+        }
     }
 
     [Fact]
