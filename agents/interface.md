@@ -113,7 +113,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   font file needs a new name, ending in the first eight digits of its SHA-256, in `fonts/fonts.css` too
   (`StaticAssetTests`); its stand-ins there (`"Sofia Sans, Arial"` and the like) keep the text from moving while it loads,
   so use the `--font-*` tokens, never a family's name. The logo that turns is `<TurningLogo />`; `js/lt2-logo.js` decides
-  whether it does (never on a touch device).
+  whether it does (on phones too; never for a reader who prefers reduced motion).
 - **Colours and shapes (design 8.16.3, owner 2026-11-18).** A side is coloured only through `--for` (the light theme's
   link green) and `--against` (its matching red; brighter in the dark theme, `#217740` / `#b4433f`, at least 3:1 on its
   sheet and ground), with `--on-vote` (white) for a word on them; a shape in a side's colour gets no light edge round

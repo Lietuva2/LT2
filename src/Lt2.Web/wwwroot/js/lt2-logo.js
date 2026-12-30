@@ -1,14 +1,14 @@
 /*
  * Starts the turning logo (lt2-logo-spin.js) on the pages that have it (TurningLogo.razor), once the page has loaded and the
- * browser is idle, so it never holds up what the reader is doing. Until then, on a device without a mouse (a phone, a tablet)
- * and for a reader who prefers reduced motion, the still logo the server rendered inside the element stays, and the script is
- * not downloaded. The device decides, not the width, as in the menu (design 8.21).
+ * browser is idle, so it never holds up what the reader is doing. Until then, for a reader who prefers reduced motion and
+ * where the logo is not shown (the sign-in page on a phone), the still logo the server rendered inside the element stays, and
+ * the script is not downloaded.
  */
 (function () {
   'use strict';
 
   const source = document.currentScript.dataset.spin;
-  const turns = window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)');
+  const turns = window.matchMedia('(prefers-reduced-motion: no-preference)');
   let asked = false;
 
   function whenIdle(work) {
@@ -16,8 +16,12 @@
     else window.setTimeout(work, 200);
   }
 
+  function shown() {
+    return [...document.querySelectorAll('lt2-logo-spin')].some(logo => logo.getClientRects().length > 0);
+  }
+
   function start() {
-    if (asked || !turns.matches || !document.querySelector('lt2-logo-spin')) return;
+    if (asked || !turns.matches || !shown()) return;
     asked = true;
     whenIdle(() => {
       const script = document.createElement('script');
