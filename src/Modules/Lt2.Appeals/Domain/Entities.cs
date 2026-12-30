@@ -32,6 +32,12 @@ internal sealed class BillRecord
     /// </summary>
     public string? DescriptionUrl { get; set; }
 
+    /// <summary>
+    /// The address of the bill's explanatory note, as the server last read it for the AI (design 8.13); null while it never did. A
+    /// description made from this address says "Aiškinamasis raštas" beside it (<see cref="RecordRules.IsFromExplanatoryNote"/>).
+    /// </summary>
+    public string? ExplanatoryNoteUrl { get; set; }
+
     /// <summary>When the description's text was last made or changed (design 8.13: "the day it was made"); null without one.</summary>
     public DateTimeOffset? DescriptionAt { get; set; }
 
@@ -265,6 +271,12 @@ internal sealed class AiDraftRequest
     public string BillNumber { get; set; } = "";
 
     public DateTimeOffset RequestedAt { get; set; }
+
+    /// <summary>
+    /// The address of the explanatory note read for the draft, null when none was: the bill may have no record yet, so the
+    /// description saved from the draft takes it from here (<see cref="BillRecord.ExplanatoryNoteUrl"/>).
+    /// </summary>
+    public string? ExplanatoryNoteUrl { get; set; }
 }
 
 /// <summary>

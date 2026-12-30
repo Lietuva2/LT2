@@ -120,7 +120,11 @@ public sealed record BillRecordInfo(
     string? PlainTitle = null,
     bool DescriptionReported = false,
     DateTimeOffset? DescriptionCheckedAt = null,
-    BroadInterestInfo? BroadInterest = null);
+    BroadInterestInfo? BroadInterest = null)
+{
+    /// <summary>Whether <see cref="DescriptionUrl"/> is the bill's explanatory note, as far as the site knows (design 8.13).</summary>
+    public bool DescriptionFromNote { get; init; }
+}
 
 /// <summary>
 /// The bill is marked "Aktualus" (design 8.13.4): why, and who judged so (<see cref="InterestJudges"/>). A bill not

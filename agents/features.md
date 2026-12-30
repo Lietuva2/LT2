@@ -961,6 +961,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   `.DescriptionUrl`) fills the form's statement and, for a read document, "Oficialaus teksto adresas"; without pasted text
   it reads the documents only where a reader exists (`AiStatusResponse.ReadsOfficialTexts`; `draft.source-unavailable`
   when none can be read). The job stores the named document's address (the description's address rule) and the statement.
+  Both keep the note's own address (`bill_record.explanatory_note_url`; a draft's in `ai_draft_request` until the description is saved),
+  so `BillRecordResponse.DescriptionFromNote` lets `BillPage` name the link `#description-from` "Aiškinamasis raštas"
+  (`RecordRules.IsFromExplanatoryNote`; "Projekto tekstas" when it is the bill's own address, else `What.MadeFrom`).
   The reader is `Lt2.Parliament` `Import/BillTexts/BillTextReader` (pure page reading in `BillTextPages`), added to both
   hosts by `AddParliamentBillTexts` (it replaces Appeals' `UnavailableBillTextSource`); `CanRead` = `ESeimas:BaseAddress`
   set. A bill without `e_seimas_url` is searched for by its number (`BillSearch`, the field ending `:paramAdoptionNo`; the TAP

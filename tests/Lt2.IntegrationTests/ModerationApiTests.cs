@@ -455,7 +455,8 @@ public sealed class ModerationApiTests(DatabaseFixture database) : ApiTest(datab
     /// <summary>
     /// Design 8.13 (decided by the owner on 2026-11-14): a moderator records the official text's address with a description
     /// they write or correct. Empty or https on lrs.lt or under it, no user info, at most 500 characters; the field's value
-    /// becomes the record's address and an empty one clears it. Shown as "Oficialus tekstas, iš kurio parengta".
+    /// becomes the record's address and an empty one clears it. Shown as "Oficialus tekstas, iš kurio parengta", or as "Projekto
+    /// tekstas", the page's one link to it, when it is the bill's own address (owner, 2026-12-30).
     /// </summary>
     [Fact]
     public async Task A_moderator_records_the_official_texts_address_with_the_description_and_an_empty_field_clears_it()
@@ -511,6 +512,15 @@ public sealed class ModerationApiTests(DatabaseFixture database) : ApiTest(datab
             (true, Text, true, null, Address),
             (false, null, true, Address, Other),
         ]);
+
+        // The bill's own address: one link, named by what it opens.
+        var own = (await stranger.GetJsonAsync<Lt2.Api.Contracts.Parliament.BillResponse>(ParliamentRoutes.BillByNumber(AppealSteps.SecondBill))).ESeimasUrl.ShouldNotBeNull();
+        (await moderator.SendAsync(HttpMethod.Put, route, new ModeratorDescriptionRequest { Description = Text, Statement = "Projekto adresas.", DescriptionUrl = own }))
+            .StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var ownPage = WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill));
+        ownPage.ShouldContain($"<a href=\"{own}\" id=\"description-from\" target=\"_blank\" rel=\"external noopener\">Projekto tekstas</a>");
+        ownPage.Split($"href=\"{own}\"").Length.ShouldBe(2, "the bill's address once on the page");
+        ownPage.ShouldNotContain("Oficialus tekstas, iš kurio parengta");
 
         // An empty field clears it: the page no longer names an official text.
         (await moderator.SendAsync(HttpMethod.Put, route, new ModeratorDescriptionRequest { Description = Text + " Taikoma nuo 2027 metų.", Statement = "Adresas netinka.", DescriptionUrl = "" }))

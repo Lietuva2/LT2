@@ -207,7 +207,7 @@ patikrinkite patys." (compare it yourself), or the places that look wrong in a t
    - **Paskelbta TAR:** open the act's link (from the row or the card "Įsigaliojimas") and read the act's whole text: what
      it changes, the dates in its last article (įsigaliojimas, exceptions, deadlines for implementing acts), amounts,
      who does what. e-tar.lt may show a security check: wait, never try to get past it; if it does not clear, skip.
-   - **Po svarstymo:** open the bill's e-seimas page ("Projekto tekstas e. Seime"), take the newest revision of the bill's
+   - **Po svarstymo:** open the bill's e-seimas page ("Projekto tekstas"), take the newest revision of the bill's
      text (the highest "(n)" in its Reg. Nr., usually the main committee's version) and the main committee's conclusion,
      as seimas-project-description reads documents.
 4. **Compare** each sentence of the description and the short title with that text. Wrong is: a date, number, amount,

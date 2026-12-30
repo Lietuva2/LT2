@@ -37,6 +37,11 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .HasColumnType("character varying(40)")
                         .HasColumnName("bill_number");
 
+                    b.Property<string>("ExplanatoryNoteUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("explanatory_note_url");
+
                     b.Property<Guid>("ModeratorUserId")
                         .HasColumnType("uuid")
                         .HasColumnName("moderator_user_id");
@@ -239,6 +244,11 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("description_url");
+
+                    b.Property<string>("ExplanatoryNoteUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("explanatory_note_url");
 
                     b.Property<DateTimeOffset?>("FirstSummarisedAt")
                         .HasColumnType("timestamp with time zone")

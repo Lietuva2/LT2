@@ -723,6 +723,7 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
             var correctedNow = await member.RecordAsync(AppealSteps.ThirdBill);
             correctedNow.DescriptionSource.ShouldBe("ai-draft");
             correctedNow.DescriptionUrl.ShouldBe(FakeBillTexts.Note(AppealSteps.ThirdBill).Address, "kept by leaving the field as it was filled");
+            correctedNow.DescriptionFromNote.ShouldBeTrue("still the explanatory note");
 
             // Remove: a statement is required; the bill then says it has none and the history shows the removal.
             using (var noStatement = await moderator.Browser.PostAsync(AppealRoutes.RemoveDescriptionOf(AppealSteps.TaxBill), new StatementRequest()))
@@ -826,6 +827,8 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
             var made = await visitor.RecordAsync(bill);
             (made.Description, made.DescriptionSource).ShouldBe((SummaryAssistant.Summary(bill), "ai"));
             made.DescriptionUrl.ShouldBe(FakeBillTexts.Text(bill).Address, "the address of document 2, the one the answer named");
+            made.DescriptionFromNote.ShouldBeFalse("a note was read too, but the description was not made from it");
+            (await SourceLinksAsync(visitor, bill)).ShouldBe([(FakeBillTexts.Text(bill).Address!, "Oficialus tekstas, iš kurio parengta"), (await ESeimasAsync(visitor, bill), "Projekto tekstas")]);
             var first = (await visitor.GetJsonAsync<List<DescriptionRevisionResponse>>(AppealRoutes.HistoryOf(bill))).ShouldHaveSingleItem();
             (first.TextChanged, first.UrlChanged, first.OldUrl, first.NewUrl, first.Confirmed, first.Statement)
                 .ShouldBe((true, true, (string?)null, FakeBillTexts.Text(bill).Address, false, SummaryAssistant.Statement(bill)));
@@ -846,6 +849,64 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
             await FreshAsync();
         }
     }
+
+    /// <summary>
+    /// Design 8.13 (owner, 2026-12-30): the links beside a description are named by what they open. The job's and a moderator's draft's
+    /// explanatory note is known by the address it was read at; an address of the same form nobody read stays "Oficialus tekstas".
+    /// </summary>
+    [Fact]
+    public async Task A_description_made_from_the_explanatory_note_links_to_it_by_its_name()
+    {
+        await FreshAsync();
+        using var moderator = await StaffMembers.ActiveAsync(Summaries, Database, "moderator");
+        using var visitor = Summaries.NewBrowser();
+        try
+        {
+            var bill = AppealSteps.SecondBill;
+            Summaries.Texts[bill] = [FakeBillTexts.Note(bill), FakeBillTexts.Text(bill)];
+            (await RunAsync(Summaries)).Made.ShouldBe(1);
+            (await visitor.RecordAsync(bill)).DescriptionFromNote.ShouldBeTrue();
+            (await SourceLinksAsync(visitor, bill)).ShouldBe([(FakeBillTexts.Note(bill).Address!, "Aiškinamasis raštas"), (await ESeimasAsync(visitor, bill), "Projekto tekstas")]);
+
+            // A bill without a record: the draft reads the note, the description saved with its address is known to be made from it.
+            var drafted = AppealSteps.ThirdBill;
+            Summaries.Texts[drafted] = [FakeBillTexts.Note(drafted), FakeBillTexts.Text(drafted)];
+            using var draft = await moderator.Browser.PostAsync(AppealRoutes.DescriptionDraftOf(drafted), new DescriptionDraftRequest { SourceText = "" });
+            var address = (await draft.ReadAsync<DescriptionDraftResponse>()).DescriptionUrl.ShouldNotBeNull();
+            await WriteAsync(drafted, address);
+            (await SourceLinksAsync(visitor, drafted))[0].ShouldBe((address, "Aiškinamasis raštas"));
+
+            // Another document of the same form, which may be a committee's conclusion.
+            const string Conclusion = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/bandymas-isvada";
+            await WriteAsync(drafted, Conclusion);
+            (await SourceLinksAsync(visitor, drafted))[0].ShouldBe((Conclusion, "Oficialus tekstas, iš kurio parengta"));
+        }
+        finally
+        {
+            Summaries.Texts.Clear();
+            Summaries.Assistant.Answers.Clear();
+            await FreshAsync();
+        }
+
+        async Task WriteAsync(string bill, string address)
+        {
+            using var written = await moderator.Browser.SendAsync(HttpMethod.Put, AppealRoutes.BillDescriptionOf(bill),
+                new ModeratorDescriptionRequest { Description = "Projektas keičia rinkliavos nustatymą.", Statement = "Bandymas.", DescriptionUrl = address });
+            written.StatusCode.ShouldBe(HttpStatusCode.NoContent, await written.Content.ReadAsStringAsync());
+        }
+    }
+
+    /// <summary>The Seimas's links in the small line beside the description, in order: address and name.</summary>
+    private static async Task<List<(string Address, string Name)>> SourceLinksAsync(TestBrowser visitor, string bill)
+    {
+        var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + bill));
+        var start = page.IndexOf("id=\"description-source\"", StringComparison.Ordinal);
+        var line = page[start..page.IndexOf("</p>", start, StringComparison.Ordinal)];
+        return System.Text.RegularExpressions.Regex.Matches(line, "<a href=\"(https:[^\"]+)\"[^>]*>([^<]+)</a>").Select(m => (m.Groups[1].Value, m.Groups[2].Value)).ToList();
+    }
+
+    private static async Task<string> ESeimasAsync(TestBrowser visitor, string bill) =>
+        (await visitor.GetJsonAsync<Lt2.Api.Contracts.Parliament.BillResponse>(ParliamentRoutes.BillByNumber(bill))).ESeimasUrl.ShouldNotBeNull();
 
     /// <summary>
     /// Design 8.11.4, 8.13: where a reader exists, a moderator may ask for a draft with the source empty; the bill's documents

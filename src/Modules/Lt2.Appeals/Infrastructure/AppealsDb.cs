@@ -80,6 +80,7 @@ internal sealed class AppealsDb(DbContextOptions<AppealsDb> options) : DbContext
             e.Property(a => a.PlainTitle).HasMaxLength(AppealRules.PlainTitleMaxLength);
             e.Property(a => a.DescriptionSource).HasMaxLength(20);
             e.Property(a => a.DescriptionUrl).HasMaxLength(500);
+            e.Property(a => a.ExplanatoryNoteUrl).HasMaxLength(RecordRules.DescriptionUrlMaxLength);
             e.Property(a => a.BroadInterestReason).HasMaxLength(1000);
             e.Property(a => a.BroadInterestBy).HasMaxLength(20);
             e.Property(a => a.Status).HasMaxLength(20);
@@ -252,6 +253,7 @@ internal sealed class AppealsDb(DbContextOptions<AppealsDb> options) : DbContext
             e.ToTable("ai_draft_request");
             e.HasKey(r => r.Id);
             e.Property(r => r.BillNumber).HasMaxLength(40);
+            e.Property(r => r.ExplanatoryNoteUrl).HasMaxLength(RecordRules.DescriptionUrlMaxLength);
             e.HasIndex(r => new { r.ModeratorUserId, r.RequestedAt });
         });
 
