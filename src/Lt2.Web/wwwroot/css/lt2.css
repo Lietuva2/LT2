@@ -237,19 +237,17 @@ h1[tabindex="-1"]:focus { outline: none; }
    scrolls with the page until its end is seen, so no part of it is out of reach. The least height, the window's or the whole
    row's when that is less, makes a cell that keeps the sheet at the window's top when the sheet is the lower one. No script. */
 .bill-grid > .bill-grid__sides { grid-column: 2; grid-row: 1 / 5; margin-block-start: 0; }
-:is(.bill-grid > .bill-grid__sides, .vote-grid .vote-grid__result) {
+.bill-grid > .bill-grid__sides {
   align-self: end; position: sticky; inset-block-end: var(--sp-4);
   min-block-size: min(100%, calc(100vh - 2 * var(--sp-4)));
 }
 /* In a column the voting's heading is the column's size. */
 .bill-grid__sides h2 { font-size: var(--fs-4); line-height: 1.05; }
 /* A vote's page (design 8.18; owner, 2026-12-30): two equal columns, what was voted on and the result at the left, the positions of the factions
-   and the MPs at the right; what was said takes both under them. The result stays in view while the longer right column goes on, the
-   same way as the voting above. */
+   and the MPs at the right; what was said takes both under them. Nothing on the page stays at the top or the bottom while it scrolls. */
 .vote-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; gap: var(--sp-6); align-items: start; }
-.vote-grid > .vote-grid__side { grid-column: 1; align-self: stretch; display: flex; flex-direction: column; justify-content: flex-end; }
-.vote-grid > .vote-grid__side:first-child { grid-row: 1 / 3; }
-.vote-grid .vote-grid__result { align-self: stretch; }
+.vote-grid > .vote-grid__result { grid-column: 1; }
+.vote-grid > .vote-grid__result:first-child { grid-row: 1 / 3; }
 .vote-grid > .vote-grid__votes { grid-column: 2; grid-row: 1 / 3; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); }
 .vote-grid > :is(#debate, #debate-elsewhere) { grid-column: 1 / -1; grid-row: 3; }
 /* Design 8.13.1 (owner, 2026-12-28): the official title one press away, in the row under the heading. Opened, its text takes
@@ -594,8 +592,7 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
   .bill-grid > .bill-grid__about { grid-row: auto; }
   .bill-grid > .bill-grid__sides { position: static; min-block-size: 0; }
   .vote-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: var(--sp-7); }
-  .vote-grid > :is(.vote-grid__side:first-child, #debate, #debate-elsewhere) { grid-row: auto; }
-  .vote-grid .vote-grid__result { position: static; min-block-size: 0; }
+  .vote-grid > :is(.vote-grid__result:first-child, #debate, #debate-elsewhere) { grid-row: auto; }
   .vote-grid > .vote-grid__votes { grid-column: 1; grid-row: auto; gap: var(--sp-7); }
 }
 @media (max-width: 36rem) {
@@ -1564,8 +1561,9 @@ a.mark:hover { text-decoration: underline; text-underline-offset: 3px; }
   background: var(--sheet); border-bottom: 1px solid var(--rule);
 }
 .list-head ~ [id], .list-head ~ * [id] { scroll-margin-top: var(--list-landing); }
-/* On a bill's page the lists' headings and days scroll away with their short lists (owner, 2026-12-29): what stays there is the voting's row. */
-.bill-page :is(.list-head, .tl-date) { position: static; }
+/* On a bill's page the lists' headings and days scroll away with their short lists (owner, 2026-12-29): what stays there is the voting's row.
+   On a vote's page nothing stays (owner, 2026-12-30). */
+:is(.bill-page, .vote-grid) :is(.list-head, .tl-date) { position: static; }
 .bill-page .list-head { border-bottom: 0; }
 
 /* A list page's head (design 8.16.5, owner 2026-11-21): where the list's sheet has no heading of its own, the page's
