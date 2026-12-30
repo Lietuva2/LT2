@@ -63,41 +63,46 @@
             {
                 <Lt2.Web.Client.Components.NeedsScript />
             }
-            @* Owner, 2026-11-17: one compact line under the title: the stage tags, then "Sekti" and "Sekėjai: n" (design 8.11.2:
-               how many follow, apart from the sides' figures, kept current by the button). *@
-            <div class="row follow-line">
-                <p class="row" id="bill-planned">
-                    @if (b.Planned is { } plan)
-                    {
-                        @if (plan.Stage is { } plannedStage)
+            @* Under the title (owner, 2026-12-30; lt2.css, ".follow-line"): what the bill is, its stage tags and the official title, and apart
+               from it what can be done, "Sekti" with "Sekėjai: n" (design 8.11.2: how many follow, apart from the sides' figures, kept
+               current by the button) and "Dalintis". On a wide screen the second group stands over the voting's column, edge to edge. *@
+            <div class="follow-line">
+                <div class="row follow-line__what">
+                    <p class="row" id="bill-planned">
+                        @if (b.Planned is { } plan)
                         {
-                            <span class="tag">@F.Stage(plannedStage)</span>
+                            @if (plan.Stage is { } plannedStage)
+                            {
+                                <span class="tag">@F.Stage(plannedStage)</span>
+                            }
+                            <span class="tag" id="planned">@A.Format("Bill.Planned", F.Date(plan.Date))</span>
                         }
-                        <span class="tag" id="planned">@A.Format("Bill.Planned", F.Date(plan.Date))</span>
-                    }
-                    else if (LastStage(b) is { } done)
+                        else if (LastStage(b) is { } done)
+                        {
+                            <span class="tag" id="last-stage">@F.Stage(done)</span>
+                        }
+                        @if (_record?.Status == BillRecordStatuses.Closed)
+                        {
+                            <span class="tag" id="appeal-status">@A["Status.closed"]</span>
+                        }
+                    </p>
+                    @if (PlainTitle is not null)
                     {
-                        <span class="tag" id="last-stage">@F.Stage(done)</span>
+                        @* Design 8.13.1: the readable title is the heading; the official one is one press away (owner, 2026-12-28).
+                           The title shares the description's source, so its label stands once, beside the description under "Apie ką
+                           projektas" (owner, 2026-11-29). *@
+                        <OfficialTitle Title="@b.Title" />
                     }
-                    @if (_record?.Status == BillRecordStatuses.Closed)
+                </div>
+                <div class="row follow-line__do">
+                    <FollowButton Kind="@FollowButton.Bill" Key="@b.Number" Followers="_followers" @rendermode="Islands.Mode" />
+                    @if (_moderator && _record is not null)
                     {
-                        <span class="tag" id="appeal-status">@A["Status.closed"]</span>
+                        @* Design 8.12.3 (owner, 2026-12-29): the moderators' actions that are not about the description. *@
+                        <BillModeration Number="@b.Number" @rendermode="Islands.Mode" />
                     }
-                </p>
-                <FollowButton Kind="@FollowButton.Bill" Key="@b.Number" Followers="_followers" @rendermode="Islands.Mode" />
-                <ShareBill Number="@b.Number" Title="@($"{b.Number} · {preview.Title}")" />
-                @if (_moderator && _record is not null)
-                {
-                    @* Design 8.12.3 (owner, 2026-12-29): the moderators' actions that are not about the description. *@
-                    <BillModeration Number="@b.Number" @rendermode="Islands.Mode" />
-                }
-                @if (PlainTitle is not null)
-                {
-                    @* Design 8.13.1: the readable title is the heading; the official one is one press away (owner, 2026-12-28).
-                       The title shares the description's source, so its label stands once, beside the description under "Apie ką
-                       projektas" (owner, 2026-11-29). *@
-                    <OfficialTitle Title="@b.Title" />
-                }
+                    <ShareBill Number="@b.Number" Title="@($"{b.Number} · {preview.Title}")" />
+                </div>
             </div>
         </div>
 

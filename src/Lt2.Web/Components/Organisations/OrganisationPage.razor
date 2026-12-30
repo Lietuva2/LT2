@@ -37,29 +37,33 @@
             {
                 <Lt2.Web.Client.Components.NeedsScript />
             }
-            @* Owner, 2026-11-17: one compact line under the name, as on a bill's page: the tags, then "Sekti" an active
+            @* Under the name, as on a bill's page: the tags, and apart from them "Sekti" an active
                organisation (design 8.14.14, stage B: an email when it makes a statement public; who follows is private, the
                organisation included) and how many follow (design 8.11.2). *@
-            <div class="row follow-line">
-                <p class="row" id="organisation-tags">
-                    <OrgLabel Label="p.Label" Id="org-label" />
-                    @if (p.DeclaredLobbyist)
+            <div class="follow-line">
+                <div class="row follow-line__what">
+                    <p class="row" id="organisation-tags">
+                        <OrgLabel Label="p.Label" Id="org-label" />
+                        @if (p.DeclaredLobbyist)
+                        {
+                            <span class="tag" id="lobbyist">@L["Org.Profile.LobbyistTag"]</span>
+                        }
+                        @if (p.Status != OrganisationStatuses.Active)
+                        {
+                            <span class="tag tag--ink" id="organisation-state">@L["Org.State." + p.Status]</span>
+                        }
+                    </p>
+                </div>
+                <div class="row follow-line__do">
+                    @if (p.Status == OrganisationStatuses.Active)
                     {
-                        <span class="tag" id="lobbyist">@L["Org.Profile.LobbyistTag"]</span>
+                        <FollowButton Kind="@FollowButton.Organisation" Key="@p.Slug" Followers="p.Followers" @rendermode="Islands.Mode" />
                     }
-                    @if (p.Status != OrganisationStatuses.Active)
+                    else
                     {
-                        <span class="tag tag--ink" id="organisation-state">@L["Org.State." + p.Status]</span>
+                        <Lt2.Web.Client.Components.FollowerLine Count="p.Followers" />
                     }
-                </p>
-                @if (p.Status == OrganisationStatuses.Active)
-                {
-                    <FollowButton Kind="@FollowButton.Organisation" Key="@p.Slug" Followers="p.Followers" @rendermode="Islands.Mode" />
-                }
-                else
-                {
-                    <Lt2.Web.Client.Components.FollowerLine Count="p.Followers" />
-                }
+                </div>
             </div>
         </div>
 
