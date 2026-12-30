@@ -850,6 +850,18 @@ body > .page { width: 100%; }
 .seat--against { fill: var(--against); }
 .seat--abstain { fill: var(--abstain); }
 .seat--did-not-vote { fill: var(--absent); }
+/* Names on the seat map (design 7.3, js/lt2-seats.js): the script finds the seat by the place pressed, so the browser's own box
+   from <title> does not come up beside this one; the seat named is outlined. A long press on a phone selects nothing and opens
+   nothing here. */
+.seatmap--named .seat { pointer-events: none; }
+.seat--named { stroke: var(--ink); stroke-width: 1.2px; }
+.seatmap--named, .seatmap--named ~ figcaption { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.seatmap--named { -webkit-tap-highlight-color: transparent; }
+.seat-tip {
+  inset: auto; margin: 0; inline-size: max-content; max-inline-size: min(18rem, 100vw - 1rem); pointer-events: none;
+  padding: var(--sp-2) var(--sp-3); background: var(--sheet); color: var(--ink); border: 1px solid var(--rule);
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.2); font-size: var(--fs-1); line-height: 1.45; overflow-wrap: break-word;
+}
 
 /* A share with nothing to count: words, not a big number. */
 .figure__none { font: 700 var(--fs-3)/1.2 var(--font-display); color: var(--ink-2); }
