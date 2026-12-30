@@ -429,7 +429,7 @@ participation (share of recorded votes in which the MP voted for, against or abs
 and their count shown). No expenses, rankings or scorecards. An MP takes over a profile through a link sent only to the
 official `@lrs.lt` address from open data; the link is tied to the Seimas person id (details below). Each MP's ballot on a vote is listed
 in one place, the vote's page (`/seimas/balsavimai/{id}#ballots`, design 8.17: `VoteBallots`, filtered by `BallotList` in
-Lt2.Web.Client): a name search without case or diacritics, a faction dropdown (with "Be frakcijos"), the ballot, 20 rows
+Lt2.Web.Client): a name search without case or diacritics, a faction dropdown (with "Be frakcijos"), the ballot, 10 rows
 then 50 more, its state in the address (`q`, `frakcija`, `balsas`, `rodyti`) with no script; a closed bill's page only
 links to it. The history of votes (`/seimas/balsavimai`, design 8.18: `VoteHistoryPage`, its address state in
 `VoteList.Seimas` in Lt2.Web.Client, `GET /api/v1/votes` read and counted in the database a part at a time) groups votes by

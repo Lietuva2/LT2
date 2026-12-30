@@ -43,14 +43,14 @@ public sealed class BallotListTests
         BallotList.Apply(ballots, Factions, query, faction, ballot, show);
 
     [Fact]
-    public void The_first_20_are_shown_and_each_more_adds_50_up_to_all()
+    public void The_first_10_are_shown_and_each_more_adds_50_up_to_all()
     {
         var ballots = Vote();
 
         var first = Apply(ballots);
-        first.Shown.Count.ShouldBe(20);
+        first.Shown.Count.ShouldBe(10);
         first.Matched.ShouldBe(141);
-        first.More.ShouldBe(70);
+        first.More.ShouldBe(60);
 
         var steps = new List<int>();
         for (var view = first; view.More is { } more; view = Apply(ballots, show: more.ToString(CultureInfo.InvariantCulture)))
@@ -58,7 +58,7 @@ public sealed class BallotListTests
             steps.Add(more);
         }
 
-        steps.ShouldBe([70, 120, 141]);
+        steps.ShouldBe([60, 110, 141]);
         var all = Apply(ballots, show: "141");
         all.Shown.Count.ShouldBe(141);
         all.More.ShouldBeNull();
@@ -68,13 +68,13 @@ public sealed class BallotListTests
     [InlineData("abc")]
     [InlineData("-40")]
     [InlineData("0")]
-    [InlineData("19")]
+    [InlineData("9")]
     [InlineData("142")]
     [InlineData("999999999999")]
     [InlineData(" 60")]
     [InlineData("60.0")]
-    public void A_show_value_the_page_would_not_make_falls_back_to_the_first_20(string show) =>
-        Apply(Vote(), show: show).Shown.Count.ShouldBe(20);
+    public void A_show_value_the_page_would_not_make_falls_back_to_the_first_10(string show) =>
+        Apply(Vote(), show: show).Shown.Count.ShouldBe(10);
 
     [Fact]
     public void The_rows_are_in_the_order_of_the_last_names_in_the_lithuanian_alphabet()
@@ -273,7 +273,7 @@ public sealed class BallotListTests
     public void The_address_carries_only_what_differs_from_the_defaults()
     {
         BallotList.Address(99100002, null, null, null, null).ShouldBe("/seimas/balsavimai/99100002");
-        BallotList.Address(99100002, " Žolynaitė ", Psf, "abstain", 20)
+        BallotList.Address(99100002, " Žolynaitė ", Psf, "abstain", 10)
             .ShouldBe("/seimas/balsavimai/99100002?q=%C5%BDolynait%C4%97&frakcija=pilietines-sajungos-frakcija&balsas=susilaike");
         BallotList.Address(99100002, null, null, "did-not-vote", 70).ShouldBe("/seimas/balsavimai/99100002?balsas=nebalsavo&rodyti=70");
     }

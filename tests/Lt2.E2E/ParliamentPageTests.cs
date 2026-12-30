@@ -137,8 +137,8 @@ public sealed class ParliamentPageTests : E2ETest
         await page.Locator("#ballot-choice-toggle").ClickAsync();
         await page.Locator("#ballot-choice-against").ClickAsync();
         await AtAsync(page, @"/seimas/balsavimai/99100002\?balsas=pries$");
-        await Assertions.Expect(page.Locator("#ballot-rows > li")).ToHaveCountAsync(20);
-        await Assertions.Expect(page.Locator("#ballots-shown")).ToHaveTextAsync("Rodoma 20 iš 38");
+        await Assertions.Expect(page.Locator("#ballot-rows > li")).ToHaveCountAsync(10);
+        await Assertions.Expect(page.Locator("#ballots-shown")).ToHaveTextAsync("Rodoma 10 iš 38");
         apply = await E2ESteps.OpenFiltersAsync(page, "ballot-filters");
         await ballotSearch.GetByLabel("Frakcija").SelectOptionAsync(new SelectOptionValue { Label = "Pilietinės sąjungos frakcija" });
         await apply.ClickAsync();
