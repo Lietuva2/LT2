@@ -109,10 +109,10 @@ internal sealed class DescriptionSummaries(
 
             asked++;
             var answer = await assistant.DraftDescriptionAsync(new DraftSource(bill.Number, bill.Title, documents, DraftPurpose.Summary), cancellationToken);
-            var read = answer.IsSuccess ? DraftAnswers.Read(answer.Value, documents.Count) : DraftAnswer.Invalid;
+            var read = answer.IsSuccess ? DraftAnswers.Read(answer.Value, documents.Count) : DraftAnswer.Invalid("no-answer");
             if (read.Kind == DraftAnswerKind.Invalid)
             {
-                logger.LogWarning("AI summary for bill {Bill} not made: the provider gave no usable answer", bill.Number);
+                logger.LogWarning("AI summary for bill {Bill} not made: the provider gave no usable answer ({Problem})", bill.Number, read.Problem);
                 await AttemptAsync(bill.Number, SummaryOutcomes.Failed, askedProvider: true, cancellationToken);
                 continue;
             }
