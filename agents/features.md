@@ -985,7 +985,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   `DescriptionRevisionResponse.TextChanged`/`TitleChanged`). The moderator's form (`ModerationActions`, "describe") has the
   field `describe-title-{Key}` above the description (parameter `CurrentPlainTitle`; the draft fills it) and sends
   `ModeratorDescriptionRequest.PlainTitle`. A list row is `BillTitleLink` (`Lt2.Web.Client/Components`): the readable title as
-  the link, the official one in `span.tl-item__official` under it, the row's tags above; used by `TimelineItem` (front page,
+  the link, alone (the official one is only on the bill's and a vote's page), the row's tags above; used by `TimelineItem` (front page,
   agenda, `/projektai`), `VotedItemMain` (front page and `/seimas/balsavimai` through `VoteTimeline`), `VoteRow` (MP votes,
   MP profile, faction and committee pages), `MyBillRow` (`Mano projektai`, the front page's own bills) and the statistics
   list. The titles come from the Appeals module once per answer (open and closed records only): with each row's state where the

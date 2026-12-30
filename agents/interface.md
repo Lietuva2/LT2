@@ -174,8 +174,8 @@ Read before changing a page, a component or an island. The rules behind it are d
   never enhanced navigation. A list in a tab is its own component that reads its own list; a new action in one calls the
   cascaded `QueueChanges` after it succeeds, so the counts are read again. A new moderators' list is a tab, not a page.
 - **A bill's title in a list row is `<BillTitleLink Href Title PlainTitle />`** (design 8.13.1; `Lt2.Web.Client/Components`; on server
-  pages `<Lt2.Web.Client.Components.BillTitleLink …/>`): the readable title as the link (`Class`, default `tl-item__title`) and,
-  when there is one, the official title in fine print under it (`span.fine.tl-item__official`); the row's tags keep their line above.
+  pages `<Lt2.Web.Client.Components.BillTitleLink …/>`): the readable title as the link (`Class`, default `tl-item__title`),
+  alone, or the official title where there is none; the row's tags keep their line above.
   Every list row that shows a bill's title uses it; never write that link by hand.
 - **A link to the Seimas's own site (lrs.lt, e-seimas) is `<OfficialLink Href Id Class>`** (design 8.13; `Lt2.Web.Client/Components`;
   on server pages `<Lt2.Web.Client.Components.OfficialLink …/>`): a new tab, `rel="external noopener"`. Never write one by hand.

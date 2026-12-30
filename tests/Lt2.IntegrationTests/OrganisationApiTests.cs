@@ -513,10 +513,10 @@ public sealed class OrganisationApiTests(DatabaseFixture database) : ApiTest(dat
         var titled = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/o/" + created.Slug));
         await Database.ExecuteAsync("UPDATE appeals.bill_record SET plain_title = NULL WHERE bill_number = @n", ("n", AppealSteps.SecondBill));
         var onProfile = profile.Statements.Single();
-        // Design 8.13.1: the readable title is the heading's link, the official one under it in fine print.
+        // Design 8.13.1: the readable title is the heading's link, alone (owner, 2026-12-30).
         onProfile.Bill.PlainTitle.ShouldBe("Trumpas bandomasis pavadinimas");
         titled.ShouldContain($"<span class=\"num\">{AppealSteps.SecondBill}</span> · Trumpas bandomasis pavadinimas</a></h3>");
-        titled.ShouldContain($"<span class=\"fine tl-item__official\">{onProfile.Bill.Title}</span>");
+        titled.ShouldNotContain(onProfile.Bill.Title);
         onProfile.Statement.Stance.ShouldBe("against");
         onProfile.Statement.EditedAt.ShouldNotBeNull();
         onProfile.Earlier.ShouldHaveSingleItem().Text.ShouldBe("Prašome balsuoti už.\nAntra pastraipa.");

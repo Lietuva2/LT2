@@ -12,8 +12,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Lt2.IntegrationTests;
 
 /// <summary>
-/// Design 8.13.1, the pages: a bill's readable title is the link of its row in the lists of bills, alone (owner, 2026-12-28), and in
-/// the other lists with the official title in fine print under it (a bill without one shows the official title as the link); the bill's page has it as the heading with
+/// Design 8.13.1, the pages: a bill's readable title is the link of its row in every list, alone
+/// (owner, 2026-12-28 and 2026-12-30; a bill without one shows the official title as the link); the bill's page has it as the heading with
 /// "Oficialus pavadinimas: …" and the label of its source; the history page shows what changed in the title.
 /// </summary>
 public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTest(database)
@@ -53,17 +53,13 @@ public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTe
 
     private void ForgetFrontPage() => Factory.Services.GetRequiredService<IMemoryCache>().Remove(FrontPageAgenda.CacheKey);
 
-    /// <summary>The title block of a row: the link and, when there is a readable title, the official one under it.</summary>
-    private static void ShouldLeadWith(string row, string link, string? official, string href)
+    /// <summary>The title of a row is the link; <paramref name="absent"/>: the official title a readable one stands in place of.</summary>
+    private static void ShouldLeadWith(string row, string link, string? absent, string href)
     {
         row.ShouldContain($"<a class=\"tl-item__title\" href=\"{href}\">{link}</a>");
-        if (official is null)
+        if (absent is not null)
         {
-            row.ShouldNotContain("tl-item__official");
-        }
-        else
-        {
-            row.ShouldContain($"</a><span class=\"fine tl-item__official\">{official}</span>");
+            row.ShouldNotContain(absent, customMessage: "the readable title stands alone");
         }
     }
 
@@ -94,11 +90,11 @@ public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTe
             await DescribeAsync(moderator, Title, Text + " Nuo 2027 metų.", "Pridėtas trumpas pavadinimas.");
             ForgetFrontPage();
             var list = await PageAsync(visitor, listPath);
-            ShouldLeadWith(RowOf(list, rowMarker), Title, null, href);
+            ShouldLeadWith(RowOf(list, rowMarker), Title, official, href);
             RowOf(list, rowMarker).ShouldContain($"<a class=\"tag tag--ink num\" href=\"{href}\">{Bill}</a>", customMessage: "the number's tag keeps its line above");
-            ShouldLeadWith(RowOf(await PageAsync(visitor, "/darbotvarke"), agendaMarker), Title, null, href);
+            ShouldLeadWith(RowOf(await PageAsync(visitor, "/darbotvarke"), agendaMarker), Title, official, href);
             ForgetFrontPage();
-            ShouldLeadWith(RowOf(await PageAsync(visitor, "/"), agendaMarker), Title, null, href);
+            ShouldLeadWith(RowOf(await PageAsync(visitor, "/"), agendaMarker), Title, official, href);
 
             // The answers carry it too: the agenda's item and the list's bill.
             var agenda = await visitor.GetJsonAsync<Lt2.Api.Contracts.Agenda.AgendaResponse>(Lt2.Api.Contracts.Agenda.AgendaRoutes.Agenda);
@@ -124,7 +120,7 @@ public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTe
 
     /// <summary>
     /// Design 8.3, 8.13.1: a bill's record in the moderators' tab "Projektai" leads with its title as every list does, linked to
-    /// the bill's page: the readable title with the official one under it, or the official title alone.
+    /// the bill's page: the readable title, or the official title where there is none.
     /// </summary>
     [Fact]
     public async Task The_moderators_queue_links_the_bills_title_and_shows_the_readable_one()
@@ -161,7 +157,7 @@ public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTe
         }
     }
 
-    /// <summary>Design 8.13.1: every list of votes names the bill by its readable title, the official one under it, and so does the vote's page.</summary>
+    /// <summary>Design 8.13.1: every list of votes names the bill by its readable title alone; the vote's page has the official one a press away.</summary>
     [Fact]
     public async Task The_lists_of_votes_lead_with_the_bills_readable_title()
     {
@@ -193,11 +189,15 @@ public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTe
             of((await visitor.GetJsonAsync<BodyResponse>(ParliamentRoutes.FactionBySlug("reformu-partijos-frakcija"))).RecentVotes.Select(v => v.Vote)).ShouldAllBe(v => v.Bill!.PlainTitle == Title);
             (await visitor.GetJsonAsync<BillResponse>(ParliamentRoutes.BillByNumber(Votes))).Votes.ShouldAllBe(v => v.Vote.Bill!.PlainTitle == Title);
 
-            // The pages: the vote's page is where the readable title leads, with the official title under it.
+            // The pages: the readable title alone is the link to the vote's page.
             var voteId = ofBill[0].Id;
-            var link = $"<a class=\"tl-item__title\" href=\"/seimas/balsavimai/{voteId}\">{Title}</a><span class=\"fine tl-item__official\">{official}</span>";
-            (await PageAsync(visitor, "/seimas/balsavimai?q=" + Votes)).ShouldContain(link);
-            (await PageAsync(visitor, "/p/jonas-petraitis")).ShouldContain(link);
+            var link = $"<a class=\"tl-item__title\" href=\"/seimas/balsavimai/{voteId}\">{Title}</a>";
+            foreach (var path in new[] { "/seimas/balsavimai?q=" + Votes, "/p/jonas-petraitis", "/frakcijos/reformu-partijos-frakcija" })
+            {
+                var page = await PageAsync(visitor, path);
+                page.ShouldContain(link, customMessage: path);
+                page.ShouldNotContain(official, customMessage: path);
+            }
 
             // The vote's own page and its answer: the readable title is the heading, the official title follows it.
             (await visitor.GetJsonAsync<VoteResponse>(ParliamentRoutes.VoteById(voteId))).Summary.Vote.Bill!.PlainTitle.ShouldBe(Title);
@@ -212,7 +212,7 @@ public sealed partial class ReadableTitleTests(DatabaseFixture database) : ApiTe
 
             // A vote without a bill keeps its wording; a bill without a readable title keeps its official one (VoteRow).
             await Database.FreeBillAsync(Votes);
-            (await PageAsync(visitor, "/p/jonas-petraitis")).ShouldNotContain("tl-item__official");
+            (await PageAsync(visitor, "/p/jonas-petraitis")).ShouldContain($">{official}</a>");
             var bare = await PageAsync(visitor, $"/seimas/balsavimai/{voteId}");
             bare.ShouldNotContain("id=\"official-title\"");
             bare.ShouldNotContain($"<h1>{Title}</h1>");

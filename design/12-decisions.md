@@ -440,8 +440,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   (2026-11-14).
 - The summary job has its own public prompt; the bill's page shows moderators the reports about the
   description beside it; a moderator may record the official text's address for a description they write or correct (2026-11-14).
-- A bill may carry a readable title, made and moderated with its description (8.13.1). Lists show it as the link, alone in the rows of coming
-  and listed bills (2026-12-28), with the official title in fine print under it in the others, the tags keeping their line above in every list (the number beside the
+- A bill may carry a readable title, made and moderated with its description (8.13.1). Every list shows it as the link, alone, without the
+  official title (2026-12-28, 2026-12-30), the tags keeping their line above (the number beside the
   title was tried and dropped: it fits only where the number is the row's one tag); an `ai` title is shown on the site too;
   summaries to MPs keep the official title. Searches of bills match it, not the description (2026-11-24). Off the site
   (link previews; members' emails name the bill by it) the readable title and the description go whatever their source, an `ai` one
