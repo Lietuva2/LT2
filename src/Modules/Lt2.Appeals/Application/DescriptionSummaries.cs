@@ -38,7 +38,8 @@ internal sealed class SummaryJobNotices
 /// The summary job (design 8.13): the bills on "Projektai be aprašymo" are its queue (<see cref="UndescribedBillReads"/>, in the
 /// list's order, a finished bill members asked about too; owner, 2026-12-22), then the other active bills without a
 /// description, those with a planned date first (soonest first), then the newest. For each it reads the official text through <see cref="IBillTextSource"/> and asks the assistant
-/// for two to four sentences with its own public prompt (<c>Ai/description-summary.prompt.md</c>); at most <c>Ai:SummariesPerDay</c> asked a Vilnius day. A summary is
+/// for two to four sentences with its own public prompt (<c>Ai/description-summary.prompt.md</c>), once more with the comparison
+/// version when the texts are not enough (<see cref="DescriptionDrafting"/>); at most <c>Ai:SummariesPerDay</c> bills asked about a Vilnius day. A summary is
 /// stored as the bill's description with the source <c>ai</c>, shown at once, in the public history, audited with the
 /// system as the actor and never with its text. A bill whose text is unavailable or not enough is tried again after seven
 /// days, one without an address the next day. A description a person ever wrote, corrected or removed is never written over.
@@ -108,8 +109,7 @@ internal sealed class DescriptionSummaries(
             }
 
             asked++;
-            var answer = await assistant.DraftDescriptionAsync(new DraftSource(bill.Number, bill.Title, documents, DraftPurpose.Summary), cancellationToken);
-            var read = answer.IsSuccess ? DraftAnswers.Read(answer.Value, documents.Count) : DraftAnswer.Invalid("no-answer");
+            var (_, read, sent) = await DescriptionDrafting.AskAsync(assistant, texts, bill, documents, DraftPurpose.Summary, cancellationToken);
             if (read.Kind == DraftAnswerKind.Invalid)
             {
                 logger.LogWarning("AI summary for bill {Bill} not made: the provider gave no usable answer ({Problem})", bill.Number, read.Problem);
@@ -124,7 +124,7 @@ internal sealed class DescriptionSummaries(
                 continue;
             }
 
-            if (await StoreAsync(bill.Number, read, documents, wanted, cancellationToken))
+            if (await StoreAsync(bill.Number, read, sent, wanted, cancellationToken))
             {
                 made++;
             }
@@ -191,7 +191,7 @@ internal sealed class DescriptionSummaries(
     /// Stores the summary as the bill's description, creating the record if needed (closed for a finished bill members asked
     /// about, as a moderator's description does), unless a person wrote or removed one
     /// meanwhile. Under the bill's lock, so a moderator's description cannot be written over (design 6.8). The address is
-    /// the one of the document the answer named, when the description's address rule accepts it; the answer's statement is
+    /// the one of the document the answer named (<see cref="AiDraftRules.SourceAddress"/>), when the description's address rule accepts it; the answer's statement is
     /// in the public history with it (design 8.13). Audited with the system as the actor: the bill, the model, the time;
     /// never the text.
     /// </summary>
@@ -199,7 +199,7 @@ internal sealed class DescriptionSummaries(
     {
         var title = answer.Title!;
         var summary = answer.Description!;
-        var documentAddress = documents[answer.Source - 1].Address;
+        var documentAddress = AiDraftRules.SourceAddress(documents, answer.Source);
         var address = documentAddress is not null && RecordRules.CheckDescriptionUrl(documentAddress) is null ? RecordRules.NormaliseDescriptionUrl(documentAddress) : null;
         var model = await settings.GetAsync(SettingKeys.AiDraftModel, ct);
         await using var db = await contexts.CreateDbContextAsync(ct);

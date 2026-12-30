@@ -475,6 +475,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - The bills' official texts are read from e-seimas on the server, in the worker (the summary job) and on the web (a
   moderator's draft without pasted text), so the methodology says AI summaries are made once the provider and e-seimas
   are both set (8.13, 2026-12-21).
+- When the explanatory note and the bill's text are not enough for the AI to say what a bill changes, the server also reads the
+  bill's comparison version and asks once more (8.13, 2026-12-30).
 - The links beside a description are named by what they open: "Aiškinamasis raštas" and "Projekto tekstas"; a description made from
   a document the site does not recognise keeps the general "Oficialus tekstas, iš kurio parengta" (8.13, 2026-12-30).
   A description is also checked as soon as the bill has a newer version, not only after Svarstymas and publication (8.13.3), and

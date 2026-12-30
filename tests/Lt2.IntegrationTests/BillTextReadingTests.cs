@@ -22,6 +22,7 @@ public sealed class BillTextReadingTests(DatabaseFixture database) : ApiTest(dat
 {
     private const string BillId = "00000000cccc11f1cccc000000009401";
     private const string NoteId = "00000000cccc11f1cccc000000009402";
+    private const string ComparisonId = "00000000cccc11f1cccc000000009405";
     private const string BillPortal = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/" + BillId;
     private const string NotePortal = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/" + NoteId;
 
@@ -74,6 +75,37 @@ public sealed class BillTextReadingTests(DatabaseFixture database) : ApiTest(dat
 
         (await Source().ReadAsync("XVP-9401", CancellationToken.None)).ShouldNotBeNull().ShouldHaveSingleItem().Kind.ShouldBe(BillDocumentKinds.BillText);
         (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.reading_problem WHERE source = 'bill-text' AND address LIKE '%cccc11f1cccc%'")).ShouldBe(0);
+    }
+
+    [Fact]
+    public async Task The_comparison_version_is_read_apart_with_its_marks_and_noted_when_it_cannot_be()
+    {
+        var source = Source();
+        (await source.ReadComparisonAsync("XVP-9401", CancellationToken.None)).ShouldBeNull("none is listed");
+        (await source.ReadComparisonAsync("XVP-9402", CancellationToken.None)).ShouldBeNull("no address");
+        (await ProblemsAsync()).ShouldBe(0);
+
+        _eSeimas.Answer = Answer("<div><span style=\"font-weight: bold\">1. </span>Lyginamasis variantas XVP-9401 2026-04-03"
+            + $"<a href=\"/portal/legalAct/lt?documentId={ComparisonId}&amp;category=TAK\">LYGINAMASIS VARIANTAS</a></div>");
+        var portal = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/" + ComparisonId;
+        (await source.ReadComparisonAsync("XVP-9401", CancellationToken.None)).ShouldBe(
+            new BillDocument(BillDocumentKinds.Comparison, "Tarifas yra [-20-] [+15+] procentų.", portal));
+        (await source.ReadAsync("XVP-9401", CancellationToken.None)).ShouldNotBeNull().ShouldHaveSingleItem().Kind
+            .ShouldBe(BillDocumentKinds.BillText, "the first try does not have it");
+        (await ProblemsAsync()).ShouldBe(0);
+
+        _eSeimas.TextStatus = HttpStatusCode.ServiceUnavailable;
+        (await source.ReadComparisonAsync("XVP-9401", CancellationToken.None)).ShouldBeNull();
+        (await Database.ScalarAsync<string>("SELECT code || ' ' || detail FROM parliament.reading_problem WHERE source = 'bill-text' AND address = @u", ("u", portal)))
+            .ShouldBe("fetch-failed HTTP 503");
+
+        _eSeimas.Answer = "<html><body>Just a moment...</body></html>";
+        (await source.ReadComparisonAsync("XVP-9401", CancellationToken.None)).ShouldBeNull();
+        (await Database.ScalarAsync<string>("SELECT code || ' ' || detail FROM parliament.reading_problem WHERE source = 'bill-text' AND address = @u", ("u", BillPortal)))
+            .ShouldBe("no-related no-list");
+
+        Task<long> ProblemsAsync() =>
+            Database.ScalarAsync<long>("SELECT count(*) FROM parliament.reading_problem WHERE source = 'bill-text' AND address LIKE '%cccc11f1cccc%'");
     }
 
     [Fact]
@@ -210,6 +242,8 @@ public sealed class BillTextReadingTests(DatabaseFixture database) : ApiTest(dat
 
         public Task<IReadOnlyList<BillDocument>?> ReadAsync(string billNumber, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<BillDocument>?>(null);
 
+        public Task<BillDocument?> ReadComparisonAsync(string billNumber, CancellationToken cancellationToken) => Task.FromResult<BillDocument?>(null);
+
         public Task<bool> HasAddressAsync(string billNumber, CancellationToken cancellationToken) => Task.FromResult(false);
     }
 
@@ -292,6 +326,7 @@ public sealed class BillTextReadingTests(DatabaseFixture database) : ApiTest(dat
                     "<html><head><style>p{}</style></head><body><p>AIŠKINAMASIS RAŠTAS</p><p>Projekto tikslas&nbsp;– išgalvotas.</p></body></html>",
                 $"https://e-seimas.lrs.lt/rs/legalact/TAP/{BillId}/" =>
                     "<html><body><p>ĮSTATYMO PROJEKTAS</p><p>1 straipsnis.\r\nIšgalvota.</p></body></html>",
+                $"https://e-seimas.lrs.lt/rs/legalact/TAK/{ComparisonId}/" => "<html><body><p>Tarifas yra <s>20</s> <b>15</b> procentų.</p></body></html>",
                 _ => throw new InvalidOperationException("Unexpected request " + url),
             };
             return new HttpResponseMessage(TextStatus) { Content = new StringContent(text, Encoding.UTF8, "text/html") };

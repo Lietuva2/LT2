@@ -885,7 +885,7 @@ internal sealed class ModerationService(
             await transaction.CommitAsync(cancellationToken);
         }
 
-        var answer = await assistant.DraftDescriptionAsync(new DraftSource(bill.Number, bill.Title, documents), cancellationToken);
+        var (answer, read, sent) = await DescriptionDrafting.AskAsync(assistant, texts, bill, documents, DraftPurpose.ModeratorDraft, cancellationToken);
         if (!answer.IsSuccess)
         {
             return answer.Error!;
@@ -893,10 +893,9 @@ internal sealed class ModerationService(
 
         // The prompt asks for the title, the description, the document it rests on and the public statement (design 8.11.4,
         // 8.13); an answer in any other form is a failure, and "not enough" is the sentence alone, with no title.
-        var read = DraftAnswers.Read(answer.Value, documents.Count);
         return read.Kind switch
         {
-            DraftAnswerKind.Valid => new DescriptionDraft(read.Description!, read.Title, read.Statement, DraftAddress(documents[read.Source - 1].Address)),
+            DraftAnswerKind.Valid => new DescriptionDraft(read.Description!, read.Title, read.Statement, DraftAddress(AiDraftRules.SourceAddress(sent, read.Source))),
             DraftAnswerKind.NotEnough => new DescriptionDraft(SummaryRules.NotEnoughAnswer, null, null, null),
             _ => Error.Conflict("draft.failed"),
         };

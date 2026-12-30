@@ -26,6 +26,9 @@ public sealed class SummaryAssistant : IAiAssistant
 
     public ConcurrentDictionary<string, string> Answers { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>The answers to a request that holds the bill's comparison version, before <see cref="Answers"/>.</summary>
+    public ConcurrentDictionary<string, string> AnswersWithComparison { get; } = new(StringComparer.Ordinal);
+
     public bool IsConfigured => true;
 
     /// <summary>The fake's summary of a bill; the marker lets tests find it anywhere it might leak.</summary>
@@ -46,7 +49,9 @@ public sealed class SummaryAssistant : IAiAssistant
     public Task<Result<string>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken)
     {
         Asked.Enqueue(request);
-        return Task.FromResult<Result<string>>(Answers.TryGetValue(request.BillNumber, out var answer)
+        return Task.FromResult<Result<string>>(
+            (request.Documents.Any(d => d.Kind == BillDocumentKinds.Comparison) && AnswersWithComparison.TryGetValue(request.BillNumber, out var answer))
+            || Answers.TryGetValue(request.BillNumber, out answer)
             ? answer
             : Title(request.BillNumber) + "\n\n" + Summary(request.BillNumber) + Tail(request.BillNumber));
     }
@@ -112,10 +117,22 @@ public sealed class FakeBillTexts : IBillTextSource
     public Task<IReadOnlyList<BillDocument>?> ReadAsync(string billNumber, CancellationToken cancellationToken) =>
         Task.FromResult(Texts.GetValueOrDefault(billNumber));
 
+    /// <summary>The bills' comparison versions, read only when the first answer was "not enough"; every other bill has none.</summary>
+    public ConcurrentDictionary<string, BillDocument> Comparisons { get; } = new(StringComparer.Ordinal);
+
+    public Task<BillDocument?> ReadComparisonAsync(string billNumber, CancellationToken cancellationToken) =>
+        Task.FromResult(Comparisons.GetValueOrDefault(billNumber));
+
     /// <summary>The bills whose text has no known address; every other bill has one.</summary>
     public ConcurrentDictionary<string, bool> WithoutAddress { get; } = new(StringComparer.Ordinal);
 
     public Task<bool> HasAddressAsync(string billNumber, CancellationToken cancellationToken) => Task.FromResult(!WithoutAddress.ContainsKey(billNumber));
+
+    /// <summary>A bill's comparison version, its changes marked (design 8.13).</summary>
+    public static BillDocument Comparison(string bill) =>
+        new(BillDocumentKinds.Comparison,
+            $"Lyginamasis variantas ({bill}). Rinkliavos dydį nustato [-ministras-] [+savivaldybės taryba+].",
+            $"https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/lyginamasis-{bill}");
 
     public static BillDocument Note(string bill) =>
         new(BillDocumentKinds.ExplanatoryNote,
@@ -449,6 +466,58 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
         {
             Summaries.Texts.Clear();
             Summaries.Assistant.Answers.Clear();
+            await FreshAsync();
+        }
+    }
+
+    [Fact]
+    public async Task When_the_texts_are_not_enough_the_comparison_version_is_read_and_the_assistant_is_asked_once_more()
+    {
+        await FreshAsync();
+        const string NotEnough = "Iš pateikto teksto neaišku, ką projektas keičia.";
+        using var admin = await StaffMembers.SharedAsync(Summaries, Database, "administrator");
+        await admin.Browser.SetSettingAsync("Ai:SummariesPerDay", 5);
+        try
+        {
+            foreach (var bill in Bills)
+            {
+                Summaries.Texts[bill] = [FakeBillTexts.Note(bill), FakeBillTexts.Text(bill)];
+                Summaries.TextSource.Comparisons[bill] = FakeBillTexts.Comparison(bill);
+            }
+
+            // The first bill's texts are enough; the second's only with the comparison version, which its answer names; the third's not even then.
+            foreach (var bill in new[] { AppealSteps.SecondBill, AppealSteps.ThirdBill })
+            {
+                Summaries.Assistant.Answers[bill] = NotEnough;
+            }
+
+            Summaries.Assistant.AnswersWithComparison[AppealSteps.SecondBill] =
+                SummaryAssistant.Title(AppealSteps.SecondBill) + "\n\n" + SummaryAssistant.Summary(AppealSteps.SecondBill) + SummaryAssistant.Tail(AppealSteps.SecondBill, source: 3);
+
+            var asked = Summaries.Assistant.Asked.Count;
+            (await RunAsync(Summaries)).ShouldBe(new SummaryRun("done", 3, 2), "a bill counts once in the daily number");
+
+            string[] first = [BillDocumentKinds.ExplanatoryNote, BillDocumentKinds.BillText];
+            string[][] KindsSent(string bill) =>
+                [.. Summaries.Assistant.Asked.Skip(asked).Where(a => a.BillNumber == bill).Select(a => a.Documents.Select(d => d.Kind).ToArray())];
+            KindsSent(AppealSteps.TaxBill).ShouldBe([first], "enough: the comparison version is not read");
+            KindsSent(AppealSteps.SecondBill).ShouldBe([first, [.. first, BillDocumentKinds.Comparison]]);
+            KindsSent(AppealSteps.ThirdBill).ShouldBe([first, [.. first, BillDocumentKinds.Comparison]]);
+
+            using var visitor = Summaries.NewBrowser();
+            var made = await visitor.RecordAsync(AppealSteps.SecondBill);
+            made.Description.ShouldBe(SummaryAssistant.Summary(AppealSteps.SecondBill));
+            made.DescriptionUrl.ShouldBe(FakeBillTexts.Text(AppealSteps.SecondBill).Address, "the bill's text, whose changes the comparison version shows");
+            (await visitor.RecordAsync(AppealSteps.ThirdBill)).Description.ShouldBeEmpty();
+            (await Database.ScalarAsync<string>("SELECT outcome FROM appeals.summary_attempt WHERE bill_number = @b", ("b", AppealSteps.ThirdBill))).ShouldBe("insufficient");
+        }
+        finally
+        {
+            await admin.Browser.SetSettingAsync("Ai:SummariesPerDay", 30);
+            Summaries.Texts.Clear();
+            Summaries.TextSource.Comparisons.Clear();
+            Summaries.Assistant.Answers.Clear();
+            Summaries.Assistant.AnswersWithComparison.Clear();
             await FreshAsync();
         }
     }
@@ -944,6 +1013,15 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
             Summaries.Assistant.Answers[bill] = SummaryAssistant.Title(bill) + "\n\n" + SummaryAssistant.Summary(bill) + SummaryAssistant.Tail(bill, source: 1);
             (await DraftAsync("  ")).DescriptionUrl.ShouldBe(FakeBillTexts.Note(bill).Address, "document 1 is the explanatory note");
 
+            // Not enough: once more with the comparison version; never for a text the moderator pasted.
+            const string NotEnough = "Iš pateikto teksto neaišku, ką projektas keičia.";
+            Summaries.TextSource.Comparisons[bill] = FakeBillTexts.Comparison(bill);
+            (Summaries.Assistant.AnswersWithComparison[bill], Summaries.Assistant.Answers[bill]) = (Summaries.Assistant.Answers[bill], NotEnough);
+            (await DraftAsync("")).Draft.ShouldBe(SummaryAssistant.Summary(bill));
+            Summaries.Assistant.Asked.Last().Documents.ShouldBe([FakeBillTexts.Note(bill), FakeBillTexts.Text(bill), FakeBillTexts.Comparison(bill)]);
+            (await DraftAsync("Aiškinamasis raštas.")).Draft.ShouldBe(NotEnough);
+            Summaries.Assistant.Answers[bill] = Summaries.Assistant.AnswersWithComparison[bill];
+
             // Pasted text is one document whose address nobody knows, even where a reader exists.
             const string Pasted = "Aiškinamasis raštas. Projektu siūloma leisti savivaldybėms nustatyti rinkliavų dydį.";
             var pasted = await DraftAsync(Pasted);
@@ -969,6 +1047,8 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
         finally
         {
             Summaries.Texts.Clear();
+            Summaries.TextSource.Comparisons.Clear();
+            Summaries.Assistant.AnswersWithComparison.Clear();
             Summaries.Assistant.Answers.Clear();
             await FreshAsync();
         }

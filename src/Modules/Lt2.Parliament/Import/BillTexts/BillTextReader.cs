@@ -18,7 +18,8 @@ namespace Lt2.Parliament.Import.BillTexts;
 /// not where it was, is noted for <c>/seimo-duomenys</c> and leaves that document out; a bill none of whose documents could
 /// be read gives nothing (the summary job tries it again after seven days). A bill the Seimas data gave no address for is
 /// looked up by its number in e-seimas's document search (<see cref="BillSearch"/>) and the address is stored with the bill;
-/// one the search does not find gives nothing (the job tries it again the next day).
+/// one the search does not find gives nothing (the job tries it again the next day). The bill's comparison version, the
+/// "Lyginamasis variantas" of the same tab, is read apart, only when the assistant found the other two not enough.
 /// </summary>
 internal sealed class BillTextReader(
     IHttpClientFactory http,
@@ -54,13 +55,13 @@ internal sealed class BillTextReader(
         var problems = new List<ReadingProblemNote>();
         var documents = new List<BillDocument>();
 
-        var (noteId, relatedProblem) = await ExplanatoryNoteAsync(client, baseAddress, id, cancellationToken);
+        var (related, relatedProblem) = await RelatedAsync(client, baseAddress, id, cancellationToken);
         if (relatedProblem is not null)
         {
             problems.Add(new ReadingProblemNote(portal, null, ReadingProblems.NoRelated, relatedProblem));
         }
 
-        if (noteId is not null)
+        if (BillTextPages.ExplanatoryNote(related)?.Id is { } noteId)
         {
             var notePortal = AgendaDocumentReader.PortalAddress(noteId);
             var (note, noteProblem) = await TextAsync(client, new Uri(baseAddress, $"rs/legalact/TAK/{noteId}/"), cancellationToken);
@@ -84,18 +85,65 @@ internal sealed class BillTextReader(
             documents.Add(new BillDocument(BillDocumentKinds.BillText, text, portal));
         }
 
-        if (problems.Count > 0)
-        {
-            foreach (var p in problems)
-            {
-                logger.LogWarning("Official texts of {Bill}: {Address} {Problem} {Detail}", billNumber, p.Address, p.Code, p.Detail);
-            }
-
-            await ReadingProblemNotes.NoteAsync(db, clock, ReadingSources.BillText, problems, cancellationToken);
-        }
-
+        await NoteAsync(db, billNumber, problems, cancellationToken);
         logger.LogInformation("Official texts of {Bill}: {Documents} read", billNumber, documents.Count);
         return documents.Count == 0 ? null : documents;
+    }
+
+    public async Task<BillDocument?> ReadComparisonAsync(string billNumber, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(billNumber);
+        if (options.Value.BaseAddress is not { } baseAddress)
+        {
+            return null;
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        if (await AddressedAsync(db, billNumber, cancellationToken) is not (_, { } id))
+        {
+            return null;
+        }
+
+        using var client = http.CreateClient(AgendaDocumentReader.HttpClientName);
+        var (related, relatedProblem) = await RelatedAsync(client, baseAddress, id, cancellationToken);
+        if (relatedProblem is not null)
+        {
+            await NoteAsync(db, billNumber, [new ReadingProblemNote(PortalAddress(id), null, ReadingProblems.NoRelated, relatedProblem)], cancellationToken);
+            return null;
+        }
+
+        if (BillTextPages.Comparison(related)?.Id is not { } comparisonId)
+        {
+            logger.LogInformation("Comparison version of {Bill}: none listed", billNumber);
+            return null;
+        }
+
+        var portal = AgendaDocumentReader.PortalAddress(comparisonId);
+        var (text, problem) = await TextAsync(client, new Uri(baseAddress, $"rs/legalact/TAK/{comparisonId}/"), cancellationToken, MarkedText.Of);
+        if (problem is not null)
+        {
+            await NoteAsync(db, billNumber, [new ReadingProblemNote(portal, null, ReadingProblems.FetchFailed, problem)], cancellationToken);
+            return null;
+        }
+
+        logger.LogInformation("Comparison version of {Bill}: {Characters} characters read", billNumber, text.Length);
+        return text.Length == 0 ? null : new BillDocument(BillDocumentKinds.Comparison, text, portal);
+    }
+
+    /// <summary>What could not be read, in the log and for <c>/seimo-duomenys</c>.</summary>
+    private async Task NoteAsync(ParliamentDb db, string billNumber, List<ReadingProblemNote> problems, CancellationToken cancellationToken)
+    {
+        if (problems.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var p in problems)
+        {
+            logger.LogWarning("Official texts of {Bill}: {Address} {Problem} {Detail}", billNumber, p.Address, p.Code, p.Detail);
+        }
+
+        await ReadingProblemNotes.NoteAsync(db, clock, ReadingSources.BillText, problems, cancellationToken);
     }
 
     public async Task<bool> HasAddressAsync(string billNumber, CancellationToken cancellationToken)
@@ -140,14 +188,14 @@ internal sealed class BillTextReader(
         return id;
     }
 
-    /// <summary>A document's text as plain paragraphs, or how its fetch failed.</summary>
-    private static async Task<(string Text, string? Problem)> TextAsync(HttpClient client, Uri address, CancellationToken cancellationToken)
+    /// <summary>A document's text as plain paragraphs (or as <paramref name="read"/> reads its HTML), or how its fetch failed.</summary>
+    private static async Task<(string Text, string? Problem)> TextAsync(HttpClient client, Uri address, CancellationToken cancellationToken, Func<string, string>? read = null)
     {
         try
         {
             using var response = await client.GetAsync(address, cancellationToken);
             response.EnsureSuccessStatusCode();
-            return (BillTextPages.PlainText(await response.Content.ReadAsStringAsync(cancellationToken)), null);
+            return ((read ?? BillTextPages.PlainText)(await response.Content.ReadAsStringAsync(cancellationToken)), null);
         }
         catch (Exception ex) when (HttpOutage.Is(ex, cancellationToken) || ex is OutboundHostNotAllowedException)
         {
@@ -156,11 +204,10 @@ internal sealed class BillTextReader(
     }
 
     /// <summary>
-    /// The id of the bill's explanatory note (null when its related documents list none), or why they could not be listed:
-    /// the portal page is read with the session cookies it sets, and its related-documents tab is opened as the browser
-    /// opens it.
+    /// The documents the bill's related-documents tab lists, or why they could not be listed: the portal page is read with the
+    /// session cookies it sets, and the tab is opened as the browser opens it.
     /// </summary>
-    private static async Task<(string? Id, string? Problem)> ExplanatoryNoteAsync(HttpClient client, Uri baseAddress, string id, CancellationToken cancellationToken)
+    private static async Task<(IReadOnlyList<RelatedDocument> Related, string? Problem)> RelatedAsync(HttpClient client, Uri baseAddress, string id, CancellationToken cancellationToken)
     {
         try
         {
@@ -177,7 +224,7 @@ internal sealed class BillTextReader(
 
             if (BillTextPages.Form(page) is not { } form)
             {
-                return (null, "no-form");
+                return ([], "no-form");
             }
 
             using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(baseAddress, form.Action.TrimStart('/')))
@@ -194,12 +241,12 @@ internal sealed class BillTextReader(
             using var answer = await client.SendAsync(request, cancellationToken);
             answer.EnsureSuccessStatusCode();
             return BillTextPages.Related(await answer.Content.ReadAsStringAsync(cancellationToken)) is { } related
-                ? (BillTextPages.ExplanatoryNote(related)?.Id, null)
-                : (null, "no-list");
+                ? (related, null)
+                : ([], "no-list");
         }
         catch (Exception ex) when (HttpOutage.Is(ex, cancellationToken) || ex is OutboundHostNotAllowedException)
         {
-            return (null, AgendaDocumentReader.Reason(ex));
+            return ([], AgendaDocumentReader.Reason(ex));
         }
     }
 }

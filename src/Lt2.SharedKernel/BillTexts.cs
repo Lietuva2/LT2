@@ -2,12 +2,14 @@ namespace Lt2.SharedKernel;
 
 /// <summary>
 /// What an official document is to the AI (design 8.11.4, 8.13): the bill's own text, its explanatory note (aiškinamasis
-/// raštas), or official text a moderator pasted, whose document and address the assistant does not know.
+/// raštas), its comparison version (lyginamasis variantas: the law's text with what the bill takes out and puts in marked), or
+/// official text a moderator pasted, whose document and address the assistant does not know.
 /// </summary>
 public static class BillDocumentKinds
 {
     public const string ExplanatoryNote = "explanatory-note";
     public const string BillText = "bill-text";
+    public const string Comparison = "comparison";
     public const string Pasted = "pasted";
 }
 
@@ -45,6 +47,12 @@ public interface IBillTextSource
     /// looked up by its number first.
     /// </summary>
     Task<IReadOnlyList<BillDocument>?> ReadAsync(string billNumber, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The bill's comparison version, with what it takes out and puts in marked; null when it has none or it could not be read now.
+    /// Read only when the assistant found the documents of <see cref="ReadAsync"/> not enough.
+    /// </summary>
+    Task<BillDocument?> ReadComparisonAsync(string billNumber, CancellationToken cancellationToken);
 
     /// <summary>Whether the address of the bill's text is known; asked after a read that gave nothing.</summary>
     Task<bool> HasAddressAsync(string billNumber, CancellationToken cancellationToken);

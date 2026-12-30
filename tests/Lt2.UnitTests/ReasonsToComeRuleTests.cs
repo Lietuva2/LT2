@@ -81,6 +81,32 @@ public sealed class AiDraftRuleTests
     }
 
     [Fact]
+    public void The_second_try_has_the_comparison_version_last_and_never_leaves_it_out_for_a_longer_document()
+    {
+        BillDocument Comparison(int length) => new(BillDocumentKinds.Comparison, new string('l', length), "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/lyginamasis");
+
+        AiDraftRules.WithComparison([Note("Raštas."), BillText("Tekstas.")], Comparison(10)).ShouldNotBeNull().Select(d => d.Kind)
+            .ShouldBe([BillDocumentKinds.ExplanatoryNote, BillDocumentKinds.BillText, BillDocumentKinds.Comparison]);
+        AiDraftRules.WithComparison([Note(new string('a', 150_000)), BillText("Tekstas.")], Comparison(90_000)).ShouldNotBeNull().Select(d => d.Kind)
+            .ShouldBe([BillDocumentKinds.BillText, BillDocumentKinds.Comparison], "the note is what does not fit");
+        AiDraftRules.WithComparison([Note("Raštas.")], null).ShouldBeNull();
+        AiDraftRules.WithComparison([Note("Raštas.")], Comparison(0)).ShouldBeNull();
+        AiDraftRules.WithComparison([Note("Raštas.")], Comparison(AiDraftRules.ReadMaxLength + 1)).ShouldBeNull("nothing more to show");
+    }
+
+    [Fact]
+    public void An_answer_resting_on_the_comparison_version_has_the_bill_s_text_beside_it()
+    {
+        var note = Note("Raštas.", "https://e-seimas.lrs.lt/n");
+        var text = BillText("Tekstas.", "https://e-seimas.lrs.lt/t");
+        var comparison = new BillDocument(BillDocumentKinds.Comparison, "Lyginamasis.", "https://e-seimas.lrs.lt/l");
+
+        AiDraftRules.SourceAddress([note, text, comparison], 3).ShouldBe(text.Address);
+        AiDraftRules.SourceAddress([note, text, comparison], 1).ShouldBe(note.Address);
+        AiDraftRules.SourceAddress([note, comparison], 2).ShouldBe(comparison.Address, "the bill's text was not read");
+    }
+
+    [Fact]
     public void One_document_over_two_hundred_thousand_characters_is_not_sent_at_all()
     {
         AiDraftRules.Sendable([Note(new string('a', 200_001))]).ShouldBeEmpty();

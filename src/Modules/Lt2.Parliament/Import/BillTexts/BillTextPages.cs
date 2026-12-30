@@ -27,6 +27,9 @@ internal static partial class BillTextPages
     /// <summary>The kind of an explanatory note in the related-documents tab.</summary>
     public const string ExplanatoryNoteKind = "Aiškinamasis raštas";
 
+    /// <summary>The kind of a comparison version in the related-documents tab.</summary>
+    public const string ComparisonKind = "Lyginamasis variantas";
+
     [GeneratedRegex(@"(?i)/legalAct/lt/TAP/(?<id>[0-9a-f]{32})(?:[/?#]|$)", RegexOptions.CultureInvariant)]
     private static partial Regex BillAddress();
 
@@ -178,9 +181,14 @@ internal static partial class BillTextPages
     /// by) of the kind "Aiškinamasis raštas", the latest
     /// dated when there are several; null when there is none.
     /// </summary>
-    public static RelatedDocument? ExplanatoryNote(IEnumerable<RelatedDocument> related) =>
+    public static RelatedDocument? ExplanatoryNote(IEnumerable<RelatedDocument> related) => Latest(related, ExplanatoryNoteKind);
+
+    /// <summary>The bill's comparison version among its related documents, chosen as its explanatory note is; null when there is none.</summary>
+    public static RelatedDocument? Comparison(IEnumerable<RelatedDocument> related) => Latest(related, ComparisonKind);
+
+    private static RelatedDocument? Latest(IEnumerable<RelatedDocument> related, string kind) =>
         related
-            .Where(d => d.Category == "TAK" && d.Kind.StartsWith(ExplanatoryNoteKind, StringComparison.OrdinalIgnoreCase) && HexId().IsMatch(d.Id))
+            .Where(d => d.Category == "TAK" && d.Kind.StartsWith(kind, StringComparison.OrdinalIgnoreCase) && HexId().IsMatch(d.Id))
             .Select((d, i) => (Document: d, Order: i))
             .OrderByDescending(x => x.Document.Day ?? DateOnly.MinValue)
             .ThenByDescending(x => x.Order)

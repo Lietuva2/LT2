@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Lt2.Parliament.Domain;
 using Lt2.Parliament.Import.Agenda;
+using Lt2.Parliament.Import.BillTexts;
 using Lt2.Parliament.Import.Client;
 using Lt2.Parliament.Import.Debates;
 using Lt2.Parliament.Infrastructure;
@@ -233,7 +234,7 @@ internal sealed class ProposalDescriber(
             using var client = http.CreateClient(AgendaDocumentReader.HttpClientName);
             using var response = await client.GetAsync(new Uri(baseAddress, $"rs/legalact/TAK/{document}/"), cancellationToken);
             response.EnsureSuccessStatusCode();
-            text = ProposalPages.MarkedText(await response.Content.ReadAsStringAsync(cancellationToken));
+            text = MarkedText.Of(await response.Content.ReadAsStringAsync(cancellationToken));
         }
         catch (Exception ex) when (HttpOutage.Is(ex, cancellationToken) || ex is OutboundHostNotAllowedException)
         {

@@ -1,5 +1,6 @@
 using Lt2.Appeals.Ai;
 using Lt2.Parliament.Domain;
+using Lt2.Parliament.Import.BillTexts;
 using Lt2.Parliament.Import.Proposals;
 using Lt2.SharedKernel;
 
@@ -135,15 +136,15 @@ public sealed class ProposalSupportRulesTests
     [Fact]
     public void Struck_and_bold_wording_and_superscripts_reach_the_ai_marked()
     {
-        var text = ProposalPages.MarkedText(
+        var text = MarkedText.Of(
             "<html><body><p>2 straipsnis</p><p>1<sup>1</sup> dalis: <s>50&nbsp;000&nbsp;</s> <b>70 000</b> eurų</p><p><strong></strong>Kita.</p></body></html>");
 
         text.ShouldContain("1^1 dalis: [-50 000");
         text.ShouldContain("[+70 000+] eurų");
         text.ShouldContain("Kita.");
         text.ShouldNotContain("[++]");
-        ProposalPages.MarkedText("<p><b>vie</b><b>nas</b></p>").ShouldBe("[+vie nas+]", "a mark that ends where the same starts again is one mark");
-        ProposalPages.MarkedText("<html><body> <p> </p></body></html>").ShouldBe("");
+        MarkedText.Of("<p><b>vie</b><b>nas</b></p>").ShouldBe("[+vie nas+]", "a mark that ends where the same starts again is one mark");
+        MarkedText.Of("<html><body> <p> </p></body></html>").ShouldBe("");
     }
 
     [Fact]

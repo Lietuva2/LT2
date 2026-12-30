@@ -54,6 +54,27 @@ public sealed class RecordedBillTextTests
             "Lyginamasis variantas XVP-1375 2026-04-03 | 3eb1b9902f2b11f1aa25f92450b16e7d | TAK | 2026-04-03",
         ]);
         BillTextPages.ExplanatoryNote(related).ShouldNotBeNull().Id.ShouldBe("7609d0d02f2b11f1aa25f92450b16e7d");
+        BillTextPages.Comparison(related).ShouldNotBeNull().Id.ShouldBe("3eb1b9902f2b11f1aa25f92450b16e7d");
+        BillTextPages.Comparison(related.Take(6)).ShouldBeNull();
+    }
+
+    [Fact]
+    public void A_comparison_version_keeps_what_the_bill_strikes_out_and_what_it_sets_in_bold()
+    {
+        var car = MarkedText.Of(RecordedAgendaTests.Recorded("comparison-XVP-1412.html.gz"));
+        car.ShouldContain("skirtą vežti ne daugiau kaip 8 [-žmones-] [+žmonėms+] (neskaičiuojant vairuotojo)");
+        car.ShouldContain("netaikomi M1 klasės[+ grynųjų elektromobilių vertės daliai, neviršijančiai+] 50 000 eurų (įskaitant PVM)");
+        car.Split('\n').ShouldContain("[+ 1 straipsnis. 62 straipsnio pakeitimas +]", "a heading is bold too");
+
+        MarkedText.Of(RecordedAgendaTests.Recorded("comparison-XVP-641.html.gz")).Split('\n').ShouldContain(
+            "[- 8 . Licencijos išduodamos ir registruojamos Sveikatos priežiūros ir farmacijos specialistų praktikos licencijų registre. -]");
+
+        // The whole article is restated; the one word it puts in, twice, is all the bill changes.
+        var tax = MarkedText.Of(RecordedAgendaTests.Recorded("comparison-XVP-2204.html.gz"));
+        tax.ShouldContain("pakuočių atliekų [+surinkimo,+] naudojimo ir (ar) perdirbimo užduoties daliai");
+        tax.ShouldNotContain("[-");
+        tax.Split('\n').Where(l => l.Contains("[+", StringComparison.Ordinal) && !l.StartsWith("[+", StringComparison.Ordinal)).ShouldHaveSingleItem().Split("[+").Length.ShouldBe(3);
+        tax.ShouldNotContain("_csrf_");
     }
 
     [Fact]

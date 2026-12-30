@@ -89,6 +89,7 @@ internal static class ClaudeDraftMapping
     {
         BillDocumentKinds.ExplanatoryNote => "explanatory note (aiškinamasis raštas)",
         BillDocumentKinds.BillText => "bill text (projekto tekstas)",
+        BillDocumentKinds.Comparison => "comparison version (lyginamasis variantas)",
         _ => "official text pasted by the moderator",
     };
 
