@@ -958,8 +958,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   copy. The summary job's entry carries the AI's statement.
 - **The AI's document choice and statement** (design 8.11.4, 8.13, owner 2026-11-25): `IBillTextSource.ReadAsync` gives
   `BillDocument`s (`BillDocumentKinds`: explanatory note, bill text; `pasted` for the form's text);
-  `AiDraftRules.Sendable` keeps them whole within 20 000 characters; `ClaudeDraftMapping.UserMessage` numbers them in
-  `<document>` elements; `DraftAnswers.Read(answer, documents)` wants the title, the description, `Šaltinis: N` and
+  `AiDraftRules.Sendable` keeps them whole within 200 000 characters together (`ReadMaxLength`; pasted text 20 000,
+  `SourceMaxLength`); `ClaudeDraftMapping.UserMessage` numbers them in `<document>` elements; `DraftAnswers.Read(answer, documents)` wants the title, the description, `Šaltinis: N` and
   `Paaiškinimas:` with the statement, or it is a failure. The draft (`DescriptionDraftResponse.Statement`,
   `.DescriptionUrl`) fills the form's statement and, for a read document, "Oficialaus teksto adresas"; without pasted text
   it reads the documents only where a reader exists (`AiStatusResponse.ReadsOfficialTexts`; `draft.source-unavailable`

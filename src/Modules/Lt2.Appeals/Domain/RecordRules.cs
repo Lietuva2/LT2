@@ -337,6 +337,13 @@ internal static class AiDraftRules
     /// <summary>The most text a moderator may paste as the source (the relevant part of the explanatory note).</summary>
     public const int SourceMaxLength = 20_000;
 
+    /// <summary>
+    /// The most official text the reader's documents of one bill may hold together to be sent. Far more than a moderator
+    /// pastes: a package of bills shares one long note, without which a short bill's own text may not say what changes. Of 53
+    /// bills without a description (read 2026-12-30) the longest pair was 190 000 characters, and one note alone 506 000.
+    /// </summary>
+    public const int ReadMaxLength = 200_000;
+
     /// <summary>Drafts one moderator may ask for in an hour.</summary>
     public const int PerModeratorPerHour = 20;
 
@@ -364,7 +371,7 @@ internal static class AiDraftRules
 
     /// <summary>
     /// The documents read for a bill that are sent to the assistant (design 8.13): in the reader's order (the explanatory
-    /// note first), each whole and not empty, while together they stay within <see cref="SourceMaxLength"/>; a document
+    /// note first), each whole and not empty, while together they stay within <see cref="ReadMaxLength"/>; a document
     /// that would pass it is left out, never cut. None left means the text is unavailable.
     /// </summary>
     public static IReadOnlyList<BillDocument> Sendable(IReadOnlyList<BillDocument>? documents)
@@ -374,7 +381,7 @@ internal static class AiDraftRules
         foreach (var document in documents ?? [])
         {
             var text = document.Text.Trim();
-            if (text.Length == 0 || length + text.Length > SourceMaxLength)
+            if (text.Length == 0 || length + text.Length > ReadMaxLength)
             {
                 continue;
             }

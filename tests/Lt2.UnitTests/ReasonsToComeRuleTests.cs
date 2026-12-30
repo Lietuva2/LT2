@@ -68,23 +68,23 @@ public sealed class AiDraftRuleTests
     }
 
     [Fact]
-    public void A_document_that_would_pass_twenty_thousand_characters_is_left_out_whole_and_a_later_small_one_is_kept()
+    public void A_document_that_would_pass_two_hundred_thousand_characters_is_left_out_whole_and_a_later_small_one_is_kept()
     {
-        var note = Note(new string('a', 15_000));
-        var longText = BillText(new string('b', 6_000));
-        var small = new BillDocument(BillDocumentKinds.BillText, new string('c', 5_000), null);
+        var note = Note(new string('a', 150_000));
+        var longText = BillText(new string('b', 60_000));
+        var small = new BillDocument(BillDocumentKinds.BillText, new string('c', 50_000), null);
         var sent = AiDraftRules.Sendable([note, longText, small]);
 
-        sent.Select(d => d.Text.Length).ShouldBe([15_000, 5_000], "nothing is cut");
+        sent.Select(d => d.Text.Length).ShouldBe([150_000, 50_000], "nothing is cut");
         sent.Select(d => d.Text[0]).ShouldBe(['a', 'c']);
-        sent.Sum(d => d.Text.Length).ShouldBe(AiDraftRules.SourceMaxLength);
+        sent.Sum(d => d.Text.Length).ShouldBe(200_000);
     }
 
     [Fact]
-    public void One_document_over_twenty_thousand_characters_is_not_sent_at_all()
+    public void One_document_over_two_hundred_thousand_characters_is_not_sent_at_all()
     {
-        AiDraftRules.Sendable([Note(new string('a', 20_001))]).ShouldBeEmpty();
-        AiDraftRules.Sendable([Note(new string('a', 20_000))]).Single().Text.Length.ShouldBe(20_000);
+        AiDraftRules.Sendable([Note(new string('a', 200_001))]).ShouldBeEmpty();
+        AiDraftRules.Sendable([Note(new string('a', 200_000))]).Single().Text.Length.ShouldBe(200_000);
     }
 
     [Fact]
