@@ -346,6 +346,9 @@ public sealed partial class FrontPageTests(DatabaseFixture database) : ApiTest(d
         }
     }
 
+    /// <summary>The page without the number beside "Mano" in the switch, the one thing of the member's own it holds (design 8.16.1).</summary>
+    internal static string WithoutMineNumber(string page) => System.Text.RegularExpressions.Regex.Replace(page, "Mano <span class=\"num\">\\d+</span>", "Mano");
+
     /// <summary>The page without what the frame varies per request and per session: antiforgery tokens and Blazor's markers.</summary>
     internal static string Frameless(string html)
     {

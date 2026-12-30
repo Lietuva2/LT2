@@ -117,7 +117,7 @@ public sealed class ListMineTests(DatabaseFixture database) : ApiTest(database)
 
             var whole = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/darbotvarke", ct));
             whole.ShouldContain(Row(AppealSteps.SecondBill));
-            whole.ShouldContain("<a href=\"/darbotvarke?mano=taip\" id=\"interest-mine\">Mano</a>", customMessage: "no number of the member's on a page that is the same for all");
+            whole.ShouldContain("<a href=\"/darbotvarke?mano=taip\" id=\"interest-mine\">Mano <span class=\"num\">1</span></a>", customMessage: "its number stays in every part (owner, 2026-12-30)");
             whole.ShouldNotContain("name=\"mano\"", customMessage: "no box");
 
             using var visitor = NewBrowser();

@@ -118,8 +118,7 @@ internal sealed class ProposalReads(
         }
 
         var led = string.IsNullOrWhiteSpace(committee) ? null : await committees.LedByAsync(committee.Trim(), ct);
-        var open = (await proposals.OpenDescribedAsync(ct))
-            .Where(p => (led is null || led.Contains(p.BillNumber)) && (followed is null || followed.Value.Contains(p.BillNumber))).ToList();
+        var open = (await proposals.OpenDescribedAsync(followed?.Value, ct)).Where(p => led is null || led.Contains(p.BillNumber)).ToList();
         var numbers = open.Select(p => p.BillNumber).Distinct().ToList();
         var states = numbers.Count == 0 ? new Dictionary<string, BillRecordState>() : await appeals.BillStatesAsync(numbers, ct);
         var described = await SupportedAsync(await FoundAsync(open, numbers, states, SearchText.Words(query), ct), ct);

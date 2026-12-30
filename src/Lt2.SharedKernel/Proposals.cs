@@ -86,8 +86,11 @@ public interface IBillProposals
     /// </summary>
     Task<IReadOnlyDictionary<Guid, ProposalTitle>> TitlesAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 
-    /// <summary>Every open proposal that has a description, the newest first (design 8.33.4).</summary>
-    Task<IReadOnlyList<ProposalFacts>> OpenDescribedAsync(CancellationToken cancellationToken);
+    /// <summary>
+    /// Every open proposal that has a description, the newest first (design 8.33.4); with
+    /// <paramref name="numbers"/>, only those to these bills, without reading the others.
+    /// </summary>
+    Task<IReadOnlyList<ProposalFacts>> OpenDescribedAsync(IReadOnlyCollection<string>? numbers, CancellationToken cancellationToken);
 
     /// <summary>
     /// The proposals the site first had at or after <paramref name="since"/>, neither withdrawn nor gone from the source (design

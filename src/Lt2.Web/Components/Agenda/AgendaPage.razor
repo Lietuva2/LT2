@@ -189,7 +189,7 @@
     /// <summary>The bills of both sheets, each once: all of them, the marked ones, and in "Mano" the member's own.</summary>
     private int _all;
     private int _marked;
-    private int _mine;
+    private int? _mine;
 
     /// <summary>The bills the member follows, read only for "Mano".</summary>
     private IReadOnlySet<string> _followed = new HashSet<string>();
@@ -246,15 +246,14 @@
         var bills = (_agenda?.Days ?? []).SelectMany(d => d.Items).Concat((_agenda?.CommitteeDays ?? []).SelectMany(d => d.Bills)).DistinctBy(i => i.Number, StringComparer.Ordinal).ToList();
         (_all, _marked) = (bills.Count, bills.Count(i => i.BroadInterest));
         _part = (BroadInterestOnly.Read(BroadInterest) ?? _marked > 0) ? ListPart.Marked : ListPart.All;
-        if (Mine == MineOnly.Value && Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true
-            && (await Follows.GetMineAsync()).Value is { } follows)
+        _mine = null;
+        if (Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true && (await Follows.GetMineAsync()).Value is { } follows)
         {
-            // Refused (no member's session): the page as it opens.
-            _part = ListPart.Mine;
+            // Refused (no member's session): the page as it opens, "Mano" without its number.
             _followed = follows.Bills.Select(b => b.Number).ToHashSet(StringComparer.Ordinal);
+            _mine = bills.Count(b => _followed.Contains(b.Number));
+            _part = Mine == MineOnly.Value ? ListPart.Mine : _part;
         }
-
-        _mine = _part == ListPart.Mine ? bills.Count(Shows) : 0;
 
         // Owner, 2026-11-18: one block per sitting day with its date, weekday and count; the first ten rows of a day in the
         // agenda's order (AgendaRules). Owner, 2026-11-19: then the shared "Rodyti daugiau", 50 more a click by the address

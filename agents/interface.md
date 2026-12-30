@@ -203,8 +203,8 @@ Read before changing a page, a component or an island. The rules behind it are d
   orders or links (`Tools`: `<SortBox Label Current Options>`, the closed "Rikiuoti: …", or "Pagal balsą", on the right) and the closed
   `details.more.filters__more` whose panel holds the other filters and its own "Rodyti" (`#{Id}-apply`), open with
   "Filtrai (n)" once one is set. The committee is `<CommitteeSelect>`, "Aktualūs" no box but the switch over the
-  list, `<ListSwitch>` (`ListPart`: `aktualus=taip|visi`, `BroadInterestOnly`; a member's "Mano", `mano=taip`, `MineOnly`, its number only
-  while shown), a closed `details.part-box` at the sheet's edge and, under 48rem, the same links as `nav.part-line` (ids end in `-phone`; CSS shows one of the two); what the part is comes from
+  list, `<ListSwitch>` (`ListPart`: `aktualus=taip|visi`, `BroadInterestOnly`; a member's "Mano", `mano=taip`, `MineOnly`, its number in
+  every part: the page's own `mine: true` read with a limit of 1), a closed `details.part-box` at the sheet's edge and, under 48rem, the same links as `nav.part-line` (ids end in `-phone`; CSS shows one of the two); what the part is comes from
   `ListPartWords.Explained` into the heading's `Hint`; on the MPs' and organisations' lists, without the switch, "Tik mano" is a box, `<MineOnlyBox>`. No `ChildContent` gives
   the line alone.
 - **Lists of bills show one number a side and nothing under them (owner, 2026-11-21):** no count for accounts older than

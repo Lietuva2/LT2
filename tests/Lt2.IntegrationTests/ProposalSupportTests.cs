@@ -364,6 +364,10 @@ public sealed class ProposalSupportTests(DatabaseFixture database) : ApiTest(dat
         own.ShouldContain("<a href=\"/projektai/pasiulymai\" id=\"to-all\">Visi projektai su pasiūlymais: ");
         own.ShouldNotContain("id=\"proposal-clear\"", customMessage: "it is no filter to clear");
 
+        // Owner, 2026-12-30: its number stays when another part is shown, of what the same search and filters find.
+        (await PageAsync(member, "aktualus=visi")).ShouldContain("id=\"interest-mine\">Mano <span class=\"num\">1</span></a>");
+        (await PageAsync(member, $"komitetas={committee}")).ShouldContain("id=\"interest-mine\">Mano <span class=\"num\">0</span></a>");
+
         var ofCommittee = await PageAsync(visitor, $"rodyti=200&komitetas={committee}");
         ofCommittee.ShouldContain($"id=\"bill-{Bill}\"");
         ofCommittee.ShouldNotContain($"id=\"bill-{Other}\"");

@@ -33,7 +33,7 @@
     @* Design 7.3, 8.18: filtered as the history of votes is, by one GET form on the ground above the list (8.16) and the
        ballot's links, so it works with JavaScript off and any view can be linked to; no island and no script. *@
     <div class="list-tabs">
-        <ListSwitch Votes="true" Shown="_state.Part" Marked="_marked" Mine="votes.Total" All="_all" Href="_state.WithPart" />
+        <ListSwitch Votes="true" Shown="_state.Part" Marked="_marked" Mine="_mine" All="_all" Href="_state.WithPart" />
     </div>
 
     <div class="sheet stack" id="@_state.List.ListId">
@@ -163,6 +163,7 @@
     /// <summary>What the same search, filters and ballot find in all, and on the marked bills (design 8.18).</summary>
     private int _all;
     private int _marked;
+    private int? _mine;
 
     [Parameter] public string Slug { get; set; } = "";
 
@@ -197,7 +198,8 @@
             _state = _state with { Committee = null };
         }
 
-        if (_state.Mine && (Auth is null || (await Auth).User.Identity?.IsAuthenticated != true))
+        var member = Auth is not null && (await Auth).User.Identity?.IsAuthenticated == true;
+        if (_state.Mine && !member)
         {
             // A visitor's mano=taip is ignored.
             _state = _state with { Mine = false };
@@ -230,16 +232,17 @@
         // In "Mano" the other parts' numbers are of the list without it.
         var whole = _state.Mine ? await ReadAsync(whole: true) ?? _votes : _votes;
         (_all, _marked) = (whole.AllTotal, whole.BroadInterestTotal);
+        _mine = _state.Mine ? _votes.Total : member ? (await ReadAsync(mine: true))?.Total : null;
 
         var c = _votes.Counts;
         _choices = [(null, c.All), (BallotChoices.For, c.For), (BallotChoices.Against, c.Against), (BallotChoices.Abstain, c.Abstain), (BallotChoices.DidNotVote, c.DidNotVote)];
         _updatedAt = (await Meta.GetImportsAsync()).Value?.Sources.FirstOrDefault()?.LastSuccessAt;
     }
 
-    private async Task<MpVotesResponse?> ReadAsync(bool whole = false) =>
+    private async Task<MpVotesResponse?> ReadAsync(bool whole = false, bool mine = false) =>
         (await Api.GetMpVotesAsync(
-            Slug, _state.Query, _state.ApiKind, _state.Choice, _state.Until, whole ? 1 : _state.Shown, committee: _state.Committee,
-            mine: _state.Mine && !whole, broadInterest: _state.Part == ListPart.Marked)).Value;
+            Slug, _state.Query, _state.ApiKind, _state.Choice, _state.Until, whole || mine ? 1 : _state.Shown, committee: _state.Committee,
+            mine: mine || (_state.Mine && !whole), broadInterest: !mine && _state.Part == ListPart.Marked)).Value;
 
     private string ChoiceName(string? choice) => choice is null ? F.T["Ballots.All"] : F.Choice(choice);
 }

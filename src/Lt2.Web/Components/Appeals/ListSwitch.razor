@@ -5,7 +5,7 @@
    views take the whole width, all of them as one row of buttons on the sheet instead (the same links, of which CSS shows one set;
    the row's ids end in "-phone"). The browser's own disclosure, no script needed (js/lt2-account.js closes it on Escape, on a press outside and when
    focus leaves: data-nav-menu); plain links that keep the reader's place (data-keep-place). "Mano" is for a signed-in member and
-   has its number only while it is shown: every other page is the same for every member (8.16.1). "Aktualūs" is left out while
+   has its number on every part (owner, 2026-12-30), the one thing of the member's own in a part that is not "Mano" (8.16.1). "Aktualūs" is left out while
    nothing is marked; with nothing to choose there is no switch. What the part shown is stands behind the "i" of the page's name
    (ListPartWords). *@
 <AuthorizeView>
@@ -28,8 +28,8 @@
 
     [Parameter, EditorRequired] public int All { get; set; }
 
-    /// <summary>How many "Mano" holds; read only while it is shown.</summary>
-    [Parameter] public int Mine { get; set; }
+    /// <summary>How many "Mano" holds of what the same search and filters find; null for a visitor or when it could not be read.</summary>
+    [Parameter] public int? Mine { get; set; }
 
     /// <summary>The list's address with the given part.</summary>
     [Parameter, EditorRequired] public Func<ListPart, string> Href { get; set; } = default!;
@@ -49,7 +49,7 @@
     private int? CountOf(ListPart part) => part switch
     {
         ListPart.Marked => Marked,
-        ListPart.Mine => Shown == ListPart.Mine ? Mine : null,
+        ListPart.Mine => Mine,
         _ => All,
     };
 

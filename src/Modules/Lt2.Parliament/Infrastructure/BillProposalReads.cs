@@ -70,10 +70,19 @@ internal sealed class BillProposalReads(
             r => new ProposalTitle(r.Id, r.Number, r.Title, r.Source == Lt2.Vocabulary.DescriptionSources.Ai, new ProposalMakers(r.Names, r.Institution), r.FirstWrittenAt));
     }
 
-    public async Task<IReadOnlyList<ProposalFacts>> OpenDescribedAsync(CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<ProposalFacts>> OpenDescribedAsync(IReadOnlyCollection<string>? numbers, CancellationToken cancellationToken)
     {
+        if (numbers is { Count: 0 })
+        {
+            return [];
+        }
+
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        return (await FactsAsync(db, p => !p.Withdrawn && db.ProposalDescriptions.Any(d => d.ProposalId == p.Id), cancellationToken))
+        return (await FactsAsync(
+                db,
+                p => !p.Withdrawn && db.ProposalDescriptions.Any(d => d.ProposalId == p.Id)
+                    && (numbers == null || db.Bills.Any(b => b.Id == p.BillId && numbers.Contains(b.Number))),
+                cancellationToken))
             .Select(f => f.Facts).Where(f => f.Open).ToList();
     }
 
