@@ -5,8 +5,8 @@
    address, with no invitation code. Server-rendered, since a visitor gets no island: js/lt2-share.js opens the phone's own
    share sheet, or copies the link and says so in the live region. Without script the button is not shown (lt2.css, .share-
    bill). *@
-<div class="row share-bill">
-    <button type="button" class="share-bill__button" id="share-bill" aria-label="@A["Share.Button"]" title="@A["Share.Button"]"
+<div class="share-bill">
+    <button type="button" class="icon-button" id="share-bill" aria-label="@A["Share.Button"]" title="@A["Share.Button"]"
             data-share="/seimas/@Uri.EscapeDataString(Number)" data-share-title="@Title"
             data-copied="@A["Share.Copied"]" data-failed="@A["Share.Failed"]"><Lt2.Web.Client.Components.Icon Name="share" /></button>
     <span class="small live" role="status"></span>

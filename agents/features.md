@@ -1139,7 +1139,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   whether the caller is a moderator on an open and on a closed record (`BillPage.razor`; owner, 2026-11-19), so a closed
   record's page shows only those actions (design 8.3).
 - **A bill's actions on its page (design 8.12.3; owner, 2026-12-29).** Two islands on `BillModerationBase`: `BillModeration`
-  (`#moderate-bill`, "Moderuoti" in `.follow-line`, with the links `#moderate-comment-{id}`) and `DescriptionModeration`
+  (`#moderate-bill`, "Moderuoti", a shield (`ModerationMenu.Symbol`, `.icon-button`) in `.follow-line`, with the links `#moderate-comment-{id}`) and `DescriptionModeration`
   (`#moderate-description` in `#about`, with `#moderate-description-reports` and `#moderate-description-check-note`). Both use
   `ModerationActions` with `Part` (`ModerationPart`), which splits the offered actions and opens the form in a `ModalDialog`
   (`#action-dialog-{Key}`; `{Key}` starts `bill-` or `description-`); without `Part` (the queue, an argument's "Moderuoti") the

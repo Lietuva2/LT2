@@ -364,7 +364,7 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.13.4: "Aktualūs": the filter and its hint (`AppealText` `List.BroadInterest*`), the switch over the lists (`Interest.Switch*`, `Interest.Mine*`, `Interest.All`, `Interest.ToAll*`), the agenda's days (`PageText` `Agenda.BillsOf.*`, `Agenda.DayFilteredNone`, `Agenda.CommitteesFilteredNone`), the bill page's tag (`Interest.*`), the
   methodology (`Method.Interest*`), the moderators' two actions (`AppealUi` `Mod.*interest`), the setting's help, the privacy
   notice's `Privacy.Others.2`, and the reasons the AI writes.
-- 8.13.1: "Trumpas pavadinimas", its hint, "Oficialus pavadinimas: …", and the readable-title rules in both prompts.
+- 8.13.1: "Trumpas pavadinimas", its hint, "Oficialus pavadinimas: …", "Oficialus" alone on a phone, and the readable-title rules in both prompts.
 - 7.2: how a bill ended: the vote page's line "Seimo duomenyse prie šio balsavimo parašyta „Sprendimas nepriimtas“, tačiau
   „e-seimas“ skelbia, kad tą dieną teisės aktas priimtas, todėl projektą laikome priimtu." (`ParliamentText`
   `Vote.AdoptedByStatus`), the row's "Būsena" with "Atmestas" or "Atsiimtas" (`PageText` `Row.State*`), the bill page's "Registruotas {0}"

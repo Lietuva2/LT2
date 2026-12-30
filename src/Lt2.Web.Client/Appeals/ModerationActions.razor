@@ -36,7 +36,7 @@
         @if (OpenAction is null || InDialog)
         {
             <ModerationMenu Id="@($"mod-more-{Key}")" Choices="Choices" Primary="@Primary" Second="@(Part == ModerationPart.Description ? "describe" : null)" Locked="Locked" OnChoose="OpenAsync"
-                            Compact="InDialog" Trigger="@Trigger" Links="Links" />
+                            Compact="InDialog" Trigger="@Trigger" Symbol="@(Part == ModerationPart.Bill ? "shield" : null)" Waiting="Waiting" Links="Links" />
         }
         @if (InDialog)
         {
@@ -467,19 +467,10 @@
     private bool DialogOpen => InDialog && OpenAction is not null;
 
     /// <summary>"Moderuoti" in the bill's header, with how many things wait there: "Palikti" (something reported or flagged) and the reported comments.</summary>
-    private string? Trigger
-    {
-        get
-        {
-            if (Part != ModerationPart.Bill)
-            {
-                return null;
-            }
+    private string? Trigger => Part != ModerationPart.Bill ? null
+        : Waiting == 0 ? L["ModReason.Open"].Value : $"{L["ModReason.Open"].Value} ({Display.Number(Waiting)})";
 
-            var waiting = Linked + (Offered.Contains("keep") ? 1 : 0);
-            return waiting == 0 ? L["ModReason.Open"].Value : $"{L["ModReason.Open"].Value} ({Display.Number(waiting)})";
-        }
-    }
+    private int Waiting => Part == ModerationPart.Bill ? Linked + (Offered.Contains("keep") ? 1 : 0) : 0;
 
     /// <summary>The official text to read beside a description: the one it was made from, else the bill's on e-seimas.</summary>
     private string? OfficialText => CurrentUrl ?? ESeimasUrl;

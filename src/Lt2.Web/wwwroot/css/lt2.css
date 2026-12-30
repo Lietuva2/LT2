@@ -2046,30 +2046,43 @@ a.said__name { color: inherit; font-weight: 700; }
    plain button's outline, so "Nebesekti" still reads as a button. */
 .followers { display: inline-flex; gap: var(--sp-2); align-items: center; }
 /* Under a followed thing's title, two groups (owner, 2026-12-30): what it is (its tags, a bill's official title) and what can be done ("Sekti"
-   with "Sekėjai: n" and the hint, "Dalintis"). On a wide screen the second stands over the page's right column, from its left edge to its
+   with "Sekėjai: n" and the hint; at the other end a moderator's "Moderuoti" and "Dalintis"). On a wide screen the second stands over the page's right column, from its left edge to its
    right one, so the columns are .cols' and .bill-grid's; on a narrow one it is the line under the first. */
 .follow-line { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 3fr); gap: var(--sp-3) var(--sp-6); align-items: start; }
 .follow-line__what { min-block-size: 1.5rem; gap: var(--sp-2) var(--sp-5); }
-.follow-line__do { grid-column: 2; justify-content: space-between; }
+.follow-line__do { grid-column: 2; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--sp-2) var(--sp-5); align-items: center; }
 @media (max-width: 54rem) {
   .follow-line { grid-template-columns: minmax(0, 1fr); }
   .follow-line__what:not(:has(> * > *)) { display: none; }
   .follow-line__do { grid-column: 1; }
 }
-.follow { gap: var(--sp-2) var(--sp-3); }
-/* "Dalintis" (js/lt2-share.js), an icon at the right end of the line (owner, 2026-12-30): nothing to press without script. What it says stands
-   on a line of its own under it, so the button does not move; a link that could not be copied wraps there. The box is 24px, its press
-   target 44px, as the compact button's. */
-.share-bill { display: contents; }
-.share-bill > .live { display: block; flex: 1 0 100%; text-align: end; overflow-wrap: anywhere; }
-.share-bill > .live:empty { position: absolute; }
-.share-bill__button {
-  position: relative; display: grid; place-items: center; inline-size: 1.5rem; block-size: 1.5rem;
-  padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer;
+/* On a phone the tags and the official title keep one line, from 360px up: beside a planned date the title's link is its first word. */
+.official__name--short { display: none; }
+@media (max-width: 30rem) {
+  .follow-line__what { column-gap: var(--sp-3); }
+  .follow-line__what > .row { column-gap: var(--sp-2); }
+  .follow-line__what:has(#planned) .official__name { display: none; }
+  .follow-line__what:has(#planned) .official__name--short { display: inline; }
 }
-.share-bill__button::after { content: ""; position: absolute; inset: -0.5rem -0.625rem -0.75rem; }
-.share-bill__button .icon { inline-size: 1.375rem; block-size: 1.375rem; }
-@media (hover: hover) and (pointer: fine) { .share-bill__button:hover { background: var(--slate-tint); } }
+.follow { gap: var(--sp-2) var(--sp-3); }
+/* The icons at the right end of the line (owner, 2026-12-30): a moderator's "Moderuoti", then "Dalintis" (js/lt2-share.js; nothing to press
+   without script). What they say (a form closed with something typed, a copied link) stands on lines of its own under them, so no button
+   moves; a link that could not be copied wraps there. */
+#moderate-bill, #moderate-bill > .stack, .share-bill { display: contents; }
+#moderate-bill .actions { grid-area: 1 / 2; justify-content: end; }
+.share-bill > .icon-button { grid-area: 1 / 3; }
+#moderate-bill > .stack > p, .share-bill > .live { grid-column: 1 / -1; }
+.share-bill > .live { display: block; text-align: end; overflow-wrap: anywhere; }
+.share-bill > .live:empty { position: absolute; }
+/* An icon alone, named by its aria-label and title; a number may stand beside it. The box is 24px, its press target 44px, as the compact button's. */
+.icon-button {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-1); min-inline-size: 1.5rem; block-size: 1.5rem;
+  padding: 0; border: 0; background: none; color: var(--ink); font: 600 var(--fs-0)/1 var(--font-text); cursor: pointer;
+}
+.icon-button::after { content: ""; position: absolute; inset: -0.5rem -0.625rem -0.75rem; }
+.icon-button .icon { inline-size: 1.375rem; block-size: 1.375rem; margin: 0; }
+.icon-button.menu__trigger:has(+ .menu:popover-open) .icon { transform: none; }
+@media (hover: hover) and (pointer: fine) { .icon-button:hover:not(:has(+ .menu:popover-open)) { background: var(--slate-tint); } }
 /* Over the voting's sheet the line ends where the sheet's top edge does, before the cut corner. */
 @media (min-width: 54.01rem) { .bill-page:has(> .bill-grid) .follow-line__do { padding-inline-end: calc(var(--cut) * 1.4142); } }
 @media (scripting: none) { .share-bill { display: none; } }

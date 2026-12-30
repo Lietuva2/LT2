@@ -8,8 +8,9 @@
    js/lt2-menus.js places the menu under its trigger. Items stand in the host's order, under small headings where the item
    has several kinds (a bill's record), and the ones set apart ("Paslėpti") come last after a rule. Choosing an item closes
    the menu (popovertargetaction="hide") and the host opens that action's form in place of this row. Every button carries
-   data-action, so a test reads what is offered in order. In a bill's header the menu is one compact "Moderuoti" (Trigger), which may
-   also hold links (Links) after the actions; beside a bill's description a second action stands out of the menu (Second). *@
+   data-action, so a test reads what is offered in order. In a bill's header the menu is an icon named "Moderuoti" (Trigger, Symbol;
+   owner, 2026-12-30) with the number that waits beside it (Waiting), which may also hold links (Links) after the actions; beside a
+   bill's description a second action stands out of the menu (Second). *@
 <div class="actions" role="group" aria-label="@L["Mod.Actions"]">
     @foreach (var shown in Shown)
     {
@@ -17,8 +18,15 @@
     }
     @if (Rest.Count > 0 || Links is not null)
     {
-        <button type="button" class="@ButtonClass menu__trigger" id="@Id" popovertarget="@MenuId">@TriggerText<Icon Name="down" /></button>
-        <div class="menu menu--start" id="@MenuId" popover="auto" aria-label="@TriggerText">
+        @if (Symbol is { } symbol)
+        {
+            <button type="button" class="icon-button menu__trigger" id="@Id" popovertarget="@MenuId" aria-label="@TriggerText" title="@TriggerText"><Icon Name="@symbol" />@if (Waiting > 0) {<span class="num" aria-hidden="true">@Display.Number(Waiting)</span>}</button>
+        }
+        else
+        {
+            <button type="button" class="@ButtonClass menu__trigger" id="@Id" popovertarget="@MenuId">@TriggerText<Icon Name="down" /></button>
+        }
+        <div class="menu @(Symbol is null ? "menu--start" : null)" id="@MenuId" popover="auto" aria-label="@TriggerText">
             @{
                 var headed = Rest.Where(c => !c.Apart && c.Group is not null).Select(c => c.Group).Distinct().Count() > 1;
                 var index = 0;
@@ -69,6 +77,12 @@
 
     /// <summary>The trigger's text; by default "Kiti veiksmai", or "Veiksmai" when no action stands out of the menu.</summary>
     [Parameter] public string? Trigger { get; set; }
+
+    /// <summary>The trigger is this icon (<see cref="Icon.Name"/>), named by its text; null for the text itself.</summary>
+    [Parameter] public string? Symbol { get; set; }
+
+    /// <summary>How many things wait in the menu, shown beside the icon; the trigger's text says it too.</summary>
+    [Parameter] public int Waiting { get; set; }
 
     /// <summary>On a bill's page: the compact buttons of its header line (design 8.12.1).</summary>
     [Parameter] public bool Compact { get; set; }

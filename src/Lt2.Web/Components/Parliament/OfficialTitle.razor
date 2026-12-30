@@ -2,9 +2,10 @@
 
 @* The bill's official title under a readable heading (design 8.13.1; owner, 2026-12-28): one press away, after the tags under
    the title, since few readers need it and it pushed the page down. The browser's own disclosure, so it works without script and the
-   text is in the page; opened, it takes a line of its own under the row (lt2.css, ".more--line"). *@
+   text is in the page; opened, it takes a line of its own under the row (lt2.css, ".more--line"). On a phone, beside a planned date, it shows its first
+   word only, so the row stays one line (owner, 2026-12-30); its name is the whole. *@
 <details class="more more--line" id="official-title">
-    <summary class="linkish small">@A["What.OfficialTitle"]</summary>
+    <summary class="linkish small" aria-label="@A["What.OfficialTitle"]"><span class="official__name">@A["What.OfficialTitle"]</span><span class="official__name official__name--short">@A["What.OfficialTitle.Short"]</span></summary>
     <p class="small official__text">@Title</p>
 </details>
 

@@ -74,7 +74,9 @@ public sealed class BillModerationTests : BunitContext
         Offered(beside).ShouldBe(["describe", "check", "interest", "undescribe"]);
         beside.Find(".actions > [data-action]").GetAttribute("data-action").ShouldBe("describe", "writing or correcting is one press away");
         Offered(header).ShouldBe(["planned", "threshold", "close", "hold", "urgent", "hide"]);
-        header.Find(".menu__trigger").TextContent.ShouldBe("Moderuoti");
+        header.Find(".menu__trigger").GetAttribute("aria-label").ShouldBe("Moderuoti", "an icon alone (owner, 2026-12-30)");
+        header.Find(".menu__trigger").GetAttribute("title").ShouldBe("Moderuoti");
+        header.Find(".menu__trigger").TextContent.ShouldBeEmpty("nothing waits");
         header.FindAll(".actions > [data-action]").ShouldBeEmpty();
     }
 
@@ -97,7 +99,8 @@ public sealed class BillModerationTests : BunitContext
         Reported((comment, "Ne į temą."));
         var header = OnBill();
 
-        header.Find(".menu__trigger").TextContent.ShouldBe("Moderuoti (2)", "\"Palikti\" and one reported comment");
+        header.Find(".menu__trigger").GetAttribute("aria-label").ShouldBe("Moderuoti (2)", "\"Palikti\" and one reported comment");
+        header.Find(".menu__trigger").TextContent.ShouldBe("2", "beside the icon");
         Offered(header)[0].ShouldBe("keep");
         Offered(OnDescription()).ShouldNotContain("keep");
         header.Find($"a.menu__item#moderate-comment-{comment}").GetAttribute("href").ShouldBe(Lt2.Vocabulary.BillTextLinks.ToComment(Bill, comment));
