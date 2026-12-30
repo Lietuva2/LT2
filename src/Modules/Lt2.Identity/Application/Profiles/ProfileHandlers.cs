@@ -93,12 +93,12 @@ internal sealed class ProfileHandlers(
             profile.SupporterSince is not null,
             profile.SupporterShown,
             profile.NameConfirmed);
-        form = ProfileFormRules.Untouched(before, form);
         if (ProfileFormRules.Check(before, form, facts) is { Count: > 0 } refusals)
         {
             return Error.All(refusals);
         }
 
+        form = ProfileFormRules.Untouched(before, form);
         var changes = ProfileFormRules.Changes(before, form);
         var now = clock.GetUtcNow();
         var actor = new Actor(userId, Roles.Member, ipHash);

@@ -71,7 +71,7 @@
     private bool _mpAccount;
     private bool _inviting;
 
-    /// <summary>A side was just taken with this pair by someone who can confirm their identity and has not: never on a later visit, so it is said once a press.</summary>
+    /// <summary>A side was just taken on the page by someone who can confirm their identity and has not: never on a later visit, so it is said once a press.</summary>
     private bool _inviteIdentity;
 
     /// <summary>Until the island knows the person's own answer and whether this is an MP's own account, which takes no side.</summary>
@@ -159,6 +159,9 @@
             try
             {
                 Mine = await State.MineAsync(Number) ?? Mine;
+
+                // A side taken with the pair by the arguments invites in the voting sheet too: that pair's own line is hidden on a phone.
+                _inviteIdentity = Mine?.Side is not null && (_inviteIdentity || (!Short && change.From is SidePicker && await IdentityInvitedAsync()));
                 StateHasChanged();
             }
             catch (HttpRequestException)
@@ -184,6 +187,8 @@
     {
         State.Announce(Number, this);
         Mine = await State.MineAsync(Number) ?? Mine;
-        _inviteIdentity = Mine?.Side is not null && (await Account.MeAsync())?.IdentityInvited == true;
+        _inviteIdentity = Mine?.Side is not null && await IdentityInvitedAsync();
     }
+
+    private async Task<bool> IdentityInvitedAsync() => (await Account.MeAsync())?.IdentityInvited == true;
 }

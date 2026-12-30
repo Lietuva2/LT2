@@ -202,7 +202,7 @@ Locally: `deploy/standin.env` has the invented provider and `--identity-confirma
 XVP-0412's invented people (`DemoConfirmed`). The one note under a side's number, confirmed persons or older accounts: `SideNotes.OfConfirmed` (Vocabulary), `SideNote.razor`, `SurgeNote.razor`, the MP email's `SideNote`. Tests: `IdentityConfirmationTests`, `ConfirmedRuleTests`, `PersonConfirmationTests`, `MyIdentityTests`.
 
 **Invitation to confirm** (design 6.2, 8.12.1): `MeResponse.IdentityInvited` (decided in `AccountHandlers`), shown by `Hello` (`#identity-invite`) and, after a press, by `SidePicker`
-(`#side-identity`).
+(`#side-identity`; the voting sheet's also after a press of the pair by the arguments, `MyBillState.Changed`).
 
 **Confirmed name** (design 6.2; owner, 2026-12-29; off: `Identity:ConfirmedName`, and only with `Identity:Enabled`: `SettingRules.ConfirmedNamesAsync`). The box
 `#identity-show-name` in `MyIdentity` sends `IdentityStartRequest.ShowName`; the attempt keeps `with_name`, the provider is asked for `given_name family_name` only then,
@@ -351,7 +351,7 @@ composed by the host's `MyProfileForms` from `IMemberProfiles.MineAsync`, `IMpDi
 `PUT /me/profile` takes the whole form (`ProfileRequest`: `displayName`, `about`, `public` + `publicConsentVersion`, `party` +
 `partyConsent`, `partyPublic` + `partyPublicConsentVersion`; `start`, what the page opened with) and saves it whole or not at all (`ProfileHandlers.SaveAsync`):
 `ProfileFormRules.Check` (Identity `Domain`, pure, `ProfileFormRuleTests`) finds every refusal first, each with the request's
-field; an unchanged part is not checked, written or audited (`ProfileFormRules.Changes`), nor one the page did not touch (`ProfileRequest.Start`, `ProfileFormRules.Untouched`), so a writing restriction refuses only a
+field; an unchanged part is not checked, written or audited (`ProfileFormRules.Changes`), nor one the page did not touch (`ProfileRequest.Start`, `ProfileFormRules.Untouched`; the party's box ticked beside another party than the one held is `party.changed`), so a writing restriction refuses only a
 changed name or a written text. One refusal answers with its own status and code; several answer 400 `validation`; either way
 `errors` names every refused field (`Error.Refusals`, `Error.All`; `ErrorMapper` keeps a field's own status). What changes is
 written in one transaction with each part's consent and audit entry (`profile.display-name-changed`, `profile.about-changed`,
@@ -618,7 +618,7 @@ answered goes between its text and the speaker's key through `DebateSpeakerNames
 `Stenograma/@stenogramos_nuoroda`, register P9–P10), splits the text with `StenogramParts` (by "HH.MM val." headings,
 finds the item by `BillNumbers.All` and `StagesOf`; one its own sitting's stenogram does not hold is looked for in the day's
 others, since an item moved to another sitting stays listed under its own: vote -61450; an item without a bill number by its first
-speech's time, `StenogramParts.RunningAt`: votes -61189, -61449, -61458; `StenogramParts.Read` gives null for a document that is not a whole
+speech's time, `StenogramParts.RunningAt` (none when two parts of that minute fit): votes -61189, -61449, -61458; `StenogramParts.Read` gives null for a document that is not a whole
 stenogram, noted `fetch-failed` "incomplete"), asks `IAiAssistant.SummariseDebateAsync` (a default method answering
 "not configured"; `ClaudeDebateMapping` with the public prompt `Lt2.Appeals/Ai/debate-summary.prompt.md`, model
 `Ai:DraftModel`), reads the answer with `DebateAnswers` and saves with `IDebateSummaries.SaveAsync(..., moderator: null)`

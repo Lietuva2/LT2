@@ -94,6 +94,30 @@ public sealed class ProfileFormRuleTests
         ProfileFormRules.Untouched(now, plain).ShouldBe(plain, "a form that does not say what it was opened with is meant as sent");
     }
 
+    /// <summary>Design 8.25.9: the consent is for the party the box was ticked beside, never for one supported since in another tab.</summary>
+    [Fact]
+    public void The_box_ticked_beside_a_party_changed_meanwhile_is_refused_until_it_is_ticked_beside_the_one_held()
+    {
+        const string other = "Pilietinė sąjunga";
+        var opened = Held with { Public = true, Party = Party };
+        var ticked = OpenedWith(opened) with { PartyPublic = true, PartyPublicConsentVersion = PartyPublicConsent.TextVersion };
+        Refusals(opened, ticked).ShouldBeEmpty();
+
+        var now = opened with { Party = other };
+        Refusals(now, ticked).ShouldBe([("party", "party.changed")]);
+        Refusals(opened with { Party = null }, ticked).ShouldBe([("party", "party.changed")], "removed meanwhile");
+        Refusals(now, ticked with { Party = null, Opened = ticked.Opened! with { Party = null } }).ShouldBe([("party", "party.changed")], "ticked beside none");
+        Refusals(now with { DisplayName = "Rūta Mockutė", NameConfirmed = true }, ticked with { DisplayName = "Rūta" })
+            .ShouldBe([("displayName", "name.confirmed"), ("party", "party.changed")]);
+
+        // Ticked beside the party held, as read again or chosen here too; and one shown already is not given again.
+        Refusals(now, OpenedWith(now) with { PartyPublic = true, PartyPublicConsentVersion = PartyPublicConsent.TextVersion }).ShouldBeEmpty();
+        Refusals(now, ticked with { Party = other, PartyConsent = true }).ShouldBeEmpty();
+        var shown = now with { PartyShown = true };
+        Refusals(shown, ticked).ShouldBeEmpty();
+        ProfileFormRules.Changes(shown, ProfileFormRules.Untouched(shown, ticked)).Any.ShouldBeFalse();
+    }
+
     [Fact]
     public void A_name_typed_over_one_confirmed_since_the_page_opened_is_refused_until_the_page_knows_of_it()
     {

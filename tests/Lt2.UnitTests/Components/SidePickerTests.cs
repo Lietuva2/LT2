@@ -565,6 +565,44 @@ public sealed class SidePickerTests : BunitContext
         picker.FindAll("#side-identity").ShouldBeEmpty();
     }
 
+    /// <summary>
+    /// On a phone and in a low window the pair by the arguments hides its invitation, so a side taken with it invites in the voting sheet
+    /// (design 8.12.1). The sheet's own press is not repeated by the arguments, and taking the side back with either pair ends it in both.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_side_taken_by_the_arguments_invites_in_the_voting_sheet_too(bool invited)
+    {
+        _me.On("GetAsync", ApiResult<MeResponse>.Ok(new MeResponse { RegistrationComplete = true, IdentityInvited = invited }));
+        _appeals.OnEach("GetMineAsync", Mine(null), Mine("for"), Mine(null), Mine("against"), Mine(null));
+        _appeals.On("TakePositionAsync", ApiResult.Ok());
+        _appeals.On("ClearPositionAsync", ApiResult.Ok());
+        var sheet = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
+        var again = Render<SidePicker>(p => p.Add(c => c.Number, Bill).Add(c => c.IdPrefix, "again-").Add(c => c.Short, true));
+
+        void Press(IRenderedComponent<SidePicker> picker, string id, string side, bool pressed)
+        {
+            picker.Find("#" + id).Click();
+            foreach (var (pair, prefix) in new[] { (sheet, ""), (again, "again-") })
+            {
+                pair.WaitForAssertion(() => pair.Find($"#{prefix}side-{side}").GetAttribute("aria-pressed").ShouldBe(pressed ? "true" : "false"));
+            }
+        }
+
+        Press(again, "again-side-for", "for", true);
+        sheet.FindAll("#side-identity a").Select(a => a.GetAttribute("href")).ShouldBe(invited ? ["/paskyra/saugumas#identity"] : []);
+        Press(sheet, "side-for", "for", false);
+        sheet.FindAll("#side-identity").ShouldBeEmpty();
+        again.FindAll("#again-side-identity").ShouldBeEmpty();
+
+        Press(sheet, "side-against", "against", true);
+        sheet.FindAll("#side-identity").Count.ShouldBe(invited ? 1 : 0);
+        again.FindAll("#again-side-identity").ShouldBeEmpty("said where it was pressed");
+        Press(again, "again-side-against", "against", false);
+        sheet.FindAll("#side-identity").ShouldBeEmpty();
+    }
+
     [Fact]
     public void Without_a_side_there_is_nothing_to_follow_it_with()
     {

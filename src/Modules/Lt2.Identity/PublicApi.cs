@@ -660,7 +660,7 @@ public interface IMemberProfiles
     /// <c>about.too-long</c>, <c>about.personal-code</c>, <c>writing.restricted</c> (a changed name or text),
     /// <c>profile.consent-outdated</c>, <c>profile.name-required</c>, <c>party.unknown</c> (not one of
     /// <paramref name="parties"/>), <c>party.consent-required</c>, <c>party.consent-outdated</c>, <c>party.none</c>,
-    /// <c>party.profile-off</c>, <c>mp.takes-no-part</c>, <c>supporter.none</c>. An unchanged part is not checked, written or audited.
+    /// <c>party.changed</c> (the party's box ticked beside another party than the one held now), <c>party.profile-off</c>, <c>mp.takes-no-part</c>, <c>supporter.none</c>. An unchanged part is not checked, written or audited.
     /// </summary>
     Task<Result<MyProfileState>> SaveAsync(ClaimsPrincipal user, ProfileForm form, IReadOnlyCollection<string> parties, string? ipHash, CancellationToken cancellationToken);
 

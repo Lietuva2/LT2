@@ -319,6 +319,8 @@ the site and the first notification work (owner, 2026-12-27).
   poll sentence (`NotAPoll` in `AppealText`, `Digest.NotAPoll` in `EmailTemplates`), "Pagal pavardės pirmą raidę" (`ParliamentText`
   `Mps.Letters`).
 - 6.2: "Šis vardas buvo patvirtintas po to, kai atidarėte šį puslapį." (`ProblemText` `name.confirmed`).
+- 8.25.9: "Palaikoma partija buvo pakeista po to, kai atidarėte šį puslapį. Jei norite ją rodyti viešame profilyje, pažymėkite tai
+  dar kartą." (`ProblemText` `party.changed`).
 - 8.12.3: a moderator's form on the bill's page: "Nebaigta: „{0}“. Tekstas liks, kol neuždarysite šio skirtuko.", "Oficialus tekstas
   (naujame skirtuke)" (`AppealUi` `Mod.Draft.*`, `Mod.OfficialText`, `Mod.Dialog.Close`).
 - 6.5: the consent dialog's three sentences and "Visas sutikimo tekstas" (`AppealUi` `Consent.Short`, `Consent.More`).

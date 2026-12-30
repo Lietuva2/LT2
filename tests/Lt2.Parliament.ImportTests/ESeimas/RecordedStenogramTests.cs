@@ -95,7 +95,6 @@ public sealed class RecordedStenogramTests
         StenogramParts.Find(parts, "XVP-0412", BillStages.Adoption).ShouldBe(parts[0].Text);
     }
 
-    /// <summary>The open data lists S. Čaplinskas on XVP-1951, but the chair says he is not there and the committee's chair speaks.</summary>
     /// <summary>Design 8.29.4: "Seimo … posėdžių darbotvarkės pateikimas ir tvirtinimas" names no bill; the next item starts at 16.28.</summary>
     [Theory]
     [InlineData(16, 21, "Juozas Olekas", "16.21")]
@@ -115,6 +114,21 @@ public sealed class RecordedStenogramTests
         StenogramParts.RunningAt(parts, new TimeOnly(10, 30, 40), ["Jonas Petraitis"]).ShouldNotBeNull().Title.ShouldBe("Antras klausimas");
     }
 
+    /// <summary>Whichever stands first, and in one sitting's stenogram or two: neither is known to be the item's, so it has no part.</summary>
+    [Fact]
+    public void Two_parts_of_the_same_minute_the_same_person_speaks_in_are_neither()
+    {
+        var first = StenogramParts.Split("10.30 val.\nPirmas klausimas\nJ. PETRAITIS (RPF). Teikiu pirmą klausimą.");
+        var second = StenogramParts.Split("10.30 val.\nAntras klausimas\nJ. PETRAITIS (RPF). Teikiu antrą klausimą.\nR. MOCKUTĖ. Pritariu šiam klausimui.");
+        var firstSpeech = new TimeOnly(10, 30, 40);
+
+        StenogramParts.RunningAt([.. first, .. second], firstSpeech, ["Jonas Petraitis"]).ShouldBeNull();
+        StenogramParts.RunningAt([.. second, .. first], firstSpeech, ["Jonas Petraitis"]).ShouldBeNull();
+        StenogramParts.RunningAt([.. first, .. second], firstSpeech, ["Rūta Mockutė"]).ShouldBe(second[0], "she speaks in one of them");
+        StenogramParts.RunningAt([.. first], firstSpeech, ["Jonas Petraitis"]).ShouldBe(first[0]);
+    }
+
+    /// <summary>The open data lists S. Čaplinskas on XVP-1951, but the chair says he is not there and the committee's chair speaks.</summary>
     [Fact]
     public void Someone_listed_but_absent_did_not_speak()
     {
