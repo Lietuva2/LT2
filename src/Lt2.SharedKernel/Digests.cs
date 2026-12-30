@@ -191,6 +191,9 @@ public sealed record DigestCandidate(
     int? SurgeWindowHours,
     PlannedDate? Planned)
 {
+    /// <summary>The bill's readable title (design 8.13.1), which leads with the official one under it; null for none, and while a report about the description is open.</summary>
+    public string? PlainTitle { get; init; }
+
     /// <summary>Of each side, the confirmed persons (design 6.6); null when too few to say.</summary>
     public int? ForConfirmed { get; init; }
 

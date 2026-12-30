@@ -136,6 +136,7 @@ internal sealed class NotificationsDb(DbContextOptions<NotificationsDb> options)
             b.ToTable("digest_item");
             b.HasKey(x => x.Id);
             b.Property(x => x.BillNumber).HasMaxLength(40);
+            b.Property(x => x.PlainTitle).HasMaxLength(90);
             b.Property(x => x.Stage).HasMaxLength(16);
             b.Property(x => x.Reasons).HasColumnType("jsonb");
             b.Property(x => x.Organisations).HasColumnType("jsonb");

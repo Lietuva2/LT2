@@ -68,7 +68,11 @@ else
             @foreach (var item in run.Items)
             {
                 <section class="stack stack--tight" aria-labelledby="digmod-bill-@run.Id-@item.RecordId" id="digmod-item-@run.Id-@item.RecordId" @key="item.RecordId">
-                    <h3 id="digmod-bill-@run.Id-@item.RecordId"><a href="/seimas/@Uri.EscapeDataString(item.BillNumber)" class="num">@item.BillNumber</a> · @item.BillTitle</h3>
+                    <h3 id="digmod-bill-@run.Id-@item.RecordId"><a href="/seimas/@Uri.EscapeDataString(item.BillNumber)" class="num">@item.BillNumber</a> · @(item.PlainTitle ?? item.BillTitle)</h3>
+                    @if (item.PlainTitle is not null)
+                    {
+                        <p class="fine">@L.Format("DigMod.OfficialTitle", item.BillTitle)</p>
+                    }
                     <div class="row">
                         @if (item.PlannedDate is { } planned)
                         {

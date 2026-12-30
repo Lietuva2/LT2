@@ -23,6 +23,7 @@
 <data name="Closed.Decision.rejected" xml:space="preserve"><value>Seimas projektą atmetė {0}.</value></data>
 <data name="Closed.Decision.withdrawn" xml:space="preserve"><value>Iniciatoriai projektą atsiėmė {0}.</value></data>
 <data name="Closed.Source" xml:space="preserve"><value>Šaltinis</value></data>
+<data name="Digests.OfficialTitle" xml:space="preserve"><value>Oficialus pavadinimas: {0}</value></data>
 <data name="Planned" xml:space="preserve"><value>Planuojama {0} {1} d.</value></data>
 <data name="InCommittee" xml:space="preserve"><value>Komitete planuojama {1} {2} d.: {0}</value></data>
 <data name="Planned.Hint" xml:space="preserve"><value>Iš kur ši data?</value></data>
@@ -110,7 +111,7 @@
 <data name="Method.Descriptions.Prompts" xml:space="preserve"><value>Nurodymai, kuriuos DI gauna, yra vieši ir laikomi Lietuva 2.0 programos kode. Juodraščiui, kurį moderatorius dar taiso: {0}. Santraukai, kuri skelbiama žmogaus neperžiūrėta: {1}. Aprašymui palyginti su naujausiu tekstu: {2}.</value></data>
 <data name="Method.Descriptions.Report" xml:space="preserve"><value>Pastebėjote klaidą? Po aprašymu spauskite „Pranešti apie klaidą“ ir trumpai parašykite, kas negerai. Pranešimą gauna moderatoriai: jie aprašymą patvirtina, pataiso arba pašalina. Visi pakeitimai matomi keitimų istorijoje.</value></data>
 <data name="Method.Descriptions.Asks" xml:space="preserve"><value>Prisijungę dalyviai gali paprašyti tiek svarstomo, tiek jau baigto svarstyti projekto aprašymo. Projekto puslapyje pasirinkite „Prašau aprašymo“. Pirmiausia aprašomi projektai, dėl kurių gauta daugiausia prašymų. Rodomas tik prašiusiųjų skaičius. Jų tapatybės nemato net administratoriai. Moderatoriui parašius ar patvirtinus aprašymą, prašymai ištrinami.</value></data>
-<data name="Method.Descriptions.NotSent" xml:space="preserve"><value>Aprašymai nepatenka į suvestines Seimo nariams: ten yra tik projekto numeris ir oficialus pavadinimas. Išimtis – DI sukurti pasiūlymų pavadinimai, nes registruoti pasiūlymai savo pavadinimų neturi.</value></data>
+<data name="Method.Descriptions.NotSent" xml:space="preserve"><value>Aprašymai nepatenka į suvestines Seimo nariams: ten yra tik projekto numeris, trumpas pavadinimas, jei projektas jį turi (jį gali būti sukūręs DI), ir oficialus pavadinimas. Ten patenka ir DI sukurti pasiūlymų pavadinimai, nes registruoti pasiūlymai savo pavadinimų neturi.</value></data>
 <data name="Method.Limits.Reasons" xml:space="preserve"><value>Argumentų dėl vieno projekto</value></data>
 <data name="Method.Limits.ReasonsValue" xml:space="preserve"><value>ne daugiau kaip {0}</value></data>
 <data name="Method.Limits.Length" xml:space="preserve"><value>Argumento, organizacijos pozicijos ar Seimo nario atsakymo ilgis</value></data>

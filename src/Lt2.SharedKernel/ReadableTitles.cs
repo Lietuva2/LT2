@@ -1,9 +1,9 @@
 namespace Lt2.SharedKernel;
 
 /// <summary>
-/// The readable titles (design 8.13.1) that may go off the site, for members' emails: an open or closed record's title whatever
+/// The readable titles (design 8.13.1) that may go off the site, for members' emails and the summaries to MPs: an open or closed record's title whatever
 /// its source, an <c>ai</c> one included, but none while a report about the description is open (owner, 2026-11-26).
-/// Implemented by the Appeals module. Summaries to MPs and emails to MPs keep the official title (8.4).
+/// Implemented by the Appeals module. The summaries have the official title under it (8.4); emails to an MP's account keep the official title.
 /// </summary>
 public interface IReadableTitles
 {

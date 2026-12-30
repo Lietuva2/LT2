@@ -21,6 +21,7 @@ internal static class DigestMapping
             DigestReasonCount.Shown(i.AgainstReasonCount, i.Reasons.Count(x => x.Side == Sides.Against)),
             Map(i.Organisations))
             {
+                PlainTitle = i.PlainTitle,
                 ForConfirmed = i.ForConfirmed,
                 AgainstConfirmed = i.AgainstConfirmed,
                 Proposals = Map(i.Proposals),
@@ -42,6 +43,7 @@ internal static class DigestMapping
         Committee = i.Committee is { } c
             ? new(c.Committee, c.CommitteeName, c.Day, c.StartsAt)
             : null,
+        PlainTitle = i.PlainTitle,
         ForConfirmed = i.ForConfirmed,
         AgainstConfirmed = i.AgainstConfirmed,
         Proposals = Map(i.Proposals),

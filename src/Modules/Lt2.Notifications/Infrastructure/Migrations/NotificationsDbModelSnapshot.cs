@@ -275,6 +275,11 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("organisations");
 
+                    b.Property<string>("PlainTitle")
+                        .HasMaxLength(90)
+                        .HasColumnType("character varying(90)")
+                        .HasColumnName("plain_title");
+
                     b.Property<DateOnly?>("PlannedDate")
                         .HasColumnType("date")
                         .HasColumnName("planned_date");

@@ -11,7 +11,7 @@ namespace Lt2.Appeals.Application;
 /// </summary>
 internal sealed class DigestSource(
     IDbContextFactory<AppealsDb> contexts, AppealReads reads, BillRecords records, IBillCatalogue bills, IPlannedAgenda agenda, IPartySupporters supporters, ISettings settings,
-    IBillProposals proposals, IProposalSupports supports) : IDigestSource
+    IBillProposals proposals, IProposalSupports supports, IReadableTitles readable) : IDigestSource
 {
     public async Task<IReadOnlyList<MpStance>> PublishedResponsesAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken)
     {
@@ -80,6 +80,7 @@ internal sealed class DigestSource(
         var counts = AppealReads.WithConfirmed(appeals, await reads.CountsAsync(db, ids, cancellationToken), confirmedMinimum);
         var thresholdSettings = await reads.ThresholdSettingsAsync(cancellationToken);
         var titles = await bills.FindManyAsync(appeals.Select(a => a.BillNumber).ToList(), cancellationToken);
+        var plain = await readable.ShareableAsync(appeals.Select(a => a.BillNumber).ToList(), cancellationToken);
         var planned = await agenda.DaysForBillsAsync(appeals.Select(a => a.BillNumber).ToList(), cancellationToken);
         var surges = await reads.SurgesAsync(db, ids, cancellationToken);
 
@@ -106,6 +107,7 @@ internal sealed class DigestSource(
                 days.Count > 0 ? days[0] : null)
             {
                 PlannedDays = days,
+                PlainTitle = plain.GetValueOrDefault(record.BillNumber),
                 ForConfirmed = c.ForConfirmed,
                 AgainstConfirmed = c.AgainstConfirmed,
             });
