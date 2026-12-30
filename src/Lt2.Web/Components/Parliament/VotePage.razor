@@ -23,6 +23,10 @@
     var plainTitle = vote.Bill?.PlainTitle;
     var lead = plainTitle is null || wording is not null ? wording : heading == vote.Bill!.Title.Trim() ? null : heading;
     var subject = lead is not null || vote.Bill is not null;
+    var adopted = IsAdoption(v.Summary);
+    var decided = VoteWords.Of(lead, vote.Kind == VoteKinds.StageResult ? vote.Stage : null, v.Bills is { Count: > 1 }, adopted);
+    // A vote without ballots (a consensus) has nothing for the second column.
+    var sides = v.Ballots.Count > 0;
     <PageTitle>@F.T["Vote.Label"] · @(plainTitle ?? heading) · Lietuva 2.0</PageTitle>
     @* Design 8.22.5 (owner, 2026-11-26): the day and the Seimas's numbers with the bill's description, and the seat map as
        the image, drawn when first asked for (Previews/VotePreviewImages); a vote without ballots keeps the site's image. *@
@@ -66,30 +70,39 @@
         }
     </div>
 
-    @* Design 8.18 (owner, 2026-12-30): on a wide screen the result stands at the right and stays in view, as the voting on a bill's page,
-       while what was said, the factions and the MPs' votes go by at the left. In the markup the parts are in a phone's order. A
-       vote with nothing more to read (a consensus nobody spoke on) keeps one column. *@
-    <div class="@(_sides ? "vote-grid" : "stack stack--loose")">
+    @* Design 8.18 (owner, 2026-12-30): on a wide screen two equal columns: what was voted on and the result with its seat map at the left, the
+       positions of the factions and of the MPs at the right; what was said takes the page's width under them. In the markup the parts are in a phone's order. *@
+    <div class="@(sides ? "vote-grid" : "stack stack--loose")">
         @* Design 8.18 (owner, 2026-11-27): what was voted on, the vote's wording, and the way to the bill's page share one
            sheet above the result; the breadcrumb keeps the bill's number too. *@
         @if (subject)
         {
             <section class="sheet stack" id="vote-subject" aria-labelledby="h-subject">
-                <h2 id="h-subject" class="visually-hidden">@F.T["Vote.Subject"]</h2>
                 @Held(vote)
-                @if (lead is not null)
+                @if (lead is null)
                 {
-                    @* The wording "Pritarta – dėl pritarimo po svarstymo": the Seimas's outcome as a neutral tag, then
-                       what the motion was. *@
+                    <h2 id="h-subject" class="visually-hidden">@F.T["Vote.Subject"]</h2>
+                }
+                else
+                {
+                    @* The outcome is the section's heading: in a sentence for the common wordings (VoteWords), otherwise the
+                       Seimas's word before its dash ("Nepritarta") with what the motion was under it.
+                       Design 7.2, 8.18 (owner, 2026-12-22): an adoption the open data words "Sprendimas nepriimtas" does not
+                       carry that outcome; a line says what the data has and why the vote counts as the adoption. *@
                     var (outcome, motion) = Motion(lead);
-                    @* Design 7.2, 8.18 (owner, 2026-12-22): an adoption the open data words "Sprendimas nepriimtas" does not
-                       carry that outcome as its tag; a line says what the data has and why the vote counts as the adoption. *@
-                    var adopted = IsAdoption(v.Summary);
-                    @if (outcome is not null && !adopted)
+                    @if (decided is not null)
                     {
-                        <p><span class="tag" id="vote-outcome">@outcome</span></p>
+                        <h2 id="h-subject">@Decided(decided)</h2>
+                        @if (decided.Next is { } next)
+                        {
+                            <p id="vote-next">@F.T[next]</p>
+                        }
                     }
-                    <p class="lead" id="vote-wording">@motion</p>
+                    else
+                    {
+                        <h2 id="h-subject" class="@(outcome is null || adopted ? "visually-hidden" : null)">@(outcome is null || adopted ? F.T["Vote.Subject"] : outcome)</h2>
+                        <p class="lead" id="vote-wording">@motion</p>
+                    }
                     @if (adopted)
                     {
                         <p class="small" id="vote-outcome-note">@(v.Summary.AdoptedByStatus ? F.T["Vote.AdoptedByStatus"] : F.T["Vote.AdoptedDespiteWording"])</p>
@@ -156,7 +169,7 @@
                 }
             </section>
         }
-        <div class="vote-grid__result">
+        <div class="vote-grid__side"><div class="vote-grid__result">
             <section class="sheet sheet--cut stack" aria-labelledby="h-result">
                 <h2 id="h-result" class="visually-hidden">@F.T["Vote.Result"]</h2>
                 @if (!subject)
@@ -175,7 +188,15 @@
                 else
                 {
                     @* Design 8.18, "The majority": the majority of those who voted, with what it is one click away. *@
-                    <p class="row result-line" id="vote-majority"><VoteMajorityTag For="totals.For" Against="totals.Against" Abstain="totals.Abstain" Wording="@vote.Wording" /><MajorityHint Icon="true" />@if (v.Ballots.Count > 0) { <a href="@(Lt2.Vocabulary.VoteLinks.Page(vote.Id))#ballots" id="to-ballots">@F.T["Vote.Ballots"] <span aria-hidden="true">→</span></a> }</p>
+                    <p class="row result-line" id="vote-majority"><VoteMajorityTag For="totals.For" Against="totals.Against" Abstain="totals.Abstain" Wording="@vote.Wording" /><MajorityHint Icon="true" /></p>
+                    @if (v.Ballots.Count > 0 || v.Debate is not null)
+                    {
+                        @* The two parts far down the page on a phone, one press away. *@
+                        <p class="row small" id="vote-jumps">
+                            @if (v.Ballots.Count > 0) { <a href="@(Lt2.Vocabulary.VoteLinks.Page(vote.Id))#ballots" id="to-ballots">@F.T["Vote.Ballots"] <span aria-hidden="true">→</span></a> }
+                            @if (v.Debate is not null) { <a href="@(Lt2.Vocabulary.VoteLinks.Page(vote.Id))#debate" id="to-speeches">@F.T["Debate.Title"] <span aria-hidden="true">→</span></a> }
+                        </p>
+                    }
                     <div class="totals">
                         <div class="figure figure--m figure--for"><span class="label">@F.Choice(BallotChoices.For)</span><span class="figure__num">@Display.Number(totals.For)</span></div>
                         <div class="figure figure--m figure--against"><span class="label">@F.Choice(BallotChoices.Against)</span><span class="figure__num">@Display.Number(totals.Against)</span></div>
@@ -193,17 +214,17 @@
                 }
                 @if (v.Ballots.Count > 0)
                 {
-                    @* Design 8.18 (owner, 2026-12-29): the hall right under the numbers it shows, before what was said. *@
+                    @* Design 8.18 (owner, 2026-12-29, 2026-12-30): the hall right under the numbers it shows, in one sheet with them. *@
                     <h2 id="h-seats" class="visually-hidden">@F.T["Vote.SeatMap"]</h2>
                     <SeatMap Ballots="v.Ballots" />
                 }
                 <SourceLine UpdatedAt="@_updatedAt" />
             </section>
-        </div>
+        </div></div>
 
         @if (v.Debate is { } debate)
         {
-            @* Design 8.29.3: who spoke on the vote's item and what they said, after the result and its seat map. *@
+            @* Design 8.29.3: who spoke on the vote's item and what they said: right after the result on a phone, under both columns at the page's width on a wide screen (owner, 2026-12-30). *@
             <VoteDebate Debate="debate" Stage="@vote.Stage" Kind="@vote.Kind" />
         }
         else if (v.DebateVote is { } stands)
@@ -217,40 +238,37 @@
 
         @if (v.Ballots.Count > 0)
         {
-            <section class="sheet stack" aria-labelledby="h-factions">
-                <div class="row list-head"><h2 id="h-factions">@F.T["Vote.Factions"]</h2></div>
-                <div class="table-wrap">
-                    <table class="table">
-                        <thead><tr><th scope="col">@F.T["Vote.FactionColumn"]</th><th scope="col">@F.T["Vote.PositionColumn"]</th><th scope="col">@F.T["Vote.CountsColumn"]</th></tr></thead>
-                        <tbody>
-                            @foreach (var f in v.Factions)
-                            {
-                                <tr>
-                                    <td>@if (f.Faction is { } body) { <a href="/frakcijos/@body.Slug">@body.Name</a> } else { @f.Label }</td>
-                                    <td>@F.Position(f.Position)</td>
-                                    <td class="num">@F.Counts(f.For, f.Against, f.Abstain)</td>
-                                </tr>
-                            }
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-        }
-
-        @if (v.Ballots.Count > 0)
-        {
-            <VoteBallots VoteId="vote.Id" Ballots="v.Ballots" Factions="v.Factions" />
+            <div class="vote-grid__votes">
+                <section class="sheet stack" id="vote-factions" aria-labelledby="h-factions">
+                    <div class="row list-head"><h2 id="h-factions">@F.T["Vote.Factions"]</h2></div>
+                    <div class="table-wrap">
+                        <table class="table">
+                            <thead><tr><th scope="col">@F.T["Vote.FactionColumn"]</th><th scope="col">@F.T["Vote.PositionColumn"]</th><th scope="col">@F.T["Vote.CountsColumn"]</th></tr></thead>
+                            <tbody>
+                                @foreach (var f in v.Factions)
+                                {
+                                    <tr>
+                                        <td>@if (f.Faction is { } body) { <a href="/frakcijos/@body.Slug">@body.Name</a> } else { @f.Label }</td>
+                                        <td>@F.Position(f.Position)</td>
+                                        <td class="num">@F.Counts(f.For, f.Against, f.Abstain)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <VoteBallots VoteId="vote.Id" Ballots="v.Ballots" Factions="v.Factions" />
+            </div>
         }
     </div>
 
-    <p class="small">@if (!SameText(heading, v.AgendaItemTitle)) { @F.T["Vote.Item"]<text>: </text>@v.AgendaItemTitle<text> · </text> }@F.T["Vote.Sitting"]: <span class="num">@F.Time(v.SittingStartsAt)</span></p>
+    <p class="small">@if (!SameText(heading, v.AgendaItemTitle)) { @F.T["Vote.Item"]<text>: </text>@v.AgendaItemTitle<text> · </text> }@if (decided is not null) { @F.T.Format("Vote.InData", vote.Wording!.Trim())<text> · </text> }@F.T["Vote.Sitting"]: <span class="num">@F.Time(v.SittingStartsAt)</span></p>
 }
 
 @code {
     private VoteResponse? _vote;
     private DateTimeOffset? _updatedAt;
     private bool _moderator;
-    private bool _sides;
     private bool _reported;
     private string? _billDescription;
     private string? _descriptionSource;
@@ -267,6 +285,11 @@
         }
         <ShareButton Path="@Lt2.Vocabulary.VoteLinks.Page(v.Summary.Vote.Id)" Title="@title" />
     };
+
+    /// <summary>"Seimas priėmė įstatymą" (design 8.18).</summary>
+    private string Decided(VoteWords.Sentence s) => s.Act is { } act
+        ? F.T.Format(s.Key, F.T[s.Key.EndsWith(".yes", StringComparison.Ordinal) ? $"Vote.Act.{act}.accusative" : $"Vote.Act.{act}"].Value)
+        : F.T[s.Key].Value;
 
     /// <summary>When the vote was held, the first line of the page's first section, whichever that is (design 8.18; owner, 2026-12-30).</summary>
     private RenderFragment Held(VoteLink vote) => __builder =>
@@ -292,7 +315,6 @@
             return;
         }
 
-        _sides = _vote.Ballots.Count > 0 || _vote.Debate is not null || _vote.DebateVote is not null;
         _updatedAt = (await Meta.GetImportsAsync()).Value?.Sources.FirstOrDefault()?.LastSuccessAt;
         if (_vote.Summary.Vote.Bill is { } bill)
         {
@@ -346,8 +368,7 @@
         if (dash > 0)
         {
             var outcome = w[..dash];
-            if (outcome.Equals("Pritarta", StringComparison.CurrentCultureIgnoreCase) || outcome.Equals("Nepritarta", StringComparison.CurrentCultureIgnoreCase)
-                || outcome.Equals("Pritarta bendru sutarimu", StringComparison.CurrentCultureIgnoreCase) || outcome.Equals("Sprendimas nepriimtas", StringComparison.CurrentCultureIgnoreCase))
+            if (IsOutcome(outcome))
             {
                 var motion = w[(dash + 3)..].Trim();
                 return (outcome, motion.Length > 0 ? char.ToUpper(motion[0], System.Globalization.CultureInfo.GetCultureInfo("lt-LT")) + motion[1..] : motion);
@@ -356,6 +377,9 @@
 
         return (null, w);
     }
+
+    /// <summary>One of the Seimas's four outcomes.</summary>
+    internal static bool IsOutcome(string words) => words.ToLowerInvariant() is "pritarta" or "nepritarta" or "pritarta bendru sutarimu" or "sprendimas nepriimtas";
 
     /// <summary>The vote the debate stands on: its motion, or without a wording its kind, and the time it was held.</summary>
     private string DebateVoteName(VoteLink stands) =>

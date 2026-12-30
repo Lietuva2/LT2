@@ -56,6 +56,7 @@ public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), I
         page.ShouldContain("Kas pasakyta posėdyje");
         page.ShouldContain("kalbėjo 4");
         page.ShouldContain("id=\"debate-none\"");
+        page.ShouldNotContain("id=\"debate-details\"", customMessage: "names alone are short and stay in view");
         page.ShouldContain("Kiti kalbėtojai");
         page.ShouldContain("Balsavo už");
         page.ShouldContain("Susilaikė");
@@ -116,6 +117,7 @@ public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), I
         ], "the motive moves an abstaining MP into its column");
 
         var page = await PageAsync(visitor, $"/seimas/balsavimai/{Vote}");
+        page.ShouldContain("<details class=\"props\" id=\"debate-details\" data-opened-by-link>", customMessage: "on a phone the summaries are closed until asked for (owner, 2026-12-30)");
         page.ShouldContain("Sukurta DI · žmonių neperžiūrėta");
         page.ShouldContain($"href=\"{Stenogram}\"");
         page.ShouldContain("Motyvai prieš");

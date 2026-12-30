@@ -5,7 +5,7 @@ using Lt2.IntegrationTests.Infrastructure;
 namespace Lt2.IntegrationTests;
 
 /// <summary>
-/// Design 8.17: the list of the MPs' ballots on a vote's page as the server renders it: searchable, by faction and ballot, 20 at first
+/// Design 8.17: the list of the MPs' ballots on a vote's page as the server renders it: searchable, by faction and ballot, 10 at first
 /// and 50 more each time (owner, 2026-11-19), all in the address, without JavaScript. A vote with 141 ballots is invented for each test: the
 /// 13 MPs of the invented parliament, 127 more (every tenth without a faction) and "Indrė Žolynaitė" (RPF, did not vote),
 /// found without diacritics; its faction positions are vote 99100002's, so the factions have their names.
@@ -73,21 +73,21 @@ public sealed partial class VoteBallotsTests(DatabaseFixture database) : ApiTest
     }
 
     [Fact]
-    public async Task A_vote_with_141_ballots_shows_20_on_a_sheet_and_grows_by_50_landing_on_the_first_row_added()
+    public async Task A_vote_with_141_ballots_shows_10_on_a_sheet_and_grows_by_50_landing_on_the_first_row_added()
     {
         var html = await OkAsync(Page);
         html.ShouldContain("<section class=\"sheet stack\" id=\"ballots\"");
         var list = List(html);
 
-        Row().Count(list).ShouldBe(20);
-        list.ShouldContain("Rodoma 20 iš 141");
-        list.ShouldContain("href=\"/seimas/balsavimai/99199701?rodyti=70\"");
+        Row().Count(list).ShouldBe(10);
+        list.ShouldContain("Rodoma 10 iš 141");
+        list.ShouldContain("href=\"/seimas/balsavimai/99199701?rodyti=60\"");
 
-        var more = List(await OkAsync(Page + "?rodyti=70"));
-        Row().Count(more).ShouldBe(70);
-        more.ShouldContain("id=\"ballot-21\"");
-        more.ShouldContain("Rodoma 70 iš 141");
-        more.ShouldContain("?rodyti=120");
+        var more = List(await OkAsync(Page + "?rodyti=60"));
+        Row().Count(more).ShouldBe(60);
+        more.ShouldContain("id=\"ballot-11\"");
+        more.ShouldContain("Rodoma 60 iš 141");
+        more.ShouldContain("?rodyti=110");
 
         var all = List(await OkAsync(Page + "?rodyti=141"));
         Row().Count(all).ShouldBe(141);
@@ -238,8 +238,8 @@ public sealed partial class VoteBallotsTests(DatabaseFixture database) : ApiTest
 
         var more = List(await OkAsync(Page + "?frakcija=reformu-partijos-frakcija"));
         var inFaction = await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.ballot WHERE vote_id = @v AND faction_label = 'RPF'", ("v", Vote));
-        inFaction.ShouldBeGreaterThan(20, "the faction's list is longer than its first page");
-        more.ShouldContain($"href=\"/seimas/balsavimai/99199701?frakcija=reformu-partijos-frakcija&rodyti={Math.Min(70, inFaction)}\"",
+        inFaction.ShouldBeGreaterThan(10, "the faction's list is longer than its first page");
+        more.ShouldContain($"href=\"/seimas/balsavimai/99199701?frakcija=reformu-partijos-frakcija&rodyti={Math.Min(60, inFaction)}\"",
             customMessage: "50 more, or the rest of the faction");
     }
 
@@ -257,14 +257,14 @@ public sealed partial class VoteBallotsTests(DatabaseFixture database) : ApiTest
     {
         var list = List(await OkAsync(Page + query));
 
-        Row().Count(list).ShouldBe(20);
-        list.ShouldContain("Rodoma 20 iš 141");
+        Row().Count(list).ShouldBe(10);
+        list.ShouldContain("Rodoma 10 iš 141");
         list.ShouldContain("<b aria-current=\"true\" id=\"ballot-choice-all\">");
     }
 
     [Fact]
     public async Task An_oversized_search_falls_back_to_no_search() =>
-        List(await OkAsync(Page + "?q=" + new string('a', 500))).ShouldContain("Rodoma 20 iš 141");
+        List(await OkAsync(Page + "?q=" + new string('a', 500))).ShouldContain("Rodoma 10 iš 141");
 
     [Fact]
     public async Task A_vote_without_ballots_and_a_consensus_vote_show_no_list_and_no_controls()

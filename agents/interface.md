@@ -18,8 +18,8 @@ Read before changing a page, a component or an island. The rules behind it are d
   shows them, with no CSS `order`, and named classes place the first ones in two columns on a wide screen (explicit rows; margins,
   not a row gap); the right one holds only `.bill-grid__sides`, sticky by its foot with a least height, so it works in any window without script. The voting
   repeated under the two columns and all after it share one `.stack`, in which `.ask-again` is sticky, slim on a phone and in a low window; `.bill-page` on the page's box keeps its `.list-head` and `.tl-date` from sticking. The votes and the summaries, short lists both, stand side by side in `#bill-lists.lists.lists--two`, the
-  front page's lists' own classes. A new part of the page is full-width unless it gets such a class. A vote's page is `.vote-grid` the same
-  way (design 8.18): `.vote-grid__result` shares the voting's sticky cell at the right, every other part is at the left, at most four of them (the grid's rows).
+  front page's lists' own classes. A new part of the page is full-width unless it gets such a class. A vote's page is `.vote-grid`
+  (design 8.18): two equal columns, `#vote-subject` over `.vote-grid__side` at the left (its `.vote-grid__result` shares the voting's sticky rule) and `.vote-grid__votes` (`#vote-factions`, `#ballots`) at the right; `#debate` and `#debate-elsewhere`, before the votes in the markup as on a phone, are full-width in the third row, and a new full-width part is named there.
 - **A server page's reads stop with its request.** The server's clients (`Server*Api`) are registered with `AddServerApi`
   (`Services/RequestCancellation`): a call that passes no token reads with the GET's `RequestAborted`, and a read stopped
   that way ends the render with `RequestEndedException` (answered 499 by `PageLoad`, nothing logged as an error; 503 when the page's time ran out), never
@@ -245,7 +245,7 @@ a moderator's statement). **The one collapsing pattern** is the browser's own
 `<details class="more stack stack--tight"><summary class="linkish small">…</summary>…</details>`: no script, so it
 opens on server-rendered pages and in an island before it starts; an island never sets `open` from code (`js/lt2-disclosures.js`,
 loaded on every page, gives a disclosure the person opened before the island started the same state once the island
-has replaced the markup; on Back and Forward it reopens, before the paint, what the page had open when it was left (by id; owner, 2026-12-23), and a page reached by a link starts closed; both scripts keep what they know per history entry (`navigation.currentEntry.key`; per address in a browser without it); `js/lt2-return.js`
+has replaced the markup; on Back and Forward it reopens, before the paint, what the page had open when it was left (by id; owner, 2026-12-23), and a page reached by a link starts closed, but for the section the address names when its `<details class="props">` carries `data-opened-by-link` (a vote's `#debate`); a patch of the same page keeps open what was opened, by id; both scripts keep what they know per history entry (`navigation.currentEntry.key`; per address in a browser without it); `js/lt2-return.js`
 keeps the reader's place on Back and Forward while enhanced navigation patches the page in, in memory only; owner,
 2026-11-17; on Back to a link the reader followed it puts that link (the same href inside the same elements with an id, waiting
 for an island to bring it) where it stood on the screen and keeps it there for 3 s

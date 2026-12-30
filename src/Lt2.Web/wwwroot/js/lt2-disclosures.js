@@ -12,6 +12,8 @@
  * what is open there says nothing of the first (the browser's own key of the history entry, which stays when an island replaces the
  * address; a browser without it keeps the last visit's per path). What the page being left has open is not taken for the page that comes (owner,
  * 2026-11-17). In memory only: a page loaded again starts closed.
+ * One thing a link opens: a section's <details data-opened-by-link> (the speeches on a vote's page, 8.29.3), when the link leads to
+ * that section. Who pressed "Kas pasakyta posėdyje" has asked for it.
  */
 (function () {
   'use strict';
@@ -32,6 +34,8 @@
   var visit = visitNow();
   // The address is the next page's already, the document still the last one's: nothing that happens in it counts.
   var arriving = false;
+  // Back and Forward give the page as it was left; a link followed opens what it leads to.
+  var back = false;
   var SELECTOR = 'details.more, details.discuss, details.props';
 
   function all() {
@@ -51,6 +55,15 @@
     arriving = true;
   }
 
+  // The same page came again with another filter or more rows: the patch closes what the person opened, as the served page has it
+  // closed. Only those with an id: a position may be another row's now.
+  function keepOpened() {
+    opened.forEach(function (key) {
+      var details = key.indexOf('id:') === 0 ? document.getElementById(key.slice(3)) : null;
+      if (details && details.matches(SELECTOR)) details.open = true;
+    });
+  }
+
   function reopen() {
     if (opened.size === 0 && shut.size === 0) return;
     var list = all();
@@ -65,6 +78,20 @@
     if (details.id) return 'id:' + details.id;
     return 'at:' + Array.prototype.indexOf.call(all(), details);
   }
+
+  function openTarget(hash) {
+    if (hash.length <= 1) return;
+    var target = document.getElementById(hash.slice(1));
+    var details = target && target.querySelector(':scope > details[data-opened-by-link]');
+    if (details) details.open = true;
+  }
+
+  // Within the page, before the browser or Blazor looks for the place: also when the address names it already.
+  document.addEventListener('click', function (event) {
+    var link = event.target instanceof Element ? event.target.closest('a[href*="#"]') : null;
+    if (link && link.pathname === window.location.pathname && link.origin === window.location.origin) openTarget(link.hash);
+  }, true);
+  openTarget(window.location.hash);
 
   // "toggle" does not bubble: listen while it travels down.
   document.addEventListener('toggle', function (event) {
@@ -87,6 +114,7 @@
       return;
     }
     leave();
+    back = true;
     (left.get(visit) || []).forEach(function (was) { (was.open ? opened : shut).add(was.key); });
   });
 
@@ -128,17 +156,24 @@
     window.history.pushState = function () {
       var result = pushState.apply(window.history, arguments);
       if (window.location.pathname === page) visit = visitNow();
-      else leave();
+      else {
+        leave();
+        back = false;
+      }
       return result;
     };
     window.Blazor.addEventListener('enhancedload', function () {
       page = window.location.pathname; // a redirect, or an island replaced it
       visit = visitNow();
-      if (!arriving) return;
+      if (!arriving) {
+        keepOpened();
+        return;
+      }
       observer.takeRecords();
       arriving = false;
       left.delete(visit); // kept until now: the reader may go on before the page they went back to has come
       reopen();
+      if (!back) openTarget(window.location.hash);
     });
   }
 })();

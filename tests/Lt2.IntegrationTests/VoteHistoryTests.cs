@@ -435,7 +435,7 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
     public async Task The_day_of_a_vote_opens_the_first_section_of_its_page()
     {
         var page = await OkAsync($"/seimas/balsavimai/{Midnight}");
-        Regex.IsMatch(page, "id=\"vote-subject\"[^>]*>\\s*<h2[^>]*>[^<]*</h2>\\s*<p class=\"vote-held num\" id=\"vote-held\"><time datetime=\"\\d{4}-\\d\\d-\\d\\d\">\\d{4} m\\. ").ShouldBeTrue("the first line of what was voted on");
+        Regex.IsMatch(page, "id=\"vote-subject\"[^>]*>\\s*<p class=\"vote-held num\" id=\"vote-held\"><time datetime=\"\\d{4}-\\d\\d-\\d\\d\">\\d{4} m\\. ").ShouldBeTrue("the first line of what was voted on");
         Regex.Count(page, "id=\"vote-held\"").ShouldBe(1);
 
         // A procedural vote whose title is its wording has no such sheet: the result is the first section.
@@ -453,6 +453,61 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
     public void A_wording_is_split_into_the_Seimas_outcome_and_the_motion(string wording, string? outcome, string motion) =>
         Lt2.Web.Components.Parliament.VotePage.Motion(wording).ShouldBe((outcome, motion));
 
+    /// <summary>Design 8.18: the common wordings of the open data as sentences (as the trial site had them on 2026-12-30); any other stays the Seimas's.</summary>
+    [Theory]
+    [InlineData("Pritarta – dėl pritarimo po pateikimo", null, false, "Vote.Decided.presentation.yes", null, "Vote.Next.presentation")]
+    [InlineData("Nepritarta – dėl priitarimo po pateikimo", null, false, "Vote.Decided.presentation.no", null, null)]
+    [InlineData("Pritarta bendru sutarimu – po svarstymo", null, false, "Vote.Decided.consideration.yes", null, "Vote.Next.consideration")]
+    [InlineData("Pritarta – dėl pritarimo po svarstymo", null, true, "Vote.Decided.consideration.yes.many", null, "Vote.Next.consideration.many")]
+    [InlineData("Sprendimas nepriimtas – dėl pritarimo po pateikimo", null, false, "Vote.Decided.presentation.none", null, null)]
+    [InlineData("Pritarta bendru sutarimu –", "presentation", false, "Vote.Decided.presentation.yes", null, "Vote.Next.presentation")]
+    [InlineData("Pritarta – dėl šio įstatymo priėmimo", null, false, "Vote.Decided.adoption.yes", "law", "Vote.Next.law")]
+    [InlineData("Pritarta – dėl šio statymo priėmimo", null, false, "Vote.Decided.adoption.yes", "law", "Vote.Next.law")]
+    [InlineData("Nepritarta – dėl šio konstitucinio įstatymo priėmimo", null, false, "Vote.Decided.adoption.no", "constitutional-law", null)]
+    [InlineData("Pritarta – dėl šio Seimo nutarimo priėmimo", null, false, "Vote.Decided.adoption.yes", "resolution", null)]
+    [InlineData("Pritarta – dėl šio Seimo statuto priėmimo", null, false, "Vote.Decided.adoption.yes", "statute", null)]
+    public void A_common_wording_is_said_as_a_sentence(string wording, string? stage, bool several, string key, string? act, string? next) =>
+        Lt2.Web.Components.Parliament.VoteWords.Of(wording, stage, several, adopted: false).ShouldBe(new(key, act, next));
+
+    [Theory]
+    [InlineData("Pritarta – dėl šio įstatymo priėmimo", null, true)]
+    [InlineData("Pritarta bendru sutarimu", null, false)]
+    [InlineData("Pritarta bendru sutarimu", "adoption", false)]
+    [InlineData("Pritarta – dėl pritarimo po svarstymo šiems projektams, išskyrus projektą Nr. XVP-0412", "consideration", true)]
+    [InlineData("Pritarta – dėl pritarimo po pirmojo balsavimo dėl priėmimo", "adoption", false)]
+    [InlineData("Pritarta – dėl grąžinto įstatymo priėmimo su visomis Respublikos Prezidento teikiamomis pataisomis ir papildymais", "adoption", false)]
+    [InlineData("Nepritarta – dėl J. Petraičio pasiūlymo, kuriam nepritarė pagrindinis komitetas", null, false)]
+    [InlineData("Pritarta – dėl 3 straipsnio", null, false)]
+    [InlineData("Pritarti po svarstymo", "consideration", false)]
+    public void Any_other_wording_stays_the_Seimas_own(string wording, string? stage, bool several) =>
+        Lt2.Web.Components.Parliament.VoteWords.Of(wording, stage, several, adopted: false).ShouldBeNull();
+
+    /// <summary>The keys are put together in code, so <c>ResourceKeyTests</c> does not see them.</summary>
+    [Fact]
+    public void Every_sentence_has_its_words()
+    {
+        var words = new System.Resources.ResourceManager(typeof(Lt2.Web.Components.Parliament.ParliamentText)).GetResourceSet(System.Globalization.CultureInfo.InvariantCulture, true, false)!;
+        string[] outcomes = ["yes", "no", "none"];
+        string[] stages = ["presentation", "consideration"];
+        string[] many = ["", ".many"];
+        string[] acts = ["law", "constitutional-law", "statute", "resolution"];
+        var keys = stages.SelectMany(s => many.SelectMany(m => outcomes.Select(o => $"Vote.Decided.{s}.{o}{m}").Append($"Vote.Next.{s}{m}")))
+            .Concat(outcomes.Select(o => $"Vote.Decided.adoption.{o}")).Append("Vote.Next.law")
+            .Concat(acts.SelectMany(a => new[] { $"Vote.Act.{a}", $"Vote.Act.{a}.accusative" }));
+        keys.Where(k => string.IsNullOrEmpty(words.GetString(k))).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task A_vote_on_a_proposal_is_headed_by_the_Seimas_outcome_with_its_words_under_it()
+    {
+        await Database.ExecuteAsync("UPDATE parliament.vote SET wording = 'Nepritarta – dėl J. Petraičio pasiūlymo, kuriam nepritarė pagrindinis komitetas', kind = 'Amendment' WHERE id = @v", ("v", Midnight));
+
+        var page = await OkAsync($"/seimas/balsavimai/{Midnight}");
+        page.ShouldContain("<h2 id=\"h-subject\">Nepritarta</h2>");
+        page.ShouldContain("id=\"vote-wording\">Dėl J. Petraičio pasiūlymo, kuriam nepritarė pagrindinis komitetas</p>");
+        page.ShouldNotContain("Seimo duomenyse: „");
+    }
+
     /// <summary>
     /// Design 7.2, 8.18 (owner, 2026-12-22): an adoption the open data words "Sprendimas nepriimtas" shows the majority for and
     /// not that outcome, on the bill's page and on the vote's, which says what the data has; without a quorum the wording stands.
@@ -465,8 +520,9 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
         await Database.ExecuteAsync("UPDATE parliament.vote SET wording = @w, \"for\" = 77, against = 7, abstain = 26, voted = 110 WHERE id = @v", ("w", wording), ("v", Adoption));
 
         var vote = await OkAsync($"/seimas/balsavimai/{Adoption}");
-        vote.ShouldNotContain("id=\"vote-outcome\"");
-        vote.ShouldContain("id=\"vote-wording\">Dėl šio įstatymo priėmimo</p>");
+        vote.ShouldContain("<h2 id=\"h-subject\">Seimas priėmė įstatymą</h2>");
+        vote.ShouldNotContain("id=\"vote-wording\"");
+        vote.ShouldContain($"Seimo duomenyse: „{wording}“", customMessage: "the Seimas's own words in the small print");
         vote.ShouldContain("id=\"vote-outcome-note\">Seimo duomenyse prie šio balsavimo parašyta „Sprendimas nepriimtas“");
         vote.ShouldContain("data-majority=\"for\">Dauguma už</span>");
         var bill = await OkAsync($"/seimas/{Bill}");
@@ -475,7 +531,8 @@ public sealed partial class VoteHistoryTests(DatabaseFixture database) : ApiTest
 
         await Database.ExecuteAsync("UPDATE parliament.vote SET kind = 'Other', stage = NULL, \"for\" = 61, against = 3, abstain = 1, voted = 65 WHERE id = @v", ("v", Adoption));
         var attempt = await OkAsync($"/seimas/balsavimai/{Adoption}");
-        attempt.ShouldContain("id=\"vote-outcome\">Sprendimas nepriimtas</span>");
+        attempt.ShouldContain("<h2 id=\"h-subject\">Sprendimas dėl įstatymo priėmimo nepriimtas</h2>");
+        attempt.ShouldNotContain("id=\"vote-next\"");
         attempt.ShouldNotContain("vote-outcome-note");
         attempt.ShouldNotContain("data-majority");
     }

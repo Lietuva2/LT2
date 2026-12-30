@@ -236,24 +236,22 @@ h1[tabindex="-1"]:focus { outline: none; }
 /* The voting stays in view while the left column goes on (owner, 2026-12-29). In a window lower than the sheet it stays by its foot: it
    scrolls with the page until its end is seen, so no part of it is out of reach. The least height, the window's or the whole
    row's when that is less, makes a cell that keeps the sheet at the window's top when the sheet is the lower one. No script. */
-:is(.bill-grid > .bill-grid__sides, .vote-grid > .vote-grid__result) {
-  grid-column: 2; grid-row: 1 / 5; margin-block-start: 0;
+.bill-grid > .bill-grid__sides { grid-column: 2; grid-row: 1 / 5; margin-block-start: 0; }
+:is(.bill-grid > .bill-grid__sides, .vote-grid .vote-grid__result) {
   align-self: end; position: sticky; inset-block-end: var(--sp-4);
   min-block-size: min(100%, calc(100vh - 2 * var(--sp-4)));
 }
 /* In a column the voting's heading is the column's size. */
 .bill-grid__sides h2 { font-size: var(--fs-4); line-height: 1.05; }
-/* A vote's page (design 8.18; owner, 2026-12-30) the same way: its result at the right in the voting's cell (above), every other part at the
-   left, one under the other; no more than four of them, the last row taking what the result is longer by. */
-.vote-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
-  grid-template-rows: repeat(3, auto) 1fr;
-  column-gap: var(--sp-6);
-  align-items: start;
-}
-.vote-grid > * { grid-column: 1; margin-block-start: var(--sp-7); }
-.vote-grid > :first-child, .vote-grid > .vote-grid__result:first-child + * { margin-block-start: 0; }
+/* A vote's page (design 8.18; owner, 2026-12-30): two equal columns, what was voted on and the result at the left, the positions of the factions
+   and the MPs at the right; what was said takes both under them. The result stays in view while the longer right column goes on, the
+   same way as the voting above. */
+.vote-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; gap: var(--sp-6); align-items: start; }
+.vote-grid > .vote-grid__side { grid-column: 1; align-self: stretch; display: flex; flex-direction: column; justify-content: flex-end; }
+.vote-grid > .vote-grid__side:first-child { grid-row: 1 / 3; }
+.vote-grid .vote-grid__result { align-self: stretch; }
+.vote-grid > .vote-grid__votes { grid-column: 2; grid-row: 1 / 3; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-6); }
+.vote-grid > :is(#debate, #debate-elsewhere) { grid-column: 1 / -1; grid-row: 3; }
 /* Design 8.13.1 (owner, 2026-12-28): the official title one press away, in the row under the heading. Opened, its text takes
    the whole next line of that row, so the press moves nothing beside it; a browser that cannot place it so opens it under its link.
    A vote's page opens the bill's description the same way (design 8.18). */
@@ -512,11 +510,6 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
 .figure--for .figure__num { color: var(--for); }
 .figure--against .figure__num { color: var(--against); }
 .figure--m .figure__num { font-size: clamp(2.5rem, 6vw, 3.5rem); }
-/* A vote's three numbers in its right column. */
-@media (min-width: 54.01rem) {
-  .vote-grid .totals { gap: var(--sp-3); }
-  .vote-grid .figure--m .figure__num { font-size: 2.5rem; }
-}
 /* Figures side by side line up at the top (owner, 2026-11-18: on an MP's profile at 375 px they stood on their bottoms, so
    a wrapped label pushed its neighbour down): the labels share a line across, the numbers the next, the lines under them
    the next ones, each as tall as the tallest of the row (a subgrid of up to five lines); without subgrid, top-aligned. */
@@ -571,17 +564,17 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
 }
 .mp-names a { font-weight: 700; color: var(--ink); }
 .mp-names a::after { content: ""; position: absolute; inset: 0; }
-/* A vote's list of MPs (design 8.17; owner, 2026-12-30): at most two columns, read across, so "Rodyti daugiau" adds under what is
+/* A vote's list of MPs (design 8.17; owner, 2026-12-30): at most three columns, read across, so "Rodyti daugiau" adds under what is
    read; the ballot stands at its MP's right on every screen. */
 .ballots {
   list-style: none; margin: 0; padding: 0; display: grid; column-gap: var(--sp-6);
-  grid-template-columns: repeat(auto-fill, minmax(max(min(16rem, 100%), (100% - var(--sp-6)) / 2), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
 }
 .ballots > li {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-4); align-items: center;
   min-height: 2.75rem; padding-block: var(--sp-2); border-bottom: 1px solid var(--rule);
 }
-.ballots__who { display: flex; flex-direction: column; min-width: 0; }
+.ballots__who { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--sp-2); min-width: 0; }
 .ballots a { font-weight: 700; color: var(--ink); overflow-wrap: break-word; }
 
 .stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.75rem, 1fr)); gap: 3px; }
@@ -600,9 +593,10 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
   .bill-grid > :is(.bill-grid__result, .bill-grid__sides, .bill-grid__stages) { grid-column: 1; grid-row: auto; margin-block-start: var(--sp-7); }
   .bill-grid > .bill-grid__about { grid-row: auto; }
   .bill-grid > .bill-grid__sides { position: static; min-block-size: 0; }
-  .vote-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
-  .vote-grid > .vote-grid__result { grid-column: 1; grid-row: auto; position: static; min-block-size: 0; }
-  .vote-grid > .vote-grid__result:not(:first-child), .vote-grid > .vote-grid__result:first-child + * { margin-block-start: var(--sp-7); }
+  .vote-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: var(--sp-7); }
+  .vote-grid > :is(.vote-grid__side:first-child, #debate, #debate-elsewhere) { grid-row: auto; }
+  .vote-grid .vote-grid__result { position: static; min-block-size: 0; }
+  .vote-grid > .vote-grid__votes { grid-column: 1; grid-row: auto; gap: var(--sp-7); }
 }
 @media (max-width: 36rem) {
   .pair { grid-template-columns: minmax(0, 1fr); }
@@ -949,8 +943,7 @@ body > .page { width: 100%; }
   .list-filters > .list-tools { display: block; }
   .list-filters .filters__more > summary { float: inline-start; }
 }
-/* In a vote's left column (.vote-grid) there is no room for one line: the search has the first and "Filtrai" with "Pagal balsą" the next, as on
-   a narrower screen. */
+/* In a vote's right column there is no room for one line: the search has the first and "Filtrai" with "Pagal balsą" the next, as on a narrower screen. */
 @media (min-width: 60rem) {
   .vote-grid .list-filters > .search-bar { float: none; margin: 0 0 var(--sp-3); }
   .vote-grid .list-filters .search-bar__box { flex: 1 1 auto; }
@@ -1446,6 +1439,19 @@ a.mark:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* What was said in the sitting (design 8.29.3): a speaker's faction or post beside the name, quieter; the debate's label,
    stenogram link and hint on one line that wraps. */
 .statement__role { color: var(--ink-2); }
+/* A vote's speeches (owner, 2026-12-30): on a narrow screen closed, the whole head answering the press; on a wide one the page's last
+   part, in view whether or not the disclosure is open, so its button is not there. A browser that cannot do so keeps the button. */
+.debate-fold { position: relative; }
+.debate-fold > .props > summary { margin-block-start: var(--sp-3); }
+.debate-fold > .props > summary > .btn { justify-self: start; }
+.debate-fold > .props:not([open]) > summary::after { content: ""; position: absolute; inset: 0; }
+@supports selector(::details-content) {
+  @media (min-width: 54.01rem) {
+    .debate-fold > .props > summary { display: none; }
+    .debate-fold > .props::details-content { content-visibility: visible; display: block; }
+    .debate-fold .props__body { margin-block-start: var(--sp-3); }
+  }
+}
 .debate__source { gap: var(--sp-2) var(--sp-4); }
 /* The presenters, the sides and those on no side stand apart from each other, and a post carries no square: the square is a side's or a ballot's mark. */
 .debate__apart { margin-block-start: var(--sp-3); padding-block-start: var(--sp-5); border-block-start: 2px solid var(--rule); }
@@ -2163,9 +2169,9 @@ main > :has(> .share-line:last-child) + * { margin-block-start: calc(var(--sp-2)
 .icon-button.menu__trigger:has(+ .menu:popover-open) .icon { transform: none; }
 @media (hover: hover) and (pointer: fine) { .icon-button:hover:not(:has(+ .menu:popover-open)) { background: var(--slate-tint); } }
 /* Over a sheet with a cut corner the line ends where the sheet's top edge does: over the voting, an MP's record on a narrow screen
-   (.follow-line--cut), and a vote's result, in its right column or when it is the page's first part (.share-line--cut). */
+   (.follow-line--cut), and a vote's result where it is the page's first part (.share-line--cut), but not beside the factions, whose sheet at the right has no cut. */
 .share-line--cut { padding-inline-end: calc(var(--cut) * 1.4142); }
-@media (min-width: 54.01rem) { :has(> .share-line):has(+ .vote-grid) > .share-line { padding-inline-end: calc(var(--cut) * 1.4142); } .bill-page:has(> .bill-grid) .follow-line__do { padding-inline-end: calc(var(--cut) * 1.4142); } }
+@media (min-width: 54.01rem) { :has(+ .vote-grid) > .share-line--cut { padding-inline-end: 0; } .bill-page:has(> .bill-grid) .follow-line__do { padding-inline-end: calc(var(--cut) * 1.4142); } }
 @media (max-width: 54rem) { .follow-line--cut .follow-line__do { padding-inline-end: calc(var(--cut) * 1.4142); } }
 @media (scripting: none) { .share { display: none; } }
 /* Design 8.23.6: "Komentarai" lies on its target's sheet, below it and set in; the list is not a sheet, the writing box a quiet one.

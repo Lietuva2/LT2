@@ -36,8 +36,8 @@ public sealed record BallotListView(
 /// </summary>
 public static class BallotList
 {
-    /// <summary>The rows shown first.</summary>
-    public const int First = 20;
+    /// <summary>The rows shown first: about as many as fill the column beside the result (design 8.17).</summary>
+    public const int First = 10;
 
     /// <summary>The rows "Rodyti daugiau" adds (owner, 2026-11-19: a list of rows, 50 a press; it was 40).</summary>
     public const int Step = Lt2.Vocabulary.ListPaging.RowStep;

@@ -84,7 +84,7 @@ public sealed class BillStatusReadingTests(DatabaseFixture database) : ApiTest(d
         var page = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync($"/seimas/balsavimai/{Vote}"));
         page.ShouldContain("id=\"vote-outcome-note\"");
         page.ShouldContain("„e-seimas“ skelbia, kad tą dieną teisės aktas priimtas");
-        page.ShouldNotContain("id=\"vote-outcome\"");
+        page.ShouldNotContain("nepriimtas</h2>");
     }
 
     [Fact]

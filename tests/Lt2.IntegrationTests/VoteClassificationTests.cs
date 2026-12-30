@@ -121,7 +121,7 @@ public sealed class VoteClassificationTests(DatabaseFixture database) : ApiTest(
         icon.ShouldBeGreaterThan(line);
         icon.ShouldBeLessThan(share, "\"Dalintis\" is the last one");
         share.ShouldBeLessThan(staffPage.IndexOf("aria-labelledby=\"h-result\"", StringComparison.Ordinal));
-        staffPage.ShouldContain("class=\"vote-grid\"", Case.Sensitive, "the result stands at the right, the rest at the left (design 8.18)");
+        staffPage.ShouldContain("class=\"vote-grid\"", Case.Sensitive, "the result stands at the left, the factions and the ballots at the right (design 8.18)");
         staffPage.ShouldNotContain("<aside");
 
         // A member and a visitor: no icon.
