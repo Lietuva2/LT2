@@ -3,7 +3,7 @@
 @inject IStringLocalizer<UiText> T
 
 @* Design 7.3: the seat map of a vote as SVG, on the vote's page. MPs sit where the Seimas's seating plan puts them, or factions
-   together for a vote the plan does not cover (Hemicycle.Arrange, as the vote's preview image); each seat is coloured by the MP's choice and named in its title. *@
+   together for a vote the plan does not cover (Hemicycle.Arrange, as the vote's preview image); each seat is coloured by the MP's choice and named in its title, which js/lt2-seats.js shows to a mouse, a press and a held finger. *@
 @if (_seats.Count > 0)
 {
     <figure class="stack stack--tight">

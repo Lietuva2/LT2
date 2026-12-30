@@ -365,7 +365,7 @@ this term stand in a sheet of their own; `MpLetterRules`, pure: "Ą" stands unde
 (`/seimas/balsavimai/{id}`), a bill page with its stages and votes (`/seimas/{number}`), and a public methodology page
 (`/metodika`) that states each formula above in plain language.
 
-The seat map shows each MP where they sit in the plenary hall, coloured by their choice and named on hover: four sectors
+The seat map shows each MP where they sit in the plenary hall, coloured by their choice: four sectors
 with aisles between them, six rows each, as the Seimas's seating plan draws them ("Seimo narių vietos Seimo posėdžių
 salėje", a PDF on lrs.lt; owner, 2026-11-27). The open data has no seats, so the plan is copied into the code
 (`SeatingPlan`, with the plan's date) and copied again when the Seimas publishes a new one: a browser agent in the
@@ -373,6 +373,12 @@ owner's Chrome checks the plan's date, reads a newer plan and changes the file o
 (`.claude/skills/seimas-seating`); the moderators' page says when the plan and the sitting MPs differ (8.3). An MP who
 came after the plan takes one of its free seats; a vote with more such MPs than free seats (an earlier term) is drawn
 as a plain hemicycle with the factions together, largest first.
+
+A seat's name, faction and choice show in a small box beside it, the seat outlined (owner, 2026-12-30): under a mouse; after
+a click or a tap (the seat nearest the finger), until a press elsewhere, a second one or Escape; and under a finger held on the map,
+from seat to seat as it moves, above the finger so that it does not cover the name; the last one stays when the finger
+is lifted. A finger that moves at once scrolls the page. Without script the browser names a seat under a mouse. A screen reader
+gets the map as one image; every MP's vote is in the list on the same page.
 
 Every list of MPs in the order of their names (the list of MPs, a faction's and a committee's members, a vote's ballots,
 8.17) shows the last name first, as the list is read: "Petraitis Jonas". The list of MPs finds a name typed either way
