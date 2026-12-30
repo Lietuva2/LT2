@@ -1659,6 +1659,7 @@
   <data name="Side.Short.for" xml:space="preserve"><value>Už</value></data>
   <data name="Side.Short.against" xml:space="preserve"><value>Prieš</value></data>
   <data name="Side.Invite" xml:space="preserve"><value>Pakviesti kitus</value></data>
+  <data name="Side.Invite.Copied" xml:space="preserve"><value>Nuoroda nukopijuota.</value></data>
   <data name="Side.Identity" xml:space="preserve"><value>Patvirtinus tapatybę, jūsų pasirinkimą įskaičiuosime ir į šios pusės patvirtintų asmenų skaičių.</value></data>
   <data name="Side.IdentityLink" xml:space="preserve"><value>Patvirtinti tapatybę</value></data>
   <data name="Side.Early" xml:space="preserve"><value>Palaukite, puslapis dar kraunamas.</value></data>

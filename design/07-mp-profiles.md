@@ -145,7 +145,7 @@ stands only on the profile, orders no list and is never added up per faction or 
     in a row the bill is left.
 
   The same chronology names the day the bill was registered (the earliest "Projektas užregistruotas registre": each revision is
-  registered again; the earliest over all the revisions an answer holds, and an earlier day in a later answer corrects the one kept), shown beside its number (8.12.1; owner, 2026-12-29) and kept as `bill.registered_on`. It comes with either
+  registered again; the earliest over all the revisions an answer holds, and an earlier day in a later answer corrects the one kept), shown with its stage and planned day (8.12.1; owner, 2026-12-30) and kept as `bill.registered_on`. It comes with either
   reading above; for the other bills the same job reads their pages after its own, up to 100 a run, the latest voted on first, and a page
   that named none, or did not answer, again after seven days.
 
