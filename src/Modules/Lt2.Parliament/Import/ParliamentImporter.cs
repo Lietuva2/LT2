@@ -861,7 +861,7 @@ internal sealed class ParliamentImporter(
 
         var numbers = parsed.Where(i => i.BillNumber is not null).Select(i => i.BillNumber!).Distinct().ToList();
         var bills = await db.Bills.Where(b => numbers.Contains(b.Number)).ToDictionaryAsync(b => b.Number, ct);
-        var laterAgenda = fromAgenda ? await ListedLaterAsync(sittingId, bills.Values.Select(b => b.Id).ToList(), ct) : [];
+        var laterAgenda = fromAgenda ? await GivenLaterAsync(sittingId, bills.Values.Select(b => b.Id).ToList(), ct) : [];
         var addresses = bills.Values.ToDictionary(b => b.Id, b => b.ESeimasUrl);
         var position = 0;
         foreach (var i in parsed)
@@ -905,6 +905,9 @@ internal sealed class ParliamentImporter(
             }
 
             item.SittingId = sittingId;
+            item.BillDocumentId = fromAgenda && bill is not null
+                ? BillTextPages.BillDocumentId(i.BillUrl) ?? (item.BillId == bill.Id ? item.BillDocumentId : null)
+                : null;
             item.BillId = bill?.Id;
             item.Number = i.Number;
             item.Title = i.Title;
@@ -924,8 +927,8 @@ internal sealed class ParliamentImporter(
         }
     }
 
-    /// <summary>Which of the bills the agenda of a sitting later than this one lists.</summary>
-    private async Task<HashSet<Guid>> ListedLaterAsync(long sittingId, List<Guid> billIds, CancellationToken ct)
+    /// <summary>Which of the bills the agenda of a sitting later than this one lists with a document; one listed there without a link says nothing of the version.</summary>
+    private async Task<HashSet<Guid>> GivenLaterAsync(long sittingId, List<Guid> billIds, CancellationToken ct)
     {
         var sitting = await db.Sittings.FirstAsync(s => s.Id == sittingId, ct);
         if ((sitting.StartsAt ?? sitting.PlannedStartsAt) is not { } start)
@@ -935,7 +938,7 @@ internal sealed class ParliamentImporter(
 
         return await (from i in db.AgendaItems
                       join s in db.Sittings on i.SittingId equals s.Id
-                      where i.Listed && i.BillId != null && billIds.Contains(i.BillId.Value) && (s.StartsAt ?? s.PlannedStartsAt) > start
+                      where i.Listed && i.BillDocumentId != null && i.BillId != null && billIds.Contains(i.BillId.Value) && (s.StartsAt ?? s.PlannedStartsAt) > start
                       select i.BillId!.Value).ToHashSetAsync(ct);
     }
 

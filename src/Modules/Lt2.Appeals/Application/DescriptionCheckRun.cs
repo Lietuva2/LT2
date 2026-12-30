@@ -203,6 +203,11 @@ internal sealed class DescriptionCheckRun(
                 break;
         }
 
+        if (outcome is DescriptionCheckOutcomes.Accurate or DescriptionCheckOutcomes.Corrected)
+        {
+            await checks.KeepComparedAsync(db, record, now, ct);
+        }
+
         var findings = outcome == DescriptionCheckOutcomes.Found ? DescriptionCheckTexts.Findings(read.Changes) : null;
         await UpsertAsync(db, record.BillNumber, outcome, true, findings, now, ct);
         await db.SaveChangesAsync(ct);

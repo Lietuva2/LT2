@@ -33,6 +33,38 @@
                            aria-invalid="@Invalid("stenogramUrl")" aria-describedby="@DescribedBy("stenogramUrl", "debate-stenogram-url")" />
                     <FieldError Errors="Errors" Field="stenogramUrl" For="debate-stenogram-url" />
                 </div>
+                @if (_unlisted.Count > 0)
+                {
+                    @* Typed about someone the sitting's data no longer lists here: nowhere to save it, so it waits to be copied or discarded. *@
+                    <div class="stack" id="debate-unlisted">
+                        <p>@L["DebateMod.Unlisted"]</p>
+                        @foreach (var typed in _unlisted)
+                        {
+                            <div class="stack stack--tight debate-row" @key="typed.Key" data-key="@typed.Key">
+                                <p><b>@typed.Name</b></p>
+                                @if (typed.Motive is { } motive)
+                                {
+                                    <p class="small">@L["DebateMod.Motive"]: @L["DebateMod.Motive." + motive]</p>
+                                }
+                                @if (Typed(typed.Text) is { } text)
+                                {
+                                    <p class="small">@L.Format("DebateMod.Text", typed.Name)</p>
+                                    <TypedText Text="@text" Class="voice typed" />
+                                }
+                                @if (Typed(typed.RepliedBy) is { } answerer)
+                                {
+                                    <p class="small">@L.Format("DebateMod.RepliedBy", typed.Name): @answerer</p>
+                                }
+                                @if (Typed(typed.Reply) is { } reply)
+                                {
+                                    <p class="small">@L.Format("DebateMod.Reply", typed.Name)</p>
+                                    <TypedText Text="@reply" Class="voice typed" />
+                                }
+                                <p><button type="button" class="linkish" disabled="@Locked" @onclick="() => _unlisted.Remove(typed)">@L["Mod.Draft.Discard"]</button></p>
+                            </div>
+                        }
+                    </div>
+                }
                 <FieldError Errors="Errors" Field="speakers" For="debate-speakers" />
                 <datalist id="debate-names">
                     @foreach (var name in _names)
@@ -119,6 +151,7 @@ else
     private string _stenogramUrl = "";
     private bool _writtenByAi;
     private List<Row> _rows = [];
+    private List<DebateDraftRow> _unlisted = [];
     private IReadOnlyList<DebateSpeakerName> _names = [];
 
     [Parameter, EditorRequired] public DebateModerationResponse State { get; set; } = default!;
@@ -129,29 +162,53 @@ else
         _names = DebateSpeakerNames.Of(
             State.Debate.Speakers.Select(s => (s.Key, s.Name, s.FactionLabel ?? s.Role)).ToList(), number => L.Format("DebateMod.Numbered", number));
         _rows = State.Debate.Speakers
-            .Zip(_names, (s, name) => new Row(name, s.Reply is { } reply ? (reply.Key, DebateSpeakerNames.LabelOf(_names, reply.Key, reply.Name)) : null)
-            {
-                Motive = s.Motive, Text = s.Text ?? "", Reply = s.Reply?.Text ?? "",
-            })
+            .Zip(_names, (s, name) => new Row(
+                name, s.Reply is { } reply ? (reply.Key, DebateSpeakerNames.LabelOf(_names, reply.Key, reply.Name)) : null, s.Motive, s.Text ?? "", s.Reply?.Text ?? ""))
             .ToList();
         Started();
     }
 
-    protected override DebateDraft Written() => new(_stenogramUrl, _writtenByAi, [.. _rows.Select(r => new DebateDraftRow(r.Key, r.Motive, r.Text, r.RepliedBy, r.Reply))]);
+    protected override DebateDraft Written() => new(_stenogramUrl, _writtenByAi,
+        [.. _rows.Select(r => new DebateDraftRow(r.Key, r.Name, r.Typed, r.Motive, r.Text, r.RepliedBy, r.Unclear ? r.Kept : RepliedByKey(r), r.Reply)), .. _unlisted]);
 
-    /// <summary>By the speaker: the list may have been read from the Seimas again since.</summary>
+    /// <summary>
+    /// What was typed, by the speaker: the list may have been read from the Seimas again since. A speaker nothing was typed about shows
+    /// what is stored now; text about one no longer listed waits above the list; an answerer the list no longer names as it did is asked
+    /// about again, never taken for another.
+    /// </summary>
     protected override void Restore(DebateDraft kept)
     {
         _stenogramUrl = kept.StenogramUrl;
         _writtenByAi = kept.WrittenByAi;
-        foreach (var row in _rows)
+        foreach (var typed in kept.Rows.Where(r => r.Typed))
         {
-            if (kept.Rows.FirstOrDefault(r => r.Key == row.Key) is { } typed)
+            if (_rows.Find(r => r.Key == typed.Key) is not { } row)
             {
-                (_, row.Motive, row.Text, row.RepliedBy, row.Reply) = typed;
+                if (typed.HoldsText)
+                {
+                    _unlisted.Add(typed);
+                }
+
+                continue;
+            }
+
+            (row.Motive, row.Text, row.RepliedBy, row.Reply) = (typed.Motive, typed.Text, typed.RepliedBy, typed.Reply);
+            if (typed.Answerer is { } answerer && _names.FirstOrDefault(n => n.Key == answerer) is { } listed)
+            {
+                row.Stored = (listed.Key, listed.Label);
+                row.RepliedBy = listed.Label;
+            }
+            else if (RepliedByKey(row) != typed.Answerer)
+            {
+                row.AskAgain(typed.Answerer);
             }
         }
+
+        Errors = _rows.Index().Where(r => r.Item.Unclear)
+            .ToDictionary(r => RepliedByField(r.Index), r => new[] { ChangedAnswerer(r.Item) }, StringComparer.OrdinalIgnoreCase);
     }
+
+    private string ChangedAnswerer(Row row) => L.Format("DebateMod.RepliedBy.Changed", Typed(row.RepliedBy)!);
 
     private DebateSaveRequest Request() => new()
     {
@@ -179,10 +236,17 @@ else
 
     private Task SaveAsync() => RunAsync(async () =>
     {
-        var unclear = _rows.FindIndex(r => Typed(r.RepliedBy) is not null && RepliedByKey(r) is null);
+        if (_unlisted.Count > 0)
+        {
+            Message = L["DebateMod.Unlisted.First"];
+            return;
+        }
+
+        var unclear = _rows.FindIndex(r => r.Unclear || (Typed(r.RepliedBy) is not null && RepliedByKey(r) is null));
         if (unclear >= 0)
         {
-            FieldFails(RepliedByField(unclear), L.Format("DebateMod.RepliedBy.Several", Typed(_rows[unclear].RepliedBy)!));
+            var row = _rows[unclear];
+            FieldFails(RepliedByField(unclear), row.Unclear ? ChangedAnswerer(row) : L.Format("DebateMod.RepliedBy.Several", Typed(row.RepliedBy)!));
             return;
         }
 
@@ -210,23 +274,44 @@ else
         await DoneAsync(L["DebateMod.Done.Removed"]);
     });
 
-    /// <summary>One speaker's line of the form: the key, the name and the faction or post, who is stored as answering them, and what is typed.</summary>
-    private sealed class Row(DebateSpeakerName speaker, (string Key, string Label)? stored)
+    /// <summary>One speaker's line of the form: the key, the name and the faction or post, who is known as answering them, and what is typed.</summary>
+    private sealed class Row(DebateSpeakerName speaker, (string Key, string Label)? stored, string? motive, string text, string reply)
     {
+        private readonly (string? Motive, string Text, string RepliedBy, string Reply) _loaded = (motive, text, stored?.Label ?? "", reply);
+
         public string Key { get; } = speaker.Key;
 
         public string Name { get; } = speaker.Name;
 
         public string? Detail { get; } = speaker.Detail;
 
-        public (string Key, string Label)? Stored { get; } = stored;
+        /// <summary>The answerer known by key while the field holds their label: the one stored, or the one a kept text named.</summary>
+        public (string Key, string Label)? Stored { get; set; } = stored;
 
-        public string? Motive { get; set; }
+        public string? Motive { get; set; } = motive;
 
-        public string Text { get; set; } = "";
+        public string Text { get; set; } = text;
 
-        public string RepliedBy { get; set; } = stored?.Label ?? "";
+        public string RepliedBy
+        {
+            get;
+            set
+            {
+                field = value;
+                Unclear = false;
+            }
+        } = stored?.Label ?? "";
 
-        public string Reply { get; set; } = "";
+        public string Reply { get; set; } = reply;
+
+        /// <summary>The kept text named someone (<see cref="Kept"/>) its words do not name in this list; until the field is typed in again.</summary>
+        public bool Unclear { get; private set; }
+
+        public string? Kept { get; private set; }
+
+        /// <summary>Whether a moderator changed anything the line was loaded with.</summary>
+        public bool Typed => Unclear || (Motive, Text, RepliedBy, Reply) != _loaded;
+
+        public void AskAgain(string? kept) => (Unclear, Kept) = (true, kept);
     }
 }

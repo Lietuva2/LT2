@@ -4,6 +4,7 @@
  * with the same words, in one small box beside the seat:
  *  - a mouse over a seat names it; a click keeps the name there until a press elsewhere, a second click or Escape;
  *  - a tap does what a click does, for the seat nearest the finger (a seat is about 8px wide on a phone);
+ *  - on a screen that has both, a touch ends what the resting mouse names, until the mouse moves again;
  *  - a finger held still names the seat under it, and then goes from seat to seat as it moves; the last name stays when the
  *    finger is lifted. A finger that moves at once scrolls the page, and two fingers zoom it, as anywhere else.
  * The box stands above the seat, and above the finger while one is on the map; beside the finger where there is no room above.
@@ -210,6 +211,11 @@
 
   document.addEventListener('pointerdown', function (event) {
     if (event.pointerType !== 'touch') touched = false;
+    else if (hovered && !finger) {
+      // A finger takes over from the mouse, which may rest on another seat and says nothing until it moves.
+      hovered = null;
+      show();
+    }
     if (kept && !(event.target instanceof Element && event.target.closest('.seatmap'))) forget();
   }, true);
   document.addEventListener('keydown', function (event) {

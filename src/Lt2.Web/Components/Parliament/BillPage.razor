@@ -160,7 +160,7 @@
                                     @* Design 8.13 (owner, 2026-12-30): each link is named by what it opens. *@
                                     <Lt2.Web.Client.Components.OfficialLink Href="@from" Id="description-from">@madeFrom</Lt2.Web.Client.Components.OfficialLink>
                                 }
-                                @if (b.ESeimasUrl is { } link && link != a.DescriptionUrl)
+                                @if (b.ESeimasUrl is { } link && !Lt2.SharedKernel.BillTextAddresses.Same(link, a.DescriptionUrl))
                                 {
                                     <Lt2.Web.Client.Components.OfficialLink Href="@link">@A["What.ESeimas"]</Lt2.Web.Client.Components.OfficialLink>
                                 }
@@ -679,7 +679,7 @@
     /// </summary>
     private string? MadeFrom(BillRecordResponse a, BillResponse b)
     {
-        if (a.DescriptionUrl == b.ESeimasUrl)
+        if (Lt2.SharedKernel.BillTextAddresses.Same(a.DescriptionUrl, b.ESeimasUrl))
         {
             return A["What.ESeimas"];
         }

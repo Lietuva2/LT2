@@ -280,17 +280,20 @@
         _name = TypedName == was.DisplayName ? now.DisplayName : _name;
         _about = (_about ?? "") == (was.About ?? "") ? now.About : _about;
         _public = _public == was.ProfileId is not null ? now.ProfileId is not null : _public;
-        _show = _show == was.PartyPublic ? now.PartyPublic : _show;
         _supporter = _supporter == was.SupporterShown ? now.SupporterShown : _supporter;
+
+        // The box goes with its party (design 8.25.9): one party shown elsewhere never ticks it beside another chosen here.
+        var boxUntouched = _show == was.PartyPublic;
         if (_party == (was.Party ?? ""))
         {
+            boxUntouched |= now.Party != was.Party;
             _party = now.Party ?? "";
             _partyConsent = false;
-            if (now.Party != was.Party)
-            {
-                // Ticked beside another party: showing this one is asked again (design 8.25.9).
-                _show = now.PartyPublic;
-            }
+        }
+
+        if (boxUntouched)
+        {
+            _show = now.PartyPublic && (_party == (now.Party ?? "") || _show);
         }
     }
 

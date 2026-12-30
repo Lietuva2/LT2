@@ -338,6 +338,61 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
         (await database.ScalarAsync<DateTime>("SELECT version_changed_at FROM parliament.bill WHERE number = 'XVP-0801'")).ShouldBe(changedAt);
     }
 
+    /// <summary>
+    /// Design 8.13.3: a later sitting's agenda that lists the bill without a link says nothing of its version, so the earlier one's
+    /// correction counts; one that gave a document still does when it is read again without the link.
+    /// </summary>
+    [Fact]
+    public async Task A_later_agenda_without_a_link_does_not_keep_an_earlier_ones_newer_version_out()
+    {
+        var responses = StandInFixture.Responses();
+        responses.Replace("p2b.ad_seimo_posedziai?sesijos_id=99000102", """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <SeimoInformacija><SeimoSesija sesijos_id="99000102">
+              <SeimoPosėdis posėdžio_id="99001103" numeris="243" tipas="Rytinis" pradžia="2026-09-15 10:00" pabaiga="2026-09-15 13:15"/>
+              <SeimoPosėdis posėdžio_id="99001104" numeris="244" tipas="Rytinis" pradžia="2026-09-17 10:00" pabaiga="2026-09-17 13:15"/>
+            </SeimoSesija></SeimoInformacija>
+            """);
+        void Agenda(long sitting, string? document) => responses.Replace($"p2b.ad_sp_darbotvarke?posedzio_id={sitting}", $"""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <SeimoInformacija>
+              <SeimoPosėdis posėdžio_id="{sitting}">
+                <DarbotvarkėsKlausimas numeris="1" pavadinimas="Bandomojo įstatymo pataisa (Nr. XVP-0802)" laikas_nuo="10:10">
+                  <KlausimoStadija darbotvarkės_klausimo_id="{sitting + 9100}" pavadinimas="Pateikimas" dokumento_nuoroda="{(document is null ? "" : "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/0000000000000000000000000000" + document)}"/>
+                </DarbotvarkėsKlausimas>
+              </SeimoPosėdis>
+            </SeimoInformacija>
+            """);
+        foreach (var sitting in new[] { 99001103, 99001104 })
+        {
+            responses.Replace($"p2b.ad_seimo_posedzio_eiga_full?posedzio_id={sitting}", $"""<posedziai><posedis pos_id="{sitting}"><posedzio-eiga></posedzio-eiga></posedis></posedziai>""");
+        }
+
+        await using var import = new ImportHarness(database, responses);
+        import.Clock.Now = new DateTimeOffset(2026, 9, 17, 9, 0, 0, TimeSpan.Zero);
+        async Task<string> VersionAsync(long sitting, string? document)
+        {
+            Agenda(sitting, document);
+            import.Clock.Advance(TimeSpan.FromHours(1));
+            (await import.RunAsync()).Status.ShouldBe("succeeded");
+            return (await database.RowsAsync("SELECT right(e_seimas_url, 4), version_changed_at FROM parliament.bill WHERE number = 'XVP-0802'")).ShouldHaveSingleItem();
+        }
+
+        const long Earlier = 99001103;
+        const long Later = 99001104;
+        Agenda(Later, null);
+        (await VersionAsync(Earlier, "0811")).ShouldStartWith("0811 | ");
+        var second = await VersionAsync(Earlier, "0812");
+        second.ShouldStartWith("0812 | ");
+        (await database.ScalarAsync<DateTime>("SELECT version_changed_at FROM parliament.bill WHERE number = 'XVP-0802'")).ShouldBe(import.Clock.Now.UtcDateTime);
+
+        var third = await VersionAsync(Later, "0813");
+        third.ShouldStartWith("0813 | ");
+        (await VersionAsync(Earlier, "0811")).ShouldBe(third, "an earlier sitting's agenda, read again");
+        (await VersionAsync(Later, null)).ShouldBe(third);
+        (await VersionAsync(Earlier, "0812")).ShouldBe(third, "the later agenda gave its document before");
+    }
+
     [Fact]
     public async Task Bill_XVP_0412_has_its_stage_votes_and_the_awkward_cases_are_stored_as_the_design_says()
     {

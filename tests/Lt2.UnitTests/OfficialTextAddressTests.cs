@@ -87,6 +87,40 @@ public sealed class OfficialTextAddressTests
         RecordRules.IsFromExplanatoryNote(null, null).ShouldBeFalse();
     }
 
+    private const string Id = "00000000000000000000000000989101";
+    private const string Bill = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/" + Id;
+
+    [Theory]
+    [InlineData(Bill, true)]
+    [InlineData(Bill + "/", true)]
+    [InlineData(Bill + "?jfwid=x", true)]
+    [InlineData(Bill + "#p1", true)]
+    [InlineData("https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/00000000000000000000000000989102", false)]
+    [InlineData("https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/" + Id, false)]
+    [InlineData("https://pavyzdys.test/portal/legalAct/lt/TAP/" + Id, false)]
+    [InlineData(null, false)]
+    public void An_e_seimas_document_is_the_same_with_a_slash_a_query_or_a_fragment_after_its_id(string? address, bool same)
+    {
+        BillTextAddresses.Same(Bill, address).ShouldBe(same);
+        BillTextAddresses.Same(address, Bill).ShouldBe(same);
+        var made = new DateTimeOffset(2026, 9, 1, 8, 0, 0, TimeSpan.Zero);
+        (DescriptionCheckRules.Of(BillRecordStatuses.Open, "Aprašymas.", made, null, null, null, null, new(Bill, made, address ?? "", made.AddDays(1))) is null).ShouldBe(same);
+    }
+
+    [Fact]
+    public void The_note_a_description_was_made_from_is_kept_when_a_later_draft_read_another()
+    {
+        const string A = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/a";
+        const string B = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/b";
+        const string Conclusion = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/isvada";
+        RecordRules.NoteOf(A, A, [B]).ShouldBe(A, "the one kept");
+        RecordRules.NoteOf(A + "/", B, [B, A]).ShouldBe(A, "an earlier draft's");
+        RecordRules.NoteOf(B, A, [B]).ShouldBe(B);
+        RecordRules.NoteOf(A, null, [A]).ShouldBe(A, "the bill had no record when the draft was made");
+        RecordRules.IsFromExplanatoryNote(Conclusion, RecordRules.NoteOf(Conclusion, A, [B])).ShouldBeFalse("nobody read it as the note");
+        RecordRules.NoteOf(null, null, []).ShouldBeNull();
+    }
+
     [Fact]
     public void An_empty_field_clears_the_address_and_a_filled_one_is_stored_trimmed()
     {

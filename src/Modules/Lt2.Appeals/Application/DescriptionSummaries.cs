@@ -50,6 +50,7 @@ internal sealed class DescriptionSummaries(
     BillRecords records,
     IPlannedAgenda agenda,
     IBillCatalogue bills,
+    IBillCheckpoints checkpoints,
     IAiAssistant assistant,
     IBillTextSource texts,
     ISettings settings,
@@ -98,6 +99,7 @@ internal sealed class DescriptionSummaries(
                 break;
             }
 
+            var version = await VersionChangedAtAsync(bill.Number, cancellationToken);
             var documents = AiDraftRules.Sendable(await texts.ReadAsync(bill.Number, cancellationToken));
             if (documents.Count == 0)
             {
@@ -124,7 +126,7 @@ internal sealed class DescriptionSummaries(
                 continue;
             }
 
-            if (await StoreAsync(bill.Number, read, sent, wanted, cancellationToken))
+            if (await StoreAsync(bill.Number, read, sent, version, wanted, cancellationToken))
             {
                 made++;
             }
@@ -190,12 +192,13 @@ internal sealed class DescriptionSummaries(
     /// <summary>
     /// Stores the summary as the bill's description, creating the record if needed (closed for a finished bill members asked
     /// about, as a moderator's description does), unless a person wrote or removed one
-    /// meanwhile. Under the bill's lock, so a moderator's description cannot be written over (design 6.8). The address is
+    /// meanwhile, or the bill got a newer version after <paramref name="version"/>, which the texts read do not hold: the next run then reads
+    /// that one. Under the bill's lock, so a moderator's description cannot be written over (design 6.8). The address is
     /// the one of the document the answer named (<see cref="AiDraftRules.SourceAddress"/>), when the description's address rule accepts it; the answer's statement is
     /// in the public history with it (design 8.13). Audited with the system as the actor: the bill, the model, the time;
     /// never the text.
     /// </summary>
-    private async Task<bool> StoreAsync(string billNumber, DraftAnswer answer, IReadOnlyList<BillDocument> documents, bool asked, CancellationToken ct)
+    private async Task<bool> StoreAsync(string billNumber, DraftAnswer answer, IReadOnlyList<BillDocument> documents, DateTimeOffset? version, bool asked, CancellationToken ct)
     {
         var title = answer.Title!;
         var summary = answer.Description!;
@@ -209,7 +212,8 @@ internal sealed class DescriptionSummaries(
         var record = ensured.IsSuccess ? ensured.Value : null;
         var touched = record is not null && await db.Revisions.AnyAsync(
             r => r.EntityKind == "record" && r.EntityId == record.Id && r.Field == "description" && r.ChangedByUserId != null, ct);
-        if (record is null || !SummaryRules.IsDue(record.Status, record.Description, touched, null, now, asked))
+        if (record is null || !SummaryRules.IsDue(record.Status, record.Description, touched, null, now, asked)
+            || await VersionChangedAtAsync(billNumber, ct) != version)
         {
             await transaction.RollbackAsync(ct);
             await AttemptAsync(billNumber, SummaryOutcomes.Overtaken, askedProvider: true, ct);
@@ -228,6 +232,7 @@ internal sealed class DescriptionSummaries(
         record.PlainTitle = title;
         record.DescriptionSource = DescriptionSources.Ai;
         record.DescriptionUrl = address;
+        record.DescriptionComparedAt = null;
         record.ExplanatoryNoteUrl = RecordRules.ExplanatoryNoteUrl(documents) ?? record.ExplanatoryNoteUrl;
         record.DescriptionAt = now;
         record.ChangedAt = now;
@@ -240,6 +245,10 @@ internal sealed class DescriptionSummaries(
         logger.LogInformation("AI summary made for bill {Bill} with model {Model}", billNumber, model);
         return true;
     }
+
+    /// <summary>When the site was last given another version of the bill (design 8.13.3), noted before its texts are read; null while the first one stands.</summary>
+    private async Task<DateTimeOffset?> VersionChangedAtAsync(string billNumber, CancellationToken ct) =>
+        (await checkpoints.ForBillsAsync([billNumber], ct)).GetValueOrDefault(billNumber)?.VersionChangedAt;
 
     private async Task AttemptAsync(string billNumber, string outcome, bool askedProvider, CancellationToken ct)
     {

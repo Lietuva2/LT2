@@ -94,7 +94,7 @@ internal static class DescriptionCheckRules
     /// </summary>
     private static Due? NewerVersion(Versions v)
     {
-        if (v.MadeFrom == v.Current)
+        if (BillTextAddresses.Same(v.MadeFrom, v.Current))
         {
             return null;
         }

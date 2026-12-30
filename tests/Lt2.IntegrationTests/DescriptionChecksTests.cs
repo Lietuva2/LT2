@@ -166,6 +166,33 @@ public sealed class DescriptionChecksTests(DatabaseFixture database) : Descripti
         (await RowAsync()).ShouldBeNull();
         using var visitor = NewBrowser();
         (await visitor.RecordAsync(Considered)).DescriptionCompared.ShouldBeTrue();
+
+        // A third version is due a check of its own; the first one stays behind.
+        const string Third = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/00000000000000000000000000989103";
+        await Database.ExecuteAsync("UPDATE parliament.bill SET e_seimas_url = @u, version_changed_at = clock_timestamp() WHERE number = @n", ("u", Third), ("n", Considered));
+        (await RowAsync()).ShouldNotBeNull().Checkpoint.ShouldBe(DescriptionCheckpoints.Version);
+        (await visitor.RecordAsync(Considered)).DescriptionCompared.ShouldBeTrue();
+        (await PageAsync()).ShouldNotContain(First);
+
+        // Another document it is made from starts anew; the same one written with a slash does not, and is linked once.
+        await RewriteAsync(Second);
+        (await visitor.RecordAsync(Considered)).DescriptionCompared.ShouldBeFalse();
+        (await PageAsync()).ShouldContain($"<a href=\"{Second}\" id=\"description-from\" target=\"_blank\" rel=\"external noopener\">Ankstesnė projekto redakcija</a>");
+        await RewriteAsync(Third);
+        await Database.ExecuteAsync("UPDATE parliament.bill SET e_seimas_url = @u WHERE number = @n", ("u", Third + "/"), ("n", Considered));
+        (await RowAsync()).ShouldBeNull("the same document");
+        var page = await PageAsync();
+        page.ShouldContain($"<a href=\"{Third}\" id=\"description-from\" target=\"_blank\" rel=\"external noopener\">Projekto tekstas</a>");
+        page.ShouldNotContain($"<a href=\"{Third}/\"");
+
+        async Task RewriteAsync(string address)
+        {
+            using var rewritten = await moderator.SendAsync(HttpMethod.Put, AppealRoutes.BillDescriptionOf(Considered),
+                new ModeratorDescriptionRequest { Description = "Projektas keičia bandomojo įstatymo 2 straipsnį.", Statement = "Bandymas.", DescriptionUrl = address });
+            rewritten.StatusCode.ShouldBe(HttpStatusCode.NoContent, await rewritten.Content.ReadAsStringAsync());
+        }
+
+        async Task<string> PageAsync() => WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + Considered));
     }
 
     /// <summary>

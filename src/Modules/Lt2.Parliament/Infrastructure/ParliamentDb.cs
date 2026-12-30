@@ -336,6 +336,7 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
             e.ToTable("agenda_item");
             e.Property(x => x.Id).ValueGeneratedNever();
             e.HasOne<Sitting>().WithMany().HasForeignKey(x => x.SittingId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.BillDocumentId).HasMaxLength(32);
             e.HasOne<Bill>().WithMany().HasForeignKey(x => x.BillId).OnDelete(DeleteBehavior.SetNull);
         });
         modelBuilder.Entity<Vote>(e =>

@@ -469,14 +469,24 @@ internal sealed class ModerationService(
         }
 
         db.Revisions.Add(AppealsService.Revise("record", record.Id, "statement", null, request.Statement.Trim(), moderator.UserId, now));
+        var sameDocument = BillTextAddresses.Same(record.DescriptionUrl, address);
         record.DescriptionUrl = address;
+        if (!sameDocument)
+        {
+            record.DescriptionComparedAt = null;
+        }
+        else if (textChanged || titleChanged)
+        {
+            await descriptionChecks.KeepComparedAsync(db, record, now, cancellationToken);
+        }
 
-        // The explanatory note's address from the last draft that read one (design 8.13): the bill may have had no record then.
-        record.ExplanatoryNoteUrl = await db.AiDraftRequests.AsNoTracking()
+        // The explanatory notes the drafts read (design 8.13): the bill may have had no record then, and another version another note.
+        var notes = await db.AiDraftRequests.AsNoTracking()
             .Where(d => d.BillNumber == record.BillNumber && d.ExplanatoryNoteUrl != null)
             .OrderByDescending(d => d.RequestedAt)
-            .Select(d => d.ExplanatoryNoteUrl)
-            .FirstOrDefaultAsync(cancellationToken) ?? record.ExplanatoryNoteUrl;
+            .Select(d => d.ExplanatoryNoteUrl!)
+            .ToListAsync(cancellationToken);
+        record.ExplanatoryNoteUrl = RecordRules.NoteOf(address, record.ExplanatoryNoteUrl, notes);
         record.ChangedAt = now;
 
         // A person's description answers the members' "Prašau aprašymo" (design 8.13.2): their asks go, in this transaction,
@@ -549,17 +559,18 @@ internal sealed class ModerationService(
         // text, the title, their source, label, address and day stay; the check is an entry of the public history with the
         // statement naming the text compared, marked when an AI agent sent it. It answers no report (a report on a description
         // is answered by correcting it, or by "Palikti").
-        return await OnRecordAsync(record.Id, moderator, "check", statement, answersReports: false, (inner, record, now) =>
+        return await OnRecordAsync(record.Id, moderator, "check", statement, answersReports: false, async (inner, record, now) =>
         {
             if (DescriptionCheckRules.CheckMark(record.Status, record.Description, statement) is { } refused)
             {
-                return Task.FromResult<Result<Unit>>(RuleErrors.Of(refused));
+                return RuleErrors.Of(refused);
             }
 
             inner.Revisions.Add(AppealsService.Revise("record", record.Id, "description_check", null, writtenByAi ? DescriptionCheckers.Ai : DescriptionCheckers.Person, moderator.UserId, now));
             inner.Revisions.Add(AppealsService.Revise("record", record.Id, "statement", null, statement.Trim(), moderator.UserId, now));
             record.DescriptionCheckedAt = now;
-            return Task.FromResult(Result.Ok());
+            await descriptionChecks.KeepComparedAsync(inner, record, now, cancellationToken);
+            return Result.Ok();
         }, () => new { writtenByAi }, cancellationToken);
     }
 
@@ -625,6 +636,7 @@ internal sealed class ModerationService(
             record.PlainTitle = null;
             record.DescriptionSource = null;
             record.DescriptionUrl = null;
+            record.DescriptionComparedAt = null;
             record.DescriptionAt = null;
 
             // The AI judged the bill from the text now gone (design 8.13.4), so its judgement goes too; a moderator's stays.

@@ -377,7 +377,7 @@ as a plain hemicycle with the factions together, largest first.
 A seat's name, faction and choice show in a small box beside it, the seat outlined (owner, 2026-12-30): under a mouse; after
 a click or a tap (the seat nearest the finger), until a press elsewhere, a second one or Escape; and under a finger held on the map,
 from seat to seat as it moves, above the finger so that it does not cover the name; the last one stays when the finger
-is lifted. A finger that moves at once scrolls the page. Without script the browser names a seat under a mouse. A screen reader
+is lifted. A finger that moves at once scrolls the page. On a screen with a mouse too, a touch ends what the resting mouse names. Without script the browser names a seat under a mouse. A screen reader
 gets the map as one image; every MP's vote is in the list on the same page.
 
 Every list of MPs in the order of their names (the list of MPs, a faction's and a committee's members, a vote's ballots,
