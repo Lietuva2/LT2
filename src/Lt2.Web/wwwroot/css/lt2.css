@@ -1439,6 +1439,19 @@ a.mark:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* What was said in the sitting (design 8.29.3): a speaker's faction or post beside the name, quieter; the debate's label,
    stenogram link and hint on one line that wraps. */
 .statement__role { color: var(--ink-2); }
+/* A vote's speeches (owner, 2026-12-30): on a narrow screen closed, the whole head answering the press; on a wide one the page's last
+   part, in view whether or not the disclosure is open, so its button is not there. A browser that cannot do so keeps the button. */
+.debate-fold { position: relative; }
+.debate-fold > .props > summary { margin-block-start: var(--sp-3); }
+.debate-fold > .props > summary > .btn { justify-self: start; }
+.debate-fold > .props:not([open]) > summary::after { content: ""; position: absolute; inset: 0; }
+@supports selector(::details-content) {
+  @media (min-width: 54.01rem) {
+    .debate-fold > .props > summary { display: none; }
+    .debate-fold > .props::details-content { content-visibility: visible; display: block; }
+    .debate-fold .props__body { margin-block-start: var(--sp-3); }
+  }
+}
 .debate__source { gap: var(--sp-2) var(--sp-4); }
 /* The presenters, the sides and those on no side stand apart from each other, and a post carries no square: the square is a side's or a ballot's mark. */
 .debate__apart { margin-block-start: var(--sp-3); padding-block-start: var(--sp-5); border-block-start: 2px solid var(--rule); }

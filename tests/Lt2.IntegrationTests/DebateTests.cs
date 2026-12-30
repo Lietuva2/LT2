@@ -117,7 +117,7 @@ public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), I
         ], "the motive moves an abstaining MP into its column");
 
         var page = await PageAsync(visitor, $"/seimas/balsavimai/{Vote}");
-        page.ShouldContain("<details class=\"props\" id=\"debate-details\" data-opened-by-link>", customMessage: "the summaries are closed until asked for (owner, 2026-12-30)");
+        page.ShouldContain("<details class=\"props\" id=\"debate-details\" data-opened-by-link>", customMessage: "on a phone the summaries are closed until asked for (owner, 2026-12-30)");
         page.ShouldContain("Sukurta DI · žmonių neperžiūrėta");
         page.ShouldContain($"href=\"{Stenogram}\"");
         page.ShouldContain("Motyvai prieš");

@@ -22,12 +22,15 @@
 }
 else
 {
-    @* Summaries are long, two or three phone screens for four who spoke: closed at first, as on the bill's page (owner, 2026-12-30). A link to
-       the section opens it (js/lt2-disclosures.js). *@
-    <section class="sheet" id="debate" aria-labelledby="h-debate">
+    @* Summaries are long, two or three phone screens for four who spoke: on a phone, where the votes come after them, closed at first, as on
+       the bill's page; on a wide screen they are the page's last part and always in view, with no button (owner, 2026-12-30; .debate-fold in
+       lt2.css). A link to the section opens it (js/lt2-disclosures.js). *@
+    <section class="sheet debate-fold" id="debate" aria-labelledby="h-debate">
+        <div class="stack stack--tight">
+            @Head
+        </div>
         <details class="props" id="debate-details" data-opened-by-link>
             <summary>
-                <span class="props__what">@Head</span>
                 <span class="btn btn--plain when-closed">@U["Debates.Show"]</span>
                 <span class="btn btn--plain when-open">@U["Debates.Hide"]</span>
             </summary>
@@ -54,7 +57,7 @@ else
     private RenderFragment Head =>
         @<text>
             <h2 id="h-debate">@F.T["Debate.Title"]</h2>
-            <span class="small num" id="debate-when">@string.Join(" · ", When())</span>
+            <p class="small num" id="debate-when">@string.Join(" · ", When())</p>
         </text>;
 
     private IEnumerable<string> When()
