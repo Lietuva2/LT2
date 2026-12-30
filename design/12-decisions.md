@@ -395,7 +395,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   lists have a box "Tik mano" (7, 8.14.14), and the statistics' closed bills "Komitetas" (8.26). Applying a list's filters keeps the
   reader's place, and the filters beyond the search fold under "Filtrai", closed until one is set (8.12.5, 8.18, 2026-12-04).
   One layout for every list's form (2026-12-05): the search with "Ieškoti" as a magnifier at its end; beside it "Filtrai" with the closed control "Rikiuoti" (2026-12-28) or, on an MP's and a
-  vote's ballots, "Pagal balsą" in the same look (2026-12-30) on the same line, acting on press; the panel with its own "Rodyti" (8.18 "A list's filter form", 8.26).
+  vote's ballots, "Pagal balsą" in the same look (2026-12-30) on the same line, acting on press, the rows of these
+  dropdowns drawn as a menu's, not as links (2026-12-30); the panel with its own "Rodyti" (8.18 "A list's filter form", 8.26).
 - The views of "Projektai" are tabs on the list's white sheet, and "Aktualūs · Mano · Visi" a white tab at its other end that opens downwards, not a second row of
   tabs, which would show two chosen at once; on a phone it is a row of buttons under the views. The search is a short field, not the sheet's width, and what
   "Aktualūs" and "Mano" are is behind the page's "i" (8.12.5, 8.18, 8.21, 2026-12-29).

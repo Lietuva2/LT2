@@ -881,12 +881,22 @@ body > .page { width: 100%; }
 .sort-box__list {
   position: absolute; inset-inline-end: 0; inset-block-start: calc(100% + 2px); z-index: 4;
   inline-size: max-content; min-inline-size: 100%; max-inline-size: calc(100vw - 2rem);
-  list-style: none; margin: 0; padding: var(--sp-1) var(--sp-3); text-align: start; font-size: var(--fs-1);
+  list-style: none; margin: 0; padding: var(--sp-1) 0; text-align: start; font-size: var(--fs-1);
   background: var(--sheet); border: 1px solid var(--rule); box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.2);
 }
-/* A count ("Už 71") stands at the row's end. */
-.sort-box__list > li > * { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); min-block-size: 2.75rem; }
-.sort-box__list > li > span { color: var(--ink-2); }
+/* The rows of a list's dropdown (these and "Aktualūs · Mano · Visi", .part-box) look like the rows of the "⋯" menu, not like links (owner,
+   2026-12-30): the whole row is pressed and answers the pointer; the chosen one is bold with the tabs' green edge; a count ("Už 71")
+   stands at the row's end; a row with nothing to open is grey. */
+:is(.sort-box__list > li, .part-box__list) > * {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-5); min-block-size: 2.75rem;
+  padding-inline: calc(var(--sp-3) - 3px) var(--sp-3); border-inline-start: 3px solid transparent;
+  font-weight: 600; color: var(--ink); text-decoration: none; white-space: nowrap;
+}
+:is(.sort-box__list > li, .part-box__list) > a:hover { background: var(--slate-tint); }
+:is(.sort-box__list > li, .part-box__list) > a:focus-visible { outline-offset: -3px; }
+:is(.sort-box__list > li, .part-box__list) > b { font-weight: 700; background: var(--sheet-2); border-inline-start-color: var(--brand); }
+:is(.sort-box__list > li, .part-box__list) > span { color: var(--ink-3); }
+:is(.sort-box__list, .part-box__list) .num { color: var(--ink-2); font-weight: 400; }
 .list-tools__links { float: right; margin: 0 0 0 var(--sp-3); }
 .filters__toggle {
   display: inline-flex; align-items: center; gap: var(--sp-2);
@@ -1949,12 +1959,9 @@ main > .page-head + .list-tabs { margin-block-start: calc(var(--sp-5) - var(--sp
 .part-box[open] > summary::after { margin-top: 0.2rem; transform: rotate(-135deg); }
 .part-box__list {
   position: absolute; inset-inline-end: 0; inset-block-start: 100%; z-index: 4;
-  inline-size: max-content; min-inline-size: 100%; padding: var(--sp-1) var(--sp-4) var(--sp-2);
+  inline-size: max-content; min-inline-size: 100%; padding: var(--sp-1) 0;
   background: var(--sheet); box-shadow: 0 0.75rem 1.25rem rgb(0 0 0 / 0.16);
 }
-.part-box__list > * { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-5); min-block-size: 2.75rem; text-decoration: none; }
-.part-box__list a:hover { text-decoration: underline; }
-.part-box__list .num { color: var(--ink-2); font-weight: 400; }
 .part-line { display: none; }
 @media (min-width: 48rem) {
   .list-tabs:has(> .views) > .page-title { grid-column: 1 / -1; }

@@ -200,7 +200,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   `form.list-filters` with `data-enhance` (applying keeps the reader's place; links to another page keep it only inside
   `data-keep-place`, as `ProjectViews` does, `js/lt2-navigation.js`): `<SearchBar>` (field, "Ieškoti" as a magnifier, "Išvalyti"
   when `ClearHref` is set), then `<FilterBox Id Active Tools>` (`Components/Appeals`): one `.list-tools` line, from 60rem beside the search, with the
-  orders or ballots (`Tools`: `<SortBox Label Current Options>`, the closed "Rikiuoti: …" or, with a `Count` in each option, "Pagal balsą: …", on the right) and the closed
+  orders or ballots (`Tools`: `<SortBox Label Current Options>`, the closed "Rikiuoti: …" or, with a `Count` in each option, "Pagal balsą: …", on the right; its rows and `.part-box__list`'s share one look, a menu's) and the closed
   `details.more.filters__more` whose panel holds the other filters and its own "Rodyti" (`#{Id}-apply`), open with
   "Filtrai (n)" once one is set. The committee is `<CommitteeSelect>`, "Aktualūs" no box but the switch over the
   list, `<ListSwitch>` (`ListPart`: `aktualus=taip|visi`, `BroadInterestOnly`; a member's "Mano", `mano=taip`, `MineOnly`, its number in
