@@ -209,18 +209,6 @@
 
                 @* The stages, the same for everyone, with a participant's "Data neteisinga?" under them (owner, 2026-11-17). *@
                 @StagesSheet(b, inGrid: true)
-
-                @DebatesSection(b)
-                @ProposalsSection(b)
-
-                @* Owner, 2026-11-17: the texts run at the page's full width below the top part, so each side's column has room and an
-                   opened "Komentarai" stays in its own column. MPs' responses first (design 8.5.6; server-rendered, the same for
-                   everyone), then organisations' statements (8.14.14; never counted), each only when there is something to show, then
-                   the members' arguments, always (they hold "Parašyti argumentą"). *@
-                @* Design 8.11.8: what is new since the reader's last visit, on the ground above the texts; empty in the served HTML. *@
-                <WhatsNew Number="@b.Number" @rendermode="Islands.Mode" />
-                <BillResponses Number="@b.Number" Moderator="_moderator" Linked="_linked" />
-                <OrganisationPositions Number="@b.Number" Contact="@Contact" Moderator="_moderator" Linked="_linked" @rendermode="Islands.Mode" />
             }
             else if (_record is null)
             {
@@ -246,22 +234,27 @@
                 @DebatesSection(b)
             }
 
-            @* The arguments and the rest of the page in one box with the voting's row, which stays at the top of the window once it has been
-               scrolled there (owner, 2026-12-29; lt2.css, ".ask-again"): a sticky part stays only within its own box. It stands before the
-               arguments, so it is in view while they are read; with none to read, after them, apart from the voting sheet. *@
+            @* The rest of the page, at its full width, in one box with the voting's row, which stays at the top of the window once it has been
+               scrolled there (owner, 2026-12-29; lt2.css, ".ask-again"): a sticky part stays only within its own box. It stands right after
+               the two columns, so a voting is in view all the way down (owner, 2026-12-30). *@
             <div class="stack stack--loose">
                 @if (HasVoting && _record is { } taking)
                 {
-                    var argued = taking.ReasonTotals is { For: > 0 } or { Against: > 0 };
-                    @if (_askAgain && argued)
+                    @if (_askAgain)
                     {
                         <BillSidesAgain Number="@b.Number" Counts="taking.Counts" @rendermode="Islands.Mode" />
                     }
+                    @DebatesSection(b)
+                    @ProposalsSection(b)
+
+                    @* Design 8.11.8: what is new since the reader's last visit, on the ground above the texts; empty in the served HTML.
+                       Then MPs' responses (design 8.5.6; server-rendered, the same for everyone) and organisations' statements (8.14.14;
+                       never counted), each only when there is something to show, and the members' arguments, always (they hold
+                       "Parašyti argumentą"). *@
+                    <WhatsNew Number="@b.Number" @rendermode="Islands.Mode" />
+                    <BillResponses Number="@b.Number" Moderator="_moderator" Linked="_linked" />
+                    <OrganisationPositions Number="@b.Number" Contact="@Contact" Moderator="_moderator" Linked="_linked" @rendermode="Islands.Mode" />
                     <RecordReasons Number="@b.Number" Contact="@Contact" Moderator="_moderator" Linked="_linked" LinkedReason="_linkedReason" @rendermode="Islands.Mode" />
-                    @if (_askAgain && !argued)
-                    {
-                        <BillSidesAgain Number="@b.Number" Counts="taking.Counts" @rendermode="Islands.Mode" />
-                    }
                 }
 
                 @* The Seimas's votes and the summaries, short lists both: side by side on a wide screen (owner, 2026-12-29); without the voting
@@ -340,9 +333,8 @@
     private IReadOnlyList<RecordDigestResponse> _digests = [];
 
     /// <summary>
-    /// The voting stands once more by the arguments (design 8.12.1; owner, 2026-12-28): on an open record, when speeches, an
-    /// organisation's position or an argument stands between it and the voting sheet. One written on the page brings it in at
-    /// the next load.
+    /// The voting stands once more under the two columns (design 8.12.1; owner, 2026-12-28 and 2026-12-30): on an open record, when speeches,
+    /// proposals, an organisation's position or an argument stand under it. One written on the page brings it in at the next load.
     /// </summary>
     private bool _askAgain;
 
@@ -444,7 +436,7 @@
         }
 
         _askAgain = _record?.Status == BillRecordStatuses.Open
-            && (bill.Debates is not null || _record.ReasonTotals is { For: > 0 } or { Against: > 0 } || (await Organisations.GetOnBillAsync(bill.Number)).Value is { Items.Count: > 0 });
+            && (bill.Debates is not null || _proposals is { Total: > 0 } or { DecidedTotal: > 0 } || _record.ReasonTotals is { For: > 0 } or { Against: > 0 } || (await Organisations.GetOnBillAsync(bill.Number)).Value is { Items.Count: > 0 });
 
         // Owner, 2026-11-19 (design 8.3, 8.12.3): the moderators' actions on an open record and on a closed one, where only what
         // applies there is offered ("Atšaukti uždarymą" among it); owner, 2026-11-26: the description's also on a finished bill
@@ -467,7 +459,7 @@
     }
 
     /// <summary>
-    /// "Pasiūlymai, kaip keisti projektą" (design 8.33.1): closed at first, between the top part and the texts; a bill without
+    /// "Pasiūlymai, kaip keisti projektą" (design 8.33.1): closed at first, after what was said in the sittings; a bill without
     /// proposals has none. On a record the moderators hid nothing can be supported.
     /// </summary>
     private RenderFragment ProposalsSection(BillResponse b) =>
@@ -479,7 +471,7 @@
             }
         </text>;
 
-    /// <summary>"Kas pasakyta Seimo posėdžiuose" (design 8.29.5): closed at first, under the proposals; none for a bill without summaries.</summary>
+    /// <summary>"Kas pasakyta Seimo posėdžiuose" (design 8.29.5): closed at first, right after the voting's row; none for a bill without summaries.</summary>
     private RenderFragment DebatesSection(BillResponse b) =>
         @<text>
             @if (b.Debates is { } said)

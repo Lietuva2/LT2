@@ -116,6 +116,7 @@ public sealed class ProposalsTests(DatabaseFixture database) : ApiTest(database)
 
         page.ShouldContain("id=\"proposals\"");
         page.ShouldContain("<details class=\"props\" id=\"proposals-details\">", customMessage: "closed at first");
+        page.IndexOf("id=\"sides-again\"", StringComparison.Ordinal).ShouldBeInRange(1, page.IndexOf("id=\"proposals\"", StringComparison.Ordinal), "the voting once more stands above them (design 8.12.1)");
         page.ShouldContain("Svarstomi pasiūlymai: 6");
         page.ShouldNotContain("palaikymų iš viso", customMessage: "nobody supports any yet");
         page.ShouldContain("Nebesvarstomi: 1");

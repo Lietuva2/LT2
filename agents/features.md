@@ -921,13 +921,13 @@ The line of what the approval changed, on the agenda page and the front page (de
   line), the title, one `.follow-line` (the stage tags, "Planuojama …", then `FollowButton`); header and body in a
   `.stack--snug` (16px apart, owner 2026-11-18). Then one `.bill-grid` whose parts stand in a phone's order (owner, 2026-12-28):
   `.bill-grid__about`, `.bill-grid__result`, `.bill-grid__sides` (round `#sides`, sticky), `.bill-grid__stages` (`#stages` with
-  `#planned-source` and `DateFlagForm`), `.bill-grid__debates`, `.bill-grid__proposals`,
-  `WhatsNew`, `BillResponses`, `OrganisationPositions`, `BillSidesAgain`, `RecordReasons`, the votes and `#digests` (side by side in `#bill-lists`), `SourceLine`; lt2.css places the first ones in two columns.
+  `#planned-source` and `DateFlagForm`); then in one `.stack`
+  `BillSidesAgain`, `BillDebates`, `BillProposals`, `WhatsNew`, `BillResponses`, `OrganisationPositions`, `RecordReasons`, the votes and `#digests` (side by side in `#bill-lists`), `SourceLine`; lt2.css places the first ones in two columns.
   `#sides` is one island, `Lt2.Web.Client/Appeals/BillSides`: `SidePicker` (after a side `#side-write`, which raises
   `MyBillState.WriteAsked` for `RecordReasons`, and `#side-invite`, which opens the share sheet, `lt2Share.sheet` of `js/lt2-share.js`, or `ShareLine`), `SideCounts` (`#count-for`,
   `#count-against`; the Seimas's too, `#seimas-numbers`, from `SeimasVoteView`), `SidesNote`, `SideProposalLine`, `ThresholdLine` in
-  `#threshold`, `#not-a-poll`. `BillSidesAgain` (`#sides-again`, ids prefixed `again-`; before the arguments, after them when there are none) shows while `BillPage._askAgain`: an open record with
-  arguments, statements or debates. The e-seimas link stands once: in `#description-source` or under `#no-description`
+  `#threshold`, `#not-a-poll`. `BillSidesAgain` (`#sides-again`, ids prefixed `again-`; right under the two columns, first in the box it is sticky in) shows while `BillPage._askAgain`: an open record with
+  speeches, proposals, statements or arguments. The e-seimas link stands once: in `#description-source` or under `#no-description`
   while the page has the voting; only the full-width `StagesSheet(inGrid: false)` (hidden record, finished bill nobody
   took part in) carries "Projektas e. Seime" (owner, 2026-11-18). Then at the page's full width: `BillResponses`, `OrganisationPositions` (each only
   when there is something to show) and `RecordReasons` (always). An argument reads name, text, action row; "Komentarai"

@@ -16,9 +16,8 @@ Read before changing a page, a component or an island. The rules behind it are d
   "Waiting"); dimmed only without script.
 - **A bill's page is one grid** (`.bill-grid`, design 8.12.1, owner 2026-12-28): its parts stand in the markup in the order a phone
   shows them, with no CSS `order`, and named classes place the first ones in two columns on a wide screen (explicit rows; margins,
-  not a row gap); the right one holds only `.bill-grid__sides`, sticky by its foot with a least height, so it works in any window without script. The speeches and the
-  proposals are full-width while opened (`:has(> .props[open])`), and the voting's cell then ends above them. The arguments, the voting repeated by them and all after them share one
-  `.stack`, in which `.ask-again` is sticky, slim on a phone and in a low window; `.bill-page` on the page's box keeps its `.list-head` and `.tl-date` from sticking. The votes and the summaries, short lists both, stand side by side in `#bill-lists.lists.lists--two`, the
+  not a row gap); the right one holds only `.bill-grid__sides`, sticky by its foot with a least height, so it works in any window without script. The voting
+  repeated under the two columns and all after it share one `.stack`, in which `.ask-again` is sticky, slim on a phone and in a low window; `.bill-page` on the page's box keeps its `.list-head` and `.tl-date` from sticking. The votes and the summaries, short lists both, stand side by side in `#bill-lists.lists.lists--two`, the
   front page's lists' own classes. A new part of the page is full-width unless it gets such a class. The vote's page keeps `.bill-body`
   (`.bill-body__main` and `aside.bill-body__aside` in the first row).
 - **A server page's reads stop with its request.** The server's clients (`Server*Api`) are registered with `AddServerApi`

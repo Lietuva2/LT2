@@ -218,14 +218,13 @@ h1[tabindex="-1"]:focus { outline: none; }
   align-items: start;
 }
 /* A bill's page (design 8.12.1; owner, 2026-12-28), its parts in the order a phone shows them, with no reordering by style. On a
-   wide screen the first ones make two columns: at the right the voting, at the left what the bill is about, a closed bill's decision,
-   the stages, what was said in the sittings and the proposals (both closed at first). Every other part spans
-   both columns below the taller one. The distances are margins, since a row's gap would also stand round the rows of parts the bill
-   does not have; the last row takes what the voting is longer by. */
+   wide screen the first ones make two columns: at the right the voting, at the left what the bill is about, a closed bill's decision and
+   the stages. Every other part spans both columns below the taller one (owner, 2026-12-30). The distances are margins, since a row's gap
+   would also stand round the rows of parts the bill does not have; the last row takes what the voting is longer by. */
 .bill-grid {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
-  grid-template-rows: repeat(5, auto) 1fr;
+  grid-template-rows: repeat(3, auto) 1fr;
   column-gap: var(--sp-6);
   align-items: start;
 }
@@ -233,28 +232,16 @@ h1[tabindex="-1"]:focus { outline: none; }
 .bill-grid > .bill-grid__about { grid-column: 1; grid-row: 1; margin-block-start: 0; }
 .bill-grid > .bill-grid__result { grid-column: 1; grid-row: 2; }
 .bill-grid > .bill-grid__stages { grid-column: 1; grid-row: 3; }
-.bill-grid > .bill-grid__debates { grid-column: 1; grid-row: 4; }
-.bill-grid > .bill-grid__proposals { grid-column: 1; grid-row: 5; }
 /* The voting stays in view while the left column goes on (owner, 2026-12-29). In a window lower than the sheet it stays by its foot: it
    scrolls with the page until its end is seen, so no part of it is out of reach. The least height, the window's or the whole
    row's when that is less, makes a cell that keeps the sheet at the window's top when the sheet is the lower one. No script. */
 .bill-grid > .bill-grid__sides {
-  grid-column: 2; grid-row: 1 / 7; margin-block-start: 0;
+  grid-column: 2; grid-row: 1 / 5; margin-block-start: 0;
   align-self: end; position: sticky; inset-block-end: var(--sp-4);
   min-block-size: min(100%, calc(100vh - 2 * var(--sp-4)));
 }
 /* In a column the voting's heading is the column's size. */
 .bill-grid__sides h2 { font-size: var(--fs-4); line-height: 1.05; }
-/* Opened, the speeches or the proposals take the page's full width, and so does what stands under them (owner, 2026-12-29). The voting's
-   column then ends above them: opening one never brings the voting back beside it. The row above takes what the voting is longer by. */
-@media (min-width: 54.01rem) {
-  .bill-grid:has(> .bill-grid__proposals > .props[open]) { grid-template-rows: repeat(3, auto) 1fr repeat(2, auto); }
-  .bill-grid:has(> .bill-grid__proposals > .props[open]) > .bill-grid__sides { grid-row-end: 5; }
-  .bill-grid:has(> .bill-grid__debates > .props[open]) { grid-template-rows: repeat(2, auto) 1fr repeat(3, auto); }
-  .bill-grid:has(> .bill-grid__debates > .props[open]) > .bill-grid__sides { grid-row-end: 4; }
-  .bill-grid > :is(.bill-grid__debates, .bill-grid__proposals):has(> .props[open]),
-  .bill-grid > .bill-grid__debates:has(> .props[open]) ~ .bill-grid__proposals { grid-column: 1 / -1; }
-}
 /* A vote's page with a moderator's part (design 7.2): that part is last in the page's order, so on a narrow screen it follows
    everything else; on a wide one it stands in the right column (.bill-body__aside) beside the main column (.bill-body__main),
    as .cols places them, and every other part spans both columns below the taller of the two, a loose stack's distance apart. */
@@ -590,7 +577,7 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
   .bill-body { grid-template-columns: minmax(0, 1fr); }
   .bill-body > .bill-body__main, .bill-body > .bill-body__aside { grid-column: 1; grid-row: auto; }
   .bill-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
-  .bill-grid > :is(.bill-grid__result, .bill-grid__sides, .bill-grid__stages, .bill-grid__debates, .bill-grid__proposals) { grid-column: 1; grid-row: auto; margin-block-start: var(--sp-7); }
+  .bill-grid > :is(.bill-grid__result, .bill-grid__sides, .bill-grid__stages) { grid-column: 1; grid-row: auto; margin-block-start: var(--sp-7); }
   .bill-grid > .bill-grid__about { grid-row: auto; }
   .bill-grid > .bill-grid__sides { position: static; min-block-size: 0; }
 }
@@ -680,7 +667,7 @@ body > .page { width: 100%; }
 /* The "i" stands beside the sentence, never alone on a line under it. */
 .threshold-line { display: flex; align-items: start; gap: var(--sp-1); }
 .side-next { gap: var(--sp-2) var(--sp-5); }
-/* The voting once more by the arguments (design 8.12.1; owner, 2026-12-29): a row that goes up with the page and stays at the top of the
+/* The voting once more, under the two columns (design 8.12.1; owner, 2026-12-29 and 2026-12-30): a row that goes up with the page and stays at the top of the
    window from there to the page's end. On a phone and in a low window it is slim: the question's short form and the two buttons in one line.
    What a link or the keyboard's focus lands on stops below it. */
 .ask-again {
