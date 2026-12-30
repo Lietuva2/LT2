@@ -1,7 +1,6 @@
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Agenda;
 using Lt2.Api.Contracts.Digests;
-using Lt2.Api.Contracts.Organisations;
 using Lt2.Appeals;
 using Lt2.Parliament;
 using Lt2.SharedKernel;
@@ -16,7 +15,7 @@ namespace Lt2.Web.Services;
 /// reads nothing about the caller, so the answer is the same for everyone and cacheable.
 /// </summary>
 internal sealed class AgendaReads(
-    IPlannedAgenda agenda, IBillCatalogue bills, IParliamentQueries parliament, IAppealsModule appeals, IOrganisations organisations,
+    IPlannedAgenda agenda, IBillCatalogue bills, IParliamentQueries parliament, IAppealsModule appeals,
     ICommitteeReads committees, TimeProvider clock)
 {
     public async Task<AgendaResponse> ReadAsync(CancellationToken ct)
@@ -45,11 +44,10 @@ internal sealed class AgendaReads(
 
         // Design 8.32.4: each planned bill's next committee day.
         var committeeNext = await committees.NextDaysAsync(plannedNumbers, today, ct);
-        var shown = await organisations.ShownOnBillsAsync(plannedNumbers.Concat(committeeNumbers).Distinct().ToList(), ct);
         // Design 8.7, 8.11.1 (owner, 2026-12-01, 2026-12-29): a row shows the Seimas's stage result on the bill on that day, else its
         // latest, read once for every row, the committees' included (none to read without a row).
         var seimas = new SeimasResults(await parliament.StageResultsOfAsync(plannedNumbers.Concat(committeeNumbers).Distinct().ToList(), ct));
-        var committeeDays = CommitteeRows.Map(committeeSittings, states, shown, seimas);
+        var committeeDays = CommitteeRows.Map(committeeSittings, states, seimas);
         var read = await parliament.AgendaReadAsync(ct);
 
         // Design 8.11.1 (owner, 2026-11-18): within a day, by activity (the Appeals module's sum, followers included, design
@@ -70,7 +68,7 @@ internal sealed class AgendaReads(
                             var result = seimas.On(p.BillNumber, p.Date);
                             return new AgendaItemResponse(
                                 p.BillNumber, facts[p.BillNumber].Title, result?.Stage ?? p.Stage, p.SetByModerator, p.SourceUrl, RecordOf(state),
-                                Organisations(state, shown.GetValueOrDefault(p.BillNumber)), PlainOf(p.BillNumber))
+                                PlainOf(p.BillNumber))
                             {
                                 Place = p.Position,
                                 Seimas = result is null ? null : SeimasResults.Map(result),
@@ -106,22 +104,6 @@ internal sealed class AgendaReads(
             return new AgendaDayChangesResponse(c.Added.Select(Bill).ToList(), c.Dropped.Select(Bill).ToList());
         }
     }
-
-    /// <summary>
-    /// The organisations with a public statement on a bill, ordered as on its page (design 8.7); none while its record is
-    /// hidden (its page then shows none) or when the bill is not in the catalogue.
-    /// </summary>
-    internal static List<AgendaOrganisationResponse> Organisations(BillRecordState? state, IReadOnlyList<BillOrganisation>? shown) =>
-        state is null || state.Status == BillRecordStatuses.Rejected ? [] : OrganisationsOf(shown);
-
-    /// <summary>
-    /// The organisations as the rows of the agenda and of <c>/projektai</c> carry them (<see cref="BillListReads"/>): the same
-    /// mapping of what <see cref="IOrganisations.ShownOnBillsAsync"/> says, none when it says nothing of the bill.
-    /// </summary>
-    public static List<AgendaOrganisationResponse> OrganisationsOf(IReadOnlyList<BillOrganisation>? shown) =>
-        shown is null
-            ? []
-            : shown.Select(o => new AgendaOrganisationResponse(o.Slug, o.Name, new OrganisationLabelResponse(o.Label.ConfirmedBy, o.Label.Domain), o.Stance)).ToList();
 
     /// <summary>A bill the catalogue knows has numbers (zeros while nobody took part); one it does not know has none.</summary>
     internal static AgendaRecordResponse? RecordOf(BillRecordState? state) =>

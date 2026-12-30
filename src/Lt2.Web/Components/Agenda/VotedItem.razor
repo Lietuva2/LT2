@@ -18,7 +18,7 @@
         <VotedItemResult IsConsensus="Vote.IsConsensus" Totals="Vote.Totals" />
         @if (Vote.Record is { Status: not BillRecordStatuses.Rejected } record)
         {
-            <RecordFigures Record="record" Labelled="true" Id="@Place" />
+            <RecordFigures Record="record" Id="@Place" />
         }
     </div>
 </li>

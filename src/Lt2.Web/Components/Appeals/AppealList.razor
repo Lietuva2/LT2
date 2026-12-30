@@ -84,7 +84,7 @@
         else
         {
             @* Owner, 2026-11-23: each row is the agenda's and the front page's (TimelineItem): number and stage, title, the
-               organisations, both sides' figures with the bar and the threshold, "Prašau balsuoti" for a visitor (links to sign
+               Seimas's result, both sides' figures with the bar, "Prašau balsuoti" for a visitor (links to sign
                in and back) and, for a member, the islands of their own mark and side column, filled in the browser; the same
                HTML for every member (as AgendaPage). A closed record has no sides to take. What only this list says comes as
                the row's Tags and Details. *@
@@ -146,7 +146,7 @@
     /// <summary>The list's item as the shared row takes it: the stage is the planned item's, the figures the record's public numbers.</summary>
     private static AgendaItemResponse AsRow(BillListItemResponse item) => new(
         item.Bill.Number, item.Bill.Title, item.Planned?.Stage, item.Planned?.SetByModerator ?? false, item.Planned?.SourceUrl,
-        new AgendaRecordResponse(item.Id, item.Status, item.Counts, item.Threshold) { Arguments = item.Arguments }, item.Organisations, item.Bill.PlainTitle)
+        new AgendaRecordResponse(item.Id, item.Status, item.Counts, item.Threshold) { Arguments = item.Arguments }, item.Bill.PlainTitle)
     {
         Committee = item.Committee,
         LatestSeimas = item.Seimas,
