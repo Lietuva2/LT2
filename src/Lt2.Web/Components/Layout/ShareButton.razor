@@ -1,0 +1,21 @@
+@inject IStringLocalizer<PageText> T
+
+@* "Dalintis", an icon (owner, 2026-12-30), under the title of a page about one thing: a bill, a vote, an MP, an organisation, a
+   faction or a committee, a member, a summary, the support campaign (design 8.11.5; owner, 2026-12-29: an installed app has no
+   address bar to copy from). For everyone: the thing's plain address, with no invitation code. Server-rendered, since a visitor
+   gets no island: js/lt2-share.js opens the phone's own share sheet, or copies the link and says so in the live region. Without
+   script the button is not shown (lt2.css, .share). It stands in .follow-line__do, or in .share-line on a page without that. *@
+<div class="share">
+    <button type="button" class="icon-button" id="share" aria-label="@T["Share.Button"]" title="@T["Share.Button"]"
+            data-share="@Path" data-share-title="@Title"
+            data-copied="@T["Share.Copied"]" data-failed="@T["Share.Failed"]"><Lt2.Web.Client.Components.Icon Name="share" /></button>
+    <span class="small live" role="status"></span>
+</div>
+
+@code {
+    /// <summary>The thing's own address on this site, a path without a query or a fragment.</summary>
+    [Parameter, EditorRequired] public string Path { get; set; } = "";
+
+    /// <summary>What the share sheet is given as the title: the title of the page's link preview (design 8.22.5).</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+}

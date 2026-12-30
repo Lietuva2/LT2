@@ -63,6 +63,11 @@
                     {
                         <Lt2.Web.Client.Components.FollowerLine Count="p.Followers" />
                     }
+                    @if (p.Status != OrganisationStatuses.Blocked)
+                    {
+                        @* Design 8.11.5: a blocked organisation's page has no link preview, and nothing to share. *@
+                        <ShareButton Path="@($"/o/{p.Slug}")" Title="@p.Name" />
+                    }
                 </div>
             </div>
         </div>

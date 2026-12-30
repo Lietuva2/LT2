@@ -267,7 +267,7 @@ h1[tabindex="-1"]:focus { outline: none; }
   border: solid currentColor; border-width: 0 2px 2px 0; transform: translateY(-0.2em) rotate(45deg);
 }
 .more--line[open] > summary::after { transform: translateY(0.05em) rotate(225deg); }
-/* Beside a button or a tag, on its middle (the vote's page: the bill's description after the button to the bill). */
+/* Beside a tag or an icon, on its middle. */
 .row > .more--line > summary { align-self: center; }
 .bill-body > .bill-body__main { grid-column: 1; grid-row: 1; }
 .bill-body > .bill-body__aside { grid-column: 2; grid-row: 1; }
@@ -2068,12 +2068,17 @@ a.said__name { color: inherit; font-weight: 700; }
 /* The icons at the right end of the line (owner, 2026-12-30): a moderator's "Moderuoti", then "Dalintis" (js/lt2-share.js; nothing to press
    without script). What they say (a form closed with something typed, a copied link) stands on lines of its own under them, so no button
    moves; a link that could not be copied wraps there. */
-#moderate-bill, #moderate-bill > .stack, .share-bill { display: contents; }
+#moderate-bill, #moderate-bill > .stack, .share { display: contents; }
 #moderate-bill .actions { grid-area: 1 / 2; justify-content: end; }
-.share-bill > .icon-button { grid-area: 1 / 3; }
-#moderate-bill > .stack > p, .share-bill > .live { grid-column: 1 / -1; }
-.share-bill > .live { display: block; text-align: end; overflow-wrap: anywhere; }
-.share-bill > .live:empty { position: absolute; }
+.share > .icon-button { grid-area: 1 / 3; }
+#moderate-bill > .stack > p, .share > .live { grid-column: 1 / -1; }
+.share > .live { display: block; text-align: end; overflow-wrap: anywhere; }
+.share > .live:empty { position: absolute; }
+/* "Dalintis" on a page without the follow line's two groups (a vote, a faction or a committee, a member, a summary, the support campaign):
+   at the end of the line under the title, or of the title where nothing stands under it, on its first line's middle. */
+.share-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2) var(--sp-5); align-items: start; }
+.share-line > .share > .icon-button { grid-area: 1 / 2; }
+.share-line > h1 + .share > .icon-button { margin-block-start: calc(0.49 * var(--fs-6) - 0.75rem); }
 /* An icon alone, named by its aria-label and title; a number may stand beside it. The box is 24px, its press target 44px, as the compact button's. */
 .icon-button {
   position: relative; display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-1); min-inline-size: 1.5rem; block-size: 1.5rem;
@@ -2085,7 +2090,7 @@ a.said__name { color: inherit; font-weight: 700; }
 @media (hover: hover) and (pointer: fine) { .icon-button:hover:not(:has(+ .menu:popover-open)) { background: var(--slate-tint); } }
 /* Over the voting's sheet the line ends where the sheet's top edge does, before the cut corner. */
 @media (min-width: 54.01rem) { .bill-page:has(> .bill-grid) .follow-line__do { padding-inline-end: calc(var(--cut) * 1.4142); } }
-@media (scripting: none) { .share-bill { display: none; } }
+@media (scripting: none) { .share { display: none; } }
 /* Design 8.23.6: "Komentarai" lies on its target's sheet, below it and set in; the list is not a sheet, the writing box a quiet one.
    Owner, 2026-11-30: a comment answers the argument above it, so it reads quieter: the interface's own font at body size in a
    smaller bubble (the arguments, statements and responses keep the voice's serif); one rule runs down the whole thread, on to

@@ -55,7 +55,9 @@ public sealed class OrganisationModerationTests(DatabaseFixture database) : ApiT
         profile.Status.ShouldBe("blocked");
         profile.BlockStatement.ShouldBe("Apsimeta kita organizacija.");
         profile.Statements.ShouldBeEmpty();
-        WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/o/" + created.Slug)).ShouldContain("Organizacija užblokuota");
+        var blockedPage = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/o/" + created.Slug));
+        blockedPage.ShouldContain("Organizacija užblokuota");
+        blockedPage.ShouldNotContain("data-share=", customMessage: "nothing to share, as no link preview (design 8.11.5)");
         WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + AppealSteps.TaxBill)).ShouldNotContain("Lieka paskelbta.");
         (await visitor.GetJsonAsync<OrganisationListResponse>(OrganisationRoutes.List(profile.Name))).Items.ShouldBeEmpty();
         using (var refused = await member.PutStatementAsync(AppealSteps.SecondBill, created.Slug, "for", "Bandau per blokavimą."))

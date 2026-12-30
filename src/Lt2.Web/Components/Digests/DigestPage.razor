@@ -15,7 +15,7 @@
 {
     <PageTitle>@(Single is { } one ? RunTitle(one) : T["Digests.Title"] + " " + (Date ?? "")) · Lietuva 2.0</PageTitle>
     @* Design 8.22.5: the summaries' public copy; never the numbers in the preview. *@
-    <LinkPreview Title="@(Single is { } shared ? RunTitle(shared) : (T["Digests.Title"] + " " + (Date ?? "")).Trim())" Description="@P["Preview.Digest"]" />
+    <LinkPreview Title="@PreviewTitle" Description="@P["Preview.Digest"]" />
     @if (Date is null)
     {
         <PageHeading Title="@T["Digests.Title"]" />
@@ -33,7 +33,10 @@
             <p class="label">@T["Digests.Label"]</p>
             @* Owner, 2026-11-17: a day with one summary has one title, its kind and date; a day with several keeps the day's title
                and a heading per summary. *@
-            <h1 id="@(Single is { } single ? "h-" + single.Id : null)">@(Single is { } only ? RunTitle(only) : T.Format("Digests.Of", F.Date(runs[0].RunDate)))</h1>
+            <div class="share-line">
+                <h1 id="@(Single is { } single ? "h-" + single.Id : null)">@(Single is { } only ? RunTitle(only) : T.Format("Digests.Of", F.Date(runs[0].RunDate)))</h1>
+                <ShareButton Path="@($"/suvestines/{Display.Day(runs[0].RunDate)}")" Title="@PreviewTitle" />
+            </div>
             @RunsIntro
         </div>
     }
@@ -212,6 +215,8 @@ else
 
     /// <summary>The day's only summary on a date's page, which then has one title; null on the list or a day with several.</summary>
     private DigestRunResponse? Single => Date is not null && _runs is { Count: 1 } runs ? runs[0] : null;
+
+    private string PreviewTitle => Single is { } run ? RunTitle(run) : (T["Digests.Title"] + " " + (Date ?? "")).Trim();
 
     /// <summary>"Savaitinė suvestinė · 2026 m. lapkričio 16 d."</summary>
     private string RunTitle(DigestRunResponse run) => T["Digests.Kind." + run.Kind] + " · " + F.Date(run.RunDate);

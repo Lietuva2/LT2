@@ -291,6 +291,7 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
             var page = await visitor.Client.GetStringAsync(PledgeRoutes.Page);
             page.ShouldNotContain("pledge-pay-code");
             page.ShouldNotContain("pledge-gift-form");
+            page.ShouldContain("data-share=\"/parama\"", customMessage: "\"Dalintis\" (design 8.11.5)");
         }
         finally
         {

@@ -349,7 +349,7 @@ The profile is `/p/{slug}`.
 - The source line, as on every page of Seimas data: "Šaltinis: Lietuvos Respublikos Seimo atvirieji duomenys, CC BY 4.0
   · atnaujinta {time of the last import} · Metodika".
 - The MP's responses (8.5.6), "Profilį tvarko Seimo narys arba jo biuras" when the profile is taken over (8.5.2), and
-  "Sekti" with how many members follow the MP (8.11.2).
+  "Sekti" with how many members follow the MP (8.11.2) and "Dalintis" (8.11.5).
 
 Also: the list of MPs (`/seimo-nariai`: search by name, filter by faction and committee, and a signed-in member's "Tik
 mano", `mano=taip`, the MPs they follow, rendered by the server for them, 8.16.1; the filters beyond the search under

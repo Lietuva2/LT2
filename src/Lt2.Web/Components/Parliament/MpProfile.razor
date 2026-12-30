@@ -42,7 +42,7 @@
             {
                 <Lt2.Web.Client.Components.NeedsScript />
             }
-            @* The MP's faction and committee links (design 7.3), then "Sekti" and the follower count (design 8.11.2). *@
+            @* The MP's faction and committee links (design 7.3), then "Sekti" and the follower count (design 8.11.2), and "Dalintis" (design 8.11.5). *@
             <div class="follow-line">
                 <div class="row follow-line__what">
                     @if (p.Memberships.Where(m => m.Current && m.Body.Kind is BodyKinds.Faction or BodyKinds.Committee).ToList() is { Count: > 0 } tags)
@@ -57,6 +57,7 @@
                 </div>
                 <div class="follow-line__do">
                     <Lt2.Web.Client.Appeals.FollowButton Kind="@Lt2.Web.Client.Appeals.FollowButton.Mp" Key="@p.Mp.Slug" Followers="p.Followers" @rendermode="Islands.Mode" />
+                    <ShareButton Path="@($"/p/{p.Mp.Slug}")" Title="@($"{p.Mp.FirstName} {p.Mp.LastName}")" />
                 </div>
             </div>
         </div>

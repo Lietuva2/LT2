@@ -22,6 +22,9 @@ public sealed partial class LinkPreviewTests(DatabaseFixture database) : ApiTest
     [GeneratedRegex("<h1[^>]*>([^<]*)</h1>")]
     private static partial Regex Heading();
 
+    [GeneratedRegex("data-share=\"([^\"]*)\" data-share-title=\"([^\"]*)\"")]
+    private static partial Regex Share();
+
     private static Dictionary<string, string> TagsOf(string html)
     {
         var tags = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -46,7 +49,15 @@ public sealed partial class LinkPreviewTests(DatabaseFixture database) : ApiTest
     /// <summary>Every tag a preview has, the address the page's own, and the image served as the PNG it says it is.</summary>
     private static async Task<Dictionary<string, string>> PreviewAsync(TestBrowser browser, string path, string address)
     {
-        var tags = TagsOf(await PageAsync(browser, path));
+        var html = await PageAsync(browser, path);
+        var tags = TagsOf(html);
+        if (Share().Match(html) is { Success: true } share)
+        {
+            // Design 8.11.5: "Dalintis" gives what the preview shows, the same address and the same title.
+            share.Groups[1].Value.ShouldBe(address, path);
+            WebUtility.HtmlDecode(share.Groups[2].Value).ShouldBe(tags["og:title"], path);
+        }
+
         PreviewKeys(tags).ShouldBe(
         [
             "description", "og:description", "og:image", "og:image:alt", "og:image:height", "og:image:type", "og:image:width",
@@ -209,6 +220,7 @@ public sealed partial class LinkPreviewTests(DatabaseFixture database) : ApiTest
 
         var tags = await PreviewAsync(visitor, address, address);
         tags["og:title"].ShouldBe("Peržiūros Narė");
+        Share().IsMatch(await PageAsync(visitor, address)).ShouldBeTrue("a public profile can be shared");
         tags.Values.ShouldAllBe(v => !v.Contains("Mano pačios", StringComparison.Ordinal), "\"Apie mane\" is not in the preview");
 
         (await member.SavedProfileAsync(null, isPublic: false)).ProfileId.ShouldBeNull();
