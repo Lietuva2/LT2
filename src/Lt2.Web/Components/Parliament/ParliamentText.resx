@@ -130,6 +130,35 @@
   <data name="Vote.OtherBills.Few" xml:space="preserve"><value>+{0} projektai</value></data>
   <data name="Vote.OtherBills.Many" xml:space="preserve"><value>+{0} projektų</value></data>
   <data name="Vote.Subject" xml:space="preserve"><value>Dėl ko balsuota</value></data>
+  <data name="Vote.Decided.presentation.yes" xml:space="preserve"><value>Seimas pritarė projektui po pateikimo</value></data>
+  <data name="Vote.Decided.presentation.yes.many" xml:space="preserve"><value>Seimas pritarė projektams po pateikimo</value></data>
+  <data name="Vote.Decided.presentation.no" xml:space="preserve"><value>Seimas nepritarė projektui po pateikimo</value></data>
+  <data name="Vote.Decided.presentation.no.many" xml:space="preserve"><value>Seimas nepritarė projektams po pateikimo</value></data>
+  <data name="Vote.Decided.presentation.none" xml:space="preserve"><value>Po pateikimo sprendimas dėl projekto nepriimtas</value></data>
+  <data name="Vote.Decided.presentation.none.many" xml:space="preserve"><value>Po pateikimo sprendimas dėl projektų nepriimtas</value></data>
+  <data name="Vote.Decided.consideration.yes" xml:space="preserve"><value>Seimas pritarė projektui po svarstymo</value></data>
+  <data name="Vote.Decided.consideration.yes.many" xml:space="preserve"><value>Seimas pritarė projektams po svarstymo</value></data>
+  <data name="Vote.Decided.consideration.no" xml:space="preserve"><value>Seimas nepritarė projektui po svarstymo</value></data>
+  <data name="Vote.Decided.consideration.no.many" xml:space="preserve"><value>Seimas nepritarė projektams po svarstymo</value></data>
+  <data name="Vote.Decided.consideration.none" xml:space="preserve"><value>Po svarstymo sprendimas dėl projekto nepriimtas</value></data>
+  <data name="Vote.Decided.consideration.none.many" xml:space="preserve"><value>Po svarstymo sprendimas dėl projektų nepriimtas</value></data>
+  <data name="Vote.Decided.adoption.yes" xml:space="preserve"><value>Seimas priėmė {0}</value></data>
+  <data name="Vote.Decided.adoption.no" xml:space="preserve"><value>Seimas nepriėmė {0}</value></data>
+  <data name="Vote.Decided.adoption.none" xml:space="preserve"><value>Sprendimas dėl {0} priėmimo nepriimtas</value></data>
+  <data name="Vote.Act.law" xml:space="preserve"><value>įstatymo</value></data>
+  <data name="Vote.Act.law.accusative" xml:space="preserve"><value>įstatymą</value></data>
+  <data name="Vote.Act.constitutional-law" xml:space="preserve"><value>konstitucinio įstatymo</value></data>
+  <data name="Vote.Act.constitutional-law.accusative" xml:space="preserve"><value>konstitucinį įstatymą</value></data>
+  <data name="Vote.Act.statute" xml:space="preserve"><value>statuto</value></data>
+  <data name="Vote.Act.statute.accusative" xml:space="preserve"><value>statutą</value></data>
+  <data name="Vote.Act.resolution" xml:space="preserve"><value>nutarimo</value></data>
+  <data name="Vote.Act.resolution.accusative" xml:space="preserve"><value>nutarimą</value></data>
+  <data name="Vote.Next.presentation" xml:space="preserve"><value>Pritarus po pateikimo, projektą svarsto Seimo komitetai, o po jų – visas Seimas.</value></data>
+  <data name="Vote.Next.presentation.many" xml:space="preserve"><value>Pritarus po pateikimo, projektus svarsto Seimo komitetai, o po jų – visas Seimas.</value></data>
+  <data name="Vote.Next.consideration" xml:space="preserve"><value>Pritarus po svarstymo, Seime lieka paskutinis balsavimas – dėl priėmimo.</value></data>
+  <data name="Vote.Next.consideration.many" xml:space="preserve"><value>Pritarus po svarstymo, Seime lieka paskutinis balsavimas – dėl priėmimo.</value></data>
+  <data name="Vote.Next.law" xml:space="preserve"><value>Priimtą įstatymą pasirašo ir skelbia Respublikos Prezidentas arba grąžina Seimui svarstyti iš naujo.</value></data>
+  <data name="Vote.InData" xml:space="preserve"><value>Seimo duomenyse: „{0}“</value></data>
   <data name="Vote.Proposal" xml:space="preserve"><value>Pasiūlymas, dėl kurio balsuota</value></data>
   <data name="Vote.Proposal.Part" xml:space="preserve"><value>Balsuota tik dėl šios pasiūlymo dalies: {0}.</value></data>
   <data name="Vote.Proposal.Document" xml:space="preserve"><value>Visas pasiūlymo tekstas e. Seime</value></data>

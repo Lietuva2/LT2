@@ -420,9 +420,10 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   said in the sittings stands under the description; the summaries after the votes. The official title is one press away
   (8.12.1, 8.12.2, 8.13.1, 8.29.5, owner, 2026-12-28).
 - A vote's page puts the votes first: the bill's description is one press away, and the seat map stands right under the numbers,
-  before what was said in the sitting. The link to it says "Kaip balsavo Seimas", short enough for one line on a phone
-  (8.18, 8.29.3, 8.12.1, owner, 2026-12-29). On a wide screen the result stays in view at the
-  right while the rest goes by at the left (8.18, owner, 2026-12-30); the list of MPs' votes stands in two columns where there is room (8.17, owner, 2026-12-30). The day of the vote is the first line of the first section, always in view (8.18, owner, 2026-12-30).
+  before the factions and what was said in the sitting. The link to it says "Kaip balsavo Seimas", short enough for one line on a phone
+  (8.18, 8.29.3, 8.12.1, owner, 2026-12-29). On a wide screen the result stands at
+  the right of what was voted on and the factions; the speeches and the MPs' votes, in up to three columns, have the page's width (8.17, 8.18, owner, 2026-12-30). What the Seimas decided is
+  the first section's heading, in a sentence for the common wordings (8.18, owner, 2026-12-30). The speeches' columns show no "Už" and "Prieš" over them (8.29.3, owner, 2026-12-30). The day of the vote is the first line of the first section, always in view (8.18, owner, 2026-12-30).
 - After a side is taken two quiet links offer an argument and an invitation; the line "Jūs prašote …" is not shown (8.12.1, 8.11.5,
   owner, 2026-12-28).
 - A press on a side button before the page's script part has started is kept and completed, not lost (8.12.1, owner, 2026-12-28).

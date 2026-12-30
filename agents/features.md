@@ -611,7 +611,7 @@ into `VoteDetail.Debate` / `VoteResponse.Debate` (skipped when the item has no s
 audited `debate.summary.written`/`removed` with the vote and the source, never a text), `ParliamentRoutes.VoteDebate`
 (`GET`/`PUT`/`DELETE /api/v1/moderation/votes/{id}/debate`) and `Debates` (the queue, last 30 days; counted as
 `ModerationCountsResponse.Debates`). Page: `Components/Parliament/VoteDebate` (`#debate`, `#debate-presenter`, columns `#debate-for`,
-`#debate-against`, `#debate-other`) with the client's `DebateSpeakers`, `DebateSource` and `DebateCard` (an answer, `.debate__reply`, stands under its question in the
+`#debate-against`, whose headings are only read out, `#debate-other`) with the client's `DebateSpeakers`, `DebateSource` and `DebateCard` (an answer, `.debate__reply`, stands under its question in the
 asker's card: `debate_speaker.reply` and `replied_by`, `DebateRules.IsReply`, `DebateReplyResponse`); moderators:
 `Lt2.Web.Client/Parliament/DebateDialog` (from `VoteModeration`'s menu, `#debate-edit`; `#debate-dialog`, form `#debate-form`, hidden `#debate-by-ai`; who
 answered goes between its text and the speaker's key through `DebateSpeakerNames`, which tells namesakes apart) and `DebateQueueList` (tab `kalbos`). The skill

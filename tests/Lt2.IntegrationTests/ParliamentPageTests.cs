@@ -267,14 +267,15 @@ public sealed partial class ParliamentPageTests(DatabaseFixture database) : ApiT
     [Fact]
     public async Task A_votes_page_shows_the_seat_map_with_the_numbers_before_what_was_said()
     {
-        // Design 8.18 (owner, 2026-12-29): the votes first; the debate and the factions follow the map.
+        // Design 8.18 (owner, 2026-12-29, 2026-12-30): the votes first; the factions, then the debate and the MPs' votes follow the map.
         var html = await OkAsync("/seimas/balsavimai/99100002");
         int At(string part) => html.IndexOf(part, StringComparison.Ordinal);
 
         At("id=\"h-result\"").ShouldBeLessThan(At("figure__num"));
         At("figure__num").ShouldBeLessThan(At("class=\"seatmap\""));
-        At("class=\"seatmap\"").ShouldBeLessThan(At("id=\"debate\""));
-        At("id=\"debate\"").ShouldBeLessThan(At("id=\"h-factions\""));
+        At("class=\"seatmap\"").ShouldBeLessThan(At("id=\"h-factions\""));
+        At("id=\"h-factions\"").ShouldBeLessThan(At("id=\"debate\""));
+        At("id=\"debate\"").ShouldBeLessThan(At("id=\"h-ballots\""));
         html[At("id=\"h-result\"")..At("class=\"seatmap\"")].ShouldNotContain("</section>", customMessage: "one sheet");
     }
 

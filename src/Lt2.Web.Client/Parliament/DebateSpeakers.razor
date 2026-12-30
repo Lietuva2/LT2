@@ -26,7 +26,8 @@
         @foreach (var side in sides)
         {
             <div class="stack" id="@($"{Id}-{side}")">
-                @Heading(@<span class="@ChoiceMarks.Class(side)">@T["SeatMap.Choice." + side]</span>)
+                @* Every card says its side itself ("Motyvai už", "Balsavo už"), so the column's name is only read out (owner, 2026-12-30). *@
+                @Heading(@<text>@T["SeatMap.Choice." + side]</text>, "visually-hidden")
                 @Cards(Column(side), side, sides.Length > 1 ? "stack" : "pair pair--reasons")
             </div>
         }
@@ -56,8 +57,8 @@
     /// <summary>The columns' headings stand under a debate's own heading (the bill's page): a level lower.</summary>
     [Parameter] public bool UnderHeading { get; set; }
 
-    private RenderFragment Heading(RenderFragment words) =>
-        UnderHeading ? @<h4>@words</h4> : @<h3>@words</h3>;
+    private RenderFragment Heading(RenderFragment words, string? look = null) =>
+        UnderHeading ? @<h4 class="@look">@words</h4> : @<h3 class="@look">@words</h3>;
 
     /// <summary>How many of a long column's speeches show at once.</summary>
     internal const int First = 2;
