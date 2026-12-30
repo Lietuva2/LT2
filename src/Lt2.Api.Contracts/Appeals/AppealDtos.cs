@@ -221,6 +221,12 @@ public sealed record BillRecordResponse(
     /// link "Aiškinamasis raštas". False also when the site does not know what the document is.
     /// </summary>
     public bool DescriptionFromNote { get; init; }
+
+    /// <summary>
+    /// Whether the description, made from the bill's text at <c>DescriptionUrl</c>, was compared with a newer one since (design 8.13): the page
+    /// then leaves out the link to an earlier version of the bill. False for one made from any other document.
+    /// </summary>
+    public bool DescriptionCompared { get; init; }
 }
 
 /// <summary>
@@ -282,18 +288,12 @@ public sealed record BillEndResponse(string Reason, DateOnly Day);
 /// statement or an MP's response), null while there was none. A time per bill, never who. The row is the agenda's
 /// (design 8.12.5, owner 2026-11-23): <c>Planned.Stage</c> is its stage tag, <c>Status</c> with <c>Counts</c>, <c>Threshold</c> and
 /// <c>Summary</c> are the record's public numbers (<c>open</c>, or <c>closed</c> on the closed tab; a hidden record is not
-/// listed), and <c>Organisations</c> those with a public statement on it.
+/// listed).
 /// </summary>
 public sealed record BillListItemResponse(
     Guid? Id, BillRefResponse Bill, string Status, SideCountsResponse Counts, ThresholdResponse Threshold, PlannedDateResponse? Planned, int Arguments,
     DateTimeOffset? LastActivityAt = null)
 {
-    /// <summary>
-    /// The organisations with a public statement on the bill, ordered as on its page (for, against, remarks; within each, in the
-    /// order published), as the agenda's rows have them; never their text and never a count.
-    /// </summary>
-    public IReadOnlyList<Agenda.AgendaOrganisationResponse> Organisations { get; init; } = [];
-
     /// <summary>The bill's earliest committee day from today, "Komitete planuojama …" (design 8.32.4); null when none is entered.</summary>
     public Parliament.CommitteePlanResponse? Committee { get; init; }
 

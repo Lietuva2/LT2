@@ -588,12 +588,15 @@ record is Appeals' `ClosingVotes` (`IClosingVotes` in SharedKernel: any record w
 `VoteClassificationRequest`/`VoteClassificationResetRequest` with their validators and `VoteClassificationResponse`
 (`Lt2.Api.Contracts/Parliament/VoteModerationDtos.cs`), `IVoteModerationApi` (`ServerVoteModerationApi` in
 `ParliamentServices.cs`, `HttpVoteModerationApi`). The page: `VotePage` asks whether the caller is a moderator and renders
-`Lt2.Web.Client/Parliament/VoteModerationPanel` (`#vote-moderation`, `ModerationMenu` `#vote-mod-more` with
-`reclassify`/`reset`, the form `#vote-action-form`, radios `#vote-kind-{code}`/`#vote-stage-{code}`, `#vote-statement`;
-`#vote-classification-closing` in place of the actions on a record's closing vote; `AppealUi` `VoteMod.*`); everyone sees
+`Lt2.Web.Client/Parliament/VoteModeration` in `.share-line` before `ShareButton` (`#moderate-vote`, `ModerationMenu` `#vote-mod-more`, a
+shield, with `reclassify`/`reset` and, where the debate stands, `summaries`/`remove-summaries`; the note
+`#vote-classification-closing` in the menu in place of the first two on a record's closing vote), which opens
+`VoteClassificationDialog` (`#vote-action-dialog`, the form `#vote-action-form`, radios `#vote-kind-{code}`/`#vote-stage-{code}`,
+`#vote-statement`; `AppealUi` `VoteMod.*`) or `DebateDialog`; both are a `VoteDialogBase<TDraft>`, which keeps typed text in
+`ModerationDrafts` (lines `#draft-{action}-vote`); everyone sees
 the hint `#classification-corrected` ("Klasifikaciją pataisė moderatoriai", `VoteResponse.ClassificationCorrected`,
 `ParliamentText` `Vote.Corrected*`) beside the stage, and `/metodika#stages` says so (`Method.Classification.2`). Tests:
-unit `VoteClassificationTests`; integration `VoteClassificationTests`; import
+unit `VoteClassificationTests`, `VoteModerationTests`; integration `VoteClassificationTests`; import
 `ImportTests.A_moderators_correction_of_a_votes_classification_survives_a_re_parse_and_a_full_re_import`.
 
 **What was said in the sitting (design 8.29, owner 2026-12-01).** The import keeps each speech of a discussion whose item
@@ -610,7 +613,7 @@ audited `debate.summary.written`/`removed` with the vote and the source, never a
 `ModerationCountsResponse.Debates`). Page: `Components/Parliament/VoteDebate` (`#debate`, `#debate-presenter`, columns `#debate-for`,
 `#debate-against`, `#debate-other`) with the client's `DebateSpeakers`, `DebateSource` and `DebateCard` (an answer, `.debate__reply`, stands under its question in the
 asker's card: `debate_speaker.reply` and `replied_by`, `DebateRules.IsReply`, `DebateReplyResponse`); moderators:
-`Lt2.Web.Client/Parliament/DebateModerationPanel` (`#debate-moderation`, form `#debate-form`, hidden `#debate-by-ai`; who
+`Lt2.Web.Client/Parliament/DebateDialog` (from `VoteModeration`'s menu, `#debate-edit`; `#debate-dialog`, form `#debate-form`, hidden `#debate-by-ai`; who
 answered goes between its text and the speaker's key through `DebateSpeakerNames`, which tells namesakes apart) and `DebateQueueList` (tab `kalbos`). The skill
 `.claude/skills/seimas-debate-summaries` fills the form from the stenogram (the fallback). The server writes them
 (design 8.29.4, "Summaries from the stenogram"): `Import/Debates/DebateSummaryReader` (`IDebateSummaryRun`, run by
@@ -963,7 +966,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   when none can be read). The job stores the named document's address (the description's address rule) and the statement.
   Both keep the note's own address (`bill_record.explanatory_note_url`; a draft's in `ai_draft_request` until the description is saved),
   so `BillRecordResponse.DescriptionFromNote` lets `BillPage` name the link `#description-from` "Aiškinamasis raštas"
-  (`RecordRules.IsFromExplanatoryNote`; "Projekto tekstas" when it is the bill's own address, else `What.MadeFrom`).
+  (`RecordRules.IsFromExplanatoryNote`; "Projekto tekstas" when it is the bill's own address, else `What.MadeFrom`). An earlier version of the bill
+  (`OfficialTextAddress.IsBillText`) is `What.Earlier`, and has no link once `BillRecordResponse.DescriptionCompared`
+  (`DescriptionCheckRules.ComparedSince`: a checkpoint of 8.13.3 passed after the address was given, and the text was made anew or checked after it).
   The reader is `Lt2.Parliament` `Import/BillTexts/BillTextReader` (pure page reading in `BillTextPages`), added to both
   hosts by `AddParliamentBillTexts` (it replaces Appeals' `UnavailableBillTextSource`); `CanRead` = `ESeimas:BaseAddress`
   set. A bill without `e_seimas_url` is searched for by its number (`BillSearch`, the field ending `:paramAdoptionNo`; the TAP
@@ -1075,7 +1080,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   the Parliament module through `IBillCheckpoints` (`Infrastructure/BillCheckpointReads`, which finds acts with
   `LegalActLookup`, the same lookup as the bill page's act). Count `descriptionChecks` in the queue's counts. Rows
   `#description-check-{number}`: number, `ai` label (not on an unread row, whose reason says it), "Baigtas", `<BillTitleLink>`, "Parengta … · Patikrinta …"
-  (`#description-check-made-{number}`), and `#description-check-why-{number}` ("Po svarstymo {date}", "Paskelbta TAR
+  (`#description-check-made-{number}`), and `#description-check-why-{number}` ("Yra naujesnė projekto redakcija" (checkpoint `version`: `bill.version_changed_at`,
+  set by `ParliamentImporter.UpsertAgendaItems`, and `DescriptionCheckRules.Versions`), "Po svarstymo {date}", "Paskelbta TAR
   {date} · {kind} Nr. {number}" linking the act, or "DI tekstas neperžiūrėtas", with `#description-check-asks-{number}` and
   `#description-check-counts-{number}`). The bill page's action `check` ("Patikrinta, netikslumų nėra",
   `POST …/description/check`, `DescriptionCheckRequest` with the required statement and the hidden `writtenByAi` box,
@@ -1090,7 +1096,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   provider a Vilnius day (30; 0 = off; counted by the attempt's `asked_on` and `asks`), apart from the summaries. An answer is
   stored only while the same check is still due (`DescriptionCheckReads.IsSameAsync`: the same point, the same act); one that came
   to nothing meanwhile is `overtaken` too (`StandingAsync`), so it does not wait a day. The text comes through `INewestBillTexts`
-  (`NewestBillTextReader`: e-seimas after Svarstymas, the register's `tekstas_lt` by `BillCheckpoints.ActId` after publication).
+  (`NewestBillTextReader`: e-seimas before publication, the register's `tekstas_lt` by `BillCheckpoints.ActId` after publication).
   The provider answers `Ai/description-check.prompt.md` through `IAiAssistant.CheckDescriptionAsync`;
   `DescriptionCheckAnswers.Read` applies the named places exactly or refuses the whole answer, `DescriptionCheckTexts` writes
   the statement and the findings. `DescriptionCheckRules.MayCorrect` (`ai` only) decides between correcting and telling
@@ -1156,7 +1162,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   these three carry the `TextLayoutHint`) and `Mod.Statement.Staff` with `Mod.Statement.Staff.Hint`; an
   organisation's other actions keep `OrgMod.Statement`. `ModerationActions.StatementLabel`/`StatementHint` pick them for a
   bill's and an argument's actions; `RestoreForm.StatementHint`, `DigestModeration`'s `StatementForm` and
-  `VoteModerationPanel` carry the line under the label (`field__hint`, in `aria-describedby`). On the server one
+  `VoteClassificationDialog` carry the line under the label (`field__hint`, in `aria-describedby`). On the server one
   `StatementRequest` serves both: `StatementRequestValidator` (the shared `IValidator<StatementRequest>`) refuses a missing
   statement with `Statement.RequiredPlain` "Parašykite paaiškinimą.", and the endpoints whose statement goes to the author
   pick `StatementToAuthorRequestValidator` by type (`WithValidation<StatementRequest, StatementToAuthorRequestValidator>()`,
@@ -1238,8 +1244,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   The island is keyed by the row's place (`@key`), so a day grown in place keeps each on its row and starts the rows
   added. A voted row's island holds the whole side column on a bill nobody took part in yet (the Seimas's result as the
   client's `SeimasResult`, which the server's `VotedItemResult` also renders, with the majority counted on the server).
-  A planned row on the day the Seimas voted on the bill's stage (owner, 2026-12-01) shows that result too, first in its
-  side column: `AgendaItemResponse.Seimas` (`AgendaSeimasResponse`: vote, consensus, has-result, totals; left out when
+  A planned row on the day the Seimas voted on the bill's stage (owner, 2026-12-01) shows that result too: `AgendaItemResponse.Seimas` (`AgendaSeimasResponse`: vote, consensus, has-result, totals; left out when
   null), filled by `AgendaReads` with one `IParliamentQueries.StageResultsOfAsync` for every row's bill (through
   `vote_bill`, so a group vote is on each of its bills; the latest of a bill's day by `DayStageResultRules.LatestOfEachDay`,
   pure, `DayStageResultRulesTests`), and the row's `Stage` becomes the voted one (`DayStageResult.Stage`); a row whose day has no result, a committee day's row and `/projektai`'s (`BillListItemResponse.Seimas`) carry the bill's latest one with its
@@ -1257,8 +1262,10 @@ The line of what the approval changed, on the agenda page and the front page (de
   The figures are one component (`Lt2.Web.Client/Agenda/RecordFigures`, with `SplitBar` in `Lt2.Web.Client/Components`),
   rendered by the server and by the island; with a side and a copy that says zero, the island reads the live numbers once on
   start. One line, "**6 800** už · **4 280** prieš · 4 argumentai" (the arguments only in the bills' list,
-  `AgendaRecordResponse.Arguments`), and the bar; while nobody took a side only the arguments, or nothing without them; `Labelled` puts "Dalyviai" over it beside the Seimas's
-  result (owner, 2026-12-28; no participants, threshold or summary in a row). The bill's page (`ThresholdLine`) says "Projektas jau buvo
+  `AgendaRecordResponse.Arguments`), and the bar; while nobody took a side only the arguments, or nothing without them, with "Dalyviai" before it in every row
+  (owner, 2026-12-28, 2026-12-30; no participants, threshold or summary in a row, and no organisations). Where the parts stand is lt2.css alone
+  ("A row with sides to take": the row is known by its `.tl-ask`, the blocks by `tl-block--seimas` and `tl-block--members`; the side column's box is
+  `display: contents` there). The bill's page (`ThresholdLine`) says "Projektas jau buvo
   suvestinėje Seimo nariams – balsuoti prašo {n} …" (`Threshold.Summarised.*`, `Threshold.SummarisedClosed.*`) when
   `EnteredSummaries` and the participants are under the threshold. Tests over HTTP: `DigestTests`, `MpSendingTests` (the page's line after
   the threshold is raised). The server keeps the front page's agenda in memory for 60 s (`FrontPageAgenda`; a test removes
@@ -1355,7 +1362,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   and only the requested page becomes rows. With a search, or "Mano" with another filter (never "Mano" or "Aktualūs" alone; owner, 2026-12-29), the answer's `OtherTotal` is the same search's count in the
   other tab with only the filters `AppealList.OtherLink` carries (`BillListQuery.OtherOnly`: the committee and "Mano";
   no planned or committee-day box), which `AppealList` shows as "Rasta tarp baigtų svarstyti projektų" / "Rasta tarp svarstomų projektų". An MP's votes (`/p/{slug}/balsavimai`, `VoteList.OfMp`, design 7.3) are by day,
-  filtered by `?q=`, `?kas=`, `?balsas=` (the ballot's links with counts) and `?iki=`, 50 then +50 by `?rodyti=` (rows
+  filtered by `?q=`, `?kas=`, `?balsas=` ("Pagal balsą", a `SortBox` with counts) and `?iki=`, 50 then +50 by `?rodyti=` (rows
   `#vote-{n}`), at most 300, then "Ankstesni balsavimai" by `?iki=`; `GET /mps/{slug}/votes` takes `q`, `kind`, `choice`,
   `until`, `limit` (`MpVoteLimits`) and answers `Total` and `Counts`, counted in the database (`ParliamentQueries.MpVotesAsync`). Every "show more" is `<ShowMore>` (design 8.16.4, below); a press adds 50 rows or 20 texts (`ListPaging`,
   `ListPagingTests`). Every moderators' list keeps its hundred

@@ -59,7 +59,7 @@ public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), I
         page.ShouldContain("Kiti kalbėtojai");
         page.ShouldContain("Balsavo už");
         page.ShouldContain("Susilaikė");
-        page.ShouldNotContain("id=\"debate-moderation\"");
+        page.ShouldNotContain("id=\"debate-edit\"");
         Section(page, "debate-for").ShouldContain("Marius Ąžuolaitis");
         Section(page, "debate-against").ShouldContain("Jonas Petraitis");
         Section(page, "debate-other").ShouldContain("Asta Pušinskienė");
@@ -356,11 +356,10 @@ public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), I
             }
         }
 
-        (await PageAsync(member, $"/seimas/balsavimai/{Vote}")).ShouldNotContain("id=\"debate-moderation\"");
+        (await PageAsync(member, $"/seimas/balsavimai/{Vote}")).ShouldNotContain("id=\"debate-edit\"");
         using var moderator = await ModeratorAsync();
         var staffPage = await PageAsync(moderator.Browser, $"/seimas/balsavimai/{Vote}");
-        staffPage.ShouldContain("id=\"debate-moderation\"");
-        staffPage.ShouldContain("id=\"debate-sitting-page\"");
+        staffPage.ShouldContain("id=\"debate-edit\"");
         (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.debate WHERE agenda_item_id = @i", ("i", Item))).ShouldBe(0);
     }
 

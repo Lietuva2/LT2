@@ -11,7 +11,7 @@
 @if (Shown is { } state)
 {
     var reported = Comments?.Where(c => c.Reports.Count > 0).ToList() ?? [];
-    <div id="moderate-bill">
+    <div class="moderate" id="moderate-bill">
         <ModerationActions Part="ModerationPart.Bill" Id="state.Id" Number="@state.Number" Kind="@ReportTargets.Record" Status="@state.Status" Held="state.Held" Threshold="state.Threshold" Planned="state.Planned"
                            HasOpenItems="@(state.HasOpenItems && state.DescriptionReports.Count == 0)" ClosedReason="@state.ClosedReason" IdPrefix="bill-" OnDone="ActedAsync"
                            Linked="reported.Count" Links="@(reported.Count == 0 ? null : ReportedLinks(reported))" />

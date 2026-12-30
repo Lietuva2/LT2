@@ -59,7 +59,7 @@ stands only on the profile, orders no list and is never added up per faction or 
   every run while the vote is under `Seimas:ResultRefetchDays` (2) old (the sitting day and the next), then never; a
   result still missing on every run within `Seimas:RefetchDays`, then daily while the vote is under 60 days old and
   weekly after that. The agendas and proceedings are walked oldest sitting first, then the agendas of the sittings ahead
-  (a bill's title and link are the latest agenda's), then the day's approved agenda is applied (8.4), then the results
+  (a bill's title and link are the latest agenda's; an earlier sitting's agenda that changes afterwards does not bring its older link back), then the day's approved agenda is applied (8.4), then the results
   newest vote first, so a sitting day's results come early in the run. An answer identical to the one stored is only
   marked as fetched again. The first run on an empty database reads the whole term; a run that broke off is resumed by
   the next one. Statistics are recomputed after each run that changed anything, and after one that follows a run that broke off.
@@ -219,12 +219,15 @@ stands only on the profile, orders no list and is never added up per faction or 
   (`TogetherRules.Key`: the number less its last ". n", white space and a trailing dot aside; an item with no sub-number
   shares nothing) and every other bill of a vote it is on. Alternatives that the Seimas does not group are not linked.
 - **A moderator corrects a classification** (owner, 2026-11-20). A moderator or an administrator in a staff-passkey
-  session sees, on the vote's page (`/seimas/balsavimai/{id}`), a "Moderavimas" part: the classification in force
-  ("Klasifikacija: Stadijos balsavimas · Priėmimas."), and either "Balsavimo rūšis nustatyta automatiškai pagal jo formuluotę." or
-  "Pataisė moderatorius {yyyy-MM-dd HH:mm}: {statement}" with the rules' own classification under it; never who. Nothing
-  waits on a vote, so there is no filled button (8.3): "Veiksmai" holds "Pataisyti klasifikaciją" (the kind as radios:
-  stage result, amendment, procedural, other; the stage as radios, shown only for a stage result; a required statement)
-  and, on a corrected vote, "Grąžinti taisyklių klasifikaciją" (a required statement). Only the kind and a stage result's
+  session sees, on the vote's page (`/seimas/balsavimai/{id}`), "Moderuoti" (owner, 2026-12-30): the same shield before "Dalintis" as
+  on a bill's page (8.12.3), at the end of the line under the title, and no section of its own, so the page below is the same for
+  everyone. Nothing waits on a vote, so no action stands out of its menu (8.3), which holds "Pataisyti klasifikaciją" and, on a
+  corrected vote, "Grąžinti taisyklių klasifikaciją", then the actions on the summaries of what was said (8.29.4). Each opens its
+  form in a dialog (8.16.8), which starts with the classification in force ("Klasifikacija: Stadijos balsavimas · Priėmimas.") and either
+  "Balsavimo rūšis nustatyta automatiškai pagal jo formuluotę." or "Pataisė moderatorius {yyyy-MM-dd HH:mm}: {statement}" with the
+  rules' own classification under it; never who. Correcting has the kind as radios (stage result, amendment, procedural, other), the
+  stage as radios, shown only for a stage result, and a required statement; the return has a required statement. A dialog
+  closed with something typed keeps it and says so under the line, as on a bill's page (8.12.3). Only the kind and a stage result's
   stage are corrected: an amendment takes its agenda item's stage, as the rules place one, and a procedural or other vote
   none; the totals, the ballots and the wording are Seimas data and stay as imported. A correction to what the vote has
   already (`vote-classification.unchanged`) or to the rules' own classification (`vote-classification.rules`: that is
@@ -243,7 +246,7 @@ stands only on the profile, orders no list and is never added up per faction or 
   reopened, so a vote corrected out of the adoption stage could leave a closed record without its final vote; instead,
   the closing vote of a record (closed, or hidden after it closed) stays the adoption-stage result: a correction or a
   return to rules that classify it otherwise is refused (`vote-classification.closing-vote`, 409, whose text says why),
-  and the moderators' part says so in place of the actions. Whether a vote closed a record is the Appeals module's answer
+  and the menu says so in place of the actions. Whether a vote closed a record is the Appeals module's answer
   (`IClosingVotes`).
 - **Readers know.** The vote's page says "Klasifikaciją pataisė moderatoriai" beside the stage: a hint (8.15) whose
   answer says the rules classify a vote by its wording and that the moderators corrected this one, "Plačiau" to the
@@ -329,8 +332,8 @@ The profile is `/p/{slug}`.
 - **The full history is filtered** (owner, 2026-12-04) as the history of votes is (8.18), by one GET form above the list:
   the bills' search ("Projekto Nr. arba pavadinimas", a vote found by any of its bills), "Kurie balsavimai" ("Visi
   balsavimai", the default; "Projektų etapų balsavimai"; "Tik balsavimai dėl
-  priėmimo") and "Iki". By its bare address it opens with the votes on bills marked "Aktualus" (8.18). Under the form, the MP's ballot as the ballot list's links (8.17): "Pagal balsą: Visi · Už ·
-  Prieš · Susilaikė · Nebalsavo", each with its count within the search, the kind and the day; "Nebalsavo" is a vote with
+  priėmimo") and "Iki". By its bare address it opens with the votes on bills marked "Aktualus" (8.18). Beside "Filtrai", the MP's ballot in the ballot list's closed control (8.17), "Pagal balsą": "Visi", "Už",
+  "Prieš", "Susilaikė", "Nebalsavo", each with its count within the search, the kind and the day; "Nebalsavo" is a vote with
   a result, not by consensus, where the MP did not vote for, against or abstain, so decisions by consensus and votes
   without a result are only under "Visi"; a ballot with none found is named without a link. The address carries the
   state (`?q=`, `?kas=visi|etapai|priemimai`, `?balsas=uz|pries|susilaike|nebalsavo`, `?iki=`, `?rodyti=`), no island

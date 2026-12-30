@@ -1,0 +1,140 @@
+@using Lt2.Api.Contracts.Parliament
+@inherits VoteDialogBase<VoteClassificationDraft>
+@inject IVoteModerationApi Api
+@inject FluentValidation.IValidator<VoteClassificationRequest> Validator
+@inject FluentValidation.IValidator<VoteClassificationResetRequest> ResetValidator
+
+@* Correcting a vote's classification (design 7.2), in a dialog opened from "Moderuoti" (VoteModeration): the classification in force,
+   whether the rules or a moderator made it (when, and the statement; never who), then "Pataisyti klasifikaciją" (the kind as radios,
+   the stage only for a stage result) or "Grąžinti taisyklių klasifikaciją", each with a required statement. *@
+<ModalDialog @ref="Dialog" Id="vote-action-dialog" LabelledBy="vote-action-title" Busy="Busy" OnClose="ClosedAsync">
+    <form class="dialog__form" @onsubmit="SubmitAsync" novalidate aria-labelledby="vote-action-title" id="vote-action-form">
+        <div class="dialog__head stack stack--tight">
+            <h2 id="vote-action-title" tabindex="-1" autofocus>@L["VoteMod.Action." + Action]</h2>
+        </div>
+        <div class="dialog__text stack stack--tight">
+            <p id="vote-classification-now">@L.Format("VoteMod.Now", Describe(State.Kind, State.Stage))</p>
+            @if (State.Corrected)
+            {
+                <p class="small" id="vote-classification-source">@L.Format("VoteMod.Corrected", State.CorrectedAt is { } at ? Display.DayTime(at) : "", State.Statement ?? "")</p>
+                <p class="small" id="vote-classification-rules">@L.Format("VoteMod.Rules", Describe(State.RulesKind, State.RulesStage))</p>
+            }
+            else
+            {
+                <p class="small" id="vote-classification-source">@L["VoteMod.ByRules"]</p>
+            }
+            @if (Action == VoteModeration.Reclassify)
+            {
+                <p class="small" id="vote-action-sentence">@L["VoteMod.Sentence.reclassify"]</p>
+                <fieldset class="stack stack--tight @ErrorClass("kind")" id="vote-kind">
+                    <legend class="label">@L["VoteMod.Kind"]</legend>
+                    @foreach (var kind in VoteKinds.All)
+                    {
+                        <label class="check">
+                            <input type="radio" name="vote-kind" id="vote-kind-@kind" value="@kind" checked="@(_kind == kind)" @onchange="() => _kind = kind" disabled="@Locked" />
+                            <span>@L["VoteMod.Kind." + kind]</span>
+                        </label>
+                    }
+                    <FieldError Errors="Errors" Field="kind" For="vote-kind" />
+                </fieldset>
+                @if (_kind == VoteKinds.StageResult)
+                {
+                    <fieldset class="stack stack--tight @ErrorClass("stage")" id="vote-stage">
+                        <legend class="label">@L["VoteMod.Stage"]</legend>
+                        @foreach (var stage in BillStages.All)
+                        {
+                            <label class="check">
+                                <input type="radio" name="vote-stage" id="vote-stage-@stage" value="@stage" checked="@(_stage == stage)" @onchange="() => _stage = stage" disabled="@Locked" />
+                                <span>@L["Mod.Stage." + stage]</span>
+                            </label>
+                        }
+                        <FieldError Errors="Errors" Field="stage" For="vote-stage" />
+                    </fieldset>
+                    @if (_stage == BillStages.Adoption)
+                    {
+                        <p class="small" id="vote-action-closes">@L["VoteMod.Closes"]</p>
+                    }
+                }
+            }
+            else
+            {
+                <p class="small" id="vote-action-sentence">@L.Format("VoteMod.Sentence.reset", Describe(State.RulesKind, State.RulesStage))</p>
+            }
+            <div class="field @ErrorClass("statement")">
+                @* Design 8.3 (owner, 2026-11-22): the statement is shown only in this moderators' part and the audit log;
+                   the vote's page says a moderator corrected it, never why (7.2). *@
+                <label for="vote-statement">@L["Mod.Statement.Staff"]</label>
+                <p class="field__hint" id="vote-statement-hint">@L["Mod.Statement.Staff.Hint"]</p>
+                <textarea class="textarea" id="vote-statement" maxlength="@AppealLimits.StatementMaxLength" @bind="_statement" @bind:event="oninput" disabled="@Locked"
+                          aria-invalid="@Invalid("statement")" aria-describedby="@DescribedBy("statement", "vote-statement", "vote-statement-hint")"></textarea>
+                <FieldError Errors="Errors" Field="statement" For="vote-statement" />
+            </div>
+        </div>
+        <div class="dialog__act stack stack--tight">
+            <Messages Inline="true" Message="@Message" Info="@Info" />
+            <div class="row">
+                <button type="submit" class="btn" id="vote-action-submit" disabled="@Locked">@L["VoteMod.Action." + Action]</button>
+                <button type="button" class="btn btn--plain" id="vote-action-close" disabled="@Locked" @onclick="CloseAsync">@L["Mod.Dialog.Close"]</button>
+            </div>
+        </div>
+    </form>
+</ModalDialog>
+
+@code {
+    private string? _kind;
+    private string? _stage;
+    private string _statement = "";
+
+    [Parameter, EditorRequired] public VoteClassificationResponse State { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        _kind = State.Kind;
+        _stage = State.Kind == VoteKinds.StageResult ? State.Stage : null;
+        Started();
+    }
+
+    protected override VoteClassificationDraft Written() => new(_kind, _stage, _statement);
+
+    protected override void Restore(VoteClassificationDraft kept) => (_kind, _stage, _statement) = kept;
+
+    /// <summary>A kind with its stage, as the moderators read it: "Stadijos balsavimas · Priėmimas".</summary>
+    private string Describe(string kind, string? stage) =>
+        stage is null ? L["VoteMod.Kind." + kind] : $"{L["VoteMod.Kind." + kind]} · {L["Mod.Stage." + stage]}";
+
+    private VoteClassificationRequest Request() => new()
+    {
+        Kind = _kind ?? "",
+        Stage = _kind == VoteKinds.StageResult ? _stage : null,
+        Statement = _statement,
+    };
+
+    private Task SubmitAsync() => RunAsync(async () =>
+    {
+        ApiResult sent;
+        if (Action == VoteModeration.Reclassify)
+        {
+            if (!Valid(Validator.Validate(Request())))
+            {
+                return;
+            }
+
+            sent = await Api.CorrectClassificationAsync(VoteId, Request());
+        }
+        else
+        {
+            var reset = new VoteClassificationResetRequest { Statement = _statement };
+            if (!Valid(ResetValidator.Validate(reset)))
+            {
+                return;
+            }
+
+            sent = await Api.ResetClassificationAsync(VoteId, reset);
+        }
+
+        if (Succeeded(sent, "kind", "stage", "statement"))
+        {
+            await DoneAsync(L["VoteMod.Done." + Action]);
+        }
+    });
+}

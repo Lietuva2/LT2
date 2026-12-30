@@ -233,7 +233,6 @@
   <data name="Debate.Title" xml:space="preserve"><value>Kas pasakyta posėdyje</value></data>
   <data name="Debate.NoSummaries" xml:space="preserve"><value>Kalbų santraukų dar nėra: jos rengiamos iš posėdžio stenogramos.</value></data>
   <data name="Debate.Elsewhere" xml:space="preserve"><value>Kalbėta apie visą darbotvarkės klausimą. Kalbos rodomos prie balsavimo:</value></data>
-  <data name="Vote.Moderation" xml:space="preserve"><value>Moderavimas</value></data>
   <data name="Method.Classification.2" xml:space="preserve"><value>Kai taisyklės balsavimą priskiria klaidingai, moderatoriai jo klasifikaciją pataiso ir nurodo priežastį. Pataisymas išlieka ir tada, kai Seimo duomenys perskaitomi iš naujo, o tokio balsavimo puslapyje parašyta „Klasifikaciją pataisė moderatoriai“. Balsavimas, kuriuo uždarytas projekto kreipimasis, lieka priėmimo stadijos balsavimu.</value></data>
   <data name="ImportLog.Title" xml:space="preserve"><value>Seimo duomenų gavimas</value></data>
   <data name="ImportLog.Lead" xml:space="preserve"><value>Kada Lietuva 2.0 tikrino Seimo atviruosius duomenis ir ką iš jų gavo, taip pat kas įvesta iš e-seimas dokumentų: posėdžių darbotvarkės, projektų aprašymai, kalbų santraukos. Posėdžių dienomis tikrinama kas 15 minučių, kitomis dienomis – kas valandą.</value></data>

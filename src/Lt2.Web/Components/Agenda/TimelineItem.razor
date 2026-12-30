@@ -2,7 +2,6 @@
 @using Lt2.Api.Contracts.Appeals
 @using Lt2.Api.Contracts.Me
 @using Lt2.Web.Client.Appeals
-@using Lt2.Web.Client.Organisations
 @inject Lt2.Web.Services.Islands Islands
 @inject IStringLocalizer<PageText> T
 @inject IStringLocalizer<AppealUi> U
@@ -10,10 +9,9 @@
 
 @* One planned bill in the front page's timeline (design 8.7) and the agenda page's (8.11.1): the same row on both (owner,
    2026-11-19: "the front page and the agenda's rows look the same, one component"). Number, stage and title (the way to
-   the bill's details); both sides with the counts for accounts older than 30 days, the bar and the threshold; the
-   organisations with a public statement on it as names with their stance (an unconfirmed one keeps "Nepatvirtinta"; the
-   full label is on the bill's page and the profile), ordered as on the bill's page and never counted; and, on a bill whose
-   record is open, "Prašau balsuoti" with "Už" and "Prieš" ("Taking a side in the row"), on one line. A visitor's two are links to sign in that come
+   the bill's details); the Seimas's result and the participants' numbers, each with its bar; and, on a bill whose
+   record is open, "Prašau balsuoti" with "Už" and "Prieš" ("Taking a side in the row"). The organisations with a statement on
+   the bill are on its page only (owner, 2026-12-30). A visitor's two are links to sign in that come
    back to the bill's page; a member's row has one island (MyAgendaItem), keyed by the row's place, with the mark under the
    title (MyAgendaMark; the island stands after the main column and the row's grid puts the mark under it) and, on an open
    record, the side column that takes the side in the row (MyAgendaSide), both filled in the browser, so a day grown in
@@ -29,13 +27,16 @@
    The title is the bill's readable title when its record has one, alone: the official one is on the bill's page (owner,
    2026-12-28: the row stays short, design 8.13.1).
 
-   The numbers stand in the side column of every row, on one line with the bar under it (RecordFigures), and nowhere while
-   nobody took part; a closed row has no link to the bill (owner, 2026-11-23: the title and the number tag lead there). Once the Seimas has voted on the bill's stage on the
-   row's own day, the Seimas's result stands first in the side column, under "Seimas", as in a voted row (VotedItemResult;
+   In a row with sides to take each part has one place on a wide screen (owner, 2026-12-30: whose vote it is shows without
+   reading the word): the Seimas's result under the title, the sides at the right with the participants' numbers under them,
+   the two bars at one height (lt2.css, "A row with sides to take"); a part the bill does not have leaves its place empty. A
+   row without them (a closed bill) keeps its numbers in the side column, and on a phone all stand one under the other.
+   While nobody took part there are no participants' numbers (RecordFigures); a closed row has no link to the bill (owner, 2026-11-23: the title and the number tag lead there). Once the Seimas has voted on the bill's stage on the
+   row's own day, the Seimas's result stands under "Seimas", as in a voted row (VotedItemResult;
    owner, 2026-12-01: a sitting day is followed on one list), the latest when there were more; on any other row, the list of
    bills included, the Seimas's latest stage result, its stage named ("Seimas · Svarstymas"; owner, 2026-12-29). Under "Baigti"
-   a bill the Seimas rejected or its initiators withdrew says so first, with the day (owner, 2026-12-29). A member's island
-   draws it above its side-taking part. *@
+   a bill the Seimas rejected or its initiators withdrew says so first in the side column, with the day (owner,
+   2026-12-29). A member's island draws the result and the numbers with its side-taking part. *@
 <li class="tl-item" id="@RowId">
     <div class="tl-item__main">
         <span class="row">
@@ -61,19 +62,6 @@
         </span>
         <Lt2.Web.Client.Components.BillTitleLink Href="@BillPath" Title="@(Item.PlainTitle ?? Item.Title)" />
         @Details
-        @if (Item.Organisations.Count > 0)
-        {
-            <p class="small org-line" id="agenda-organisations-@Item.Number">
-                <span class="label">@U["Agenda.Organisations"]</span>
-                @foreach (var org in Item.Organisations)
-                {
-                    <span class="org-item"><span class="@OrganisationWords.StanceClass(org.Stance)">@U["Agenda.Stance." + org.Stance]</span> <span class="org-item__name"><a href="@OrganisationWords.ProfilePath(org.Slug)">@org.Name</a>@if (org.Label.ConfirmedBy is null)
-                        {
-                            @(" ")<OrgLabel Label="org.Label" />
-                        }</span></span>
-                }
-            </p>
-        }
     </div>
     @if (Member)
     {
@@ -102,7 +90,7 @@
             }
             else if (Item.Record is { } record)
             {
-                <RecordFigures Record="record" Labelled="@(Seimas is not null || Ending is not null)" Id="@Place" />
+                <RecordFigures Record="record" Id="@Place" />
                 @if (record.Status != BillRecordStatuses.Closed)
                 {
                     @* A visitor: the sides lead to signing in and back to the bill's page (design 6.9), where the side is taken. *@

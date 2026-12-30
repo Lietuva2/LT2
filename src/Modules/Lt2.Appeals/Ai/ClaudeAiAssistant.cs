@@ -121,7 +121,7 @@ internal static class ClaudeCheckMapping
             .Replace("{{number}}", source.BillNumber, StringComparison.Ordinal)
             .Replace("{{document}}", source.IsAct
                 ? $"the adopted act Nr. {source.DocumentNumber}, as published in the Register of Legal Acts"
-                : $"the bill's text {source.DocumentNumber}, as the Seimas considered it (Svarstymas)", StringComparison.Ordinal)
+                : $"the bill's newest text {source.DocumentNumber}, as registered at the Seimas", StringComparison.Ordinal)
             .Replace("{{tense}}", Tense(source), StringComparison.Ordinal)
             .Replace("{{title}}", source.BillTitle, StringComparison.Ordinal)
             .Trim();

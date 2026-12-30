@@ -455,7 +455,7 @@ public sealed class ModerationApiTests(DatabaseFixture database) : ApiTest(datab
     /// <summary>
     /// Design 8.13 (decided by the owner on 2026-11-14): a moderator records the official text's address with a description
     /// they write or correct. Empty or https on lrs.lt or under it, no user info, at most 500 characters; the field's value
-    /// becomes the record's address and an empty one clears it. Shown as "Oficialus tekstas, iš kurio parengta", or as "Projekto
+    /// becomes the record's address and an empty one clears it. Shown as "Ankstesnė projekto redakcija" (another bill address than the bill's own), or as "Projekto
     /// tekstas", the page's one link to it, when it is the bill's own address (owner, 2026-12-30).
     /// </summary>
     [Fact]
@@ -491,7 +491,7 @@ public sealed class ModerationApiTests(DatabaseFixture database) : ApiTest(datab
         (described.Description, described.DescriptionSource, described.DescriptionUrl).ShouldBe((Text, "moderator", Address));
         (await moderator.ModerationBillAsync(AppealSteps.SecondBill)).DescriptionUrl.ShouldBe(Address);
         var page = WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill));
-        page.ShouldContain($"<a href=\"{Address}\" id=\"description-from\" target=\"_blank\" rel=\"external noopener\">Oficialus tekstas, iš kurio parengta</a>");
+        page.ShouldContain($"<a href=\"{Address}\" id=\"description-from\" target=\"_blank\" rel=\"external noopener\">Ankstesnė projekto redakcija</a>");
         (await Database.ScalarAsync<long>(
             "SELECT count(*) FROM audit.event WHERE action = 'moderation.record.describe' AND target = @t AND details->'extra'->>'descriptionUrl' = @u",
             ("t", "record:" + described.Id), ("u", Address))).ShouldBe(1, "the address is not personal data and is in the audit details");
@@ -520,7 +520,7 @@ public sealed class ModerationApiTests(DatabaseFixture database) : ApiTest(datab
         var ownPage = WebUtility.HtmlDecode(await stranger.Client.GetStringAsync("/seimas/" + AppealSteps.SecondBill));
         ownPage.ShouldContain($"<a href=\"{own}\" id=\"description-from\" target=\"_blank\" rel=\"external noopener\">Projekto tekstas</a>");
         ownPage.Split($"href=\"{own}\"").Length.ShouldBe(2, "the bill's address once on the page");
-        ownPage.ShouldNotContain("Oficialus tekstas, iš kurio parengta");
+        ownPage.ShouldNotContain("Ankstesnė projekto redakcija");
 
         // An empty field clears it: the page no longer names an official text.
         (await moderator.SendAsync(HttpMethod.Put, route, new ModeratorDescriptionRequest { Description = Text + " Taikoma nuo 2027 metų.", Statement = "Adresas netinka.", DescriptionUrl = "" }))

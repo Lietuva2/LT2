@@ -1,4 +1,5 @@
 using Lt2.Parliament.Domain;
+using Lt2.Parliament.Import.BillTexts;
 using Lt2.Parliament.Import.Parsing;
 using Lt2.SharedKernel;
 using Microsoft.EntityFrameworkCore;
@@ -82,7 +83,8 @@ internal static class LegalActLookup
 
 /// <summary>
 /// Design 8.13.3 (owner, 2026-12-16): the points after which a bill's description is checked again: its latest
-/// consideration-stage result and the act adopted from it, with the day the act was published and when the site first read it.
+/// consideration-stage result, the act adopted from it, with the day the act was published and when the site first read it, and
+/// the bill's current version, with when it took the place of an earlier one.
 /// </summary>
 internal sealed class BillCheckpointReads(IDbContextFactory<ParliamentDb> contexts) : IBillCheckpoints
 {
@@ -108,18 +110,24 @@ internal sealed class BillCheckpointReads(IDbContextFactory<ParliamentDb> contex
             .ToDictionary(g => g.Key, g => (IReadOnlyList<DateOnly>)g.Select(r => VilniusTime.DateOf(r.HeldAt)).Distinct().ToList(), StringComparer.Ordinal);
         var acts = await LegalActLookup.ForBillsAsync(db, adoptionDays, cancellationToken);
 
+        var versions = await db.Bills.AsNoTracking().Where(b => list.Contains(b.Number) && b.ESeimasUrl != null)
+            .Select(b => new { b.Number, b.ESeimasUrl, b.VersionChangedAt }).ToDictionaryAsync(b => b.Number, StringComparer.Ordinal, cancellationToken);
+
         var found = new Dictionary<string, BillCheckpoints>(StringComparer.Ordinal);
         foreach (var number in list)
         {
             var at = considered.TryGetValue(number, out var c) ? c : (DateTimeOffset?)null;
             // Only a published act is the text adopted (design 8.13.3).
             var act = acts.GetValueOrDefault(number) is { PublishedOn: not null } published ? published : null;
-            if (at is null && act is null)
+            // Only a document the check can read (design 8.13.3).
+            var version = versions.GetValueOrDefault(number) is { } v && BillTextPages.BillDocumentId(v.ESeimasUrl) is not null ? v : null;
+            if (at is null && act is null && version is null)
             {
                 continue;
             }
 
-            found[number] = new BillCheckpoints(number, at, act?.PublishedOn, act?.PublishedReadAt, act?.Kind, act?.Number, act?.Url, act?.Id);
+            found[number] = new BillCheckpoints(
+                number, at, act?.PublishedOn, act?.PublishedReadAt, act?.Kind, act?.Number, act?.Url, act?.Id, version?.ESeimasUrl, version?.VersionChangedAt);
         }
 
         return found;

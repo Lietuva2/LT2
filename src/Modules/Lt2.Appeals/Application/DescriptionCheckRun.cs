@@ -12,7 +12,7 @@ namespace Lt2.Appeals.Application;
 /// <summary>
 /// The check job (design 8.13.3; owner, 2026-12-22): the descriptions "Tikrintini aprašymai" lists as possibly out of date are
 /// its queue (<see cref="DescriptionCheckReads"/>, in the list's order). Each is compared by the assistant with the one newest
-/// official text (<see cref="INewestBillTexts"/>: the bill's after Svarstymas, the act's after publication), with its own
+/// official text (<see cref="INewestBillTexts"/>: the bill's current version, or the act's after publication), with its own
 /// public prompt (<c>Ai/description-check.prompt.md</c>); at most <c>Ai:DescriptionChecksPerDay</c> asked a Vilnius day. An
 /// accurate one is marked checked; the wrong places, and only they, are changed in an AI text; in a text a person wrote or
 /// read nothing changes, and what looks wrong is kept for the moderators. Everything is stored under the bill's lock and
@@ -141,8 +141,11 @@ internal sealed class DescriptionCheckRun(
     /// How a check that came to nothing ended: <paramref name="outcome"/>, which waits a day or for a later point, or "overtaken"
     /// when that point came since the run began (a law published after Svarstymas), so that the next run takes the newer text.
     /// </summary>
-    private async Task<string> StandingAsync(DescriptionCheckReads.DueCheck item, string outcome, CancellationToken ct) =>
-        await checks.IsSameAsync(item, item.Record, ct) ? outcome : DescriptionCheckOutcomes.Overtaken;
+    private async Task<string> StandingAsync(DescriptionCheckReads.DueCheck item, string outcome, CancellationToken ct)
+    {
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        return await checks.IsSameAsync(db, item, item.Record, ct) ? outcome : DescriptionCheckOutcomes.Overtaken;
+    }
 
     /// <summary>
     /// Stores what the check came to, under the bill's lock (design 6.8), unless the description or its source changed while the
@@ -164,7 +167,7 @@ internal sealed class DescriptionCheckRun(
             || record.PlainTitle != seen.PlainTitle
             || record.DescriptionSource != seen.DescriptionSource
             || record.DescriptionCheckedAt != seen.DescriptionCheckedAt
-            || !await checks.IsSameAsync(item, record, ct))
+            || !await checks.IsSameAsync(db, item, record, ct))
         {
             await transaction.RollbackAsync(ct);
             await AttemptAsync(seen.BillNumber, DescriptionCheckOutcomes.Overtaken, true, ct);

@@ -2,7 +2,7 @@
 @inject IModerationApi ModerationApi
 
 @* The moderators' tab "Tikrintini aprašymai" (design 8.13.3, owner 2026-12-16): descriptions a person should read, each with
-   why: first those made or last checked before their Svarstymas or before their adopted law was published, the longest
+   why: first those made or last checked before their Svarstymas, a newer version of the bill or their published law, the longest
    waiting first; then the AI texts nobody has read, those people want most first (owner, 2026-12-22); at most a hundred, with
    the total. Each row leads to the bill's page, where the description is corrected, marked
    "Patikrinta, netikslumų nėra" or, an AI text, confirmed; nothing is moderated here. The server's AI takes the first kind; what
@@ -67,6 +67,10 @@ else
                             {
                                 @(" · ")<OfficialLink Href="@url">@L.Format("Checks.ActName", row.ActKind ?? "", row.ActNumber ?? "")</OfficialLink>
                             }</span>
+                        }
+                        else if (row.Checkpoint == DescriptionCheckpoints.Version)
+                        {
+                            <span class="small" id="description-check-why-@row.Bill.Number">@L["Checks.Version"]</span>
                         }
                         else
                         {

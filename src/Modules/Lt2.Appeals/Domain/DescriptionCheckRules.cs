@@ -5,9 +5,10 @@ namespace Lt2.Appeals.Domain;
 /// <summary>
 /// Design 8.13.3 (owner, 2026-12-16): when a bill's description is due a check against the Seimas's newer text, as a pure
 /// function. A description of any source is due when it was last made or checked (the later of the two) before the bill's
-/// latest consideration-stage result, or before the site could show its adopted act: the start (Vilnius) of the day the act
+/// latest consideration-stage result, before the site was given a newer version of the bill, or before it could show its adopted act: the start (Vilnius) of the day the act
 /// was published in the Teisės aktų registras, or the later moment the site first read it, since the register lists it some
-/// days after. The later point decides what the check is for; one check after it answers both. The list "Tikrintini aprašymai"
+/// days after. The later point decides what the check is for; one check after it answers the earlier ones. Once the act is there it is
+/// the text adopted, and the bill's versions no longer count. The list "Tikrintini aprašymai"
 /// holds the due ones and, after them, the AI texts nobody has read (<see cref="IsUnread"/>; owner, 2026-12-22).
 /// </summary>
 internal static class DescriptionCheckRules
@@ -20,19 +21,54 @@ internal static class DescriptionCheckRules
     internal sealed record Due(string Checkpoint, DateTimeOffset Since, DateTimeOffset After);
 
     /// <summary>
+    /// The bill's version a description was made from and the current one: the description's address with when it was given it
+    /// (null when it is no bill's text, such as the explanatory note's), the bill's current address, and when that took the place
+    /// of an earlier one (null when not known, or while the first stands).
+    /// </summary>
+    internal sealed record Versions(string? MadeFrom, DateTimeOffset? AddressedAt, string Current, DateTimeOffset? ChangedAt);
+
+    /// <summary>
     /// The check <paramref name="description"/> is due, or null: none without a description, nor on a hidden record, nor when
     /// it was made or checked after the latest point.
     /// </summary>
     public static Due? Of(
         string recordStatus, string description, DateTimeOffset? describedAt, DateTimeOffset? checkedAt, DateTimeOffset? consideredAt, DateOnly? actPublishedOn,
-        DateTimeOffset? actReadAt)
+        DateTimeOffset? actReadAt, Versions? versions = null)
     {
         if (description.Length == 0 || !RecordRules.IsShown(recordStatus))
         {
             return null;
         }
 
-        var points = new List<Due>(2);
+        var points = Points(consideredAt, actPublishedOn, actReadAt, versions);
+        if (points.Exists(p => p.Checkpoint == DescriptionCheckpoints.Act))
+        {
+            points.RemoveAll(p => p.Checkpoint == DescriptionCheckpoints.Version);
+        }
+
+        if (points.Count == 0)
+        {
+            return null;
+        }
+
+        var latest = points.MaxBy(p => p.After)!;
+        var looked = Later(describedAt, checkedAt);
+        return looked is { } at && at >= latest.After ? null : latest;
+    }
+
+    /// <summary>
+    /// Whether a description was compared with a newer text since it was given the address of the text it was made from (design 8.13):
+    /// Svarstymas passed, a newer version of the bill or the act reached the site, after that, and it was made anew or checked later still.
+    /// </summary>
+    public static bool ComparedSince(
+        DateTimeOffset addressedAt, DateTimeOffset? describedAt, DateTimeOffset? checkedAt, DateTimeOffset? consideredAt, DateOnly? actPublishedOn, DateTimeOffset? actReadAt,
+        Versions? versions = null) =>
+        Later(describedAt, checkedAt) is { } looked && Points(consideredAt, actPublishedOn, actReadAt, versions).Exists(p => p.After > addressedAt && p.After <= looked);
+
+    /// <summary>The points a bill has passed after which its description is compared with a newer text.</summary>
+    private static List<Due> Points(DateTimeOffset? consideredAt, DateOnly? actPublishedOn, DateTimeOffset? actReadAt, Versions? versions)
+    {
+        var points = new List<Due>(3);
         if (consideredAt is { } considered)
         {
             points.Add(new Due(DescriptionCheckpoints.Consideration, considered, considered));
@@ -44,14 +80,31 @@ internal static class DescriptionCheckRules
             points.Add(new Due(DescriptionCheckpoints.Act, start, actReadAt is { } read && read > start ? read : start));
         }
 
-        if (points.Count == 0)
+        if (versions is not null && NewerVersion(versions) is { } newer)
+        {
+            points.Add(newer);
+        }
+
+        return points;
+    }
+
+    /// <summary>
+    /// The bill has a newer version than the description was made from: since the site was given it, or, for a description made from an
+    /// earlier version when the newer one was there already, since the description was given its address (any later look answers it).
+    /// </summary>
+    private static Due? NewerVersion(Versions v)
+    {
+        if (v.MadeFrom == v.Current)
         {
             return null;
         }
 
-        var latest = points.MaxBy(p => p.After)!;
-        var looked = Later(describedAt, checkedAt);
-        return looked is { } at && at >= latest.After ? null : latest;
+        if (v.AddressedAt is { } addressed && !(v.ChangedAt > addressed))
+        {
+            return new Due(DescriptionCheckpoints.Version, addressed, addressed.AddMilliseconds(1));
+        }
+
+        return v.ChangedAt is { } changed ? new Due(DescriptionCheckpoints.Version, changed, changed) : null;
     }
 
     /// <summary>The longest official text sent whole to the provider for a check; a longer one is left to a moderator, never cut.</summary>

@@ -196,11 +196,12 @@
 <data name="Undescribed.None" xml:space="preserve"><value>Projektų be aprašymo, kuriais žmonės domisi, nėra.</value></data>
 <data name="Undescribed.Finished" xml:space="preserve"><value>Baigtas</value></data>
 <data name="Checks.Title" xml:space="preserve"><value>Tikrintini aprašymai</value></data>
-<data name="Checks.Lead" xml:space="preserve"><value>Pirmiausia rodomi aprašymai, kurie galėjo pasenti: jie parengti ar paskutinį kartą patikrinti prieš svarstymą Seime arba prieš priimto įstatymo paskelbimą TAR. Kai DI įjungtas, jis juos palygina su naujausiu tekstu: savo parengtą tekstą pataiso, o žmogaus rašytame tik parodo, kas atrodo netikslu. Likusius palyginkite patys: pataisykite tik netikslias vietas arba pažymėkite „Patikrinta, netikslumų nėra“. Toliau rodomi DI tekstai, kurių žmogus dar neperžiūrėjo: juos patvirtinkite arba pataisykite. Tai padarysite projekto puslapio skiltyje „Moderavimas“.</value></data>
+<data name="Checks.Lead" xml:space="preserve"><value>Pirmiausia rodomi aprašymai, kurie galėjo pasenti: jie parengti ar paskutinį kartą patikrinti prieš svarstymą Seime, prieš naujesnę projekto redakciją arba prieš priimto įstatymo paskelbimą TAR. Kai DI įjungtas, jis juos palygina su naujausiu tekstu: savo parengtą tekstą pataiso, o žmogaus rašytame tik parodo, kas atrodo netikslu. Likusius palyginkite patys: pataisykite tik netikslias vietas arba pažymėkite „Patikrinta, netikslumų nėra“. Toliau rodomi DI tekstai, kurių žmogus dar neperžiūrėjo: juos patvirtinkite arba pataisykite. Tai padarysite projekto puslapio skiltyje „Moderavimas“.</value></data>
 <data name="Checks.None" xml:space="preserve"><value>Tikrintinų aprašymų nėra.</value></data>
 <data name="Checks.Made" xml:space="preserve"><value>Parengta {0}</value></data>
 <data name="Checks.Checked" xml:space="preserve"><value>Patikrinta {0}</value></data>
 <data name="Checks.Consideration" xml:space="preserve"><value>Po svarstymo {0}</value></data>
+<data name="Checks.Version" xml:space="preserve"><value>Yra naujesnė projekto redakcija</value></data>
 <data name="Checks.Act" xml:space="preserve"><value>Paskelbta TAR {0}</value></data>
 <data name="Checks.Unread" xml:space="preserve"><value>DI tekstas neperžiūrėtas</value></data>
 <data name="Checks.Note.found" xml:space="preserve"><value>DI rado galimų netikslumų:</value></data>
@@ -266,7 +267,6 @@
 <data name="Mod.Action.hide" xml:space="preserve"><value>Paslėpti</value></data>
 <data name="Mod.Action.threshold" xml:space="preserve"><value>Keisti ribą</value></data>
 <data name="Mod.Action.describe" xml:space="preserve"><value>Taisyti aprašymą</value></data>
-<data name="ModPanel.Title" xml:space="preserve"><value>Moderavimas</value></data>
 <data name="Mod.Tab.Debates" xml:space="preserve"><value>Kalbos be santraukų</value></data>
 <data name="Debate.Spoke" xml:space="preserve"><value>kalbėjo {0}</value></data>
 <data name="Debate.Stenogram" xml:space="preserve"><value>Stenograma e. Seime</value></data>
@@ -339,7 +339,7 @@
 <data name="Mod.Sentence.appeal.undescribe" xml:space="preserve"><value>Aprašymas bus pašalintas: puslapyje bus parašyta, kad aprašymo dar nėra, o pašalintas tekstas liks keitimų istorijoje. DI šiam projektui aprašymo nebekurs; naują galės parašyti moderatorius.</value></data>
 <data name="Mod.Action.confirm" xml:space="preserve"><value>Patvirtinti aprašymą</value></data>
 <data name="Mod.Action.check" xml:space="preserve"><value>Patikrinta, netikslumų nėra</value></data>
-<data name="Mod.Sentence.appeal.check" xml:space="preserve"><value>Jūs palyginote aprašymą ir trumpą pavadinimą su naujausiu Seimo tekstu (po svarstymo – naujausia projekto redakcija e. Seime, po priėmimo – TAR paskelbtas įstatymas) ir netikslumų neradote. Tekstas ir žyma liks tokie patys, prie aprašymo bus parašyta „Patikrinta“ su šia data, o patikrinimas bus matyti keitimų istorijoje. Jei kas nors netikslu, rinkitės „Taisyti aprašymą“ ir pataisykite tik tas vietas.</value></data>
+<data name="Mod.Sentence.appeal.check" xml:space="preserve"><value>Jūs palyginote aprašymą ir trumpą pavadinimą su naujausiu Seimo tekstu (iki priėmimo – naujausia projekto redakcija e. Seime, po jo – TAR paskelbtas įstatymas) ir netikslumų neradote. Tekstas ir žyma liks tokie patys, prie aprašymo bus parašyta „Patikrinta“ su šia data, o patikrinimas bus matyti keitimų istorijoje. Jei kas nors netikslu, rinkitės „Taisyti aprašymą“ ir pataisykite tik tas vietas.</value></data>
 <data name="Mod.Done.check" xml:space="preserve"><value>Aprašymas pažymėtas kaip patikrintas.</value></data>
 <data name="Mod.Action.interest" xml:space="preserve"><value>Pažymėti kaip aktualų daugeliui</value></data>
 <data name="Mod.Sentence.appeal.interest" xml:space="preserve"><value>Projektas bus rodomas sąraše pasirinkus „Aktualūs“, o jo puslapyje prie aprašymo bus žyma ir jūsų nurodyta priežastis. DI šio projekto nebevertins.</value></data>
@@ -625,7 +625,7 @@
 <data name="Admin.Help.Ai:SummariesPerDay" xml:space="preserve"><value>Daugiausia tiek projektų be aprašymo per dieną DI gali apibendrinti iš oficialaus teksto, ir atskirai tiek posėdžio klausimų kalbų iš stenogramos; santrauka rodoma iš karto su žyma „Sukurta DI · žmonių neperžiūrėta“. 0 išjungia abi. Trečdalis projektų skaičiaus paliekamas tiems, kurių aprašymo paprašė dalyviai arba kuriais jie jau domisi. Mažinkite, jei moderatoriai nespėja perskaityti pranešimų apie klaidas.</value></data>
 <data name="Admin.Unit.Ai:SummariesPerDay" xml:space="preserve"><value>santraukos per dieną</value></data>
 <data name="Admin.Setting.Ai:DescriptionChecksPerDay" xml:space="preserve"><value>DI tikrinamų aprašymų per dieną</value></data>
-<data name="Admin.Help.Ai:DescriptionChecksPerDay" xml:space="preserve"><value>Daugiausia tiek aprašymų per dieną DI palygina su naujausiu projekto tekstu po svarstymo arba su paskelbtu įstatymu. Netikslias savo parengto teksto vietas DI pataiso, o žmogaus rašyto ar peržiūrėto teksto nekeičia: ką rado, parodo sąraše „Tikrintini aprašymai“. 0 išjungia. Skaičiuojama atskirai nuo DI santraukų.</value></data>
+<data name="Admin.Help.Ai:DescriptionChecksPerDay" xml:space="preserve"><value>Daugiausia tiek aprašymų per dieną DI palygina su naujausia projekto redakcija arba su paskelbtu įstatymu. Netikslias savo parengto teksto vietas DI pataiso, o žmogaus rašyto ar peržiūrėto teksto nekeičia: ką rado, parodo sąraše „Tikrintini aprašymai“. 0 išjungia. Skaičiuojama atskirai nuo DI santraukų.</value></data>
 <data name="Admin.Unit.Ai:DescriptionChecksPerDay" xml:space="preserve"><value>aprašymai per dieną</value></data>
 <data name="Admin.Setting.Ai:BroadInterestPerDay" xml:space="preserve"><value>DI vertinamų projektų per dieną („Aktualūs daugeliui“)</value></data>
 <data name="Admin.Help.Ai:BroadInterestPerDay" xml:space="preserve"><value>Daugiausia tiek projektų per dieną DI pagal pavadinimą ir aprašymą įvertina, ar jie tikriausiai rūpės daugeliui; vienoje užklausoje – iki 20 projektų. Kiekvienas vertinamas vieną kartą, o moderatoriaus sprendimo DI nekeičia. 0 išjungia; jau suteiktos žymos lieka.</value></data>
@@ -919,10 +919,7 @@
   <data name="Restrict.Action.lift" xml:space="preserve"><value>apribojimas panaikintas</value></data>
 <data name="Admin.PasskeyNote" xml:space="preserve"><value>Išsaugant nustatymą naršyklė gali paprašyti dar kartą patvirtinti darbuotojo prieigos raktu: to reikia, jei paskutinį kartą jį patvirtinote daugiau nei prieš 10 minučių.</value></data>
 <data name="Admin.Passkey.Unsupported" xml:space="preserve"><value>Nustatymas neišsaugotas: ši naršyklė negali patvirtinti prieigos raktu. Atidarykite šį puslapį naršyklėje, kurioje yra jūsų darbuotojo prieigos raktas.</value></data>
-<data name="Admin.Passkey.Cancelled" xml:space="preserve"><value>Nustatymas neišsaugotas, nes prieigos raktu nepatvirtinote. Spauskite „Išsaugoti“ dar kartą ir patvirtinkite.</value></data>  <data name="Agenda.Organisations" xml:space="preserve"><value>Organizacijos</value></data>
-  <data name="Agenda.Stance.for" xml:space="preserve"><value>už</value></data>
-  <data name="Agenda.Stance.against" xml:space="preserve"><value>prieš</value></data>
-  <data name="Agenda.Stance.remarks" xml:space="preserve"><value>pastabos</value></data>
+<data name="Admin.Passkey.Cancelled" xml:space="preserve"><value>Nustatymas neišsaugotas, nes prieigos raktu nepatvirtinote. Spauskite „Išsaugoti“ dar kartą ir patvirtinkite.</value></data>
   <data name="Mine.Title" xml:space="preserve"><value>Jūsų projektai</value></data>
   <data name="Mine.Following" xml:space="preserve"><value>Sekate</value></data>
   <data name="Mine.Side" xml:space="preserve"><value>Jūs prašote balsuoti</value></data>
@@ -1397,6 +1394,7 @@
   <data name="Acc.Locked.Since" xml:space="preserve"><value>Užrakinta {0}</value></data>
   <data name="Acc.Locked.Unlock" xml:space="preserve"><value>Atrakinti</value></data>
   <data name="Acc.Locked.Sentence" xml:space="preserve"><value>Atrakinta paskyra vėl gali prisijungti, viešas profilis ir sekimo laiškai grįžta. Žmogus gauna laišką su jūsų paaiškinimu.</value></data>
+  <data name="VoteMod.Group" xml:space="preserve"><value>Klasifikacija</value></data>
   <data name="VoteMod.Now" xml:space="preserve"><value>Klasifikacija: {0}.</value></data>
   <data name="VoteMod.ByRules" xml:space="preserve"><value>Balsavimo rūšis nustatyta automatiškai pagal jo formuluotę.</value></data>
   <data name="VoteMod.Corrected" xml:space="preserve"><value>Pataisė moderatorius {0}: {1}</value></data>

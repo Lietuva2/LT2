@@ -828,7 +828,7 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
             (made.Description, made.DescriptionSource).ShouldBe((SummaryAssistant.Summary(bill), "ai"));
             made.DescriptionUrl.ShouldBe(FakeBillTexts.Text(bill).Address, "the address of document 2, the one the answer named");
             made.DescriptionFromNote.ShouldBeFalse("a note was read too, but the description was not made from it");
-            (await SourceLinksAsync(visitor, bill)).ShouldBe([(FakeBillTexts.Text(bill).Address!, "Oficialus tekstas, iš kurio parengta"), (await ESeimasAsync(visitor, bill), "Projekto tekstas")]);
+            (await SourceLinksAsync(visitor, bill)).ShouldBe([(FakeBillTexts.Text(bill).Address!, "Ankstesnė projekto redakcija"), (await ESeimasAsync(visitor, bill), "Projekto tekstas")]);
             var first = (await visitor.GetJsonAsync<List<DescriptionRevisionResponse>>(AppealRoutes.HistoryOf(bill))).ShouldHaveSingleItem();
             (first.TextChanged, first.UrlChanged, first.OldUrl, first.NewUrl, first.Confirmed, first.Statement)
                 .ShouldBe((true, true, (string?)null, FakeBillTexts.Text(bill).Address, false, SummaryAssistant.Statement(bill)));

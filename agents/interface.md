@@ -18,8 +18,8 @@ Read before changing a page, a component or an island. The rules behind it are d
   shows them, with no CSS `order`, and named classes place the first ones in two columns on a wide screen (explicit rows; margins,
   not a row gap); the right one holds only `.bill-grid__sides`, sticky by its foot with a least height, so it works in any window without script. The voting
   repeated under the two columns and all after it share one `.stack`, in which `.ask-again` is sticky, slim on a phone and in a low window; `.bill-page` on the page's box keeps its `.list-head` and `.tl-date` from sticking. The votes and the summaries, short lists both, stand side by side in `#bill-lists.lists.lists--two`, the
-  front page's lists' own classes. A new part of the page is full-width unless it gets such a class. The vote's page keeps `.bill-body`
-  (`.bill-body__main` and `aside.bill-body__aside` in the first row).
+  front page's lists' own classes. A new part of the page is full-width unless it gets such a class. A vote's page is `.vote-grid` the same
+  way (design 8.18): `.vote-grid__result` shares the voting's sticky cell at the right, every other part is at the left, at most four of them (the grid's rows).
 - **A server page's reads stop with its request.** The server's clients (`Server*Api`) are registered with `AddServerApi`
   (`Services/RequestCancellation`): a call that passes no token reads with the GET's `RequestAborted`, and a read stopped
   that way ends the render with `RequestEndedException` (answered 499 by `PageLoad`, nothing logged as an error; 503 when the page's time ran out), never
@@ -200,7 +200,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   `form.list-filters` with `data-enhance` (applying keeps the reader's place; links to another page keep it only inside
   `data-keep-place`, as `ProjectViews` does, `js/lt2-navigation.js`): `<SearchBar>` (field, "Ieškoti" as a magnifier, "Išvalyti"
   when `ClearHref` is set), then `<FilterBox Id Active Tools>` (`Components/Appeals`): one `.list-tools` line, from 60rem beside the search, with the
-  orders or links (`Tools`: `<SortBox Label Current Options>`, the closed "Rikiuoti: …", or "Pagal balsą", on the right) and the closed
+  orders or ballots (`Tools`: `<SortBox Label Current Options>`, the closed "Rikiuoti: …" or, with a `Count` in each option, "Pagal balsą: …", on the right; its rows and `.part-box__list`'s share one look, a menu's) and the closed
   `details.more.filters__more` whose panel holds the other filters and its own "Rodyti" (`#{Id}-apply`), open with
   "Filtrai (n)" once one is set. The committee is `<CommitteeSelect>`, "Aktualūs" no box but the switch over the
   list, `<ListSwitch>` (`ListPart`: `aktualus=taip|visi`, `BroadInterestOnly`; a member's "Mano", `mano=taip`, `MineOnly`, its number in
