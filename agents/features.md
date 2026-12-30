@@ -1237,8 +1237,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   The island is keyed by the row's place (`@key`), so a day grown in place keeps each on its row and starts the rows
   added. A voted row's island holds the whole side column on a bill nobody took part in yet (the Seimas's result as the
   client's `SeimasResult`, which the server's `VotedItemResult` also renders, with the majority counted on the server).
-  A planned row on the day the Seimas voted on the bill's stage (owner, 2026-12-01) shows that result too, first in its
-  side column: `AgendaItemResponse.Seimas` (`AgendaSeimasResponse`: vote, consensus, has-result, totals; left out when
+  A planned row on the day the Seimas voted on the bill's stage (owner, 2026-12-01) shows that result too: `AgendaItemResponse.Seimas` (`AgendaSeimasResponse`: vote, consensus, has-result, totals; left out when
   null), filled by `AgendaReads` with one `IParliamentQueries.StageResultsOfAsync` for every row's bill (through
   `vote_bill`, so a group vote is on each of its bills; the latest of a bill's day by `DayStageResultRules.LatestOfEachDay`,
   pure, `DayStageResultRulesTests`), and the row's `Stage` becomes the voted one (`DayStageResult.Stage`); a row whose day has no result, a committee day's row and `/projektai`'s (`BillListItemResponse.Seimas`) carry the bill's latest one with its
@@ -1256,8 +1255,10 @@ The line of what the approval changed, on the agenda page and the front page (de
   The figures are one component (`Lt2.Web.Client/Agenda/RecordFigures`, with `SplitBar` in `Lt2.Web.Client/Components`),
   rendered by the server and by the island; with a side and a copy that says zero, the island reads the live numbers once on
   start. One line, "**6 800** už · **4 280** prieš · 4 argumentai" (the arguments only in the bills' list,
-  `AgendaRecordResponse.Arguments`), and the bar; while nobody took a side only the arguments, or nothing without them; `Labelled` puts "Dalyviai" over it beside the Seimas's
-  result (owner, 2026-12-28; no participants, threshold or summary in a row). The bill's page (`ThresholdLine`) says "Projektas jau buvo
+  `AgendaRecordResponse.Arguments`), and the bar; while nobody took a side only the arguments, or nothing without them, with "Dalyviai" before it in every row
+  (owner, 2026-12-28, 2026-12-30; no participants, threshold or summary in a row, and no organisations). Where the parts stand is lt2.css alone
+  ("A row with sides to take": the row is known by its `.tl-ask`, the blocks by `tl-block--seimas` and `tl-block--members`; the side column's box is
+  `display: contents` there). The bill's page (`ThresholdLine`) says "Projektas jau buvo
   suvestinėje Seimo nariams – balsuoti prašo {n} …" (`Threshold.Summarised.*`, `Threshold.SummarisedClosed.*`) when
   `EnteredSummaries` and the participants are under the threshold. Tests over HTTP: `DigestTests`, `MpSendingTests` (the page's line after
   the threshold is raised). The server keeps the front page's agenda in memory for 60 s (`FrontPageAgenda`; a test removes

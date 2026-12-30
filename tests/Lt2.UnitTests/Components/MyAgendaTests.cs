@@ -722,7 +722,7 @@ public sealed class MyAgendaTests : BunitContext
         var figures = Render<RecordFigures>(p => p.Add(c => c.Record, record).Add(c => c.Id, "2026-11-19-XVP-0412"));
 
         figures.FindAll("#home-counts-2026-11-19-XVP-0412 > .nowrap").Select(e => Flat(e.TextContent)).ShouldBe([Flat(Display.Number(6800) + " už ·"), Flat(Display.Number(4280) + " prieš")]);
-        Flat(figures.Find(".tl-block").TextContent).ShouldBe(Flat($"{Display.Number(6800)} už · {Display.Number(4280)} prieš"), "no participants, threshold or count for older accounts");
+        Flat(figures.Find(".tl-block > .num").TextContent).ShouldBe(Flat($"{Display.Number(6800)} už · {Display.Number(4280)} prieš"), "no participants, threshold or count for older accounts");
         figures.FindAll(".splitbar").ShouldHaveSingleItem();
     }
 
@@ -748,7 +748,7 @@ public sealed class MyAgendaTests : BunitContext
 
         var figures = Render<RecordFigures>(p => p.Add(c => c.Record, record));
 
-        Flat(figures.Find(".tl-block").TextContent).ShouldBe("2 argumentai");
+        Flat(figures.Find(".tl-block > .num").TextContent).ShouldBe("2 argumentai");
         figures.FindAll(".splitbar").ShouldBeEmpty();
         Render<RecordFigures>(p => p.Add(c => c.Record, record with { Arguments = 0 })).Markup.Trim().ShouldBeEmpty();
     }
@@ -767,17 +767,16 @@ public sealed class MyAgendaTests : BunitContext
         side.WaitForAssertion(() => Flat(side.Find("#home-counts-2026-11-19-XVP-0618").TextContent).ShouldBe("7 už · 3 prieš · 4 argumentai", "the live numbers keep the list's count of arguments"));
     }
 
-    /// <summary>Owner, 2026-11-23: where the Seimas's result stands above, the block says whose numbers it has; owner, 2026-12-28: none, no block.</summary>
+    /// <summary>Owner, 2026-11-23: the block says whose numbers it has; owner, 2026-12-30: in every row; owner, 2026-12-28: no numbers, no block.</summary>
     [Fact]
-    public void The_participants_figures_carry_the_word_Dalyviai_only_beside_the_seimas_and_nobody_leaves_nothing()
+    public void The_participants_figures_always_carry_the_word_Dalyviai_and_nobody_leaves_nothing()
     {
         var record = new AgendaRecordResponse(null, "open", new SideCountsResponse(5, 5, 2, 2), new ThresholdResponse(10000, "default", null, 7, false, false));
 
-        Render<RecordFigures>(p => p.Add(c => c.Record, record).Add(c => c.Labelled, true)).Find(".tl-block > .label").TextContent.ShouldBe("Dalyviai");
-        Render<RecordFigures>(p => p.Add(c => c.Record, record)).FindAll(".label").ShouldBeEmpty();
+        Render<RecordFigures>(p => p.Add(c => c.Record, record)).Find(".tl-block > .label").TextContent.ShouldBe("Dalyviai");
         foreach (var status in new[] { "open", "closed" })
         {
-            Render<RecordFigures>(p => p.Add(c => c.Record, record with { Status = status, Counts = new SideCountsResponse(0, 0, 0, 0) }).Add(c => c.Labelled, true)).Markup.Trim().ShouldBeEmpty(status);
+            Render<RecordFigures>(p => p.Add(c => c.Record, record with { Status = status, Counts = new SideCountsResponse(0, 0, 0, 0) })).Markup.Trim().ShouldBeEmpty(status);
         }
     }
 

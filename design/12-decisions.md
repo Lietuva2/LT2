@@ -319,11 +319,15 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   argumentai →", "Argumentai ir pozicijos", or a line saying nobody took part (8.11.1, 2026-11-19, 2026-12-28).
 - No "Dabar sekate šį projektą." after a first side in a row: the mark's "Sekate" lights up anyway (2026-11-19).
 - On a sitting day a planned row shows the Seimas's result once the bill's stage is voted that day, as a voted row shows
-  it ("Seimas" first in the side column, above the participants and the sides to take, which stay while the record is
+  it ("Seimas", beside the participants and the sides to take, which stay while the record is
   open), so a sitting day can be followed on one list; the latest vote of the day when there were more, a vote on a group
   of items on each of its bills; the row's stage is then the stage voted on, not the planned one (8.7, 8.11.1, owner,
   2026-12-01). Every other row, the lists of bills included, shows the latest stage result with its stage named (8.7, 8.12.5,
   owner, 2026-12-29).
+- In a row with sides to take each part has its own place on a computer: the Seimas's result under the title, the sides at the right
+  with "Dalyviai" under them, the two bars at one height, so whose vote a bar is shows without reading the word and the row is
+  short. The front page's two columns keep "Seimas" at the left and "Dalyviai" at the right too. No row names organisations: they
+  were noise there, and are on the bill's page (8.7, owner, 2026-12-30).
 - "Baigti" is ordered by the day the Seimas decided, and a rejected or withdrawn bill's row says "Atmestas" or "Atsiimtas" with
   the day: the Seimas often rejects by consensus on the committee's proposal, which is no stage vote (8.12.5, owner, 2026-12-29).
 - Every moderators' list says "Rodoma 100 iš N" when cut (8.3, 2026-11-18).

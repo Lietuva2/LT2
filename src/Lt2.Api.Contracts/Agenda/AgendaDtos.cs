@@ -21,19 +21,10 @@ public sealed record AgendaRecordResponse(Guid? Id, string Status, SideCountsRes
     public int? Arguments { get; init; }
 }
 
-/// <summary>
-/// An organisation with a public statement on the bill (design 8.7): its profile's address, name, label and stance
-/// (<c>for</c>, <c>against</c>, <c>remarks</c>); never its text and never a count.
-/// </summary>
-public sealed record AgendaOrganisationResponse(string Slug, string Name, Organisations.OrganisationLabelResponse Label, string Stance);
-
-/// <summary>
-/// One planned item. <c>Organisations</c> are those with a public statement on it, ordered as on the bill's page (for,
-/// against, remarks; within each, in the order published); none while its record is hidden.
-/// </summary>
+/// <summary>One planned item.</summary>
 public sealed record AgendaItemResponse(
     string Number, string Title, string? Stage, bool SetByModerator, string? SourceUrl, AgendaRecordResponse? Record,
-    IReadOnlyList<AgendaOrganisationResponse> Organisations, string? PlainTitle = null)
+    string? PlainTitle = null)
 {
     /// <summary>
     /// The Seimas's stage result on the bill on the planned day itself (design 8.7, 8.11.1; owner, 2026-12-01: a sitting day
