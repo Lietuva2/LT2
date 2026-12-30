@@ -383,7 +383,7 @@
   <data name="Pledge.Bar.GoalMark" xml:space="preserve"><value>tikslas</value></data>
   <data name="Pledge.Bar.StepsNote" xml:space="preserve"><value>Sumos skaičiuojamos nuo pradžios: kiek iš viso reikia surinkti iki kiekvieno etapo. Mokėjimo rekvizitus siunčiame tik pasiekus tikslą.</value></data>
   <data name="Identity.Title" xml:space="preserve"><value>Tapatybės patvirtinimas</value></data>
-  <data name="Identity.Text" xml:space="preserve"><value>Kai patvirtintų asmenų pakanka, Seimo nariams prie skaičių rodome, kiek dalyvių yra skirtingi, tikri žmonės. Patvirtinti tapatybę neprivaloma.</value></data>
+  <data name="Identity.Text" xml:space="preserve"><value>Patvirtinti tapatybę neprivaloma. Svetainėje ir Seimo nariams siunčiamose suvestinėse nurodome, kiek dalyvių patvirtino savo tapatybę. Kad apsaugotume dalyvių privatumą, šį skaičių rodome tik tada, kai grupės pakankamai didelės.</value></data>
   <data name="Identity.Invite" xml:space="preserve"><value>Projektų puslapiuose ir suvestinėse Seimo nariams rodome, kiek tapatybę patvirtinusių dalyvių prašo balsuoti už ir kiek – prieš. Saugodami jūsų privatumą, šiuos skaičius rodome tik tada, kai grupės pakankamai didelės.</value></data>
   <data name="Identity.InviteLink" xml:space="preserve"><value>Patvirtinti tapatybę</value></data>
   <data name="Identity.Kept" xml:space="preserve"><value>Ką apie mane saugosite?</value></data>
