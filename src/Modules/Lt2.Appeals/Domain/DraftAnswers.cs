@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
 
 namespace Lt2.Appeals.Domain;
@@ -13,13 +14,15 @@ internal enum DraftAnswerKind
 /// <summary>
 /// The reading of an AI answer: <see cref="Title"/>, <see cref="Description"/>, <see cref="Source"/> (the number of the
 /// document it rests on, from 1) and <see cref="Statement"/> (the public note for the history, design 8.13) are set only
-/// when <see cref="Kind"/> is <see cref="DraftAnswerKind.Valid"/>.
+/// when <see cref="Kind"/> is <see cref="DraftAnswerKind.Valid"/>. <see cref="Problem"/> says which part of the form an
+/// invalid answer broke, for the log: a code (and a length), never the answer's text.
 /// </summary>
-internal sealed record DraftAnswer(DraftAnswerKind Kind, string? Title = null, string? Description = null, int Source = 0, string? Statement = null)
+internal sealed record DraftAnswer(
+    DraftAnswerKind Kind, string? Title = null, string? Description = null, int Source = 0, string? Statement = null, string? Problem = null)
 {
     public static DraftAnswer NotEnough { get; } = new(DraftAnswerKind.NotEnough);
 
-    public static DraftAnswer Invalid { get; } = new(DraftAnswerKind.Invalid);
+    public static DraftAnswer Invalid(string problem) => new(DraftAnswerKind.Invalid, Problem: problem);
 
     public static DraftAnswer Valid(string title, string description, int source, string statement) => new(DraftAnswerKind.Valid, title, description, source, statement);
 }
@@ -46,7 +49,7 @@ internal static partial class DraftAnswers
         var empty = Array.FindIndex(lines, l => l.Trim().Length == 0);
         if (empty < 0)
         {
-            return DraftAnswer.Invalid;
+            return DraftAnswer.Invalid("no-empty-line");
         }
 
         var title = string.Join('\n', lines.Take(empty)).Trim();
@@ -57,7 +60,7 @@ internal static partial class DraftAnswers
 
         if (title.Length == 0 || title.Contains('\n') || AppealRules.CheckPlainTitle(title) is not null)
         {
-            return DraftAnswer.Invalid;
+            return DraftAnswer.Invalid("title: " + title.Length.ToString(CultureInfo.InvariantCulture));
         }
 
         // The last "Šaltinis: N" line closes the description; the statement follows it.
@@ -66,23 +69,25 @@ internal static partial class DraftAnswers
             || !int.TryParse(SourceLine().Match(lines[sourceLine].Trim()).Groups[1].Value, out var source)
             || source < 1 || source > documents)
         {
-            return DraftAnswer.Invalid;
+            return DraftAnswer.Invalid("source");
         }
 
         var rest = string.Join('\n', lines.Skip(sourceLine + 1)).Trim();
         if (!rest.StartsWith(StatementLabel, StringComparison.OrdinalIgnoreCase))
         {
-            return DraftAnswer.Invalid;
+            return DraftAnswer.Invalid("no-statement");
         }
 
         var statement = AppealRules.NormaliseText(rest[StatementLabel.Length..]);
         if (statement.Length == 0 || StatementRules.Check(statement, required: true) is not null)
         {
-            return DraftAnswer.Invalid;
+            return DraftAnswer.Invalid("statement: " + statement.Length.ToString(CultureInfo.InvariantCulture));
         }
 
         var description = AppealRules.NormaliseText(string.Join('\n', lines.Skip(empty + 1).Take(sourceLine - empty - 1)));
-        return AppealRules.CheckDescription(description) is null ? DraftAnswer.Valid(title, description, source, statement) : DraftAnswer.Invalid;
+        return AppealRules.CheckDescription(description) is null
+            ? DraftAnswer.Valid(title, description, source, statement)
+            : DraftAnswer.Invalid("description: " + description.Length.ToString(CultureInfo.InvariantCulture));
     }
 
     [GeneratedRegex(@"^Šaltinis:\s*(\d{1,2})\.?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

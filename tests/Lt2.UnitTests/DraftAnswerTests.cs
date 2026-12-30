@@ -118,6 +118,19 @@ public sealed class DraftAnswerTests
     }
 
     [Fact]
+    public void An_invalid_answer_says_which_part_broke_the_form_and_never_its_text()
+    {
+        DraftAnswers.Read(Description, 1).Problem.ShouldBe("no-empty-line");
+        DraftAnswers.Read(new string('x', 91) + "\n\n" + Description + Tail(), 1).Problem.ShouldBe("title: 91");
+        DraftAnswers.Read(Title + "\n\n" + new string('x', 3001) + Tail(), 1).Problem.ShouldBe("description: 3001");
+        DraftAnswers.Read(Title + "\n\n" + Description + Tail(source: 2), 1).Problem.ShouldBe("source");
+        DraftAnswers.Read(Title + "\n\n" + Description + "\n\nŠaltinis: 1", 1).Problem.ShouldBe("no-statement");
+        DraftAnswers.Read(Title + "\n\n" + Description + Tail(statement: new string('x', 1001)), 1).Problem.ShouldBe("statement: 1001");
+        DraftAnswers.Read(Title + "\n\n" + Description + Tail(), 1).Problem.ShouldBeNull("a valid answer");
+        DraftAnswers.Read(SummaryRules.NotEnoughAnswer, 1).Problem.ShouldBeNull("not a broken form");
+    }
+
+    [Fact]
     public void An_answer_without_the_source_line_is_invalid()
     {
         DraftAnswers.Read(Title + "\n\n" + Description, 1).Kind.ShouldBe(DraftAnswerKind.Invalid, "the old two-part form");
