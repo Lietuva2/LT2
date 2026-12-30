@@ -110,6 +110,14 @@ public sealed class AiDraftRuleTests
         prompt.ShouldContain("Do not give arguments for or against the bill");
         prompt.ShouldContain("Iš pateikto teksto neaišku");
     }
+
+    [Fact]
+    public void Both_prompts_name_a_length_within_the_descriptions_limit()
+    {
+        AiPrompts.DescriptionDraft.ShouldContain("never over 2,500 characters");
+        AiPrompts.DescriptionSummary.ShouldContain("never over 2,500 characters");
+        AppealRules.DescriptionMaxLength.ShouldBeGreaterThan(2_500);
+    }
 }
 
 /// <summary>Design 8.11.2: which follow events are sent, when, and to whom.</summary>
