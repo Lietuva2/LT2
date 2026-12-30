@@ -117,11 +117,11 @@ public sealed partial class VoteBallotsTests(DatabaseFixture database) : ApiTest
     {
         var expected = await CountAsync(stored);
         var plain = List(await OkAsync(Page));
-        plain.ShouldContain($"href=\"/seimas/balsavimai/99199701?balsas={slug}\" id=\"ballots-{choice}\">{word} <span class=\"num\">{expected}</span></a>");
+        plain.ShouldContain($"href=\"/seimas/balsavimai/99199701?balsas={slug}\" id=\"ballot-choice-{choice}\">{word} <span class=\"num\">{expected}</span></a>");
 
         var list = List(await OkAsync($"{Page}?balsas={slug}&rodyti=141"));
 
-        list.ShouldContain($"<b aria-current=\"true\" id=\"ballots-{choice}\">");
+        list.ShouldContain($"<b aria-current=\"true\" id=\"ballot-choice-{choice}\">");
         Row().Count(list).ShouldBe((int)expected);
         Regex.Count(list, "<span class=\"choice[^\"]*\">([^<]+)</span>").ShouldBe((int)expected);
         Regex.Matches(list, "<span class=\"choice[^\"]*\">([^<]+)</span>").ShouldAllBe(m => m.Groups[1].Value == word);
@@ -194,7 +194,7 @@ public sealed partial class VoteBallotsTests(DatabaseFixture database) : ApiTest
         Row().Count(list).ShouldBe((int)expected);
         Label().Matches(list).ShouldAllBe(m => m.Groups[1].Value == "RPF");
         list.ShouldContain("<option value=\"reformu-partijos-frakcija\" selected");
-        list.ShouldContain($"<b aria-current=\"true\" id=\"ballots-all\">Visi <span class=\"num\">{expected}</span></b>");
+        list.ShouldContain($"<b aria-current=\"true\" id=\"ballot-choice-all\">Visi <span class=\"num\">{expected}</span></b>");
         foreach (var (slug, stored, choice) in new[]
         {
             ("uz", "For", "for"), ("pries", "Against", "against"),
@@ -202,8 +202,8 @@ public sealed partial class VoteBallotsTests(DatabaseFixture database) : ApiTest
         })
         {
             var count = await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.ballot WHERE vote_id = @v AND faction_label = 'RPF' AND choice = @c", ("v", Vote), ("c", stored));
-            list.ShouldContain($"href=\"/seimas/balsavimai/99199701?frakcija=reformu-partijos-frakcija&balsas={slug}\" id=\"ballots-{choice}\">");
-            Regex.IsMatch(list, $"id=\"ballots-{choice}\">[^<]+<span class=\"num\">{count}</span>").ShouldBeTrue(slug);
+            list.ShouldContain($"href=\"/seimas/balsavimai/99199701?frakcija=reformu-partijos-frakcija&balsas={slug}\" id=\"ballot-choice-{choice}\">");
+            Regex.IsMatch(list, $"id=\"ballot-choice-{choice}\">[^<]+<span class=\"num\">{count}</span>").ShouldBeTrue(slug);
         }
 
         list.ShouldContain("href=\"/seimas/balsavimai/99199701\" id=\"ballot-clear\"", customMessage: "clearing resets the faction");
@@ -259,7 +259,7 @@ public sealed partial class VoteBallotsTests(DatabaseFixture database) : ApiTest
 
         Row().Count(list).ShouldBe(20);
         list.ShouldContain("Rodoma 20 iš 141");
-        list.ShouldContain("<b aria-current=\"true\" id=\"ballots-all\">");
+        list.ShouldContain("<b aria-current=\"true\" id=\"ballot-choice-all\">");
     }
 
     [Fact]

@@ -236,23 +236,24 @@ h1[tabindex="-1"]:focus { outline: none; }
 /* The voting stays in view while the left column goes on (owner, 2026-12-29). In a window lower than the sheet it stays by its foot: it
    scrolls with the page until its end is seen, so no part of it is out of reach. The least height, the window's or the whole
    row's when that is less, makes a cell that keeps the sheet at the window's top when the sheet is the lower one. No script. */
-.bill-grid > .bill-grid__sides {
+:is(.bill-grid > .bill-grid__sides, .vote-grid > .vote-grid__result) {
   grid-column: 2; grid-row: 1 / 5; margin-block-start: 0;
   align-self: end; position: sticky; inset-block-end: var(--sp-4);
   min-block-size: min(100%, calc(100vh - 2 * var(--sp-4)));
 }
 /* In a column the voting's heading is the column's size. */
 .bill-grid__sides h2 { font-size: var(--fs-4); line-height: 1.05; }
-/* A vote's page with a moderator's part (design 7.2): that part is last in the page's order, so on a narrow screen it follows
-   everything else; on a wide one it stands in the right column (.bill-body__aside) beside the main column (.bill-body__main),
-   as .cols places them, and every other part spans both columns below the taller of the two, a loose stack's distance apart. */
-.bill-body {
+/* A vote's page (design 8.18; owner, 2026-12-30) the same way: its result at the right in the voting's cell (above), every other part at the
+   left, one under the other; no more than four of them, the last row taking what the result is longer by. */
+.vote-grid {
   display: grid;
   grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
-  gap: var(--sp-7) var(--sp-6);
+  grid-template-rows: repeat(3, auto) 1fr;
+  column-gap: var(--sp-6);
   align-items: start;
 }
-.bill-body > * { grid-column: 1 / -1; }
+.vote-grid > * { grid-column: 1; margin-block-start: var(--sp-7); }
+.vote-grid > :first-child, .vote-grid > .vote-grid__result:first-child + * { margin-block-start: 0; }
 /* Design 8.13.1 (owner, 2026-12-28): the official title one press away, in the row under the heading. Opened, its text takes
    the whole next line of that row, so the press moves nothing beside it; a browser that cannot place it so opens it under its link.
    A vote's page opens the bill's description the same way (design 8.18). */
@@ -270,8 +271,6 @@ h1[tabindex="-1"]:focus { outline: none; }
 .more--line[open] > summary::after { transform: translateY(0.05em) rotate(225deg); }
 /* Beside a tag or an icon, on its middle. */
 .row > .more--line > summary { align-self: center; }
-.bill-body > .bill-body__main { grid-column: 1; grid-row: 1; }
-.bill-body > .bill-body__aside { grid-column: 2; grid-row: 1; }
 .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3); }
 
@@ -308,6 +307,8 @@ h1[tabindex="-1"]:focus { outline: none; }
   letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2);
 }
 .lead { font-size: var(--fs-3); line-height: 1.4; }
+/* When the vote was held (design 8.18), the first line of the first section, over what was voted on. */
+.vote-held { font-weight: 700; }
 .small { font-size: var(--fs-1); color: var(--ink-2); }
 .fine { font-size: var(--fs-0); color: var(--ink-2); }
 /* Beside a description (design 8.13): who wrote it, its days, its links, a line each. */
@@ -511,6 +512,11 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
 .figure--for .figure__num { color: var(--for); }
 .figure--against .figure__num { color: var(--against); }
 .figure--m .figure__num { font-size: clamp(2.5rem, 6vw, 3.5rem); }
+/* A vote's three numbers in its right column. */
+@media (min-width: 54.01rem) {
+  .vote-grid .totals { gap: var(--sp-3); }
+  .vote-grid .figure--m .figure__num { font-size: 2.5rem; }
+}
 /* Figures side by side line up at the top (owner, 2026-11-18: on an MP's profile at 375 px they stood on their bottoms, so
    a wrapped label pushed its neighbour down): the labels share a line across, the numbers the next, the lines under them
    the next ones, each as tall as the tallest of the row (a subgrid of up to five lines); without subgrid, top-aligned. */
@@ -565,6 +571,18 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
 }
 .mp-names a { font-weight: 700; color: var(--ink); }
 .mp-names a::after { content: ""; position: absolute; inset: 0; }
+/* A vote's list of MPs (design 8.17; owner, 2026-12-30): at most two columns, read across, so "Rodyti daugiau" adds under what is
+   read; the ballot stands at its MP's right on every screen. */
+.ballots {
+  list-style: none; margin: 0; padding: 0; display: grid; column-gap: var(--sp-6);
+  grid-template-columns: repeat(auto-fill, minmax(max(min(16rem, 100%), (100% - var(--sp-6)) / 2), 1fr));
+}
+.ballots > li {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-4); align-items: center;
+  min-height: 2.75rem; padding-block: var(--sp-2); border-bottom: 1px solid var(--rule);
+}
+.ballots__who { display: flex; flex-direction: column; min-width: 0; }
+.ballots a { font-weight: 700; color: var(--ink); overflow-wrap: break-word; }
 
 .stages { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.75rem, 1fr)); gap: 3px; }
 .stage { padding: var(--sp-3) var(--sp-4); background: var(--slate-tint); display: flex; flex-direction: column; gap: 2px; }
@@ -578,12 +596,13 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
 
 @media (max-width: 54rem) {
   .cols { grid-template-columns: minmax(0, 1fr); }
-  .bill-body { grid-template-columns: minmax(0, 1fr); }
-  .bill-body > .bill-body__main, .bill-body > .bill-body__aside { grid-column: 1; grid-row: auto; }
   .bill-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
   .bill-grid > :is(.bill-grid__result, .bill-grid__sides, .bill-grid__stages) { grid-column: 1; grid-row: auto; margin-block-start: var(--sp-7); }
   .bill-grid > .bill-grid__about { grid-row: auto; }
   .bill-grid > .bill-grid__sides { position: static; min-block-size: 0; }
+  .vote-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .vote-grid > .vote-grid__result { grid-column: 1; grid-row: auto; position: static; min-block-size: 0; }
+  .vote-grid > .vote-grid__result:not(:first-child), .vote-grid > .vote-grid__result:first-child + * { margin-block-start: var(--sp-7); }
 }
 @media (max-width: 36rem) {
   .pair { grid-template-columns: minmax(0, 1fr); }
@@ -847,7 +866,7 @@ body > .page { width: 100%; }
 /* MP list filters: a plain GET form that works without JavaScript. */
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: var(--sp-4); align-items: end; }
 /* A list's filter form (owner, 2026-12-05; SearchBar.razor, FilterBox.razor): the search, then one
-   line (from 60rem the search's own, below) with "Filtrai" on the left and the list's links on the right, the panel under that line once opened. Tight, so
+   line (from 60rem the search's own, below) with "Filtrai" on the left and the list's closed control on the right, the panel under that line once opened. Tight, so
    the form reads as one block with the list's orders. */
 .list-filters { display: flex; flex-direction: column; gap: var(--sp-3); }
 .search-bar__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
@@ -857,7 +876,7 @@ body > .page { width: 100%; }
 .search-bar__box > .btn { flex: none; min-height: 2.75rem; padding: 0 var(--sp-3); }
 .list-filters .filters__toggle { min-height: 2.75rem; }
 .list-tools { display: flow-root; }
-/* "Rikiuoti: …" on one line with "Filtrai", at the line's end; its orders in a panel over the page under it. */
+/* "Rikiuoti: …" or "Pagal balsą: …" on one line with "Filtrai", at the line's end; its links in a panel over the page under it. */
 .sort-box { position: relative; color: var(--ink); line-height: 1.5; }
 .sort-box > summary { list-style: none; cursor: pointer; white-space: nowrap; }
 .sort-box > summary::-webkit-details-marker { display: none; }
@@ -865,15 +884,23 @@ body > .page { width: 100%; }
 .sort-box__list {
   position: absolute; inset-inline-end: 0; inset-block-start: calc(100% + 2px); z-index: 4;
   inline-size: max-content; min-inline-size: 100%; max-inline-size: calc(100vw - 2rem);
-  list-style: none; margin: 0; padding: var(--sp-1) var(--sp-3); text-align: start; font-size: var(--fs-1);
+  list-style: none; margin: 0; padding: var(--sp-1) 0; text-align: start; font-size: var(--fs-1);
   background: var(--sheet); border: 1px solid var(--rule); box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.2);
 }
-.sort-box__list :is(a, b) { display: flex; align-items: center; min-block-size: 2.75rem; }
-.list-tools__links { margin: 0 0 var(--sp-2); color: var(--ink-2); line-height: 1.9; }
-.list-tools__links:has(> .sort-box) { float: right; margin: 0 0 0 var(--sp-3); }
-@media (min-width: 48rem) {
-  .list-tools__links { float: right; margin: 0 0 0 var(--sp-5); max-width: 70%; text-align: right; }
+/* The rows of a list's dropdown (these and "Aktualūs · Mano · Visi", .part-box) look like the rows of the "⋯" menu, not like links (owner,
+   2026-12-30): the whole row is pressed and answers the pointer; the chosen one is bold with the tabs' green edge; a count ("Už 71")
+   stands at the row's end; a row with nothing to open is grey. */
+:is(.sort-box__list > li, .part-box__list) > * {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-5); min-block-size: 2.75rem;
+  padding-inline: calc(var(--sp-3) - 3px) var(--sp-3); border-inline-start: 3px solid transparent;
+  font-weight: 600; color: var(--ink); text-decoration: none; white-space: nowrap;
 }
+:is(.sort-box__list > li, .part-box__list) > a:hover { background: var(--slate-tint); }
+:is(.sort-box__list > li, .part-box__list) > a:focus-visible { outline-offset: -3px; }
+:is(.sort-box__list > li, .part-box__list) > b { font-weight: 700; background: var(--sheet-2); border-inline-start-color: var(--brand); }
+:is(.sort-box__list > li, .part-box__list) > span { color: var(--ink-3); }
+:is(.sort-box__list, .part-box__list) .num { color: var(--ink-2); font-weight: 400; }
+.list-tools__links { float: right; margin: 0 0 0 var(--sp-3); }
 .filters__toggle {
   display: inline-flex; align-items: center; gap: var(--sp-2);
   min-height: 2rem; padding: 0 var(--sp-3);
@@ -907,11 +934,14 @@ body > .page { width: 100%; }
   .list-filters { display: flow-root; }
   .list-filters > .search-bar { float: inline-start; margin-inline-end: var(--sp-3); }
   .list-filters .search-bar__box { flex: 0 0 22rem; }
-  /* "Pagal balsą" with its five links needs the room. */
-  .list-filters:has(.list-tools__links > :not(.sort-box)) .search-bar__box { flex-basis: 16rem; }
   .list-filters > .list-tools { display: block; }
   .list-filters .filters__more > summary { float: inline-start; }
-  .list-filters .list-tools__links:not(:has(> .sort-box)) { line-height: 2.75rem; }
+}
+/* In a vote's left column (.vote-grid) there is no room for one line: the search has the first and "Filtrai" with "Pagal balsą" the next, as on
+   a narrower screen. */
+@media (min-width: 60rem) {
+  .vote-grid .list-filters > .search-bar { float: none; margin: 0 0 var(--sp-3); }
+  .vote-grid .list-filters .search-bar__box { flex: 1 1 auto; }
 }
 /* On a phone "Filtrai" and the longest order still share a line; on a narrow one the order's name says enough. */
 @media (max-width: 30rem) { .list-filters .filters__toggle { padding-inline: 0.6rem; gap: 0.4rem; } }
@@ -1368,6 +1398,7 @@ a.menu__item { gap: var(--sp-2); text-decoration: none; }
 .menu__group { display: flex; flex-direction: column; }
 .menu__group + .menu__group { margin-top: var(--sp-1); border-top: 1px solid var(--rule); }
 .menu__heading { margin: 0; padding: var(--sp-2) var(--sp-4) var(--sp-1); font: 700 var(--fs-0)/1.3 var(--font-text); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2); }
+.menu__note { margin: 0; padding: var(--sp-2) var(--sp-4); }
 .menu__rule { margin: var(--sp-1) 0; border: 0; border-top: 1px solid var(--rule); }
 .action-heading:focus { outline: none; }
 .action-heading:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
@@ -1950,12 +1981,9 @@ main > .page-head + .list-tabs { margin-block-start: calc(var(--sp-5) - var(--sp
 .part-box[open] > summary::after { margin-top: 0.2rem; transform: rotate(-135deg); }
 .part-box__list {
   position: absolute; inset-inline-end: 0; inset-block-start: 100%; z-index: 4;
-  inline-size: max-content; min-inline-size: 100%; padding: var(--sp-1) var(--sp-4) var(--sp-2);
+  inline-size: max-content; min-inline-size: 100%; padding: var(--sp-1) 0;
   background: var(--sheet); box-shadow: 0 0.75rem 1.25rem rgb(0 0 0 / 0.16);
 }
-.part-box__list > * { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-5); min-block-size: 2.75rem; text-decoration: none; }
-.part-box__list a:hover { text-decoration: underline; }
-.part-box__list .num { color: var(--ink-2); font-weight: 400; }
 .part-line { display: none; }
 @media (min-width: 48rem) {
   .list-tabs:has(> .views) > .page-title { grid-column: 1 / -1; }
@@ -2091,10 +2119,10 @@ a.said__name { color: inherit; font-weight: 700; }
 /* The icons at the right end of the line (owner, 2026-12-30): a moderator's "Moderuoti", then "Dalintis" (js/lt2-share.js; nothing to press
    without script). What they say (a form closed with something typed, a copied link) stands on lines of its own under them, so no button
    moves; a link that could not be copied wraps there. */
-#moderate-bill, #moderate-bill > .stack, .share { display: contents; }
-#moderate-bill .actions { grid-area: 1 / 2; justify-content: end; }
+.moderate, .moderate > .stack, .share { display: contents; }
+.moderate .actions { grid-area: 1 / 2; justify-content: end; }
 .share > .icon-button { grid-area: 1 / 3; }
-#moderate-bill > .stack > p, .share > .live { grid-column: 1 / -1; }
+.moderate > .stack > p, .share > .live { grid-column: 1 / -1; }
 .share > .live { display: block; text-align: end; overflow-wrap: anywhere; }
 .share > .live:empty { position: absolute; }
 /* "Dalintis" on a page without the follow line's two groups (a vote, a faction or a committee, a member, a summary, the support campaign):
@@ -2102,8 +2130,10 @@ a.said__name { color: inherit; font-weight: 700; }
    stands at the title's foot, and the title keeps its own distance from what follows. */
 .share-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2) var(--sp-5); align-items: start; }
 .share-line > .share > .icon-button { grid-area: 1 / 2; }
+.share-line:has(> .moderate) { grid-template-columns: minmax(0, 1fr) auto auto; }
+.share-line:has(> .moderate) > .share > .icon-button { grid-area: 1 / 3; }
 .share-line > h1 { padding-block-end: var(--sp-4); }
-.share-line > h1 + .share > .icon-button { align-self: end; }
+.share-line > h1 ~ .share > .icon-button, .share-line > h1 ~ .moderate .actions { align-self: end; }
 main > :has(> .share-line:last-child) + * { margin-block-start: calc(var(--sp-2) - var(--sp-7)); }
 .stack > .share-line + .sheet { margin-block-start: calc(var(--sp-2) - var(--sp-5)); }
 /* An icon alone, named by its aria-label and title; a number may stand beside it. The box is 24px, its press target 44px, as the compact button's. */
@@ -2116,9 +2146,9 @@ main > :has(> .share-line:last-child) + * { margin-block-start: calc(var(--sp-2)
 .icon-button.menu__trigger:has(+ .menu:popover-open) .icon { transform: none; }
 @media (hover: hover) and (pointer: fine) { .icon-button:hover:not(:has(+ .menu:popover-open)) { background: var(--slate-tint); } }
 /* Over a sheet with a cut corner the line ends where the sheet's top edge does: over the voting, an MP's record on a narrow screen
-   (.follow-line--cut), and a vote's result when it is the page's first part (.share-line--cut). */
+   (.follow-line--cut), and a vote's result, in its right column or when it is the page's first part (.share-line--cut). */
 .share-line--cut { padding-inline-end: calc(var(--cut) * 1.4142); }
-@media (min-width: 54.01rem) { .bill-page:has(> .bill-grid) .follow-line__do { padding-inline-end: calc(var(--cut) * 1.4142); } }
+@media (min-width: 54.01rem) { :has(> .share-line):has(+ .vote-grid) > .share-line { padding-inline-end: calc(var(--cut) * 1.4142); } .bill-page:has(> .bill-grid) .follow-line__do { padding-inline-end: calc(var(--cut) * 1.4142); } }
 @media (max-width: 54rem) { .follow-line--cut .follow-line__do { padding-inline-end: calc(var(--cut) * 1.4142); } }
 @media (scripting: none) { .share { display: none; } }
 /* Design 8.23.6: "Komentarai" lies on its target's sheet, below it and set in; the list is not a sheet, the writing box a quiet one.

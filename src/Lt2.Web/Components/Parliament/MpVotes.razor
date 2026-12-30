@@ -31,7 +31,7 @@
     </div>
 
     @* Design 7.3, 8.18: filtered as the history of votes is, by one GET form on the ground above the list (8.16) and the
-       ballot's links, so it works with JavaScript off and any view can be linked to; no island and no script. *@
+       ballot's closed control, so it works with JavaScript off and any view can be linked to; no island and no script. *@
     <div class="list-tabs">
         <ListSwitch Votes="true" Shown="_state.Part" Marked="_marked" Mine="_mine" All="_all" Href="_state.WithPart" />
     </div>
@@ -122,36 +122,13 @@
 }
 
 @code {
-    /// <summary>"Pagal balsą" beside "Filtrai" (owner, 2026-12-05): links that act on press.</summary>
+    /// <summary>"Pagal balsą" beside "Filtrai", a closed control as "Rikiuoti" on the other lists (owner, 2026-12-30).</summary>
     private RenderFragment Choices => __builder =>
     {
-        @* The MP's ballot, as the ballot list's links (8.17): each counted within the search, the kind and the day, so they add up
-           with the decisions by consensus and the votes without a result, which only "Visi" lists. *@
-        <span id="mp-votes-choices">
-            @F.T["Ballots.ByChoice"]@(" ")
-            @for (var i = 0; i < _choices.Count; i++)
-            {
-                var (choice, count) = _choices[i];
-                var id = "mp-votes-" + (choice ?? "all");
-                @if (i > 0)
-                {
-                    @(" · ")
-                }
-                @if (choice == _state.Choice)
-                {
-                    <b aria-current="true" id="@id">@ChoiceName(choice) <span class="num">@Display.Number(count)</span></b>
-                }
-                else if (count == 0)
-                {
-                    @* Nothing to open: the ballot is named, its count is no link. *@
-                    <span id="@id">@ChoiceName(choice) <span class="num">0</span></span>
-                }
-                else
-                {
-                    <a href="@_state.WithBallot(choice)" id="@id">@ChoiceName(choice) <span class="num">@Display.Number(count)</span></a>
-                }
-            }
-        </span>
+        @* The MP's ballot, as on a vote's page (8.17): each counted within the search, the kind and the day, so they add up
+           with the decisions by consensus and the votes without a result, which only "Visi" lists. With none, no link: nothing to open. *@
+        <SortBox Id="mp-votes-choice" Label="@F.T["Ballots.ByChoice"]" Current="@(_state.Choice ?? "all")"
+                 Options="@([.. _choices.Select(c => new SortBox.SortOption(c.Choice ?? "all", ChoiceName(c.Choice), c.Count == 0 ? null : _state.WithBallot(c.Choice), c.Count))])" />
     };
 
     private MpProfileResponse? _mp;

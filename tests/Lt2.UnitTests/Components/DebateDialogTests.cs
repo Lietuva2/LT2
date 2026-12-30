@@ -16,12 +16,12 @@ namespace Lt2.UnitTests.Components;
 /// Design 8.29.4: the form "Kalbų santraukos" keeps who answered while other things are edited, also when two speakers have the
 /// same name, and asks which of them is meant when only the name is typed.
 /// </summary>
-public sealed class DebateModerationPanelTests : BunitContext
+public sealed class DebateDialogTests : BunitContext
 {
     private const string ByNumber = "mp:101";
     private const string ByName = "name:Jonas Petraitis";
 
-    public DebateModerationPanelTests()
+    public DebateDialogTests()
     {
         Services.AddLocalization();
         Services.AddLt2ClientComponents();
@@ -29,6 +29,7 @@ public sealed class DebateModerationPanelTests : BunitContext
         Services.AddSingleton(proxy);
         Api = (ApiFake)(object)proxy;
         Services.AddSingleton<IValidator<DebateSaveRequest>, DebateSaveRequestValidator>();
+        Services.AddSingleton(DispatchProxy.Create<IVoteModerationApi, ApiFake>());
         Api.On("SaveDebateAsync", ApiResult.Ok());
         AddAuthorization().SetAuthorized("moderatorius@pavyzdys.test");
         JSInterop.Mode = JSRuntimeMode.Loose;
@@ -42,11 +43,11 @@ public sealed class DebateModerationPanelTests : BunitContext
     private static DebateSpeakerResponse Speaker(string key, string name, string? faction = null, string? role = null, DebateReplyResponse? reply = null) =>
         new(key, null, name, role, faction, "other", "none", null, null, reply is null ? null : "Klausė, kada įsigalios.", 1, reply);
 
-    private IRenderedComponent<DebateModerationPanel> Open(DebateReplyResponse? reply, params DebateSpeakerResponse[] others)
+    private IRenderedComponent<VoteModeration> Open(DebateReplyResponse? reply, params DebateSpeakerResponse[] others)
     {
         var debate = new DebateResponse(null, null, null, "moderator", DateTimeOffset.UnixEpoch, [Speaker("mp:7", "Ona Jonaitienė", "Pilietinė sąjunga", reply: reply), .. others]);
         Api.On("GetDebateAsync", ApiResult<DebateModerationResponse>.Ok(new DebateModerationResponse(5, "https://seimas.test/posedis", debate)));
-        var panel = Render<DebateModerationPanel>(p => p.Add(x => x.VoteId, 5));
+        var panel = Render<VoteModeration>(p => p.Add(x => x.VoteId, 5).Add(x => x.HasDebate, true));
         panel.Find("#debate-edit").Click();
         return panel;
     }

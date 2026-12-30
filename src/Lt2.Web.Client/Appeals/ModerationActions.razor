@@ -476,7 +476,7 @@
     private string? OfficialText => CurrentUrl ?? ESeimasUrl;
 
     /// <summary>The offered actions whose form was closed with something typed.</summary>
-    private List<string> Kept => Number is null ? [] : [.. Offered.Where(a => a != OpenAction && Drafts.Of(Number, a) is not null)];
+    private List<string> Kept => Number is null ? [] : [.. Offered.Where(a => a != OpenAction && Drafts.Has(Number, a))];
 
     /// <summary>The open form holds something its action did not start from.</summary>
     private bool Typed => DialogOpen && _start is not null && Written() != _start;
@@ -615,7 +615,7 @@
         _decidedOn = null;
         _sourceUrl = null;
         _start = Written();
-        if (InDialog && Drafts.Of(Number!, action) is { } kept)
+        if (InDialog && Drafts.Of<ModerationDraft>(Number!, action) is { } kept)
         {
             (_description, _plainTitle, _descriptionUrl, _source, _fromDraft, _writtenByAi, StatementText, _threshold, _planned, _stage, _closeReason, _decidedOn, _sourceUrl) = kept;
             Drafts.Drop(Number!, action);

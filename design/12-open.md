@@ -323,6 +323,7 @@ the site and the first notification work (owner, 2026-12-27).
   dar kartą." (`ProblemText` `party.changed`).
 - 8.12.3: a moderator's form on the bill's page: "Nebaigta: „{0}“. Tekstas liks, kol neuždarysite šio skirtuko.", "Oficialus tekstas
   (naujame skirtuke)" (`AppealUi` `Mod.Draft.*`, `Mod.OfficialText`, `Mod.Dialog.Close`).
+- 7.2: the heading "Klasifikacija" in the menu "Moderuoti" on a vote's page (`AppealUi` `VoteMod.Group`).
 - 6.5: the consent dialog's three sentences and "Visas sutikimo tekstas" (`AppealUi` `Consent.Short`, `Consent.More`).
 - 8.2, 8.29.3, 8.33: the argument's form, "Liko ženklų: {0}", "Rodyti visas kalbas ({0})" and what is said of a proposal the bill's
   consideration may have taken in (`AppealUi` `Reasons.Title`, `Reasons.WriteTitle`, `Reasons.SideLegend`, `Reasons.Label`,

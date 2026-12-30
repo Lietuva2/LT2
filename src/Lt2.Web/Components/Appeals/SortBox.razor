@@ -1,19 +1,24 @@
 @* A list's order (design 8.12.5; owner, 2026-12-28): "Rikiuoti: pagal aktyvumą ⌄" in the look of "Filtrai", closed, on one line with
    it. Opened, the orders stand in a small panel under it as plain links that act on press. The browser's own disclosure, no
-   script needed; js/lt2-account.js closes it on Escape, on a press outside and when focus leaves (data-nav-menu). *@
+   script needed; js/lt2-account.js closes it on Escape, on a press outside and when focus leaves (data-nav-menu). A list of votes
+   chooses the ballot with it the same way, each with its count: "Pagal balsą: Visi 141 ⌄" (owner, 2026-12-30). *@
 <details class="sort-box" id="@Id" data-nav-menu>
-    <summary class="filters__toggle" id="@(Id + "-toggle")"><span><span class="sort-box__label">@(Label + " ")</span>@Options.First(o => o.Key == Current).Name</span></summary>
+    <summary class="filters__toggle" id="@(Id + "-toggle")"><span><span class="sort-box__label">@(Label + " ")</span>@Named(Options.First(o => o.Key == Current))</span></summary>
     <ul class="sort-box__list">
         @foreach (var option in Options)
         {
             <li>
                 @if (option.Key == Current)
                 {
-                    <b aria-current="true" id="@($"{Id}-{option.Key}")">@option.Name</b>
+                    <b aria-current="true" id="@($"{Id}-{option.Key}")">@Named(option)</b>
+                }
+                else if (option.Href is null)
+                {
+                    <span id="@($"{Id}-{option.Key}")">@Named(option)</span>
                 }
                 else
                 {
-                    <a href="@option.Href" id="@($"{Id}-{option.Key}")">@option.Name</a>
+                    <a href="@option.Href" id="@($"{Id}-{option.Key}")">@Named(option)</a>
                 }
             </li>
         }
@@ -32,6 +37,18 @@
 
     [Parameter, EditorRequired] public IReadOnlyList<SortOption> Options { get; set; } = [];
 
-    /// <summary>One order: its key in the ids, its name after "Rikiuoti:" and the list's address in it.</summary>
-    public sealed record SortOption(string Key, string Name, string Href);
+    /// <summary>
+    /// One order: its key in the ids, its name after "Rikiuoti:" and the list's address in it, none when there is nothing to open;
+    /// with a count, how many rows it has.
+    /// </summary>
+    public sealed record SortOption(string Key, string Name, string? Href, int? Count = null);
+
+    private static RenderFragment Named(SortOption option) => __builder =>
+    {
+        @option.Name
+        @if (option.Count is { } count)
+        {
+            @(" ")<span class="num">@Display.Number(count)</span>
+        }
+    };
 }

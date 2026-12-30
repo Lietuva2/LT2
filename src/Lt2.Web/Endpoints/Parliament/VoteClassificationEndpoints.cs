@@ -10,7 +10,7 @@ namespace Lt2.Web.Endpoints.Parliament;
 
 /// <summary>
 /// Design 7.2: a moderator corrects a vote's classification, for a moderator or an administrator in a staff-passkey session.
-/// <c>GET /api/v1/moderation/votes/{id}/classification</c> is the state the vote page's "Moderavimas" part needs (the
+/// <c>GET /api/v1/moderation/votes/{id}/classification</c> is the state the vote page's "Moderuoti" needs (the
 /// classification in force, the rules' own, the correction's time and statement, whether the vote closed a record);
 /// <c>PUT</c> corrects the kind and a stage result's stage; <c>DELETE</c> returns to the rules' classification. Each write needs
 /// a statement and is audited; correcting the closing vote of a record out of the adoption stage is refused

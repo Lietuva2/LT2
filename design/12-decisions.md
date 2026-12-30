@@ -158,7 +158,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   adoption day and the title, no act shown when that is not sure; shown as a fourth stage card "Įsigaliojimas" (owner's idea), the in-force
   state worked out from today's date; TAR's note on other days one click away; nothing in emails or lists yet.
 - A moderator corrects a vote's classification (7.2, 2026-11-20: "build it"). The designer's choices as built: a moderator
-  or an administrator in a staff-passkey session, on the vote's page under "Moderavimas", with a required statement,
+  or an administrator in a staff-passkey session, on the vote's page from "Moderuoti", an icon beside "Dalintis" as on a bill's page
+  (owner, 2026-12-30), with a required statement,
   audited (`vote.reclassified`, `vote.classification-reset`), undone by "Grąžinti taisyklių klasifikaciją"; only the kind
   and a stage result's stage are corrected (the existing codes), never the totals, ballots or wording; the correction is
   kept apart from the rules' result and wins on every read and every re-parse; a vote corrected into the adoption stage
@@ -385,7 +386,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   balsuoti prašo {n} dalyvių." (8.12.2, 2026-11-21).
 - Arguments are moderated on the bill's page too, with the queue's actions (8.12.3, 2026-11-14).
 - Moderators have no section on a bill's page: the actions on the description stand beside it, the others in "Moderuoti" in the
-  line under the title, and their forms open in a dialog (8.12.3, 2026-12-29).
+  line under the title, and their forms open in a dialog (8.12.3, 2026-12-29); nor on a vote's page, where all of them are in the same icon (7.2, 2026-12-30).
 - A bill's page lists the bills the Seimas considers together with it, found only in the Seimas's own grouping (the
   agenda's sub-items of one item and votes on a group of items); alternatives are not linked by hand (7.2, 8.12.1,
   2026-12-07).
@@ -397,8 +398,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   (8.12.5, 8.16.1, 2026-12-04), with the number beside "Mano", which shows in every part (2026-12-30); the lists of votes have "Komitetas" too (8.18), the MPs' and the organisations'
   lists have a box "Tik mano" (7, 8.14.14), and the statistics' closed bills "Komitetas" (8.26). Applying a list's filters keeps the
   reader's place, and the filters beyond the search fold under "Filtrai", closed until one is set (8.12.5, 8.18, 2026-12-04).
-  One layout for every list's form (2026-12-05): the search with "Ieškoti" as a magnifier at its end; beside it "Filtrai" with the closed control "Rikiuoti" (2026-12-28) or the list's links
-  ("Pagal balsą") on the same line, acting on press; the panel with its own "Rodyti" (8.18 "A list's filter form", 8.26).
+  One layout for every list's form (2026-12-05): the search with "Ieškoti" as a magnifier at its end; beside it "Filtrai" with the closed control "Rikiuoti" (2026-12-28) or, on an MP's and a
+  vote's ballots, "Pagal balsą" in the same look (2026-12-30) on the same line, acting on press, the rows of these
+  dropdowns drawn as a menu's, not as links (2026-12-30); the panel with its own "Rodyti" (8.18 "A list's filter form", 8.26).
 - The views of "Projektai" are tabs on the list's white sheet, and "Aktualūs · Mano · Visi" a white tab at its other end that opens downwards, not a second row of
   tabs, which would show two chosen at once; on a phone it is a row of buttons under the views. The search is a short field, not the sheet's width, and what
   "Aktualūs" and "Mano" are is behind the page's "i" (8.12.5, 8.18, 8.21, 2026-12-29).
@@ -419,7 +421,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   (8.12.1, 8.12.2, 8.13.1, 8.29.5, owner, 2026-12-28).
 - A vote's page puts the votes first: the bill's description is one press away, and the seat map stands right under the numbers,
   before what was said in the sitting. The link to it says "Kaip balsavo Seimas", short enough for one line on a phone
-  (8.18, 8.29.3, 8.12.1, owner, 2026-12-29).
+  (8.18, 8.29.3, 8.12.1, owner, 2026-12-29). On a wide screen the result stays in view at the
+  right while the rest goes by at the left (8.18, owner, 2026-12-30); the list of MPs' votes stands in two columns where there is room (8.17, owner, 2026-12-30). The day of the vote is the first line of the first section, always in view (8.18, owner, 2026-12-30).
 - After a side is taken two quiet links offer an argument and an invitation; the line "Jūs prašote …" is not shown (8.12.1, 8.11.5,
   owner, 2026-12-28).
 - A press on a side button before the page's script part has started is kept and completed, not lost (8.12.1, owner, 2026-12-28).
