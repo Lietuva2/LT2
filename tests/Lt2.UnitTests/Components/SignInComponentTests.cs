@@ -958,6 +958,47 @@ public sealed class SignInComponentTests : BunitContext
         (Sent().DisplayName, Sent().About, Sent().Start!.DisplayName, Sent().Start!.NameConfirmed).ShouldBe(("Rūta", "Mokytoja.", "Rūta Mockutė", true));
     }
 
+    /// <summary>
+    /// Design 8.25.9: the supported party was changed in another tab. Whatever the save is refused for, the page then shows the party held
+    /// now with its box unticked, so showing it is asked again; a party chosen here keeps its box.
+    /// </summary>
+    [Theory]
+    [InlineData("party", "party.changed", false)]
+    [InlineData("displayName", "name.confirmed", false)]
+    [InlineData("displayName", "name.confirmed", true)]
+    public void A_party_changed_meanwhile_is_shown_only_when_its_box_is_ticked_beside_it(string field, string code, bool chosenHere)
+    {
+        var (first, second, third) = ("Reformų partija", "Pilietinė sąjunga", "Žaliųjų sąrašas");
+        var form = PublicForm with { DisplayName = "Rūta M.", PartyChoices = [first, second, third] };
+        SignedIn(FakeMeApi.Member with { DisplayName = "Rūta M." });
+        Profile(form with { Party = first });
+        var page = Render<Hello>();
+        page.Find("#display-name").Input("Rūta");
+        if (chosenHere)
+        {
+            page.Find("#party-choice").Change(third);
+        }
+
+        page.Find("#party-public").Change(true);
+
+        var now = form with { DisplayName = "Rūta Mockutė", NameConfirmed = true, Party = second };
+        Profile(now);
+        _profiles.On("SaveAsync", ApiResult<MyProfileResponse>.Fail(new ApiProblem
+        {
+            Status = 409, Code = code, Detail = "Atmesta.", Errors = new Dictionary<string, string[]> { [field] = ["Atmesta."] },
+        }));
+        page.Find("#profile-form").Submit();
+        page.WaitForAssertion(() => page.FindAll("#name-change-warning").Count.ShouldBe(1));
+        page.Find("#party-choice").GetAttribute("value").ShouldBe(chosenHere ? third : second);
+        page.Find("#party-public").HasAttribute("checked").ShouldBe(chosenHere);
+        page.Find("#profile-form .field--error").TextContent.ShouldContain("Atmesta.");
+
+        _profiles.On("SaveAsync", ApiResult<MyProfileResponse>.Ok(now with { DisplayName = "Rūta" }));
+        page.Find("#name-change-confirm").Click();
+        page.WaitForAssertion(() => _profiles.Calls.CountOf("SaveAsync").ShouldBe(2));
+        (Sent().Party, Sent().PartyPublic, Sent().Start!.Party).ShouldBe((chosenHere ? third : second, chosenHere, second));
+    }
+
     /// <summary>What does not change the confirmed name is saved without a question.</summary>
     [Fact]
     public void Saving_the_rest_of_the_form_asks_nothing_about_the_confirmed_name()

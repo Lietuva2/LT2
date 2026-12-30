@@ -211,9 +211,6 @@
     /// <summary>The form says "Nieko neišsaugota" itself (design 8.28.5).</summary>
     protected override bool NoteForFieldErrors => false;
 
-    /// <summary>The refusal of a typed name over one confirmed since the page opened.</summary>
-    private const string NameConfirmedMeanwhile = "name.confirmed";
-
     /// <summary>The mark after "#" on the visit that follows a registration (design 8.28.5).</summary>
     private static readonly string AfterRegistrationMark = AccountScreens.AfterRegistration[AccountScreens.Profile.Length..];
 
@@ -289,6 +286,11 @@
         {
             _party = now.Party ?? "";
             _partyConsent = false;
+            if (now.Party != was.Party)
+            {
+                // Ticked beside another party: showing this one is asked again (design 8.25.9).
+                _show = now.PartyPublic;
+            }
         }
     }
 
@@ -349,12 +351,13 @@
         var saved = await Profiles.SaveAsync(request);
         if (!Succeeded(saved, "displayName", "about", "public", "party", "partyConsent", "partyPublic", "supporterShown"))
         {
-            // Confirmed elsewhere since the page opened (design 6.2): the question the page could not ask before is asked now.
-            if (saved.Problem?.Code == NameConfirmedMeanwhile && (await Profiles.GetMineAsync()).Value is { } now)
+            // A refusal may come from a change made elsewhere since the page opened: what nobody touched here shows it, so the next
+            // save is of what the person sees. A name confirmed meanwhile (design 6.2) is asked about now, as the page could not before.
+            if (Errors.Count > 0 && (await Profiles.GetMineAsync()).Value is { } now)
             {
                 Mine = now;
                 TakeUntouched(was, now);
-                _askName = ChangesConfirmedName;
+                _askName = ChangesConfirmedName && (!was.NameConfirmed || was.DisplayName != now.DisplayName);
             }
 
             // Nothing was saved: the form stays as typed, each refused field says why (design 8.28.5).

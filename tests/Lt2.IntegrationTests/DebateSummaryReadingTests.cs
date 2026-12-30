@@ -244,6 +244,34 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
         }
     }
 
+    /// <summary>Two items of the same minute with the same speaker, one after the other or in two sittings: nothing says which is the item's, so neither is taken.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task An_item_without_a_bill_number_is_noted_when_two_parts_at_its_time_could_be_its_own(bool inAnotherSitting)
+    {
+        var billId = await WithoutABillAsync();
+        try
+        {
+            const string twin = "<p>10.30 val.</p><p>Kitas klausimas</p><p>L. ŽUKIENĖ. Kalba apie kitą klausimą.</p>";
+            var html = _stenogram.Html.Replace(BillTitle, "Seimo savaitės posėdžių darbotvarkės tvirtinimas", StringComparison.Ordinal);
+            _stenogram.Html = inAnotherSitting ? html : html.Replace("<p>10.30 val.</p>", twin + "<p>10.30 val.</p>", StringComparison.Ordinal);
+            _stenogram.Others[OtherStenogramId] = inAnotherSitting ? $"<html><body><p>STENOGRAMA</p>{twin}</body></html>" : WithoutTheBill;
+            await using var other = await OtherSittingAsync();
+
+            (await RunAsync()).Single(o => o.VoteId == Vote).Problem.ShouldBe(ReadingProblems.NoPart);
+
+            _assistant.Asked.ShouldBeEmpty();
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.debate WHERE agenda_item_id = @i", ("i", Item))).ShouldBe(0);
+            (await Database.ScalarAsync<string>("SELECT outcome FROM parliament.debate_attempt WHERE agenda_item_id = @i", ("i", Item)))
+                .ShouldBe(DebateAttemptOutcomes.NoPart, "tried again, and not that nobody spoke");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("UPDATE parliament.vote SET bill_id = @b WHERE id = @v", ("b", billId), ("v", Vote));
+        }
+    }
+
     /// <summary>Design 8.29.1: people who had put their names down and were absent are not shown as having spoken.</summary>
     [Fact]
     public async Task An_item_nobody_listed_spoke_on_has_no_debate_and_is_not_asked_about_or_tried_again()

@@ -157,7 +157,8 @@ internal static partial class StenogramParts
     /// <summary>
     /// The part of an item without a bill number (a week's agenda approved, a minister's answers), by the time its first speech
     /// began: the last one whose heading is not later. The time alone may point at another item's part, so it counts only when its
-    /// title names no bill and someone listed speaks in it (<see cref="AnyoneSpoke"/>); null otherwise.
+    /// title names no bill and someone listed speaks in it (<see cref="AnyoneSpoke"/>); null otherwise, and when two parts of
+    /// that minute are such, since nothing then says which of them is the item's.
     /// </summary>
     /// <param name="parts">The parts of all the day's stenograms: with one missing, an earlier item's part would be the last.</param>
     /// <param name="firstSpeech">When the first speech began, Vilnius time.</param>
@@ -165,9 +166,8 @@ internal static partial class StenogramParts
     public static StenogramPart? RunningAt(IEnumerable<StenogramPart> parts, TimeOnly firstSpeech, IReadOnlyCollection<string> names)
     {
         ArgumentNullException.ThrowIfNull(parts);
-        // Two short items may start in the same minute.
         var running = parts.Where(p => p.Time <= firstSpeech).GroupBy(p => p.Time).MaxBy(g => g.Key);
-        return running?.FirstOrDefault(p => BillNumbers.All(p.Title).Count == 0 && AnyoneSpoke(p.Text, names));
+        return running?.Where(p => BillNumbers.All(p.Title).Count == 0 && AnyoneSpoke(p.Text, names)).Take(2).ToList() is [var only] ? only : null;
     }
 
     /// <summary>

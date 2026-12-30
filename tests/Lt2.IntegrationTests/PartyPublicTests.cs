@@ -164,6 +164,49 @@ public sealed class PartyPublicTests(DatabaseFixture database) : ApiTest(databas
         (await member.MyProfileAsync()).Party.ShouldBe(Party, "the party itself stays, private");
     }
 
+    /// <summary>
+    /// Two tabs (design 8.25.9, 8.28.5): the party was changed to another, kept private, after "Profilis" opened. The box ticked there was
+    /// ticked beside the earlier party, so nothing is saved and the other one stays private until its own tick.
+    /// </summary>
+    [Fact]
+    public async Task The_box_ticked_on_a_page_opened_before_the_party_changed_does_not_show_the_other_party()
+    {
+        const string name = "Dviejų Langų Narė";
+        const string other = "Pilietinė sąjunga";
+        var (member, email, id) = await Factory.PublicMemberAsync(name);
+        using var _m = member;
+        await SetPartyAsync(member, Party);
+        var opened = await member.MyProfileAsync();
+        static ProfileRequest Ticked(MyProfileResponse m) => ProfileSteps.FormOf(m) with
+        {
+            PartyPublic = true,
+            PartyPublicConsentVersion = PartyPublicLimits.ConsentVersion,
+            Start = new ProfileFormStart(m.DisplayName, m.NameConfirmed, m.About, m.ProfileId is not null, m.Party, m.PartyPublic, m.SupporterShown),
+        };
+        Task<long> AuditsAsync(Guid user) => Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'party.public-on' AND target = @u", ("u", user.ToString()))!;
+        var user = await Database.UserIdAsync(email);
+        await SetPartyAsync(member, other);
+
+        using (var refused = await member.SendAsync(HttpMethod.Put, ProfileRoutes.Mine, Ticked(opened) with { About = "Kitas tekstas." }))
+        {
+            await refused.ShouldBeProblemAsync(HttpStatusCode.Conflict, "party.changed");
+        }
+
+        var now = await member.MyProfileAsync();
+        (now.Party, now.PartyPublic, now.About).ShouldBe((other, false, opened.About), "nothing of a refused form is saved");
+        (await ShownConsentsAsync(email)).ShouldBe(0);
+        (await AuditsAsync(user)).ShouldBe(0);
+        (await PageAsync(id, name)).ShouldSatisfyAllConditions(p => p.Answer.Party.ShouldBeNull(), p => p.Html.ShouldNotContain(other));
+
+        using (var ticked = await member.SendAsync(HttpMethod.Put, ProfileRoutes.Mine, Ticked(now)))
+        {
+            ticked.StatusCode.ShouldBe(HttpStatusCode.OK, await ticked.Content.ReadAsStringAsync());
+        }
+
+        (await PageAsync(id, name)).Answer.Party.ShouldBe(other);
+        ((await ShownConsentsAsync(email)), await AuditsAsync(user)).ShouldBe((1, 1));
+    }
+
     [Fact]
     public async Task It_is_refused_without_a_party_without_a_public_profile_and_for_an_mps_own_account()
     {

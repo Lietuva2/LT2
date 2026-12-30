@@ -88,9 +88,11 @@ internal static class ProfileFormRules
     /// Every refusal of the form, each with the request's field it concerns (empty: the form may be saved). Only changed parts
     /// are checked: an unchanged "Apie mane" is not refused under a writing restriction, nor an unchanged name.
     /// </summary>
-    public static IReadOnlyList<Error> Check(ProfileFormBefore before, ProfileForm form, ProfileFormFacts facts)
+    /// <param name="sent">The form as sent: what its page did not touch is taken as held (<see cref="Untouched"/>), except the party the box was ticked beside.</param>
+    public static IReadOnlyList<Error> Check(ProfileFormBefore before, ProfileForm sent, ProfileFormFacts facts)
     {
         ArgumentNullException.ThrowIfNull(facts);
+        var form = Untouched(before, sent);
         var changes = Changes(before, form);
         var refusals = new List<Error>();
         var name = ProfileRules.DisplayName(form.DisplayName);
@@ -180,6 +182,11 @@ internal static class ProfileFormRules
             else if (changes.GiveShown && facts.MpAccount)
             {
                 refusals.Add(MpAccounts.TakesNoPart with { Field = Fields.PartyPublic });
+            }
+            else if (changes.GiveShown && !string.Equals(Party(sent.Party), changes.NewParty, StringComparison.Ordinal))
+            {
+                // Ticked beside a party changed or removed elsewhere since: the consent is for the party the person saw.
+                refusals.Add(Error.Conflict("party.changed") with { Field = Fields.Party });
             }
             else if (changes.NewParty is null)
             {
