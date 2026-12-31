@@ -1170,7 +1170,8 @@
   <data name="Rhythm.weekly.Hint" xml:space="preserve"><value>Vienas laiškas pirmadienio rytą. Jei sekamas projektas planuojamas svarstyti anksčiau, nei ateis kitas laiškas, apie tai parašome iš karto.</value></data>
   <data name="Rhythm.Saved" xml:space="preserve"><value>Išsaugota.</value></data>
   <data name="Phone.Title" xml:space="preserve"><value>Pranešimai telefone</value></data>
-  <data name="Phone.Lead" xml:space="preserve"><value>Naujienas, apie kurias rašome laiškais, galime rodyti ir telefone. Kurias, pasirenkate stulpelyje „Telefonas“ sąraše „Apie ką pranešti“. Paspaudus pranešimą atsiveria su juo susijęs puslapis. Pranešimus siunčiame nuo 8 iki 22 val., kad ir kaip dažnai gaunate laiškus.</value></data>
+  <data name="Phone.Lead" xml:space="preserve"><value>Naujienas, apie kurias rašome laiškais, galime rodyti ir telefone. Paspaudus pranešimą atsiveria su juo susijęs puslapis. Pranešimus siunčiame nuo 8 iki 22 val., kad ir kaip dažnai gaunate laiškus.</value></data>
+  <data name="Phone.Choose" xml:space="preserve"><value>Kurias naujienas rodyti, pasirenkate stulpelyje „Telefonas“ sąraše</value></data>
   <data name="Phone.Unread" xml:space="preserve"><value>Nepavyko sužinoti, kuriuose įrenginiuose pranešimai įjungti.</value></data>
   <data name="Phone.Again" xml:space="preserve"><value>Bandyti dar kartą</value></data>
   <data name="Phone.Enable" xml:space="preserve"><value>Įjungti šiame įrenginyje</value></data>

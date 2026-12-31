@@ -29,10 +29,10 @@ public sealed class FollowNoticesTests : BunitContext
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
-    private IRenderedComponent<FollowList> List(PhoneNoticeKinds? phone)
+    private IRenderedComponent<FollowList> List(PhoneNoticeKinds? phone, bool on = true)
     {
         Holds(new NoticeSettingsResponse(true, true, Phone: phone));
-        return Render<FollowList>();
+        return Render<FollowList>(p => p.Add(l => l.PhonesOn, on));
     }
 
     /// <summary>What the server holds from now on.</summary>
@@ -82,6 +82,22 @@ public sealed class FollowNoticesTests : BunitContext
         list.WaitForAssertion(() => list.Find("#phone-notice-comments").HasAttribute("checked").ShouldBeFalse());
         list.Find("#notice-comments").HasAttribute("checked").ShouldBeTrue();
         list.Find("#phone-notice-voted").HasAttribute("checked").ShouldBeTrue();
+    }
+
+    /// <summary>Owner, 2026-12-31: the phone's choices are there only while notifications are on, and come and go with them.</summary>
+    [Fact]
+    public void The_phone_column_is_there_only_while_notifications_are_on_in_some_device()
+    {
+        var list = List(new PhoneNoticeKinds(Voted: false), on: false);
+        list.FindAll("#follow-notices thead th").Count.ShouldBe(2);
+        list.FindAll("[id^=phone-notice-], #notice-phones").ShouldBeEmpty();
+
+        list.Render(p => p.Add(l => l.PhonesOn, true));
+        list.FindAll("[id^=phone-notice-]").Count.ShouldBe(8);
+        list.Find("#phone-notice-voted").HasAttribute("checked").ShouldBeFalse("what was chosen before is kept");
+
+        list.Render(p => p.Add(l => l.PhonesOn, false));
+        list.FindAll("[id^=phone-notice-], #notice-phones").ShouldBeEmpty();
     }
 
     [Fact]

@@ -127,6 +127,40 @@ public sealed class PhoneNoticesTests : BunitContext
         ended.Invocations.Count.ShouldBe(1);
     }
 
+    /// <summary>Design 8.34.1: the page's list has the phone's ticks while any device is on, so the sheet tells it of each change.</summary>
+    [Fact]
+    public void The_page_is_told_whether_any_device_is_on_as_that_changes()
+    {
+        Answers("key", Lost);
+        BrowserIs("ready");
+        _browser.Setup<PhoneEnabled>("enable", "key").SetResult(new PhoneEnabled("on", Mine, "https://web.push.apple.com/x", "p", "a"));
+        _browser.SetupVoid("disable").SetVoidResult();
+        _api.On("AddDeviceAsync", ApiResult.Ok());
+        _api.On("RemoveDeviceAsync", ApiResult.Ok());
+        var on = false;
+        var told = new List<bool>();
+        IRenderedComponent<PhoneNotices> cut = null!;
+        cut = Render<PhoneNotices>(p => p.Bind(c => c.OnSomewhere, on, now =>
+        {
+            told.Add(now);
+            on = now;
+        }));
+        told.Distinct().ShouldBe([true], "another device of the account is on");
+        cut.Render(p => p.Add(c => c.OnSomewhere, on));
+        cut.Find("#phone-choose a").GetAttribute("href").ShouldBe("/paskyra/sekimas#follow-notices");
+
+        Answers("key");
+        cut.Find("#phone-devices button").Click();
+        cut.WaitForAssertion(() => cut.FindAll("#phone-choose").ShouldBeEmpty());
+        told.Last().ShouldBeFalse();
+        cut.Render(p => p.Add(c => c.OnSomewhere, on));
+
+        Answers("key", Mine);
+        cut.Find("#phone-enable").Click();
+        cut.WaitForAssertion(() => cut.Find("#phone-choose"));
+        told.Last().ShouldBeTrue();
+    }
+
     [Fact]
     public void A_lost_phone_is_removed_from_another_device_and_this_browser_keeps_its_own()
     {
