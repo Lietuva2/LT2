@@ -167,7 +167,16 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
             await refused.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "push.subscription-invalid");
         }
 
-        (await member.Client.GetStringAsync("/paskyra/sekimas")).ShouldContain("id=\"phone-notices\"");
+        // Design 8.34.1: the phone's choices are on the page only once some device is on.
+        var off = await member.Client.GetStringAsync("/paskyra/sekimas");
+        off.ShouldContain("id=\"phone-notices\"");
+        off.ShouldContain("id=\"notice-voted\"");
+        off.ShouldNotContain("id=\"phone-notice-voted\"");
+        var phone = new Phone();
+        await TurnOnAsync(member, phone);
+        (await member.Client.GetStringAsync("/paskyra/sekimas")).ShouldContain("id=\"phone-notice-voted\"");
+        (await member.SendAsync(HttpMethod.Delete, PhoneNoticeRoutes.DeviceOf(phone.Id))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await member.Client.GetStringAsync("/paskyra/sekimas")).ShouldNotContain("id=\"phone-notice-voted\"");
 
         var (elsewhere, _) = await Factory.MemberAsync(consent: false);
         using var _e = elsewhere;
