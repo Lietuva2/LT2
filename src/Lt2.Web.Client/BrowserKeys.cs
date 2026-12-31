@@ -18,6 +18,12 @@ public static class BrowserKeys
     public const string Theme = "lt2-theme";
 
     /// <summary>
+    /// Local storage: the offer to put the site on the phone's home screen was closed or its button pressed, so it is not shown
+    /// again (design 8.34.3, js/lt2-install.js); only once the person did so.
+    /// </summary>
+    public const string InstallOffer = "lt2-install";
+
+    /// <summary>
     /// Session storage: the page a sign-in link comes back to (design 6.9, 8.11.5, <c>tikslas</c>), kept through the sign-in
     /// steps, which reload the page; or, marked as such, the page confirming one's identity was started from (design 6.2), kept while the
     /// person is at the provider (<see cref="Components.IdentityOrigin"/>); removed when used.

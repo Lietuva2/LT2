@@ -156,6 +156,7 @@ internal static class WebHost
         services.AddServerApi<Lt2.Api.Contracts.Follows.INoticeFrequencyApi, ServerNoticeFrequencyApi>();
         services.AddServerApi<Lt2.Api.Contracts.Follows.INoticeStopApi, ServerNoticeStopApi>();
         services.AddScoped<PhoneNoticeReads>();
+        services.AddScoped<PhoneNoticeOffer>();
         services.AddServerApi<Lt2.Api.Contracts.Follows.IPhoneNoticesApi, ServerPhoneNoticesApi>();
 
         // Design 8.25: public profiles, the page composed from Identity, Notifications and Appeals.

@@ -4,6 +4,7 @@
 @inject MyBillState BillState
 @inject Lt2.Api.Contracts.Follows.IFollowsApi Follows
 @inject IProfilesApi Profiles
+@inject IJSRuntime JS
 
 @* "Sekti" / "Nebesekti" a bill, an MP (design 8.11.2), an organisation (design 8.14.14, stage B) or a member with a public
    profile (design 8.25.5). Private: who follows what is shown to nobody. One compact line under the page's title (owner,
@@ -172,5 +173,22 @@
         Following = follow;
         _moved += follow ? 1 : -1;
         _followers = Math.Max(0, (Followers ?? 0) + _moved);
+        if (follow && Kind == Bill)
+        {
+            await OfferInstallAsync();
+        }
     });
+
+    /// <summary>On a phone where the site is not installed, the page offers that now (design 8.34.3, js/lt2-install.js).</summary>
+    private async Task OfferInstallAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("lt2Install.followed");
+        }
+        catch (JSException)
+        {
+            // The script did not load: followed all the same.
+        }
+    }
 }

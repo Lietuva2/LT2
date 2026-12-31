@@ -1,0 +1,25 @@
+@inject IStringLocalizer<PageText> T
+@inject Lt2.Web.Services.PhoneNoticeOffer Notices
+
+@* Design 8.34.3 (owner, 2026-12-31): how to put the site on the home screen, where no page can open the browser's own window for it
+   (an iPhone or iPad, Firefox on Android). The browser's own <dialog> (design 8.16.8), served closed on every page of a member;
+   js/lt2-install.js opens it and shows the steps of this browser alone. *@
+<dialog class="dialog" id="install-steps" aria-labelledby="install-steps-title">
+    <div class="dialog__text stack stack--tight">
+        <h2 id="install-steps-title" tabindex="-1" autofocus>@T["Install.Title"]</h2>
+        <ol class="typed-list typed-list--numbered" data-install-for="apple" hidden>
+            <li>@T["Install.Apple.1"]</li>
+            <li>@T["Install.Apple.2"]</li>
+            <li>@T["Install.Apple.3"]</li>
+            <li>@T["Install.Apple.4"]@(Notices.On ? " " + T["Install.Apple.Notices"] : "")</li>
+        </ol>
+        <ol class="typed-list typed-list--numbered" data-install-for="android" hidden>
+            <li>@T["Install.Android.1"]</li>
+            <li>@T["Install.Android.2"]</li>
+            <li>@T["Install.Android.3"]</li>
+        </ol>
+    </div>
+    <div class="dialog__act">
+        <button type="button" class="btn" data-install-done>@T["Install.Close"]</button>
+    </div>
+</dialog>

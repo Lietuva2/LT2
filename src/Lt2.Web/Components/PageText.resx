@@ -26,6 +26,22 @@
   <data name="Nav.Usage" xml:space="preserve"><value>Lankomumas</value></data>
   <data name="Nav.Jobs" xml:space="preserve"><value>Foniniai darbai</value></data>
   <data name="Nav.StaffKey" xml:space="preserve"><value>Prisijungti darbuotojo prieigos raktu</value></data>
+  <data name="Install.Menu" xml:space="preserve"><value>Įdiegti telefone</value></data>
+  <data name="Install.Offer.Android" xml:space="preserve"><value>„Lietuva 2.0“ gali būti jūsų telefone kaip programėlė: atversite ją vienu paspaudimu.</value></data>
+  <data name="Install.Offer.Apple" xml:space="preserve"><value>Pridėkite „Lietuva 2.0“ prie pradžios ekrano: atversite ją vienu paspaudimu.</value></data>
+  <data name="Install.Offer.Apple.Notices" xml:space="preserve"><value>Pridėkite „Lietuva 2.0“ prie pradžios ekrano ir čia galėsite gauti pranešimus apie sekamus projektus.</value></data>
+  <data name="Install.Button.Android" xml:space="preserve"><value>Įdiegti</value></data>
+  <data name="Install.Button.Apple" xml:space="preserve"><value>Kaip pridėti</value></data>
+  <data name="Install.Title" xml:space="preserve"><value>Lietuva 2.0 telefone</value></data>
+  <data name="Install.Close" xml:space="preserve"><value>Uždaryti</value></data>
+  <data name="Install.Apple.1" xml:space="preserve"><value>Naršyklėje paspauskite „Share“ (kvadratas su rodykle aukštyn). Jei šio mygtuko nematote, jis yra naršyklės meniu.</value></data>
+  <data name="Install.Apple.2" xml:space="preserve"><value>Slinkite žemyn ir pasirinkite „Add to Home Screen“ (pridėti į pradžios ekraną).</value></data>
+  <data name="Install.Apple.3" xml:space="preserve"><value>Jei yra jungiklis „Open as Web App“ (atverti kaip programėlę), palikite jį įjungtą ir paspauskite „Add“.</value></data>
+  <data name="Install.Apple.4" xml:space="preserve"><value>Atverkite „Lietuva 2.0“ iš pradžios ekrano ir prisijunkite.</value></data>
+  <data name="Install.Apple.Notices" xml:space="preserve"><value>Pranešimus įjungsite paskyroje, dalyje „Sekimas ir laiškai“.</value></data>
+  <data name="Install.Android.1" xml:space="preserve"><value>Atverkite naršyklės meniu (⋮ arba ☰).</value></data>
+  <data name="Install.Android.2" xml:space="preserve"><value>Pasirinkite „Pridėti prie pagrindinio ekrano“ arba „Įdiegti“ (angliškai „Add to Home screen“ arba „Install“).</value></data>
+  <data name="Install.Android.3" xml:space="preserve"><value>Patvirtinkite, ir „Lietuva 2.0“ atsiras tarp telefono programėlių.</value></data>
   <data name="Nav.MpBills" xml:space="preserve"><value>Kreipimaisi</value></data>
   <data name="Footer.Label" xml:space="preserve"><value>Apie svetainę</value></data>
   <data name="Footer.Browse" xml:space="preserve"><value>Naršyti</value></data>
