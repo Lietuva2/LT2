@@ -49,6 +49,9 @@ internal static partial class BillTextPages
     [GeneratedRegex(@"(?is)<span\b[^>]*>\s*\d+\.\s*</span>(?<kind>[^<]*)<a\b[^>]*\bhref=""[^""]*documentId=(?<id>[0-9A-Za-z.]+)(?:&amp;|&)category=(?<category>[A-Z]+)[^""]*""", RegexOptions.CultureInvariant)]
     private static partial Regex RelatedRow();
 
+    [GeneratedRegex(@"(?s)<update id=""mainForm:accordionRight""><!\[CDATA\[(?<html>.*?)\]\]></update>.*</partial-response>\s*$", RegexOptions.CultureInvariant)]
+    private static partial Regex WholeTab();
+
     [GeneratedRegex(@"(?<date>\d{4}-\d{2}-\d{2})\s*$", RegexOptions.CultureInvariant)]
     private static partial Regex TrailingDate();
 
@@ -148,19 +151,19 @@ internal static partial class BillTextPages
     }
 
     /// <summary>
-    /// The documents the related-documents tab lists, in its order; null when the answer is not that tab (an empty list
-    /// when the tab lists none).
+    /// The documents the related-documents tab lists, in its order; null when the answer is not that tab or was cut before its end, as the
+    /// document it lacks may be the latest (an empty list when the tab lists none).
     /// </summary>
     public static IReadOnlyList<RelatedDocument>? Related(string answer)
     {
         ArgumentNullException.ThrowIfNull(answer);
-        if (!answer.Contains("<partial-response", StringComparison.Ordinal) || !answer.Contains(Accordion, StringComparison.Ordinal))
+        if (WholeTab().Match(answer) is not { Success: true } tab)
         {
             return null;
         }
 
         var documents = new List<RelatedDocument>();
-        foreach (Match row in RelatedRow().Matches(answer))
+        foreach (Match row in RelatedRow().Matches(tab.Groups["html"].Value))
         {
             var kind = Spaces().Replace(WebUtility.HtmlDecode(row.Groups["kind"].Value), " ").Trim();
             DateOnly? day = TrailingDate().Match(kind) is { Success: true } d

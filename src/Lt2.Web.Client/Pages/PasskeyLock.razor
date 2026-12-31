@@ -3,6 +3,7 @@
 @inject IMeApi MeApi
 @inject IIdentityConfirmationApi Identity
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 @* Design 6.2, "Speaking for an organisation": a representative's passkeys change only in a passkey session, or after the confirmed person was
    shown to be here again. This stands around "Sukurti prieigos raktą" (ChildContent): while the passkeys are locked it shows the
@@ -87,6 +88,7 @@ else
         var started = await Identity.StartAsync(new IdentityStartRequest { Purpose = IdentityPurposes.Passkey });
         if (Succeeded(started))
         {
+            await IdentityOrigin.KeepAsync(JS, Navigation);
             Navigation.NavigateTo(started.Value!.Url, forceLoad: true);
         }
     });

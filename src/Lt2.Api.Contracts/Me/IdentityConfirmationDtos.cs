@@ -31,7 +31,7 @@ public static class IdentityRoutes
 
     /// <summary>
     /// <see cref="AccountPart"/>, with the page the person comes from after the <c>#</c>, as a sign-in link has it (<see cref="LandingPath"/>): once
-    /// confirmed they go back to it. A path <see cref="LandingPath.Accept"/> does not take is left out.
+    /// confirmed they go back to it. It stays in that visit's address. A path <see cref="LandingPath.Accept"/> does not take is left out.
     /// </summary>
     public static string ConfirmLink(string? from) =>
         LandingPath.Accept(from) is { } path ? $"{AccountPart}&{LandingPath.Parameter}={Uri.EscapeDataString(path)}" : AccountPart;

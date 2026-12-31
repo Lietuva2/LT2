@@ -58,6 +58,17 @@ public sealed class RecordedBillTextTests
         BillTextPages.Comparison(related.Take(6)).ShouldBeNull();
     }
 
+    /// <summary>An answer that ends early may lack the latest document: it is no list, wherever it was cut.</summary>
+    [Fact]
+    public void A_related_documents_answer_cut_before_its_end_gives_no_list()
+    {
+        var whole = RecordedAgendaTests.Recorded("related-docs-2-response.xml.gz");
+        foreach (var last in new[] { "Teisės departamento išvada XVP-1375", "Lyginamasis variantas XVP-1375", "<update id=\"j_id__v_0:jakarta.faces.ViewState:1\">", "</changes>" })
+        {
+            BillTextPages.Related(whole[..(whole.IndexOf(last, StringComparison.Ordinal) + last.Length)]).ShouldBeNull(last);
+        }
+    }
+
     [Fact]
     public void A_comparison_version_keeps_what_the_bill_strikes_out_and_what_it_sets_in_bold()
     {

@@ -1,6 +1,7 @@
 @inherits InteractiveBase<UiText>
 @inject IIdentityConfirmationApi Identity
 @inject NavigationManager Navigation
+@inject IJSRuntime JS
 
 @* Design 6.2, "Confirming identity", on "Saugumas ir duomenys" (#identity): what confirming is for, what is kept of it, and the button that
    leads to the provider's page; once confirmed, the day, whether confirmed persons are counted now, and removing it. Read in the browser only. Without a provider only an
@@ -90,6 +91,7 @@
         var started = await Identity.StartAsync(new IdentityStartRequest { ShowName = _showName && _mine is { NameOffered: true } });
         if (Succeeded(started))
         {
+            await IdentityOrigin.KeepAsync(JS, Navigation);
             Navigation.NavigateTo(started.Value!.Url, forceLoad: true);
         }
     });

@@ -11,12 +11,9 @@ internal sealed class UnavailableBillTextSource : IBillTextSource
 {
     public bool CanRead => false;
 
-    public Task<IReadOnlyList<BillDocument>?> ReadAsync(string billNumber, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<BillDocument>?>(null);
+    public Task<BillReading> ReadAsync(string billNumber, CancellationToken cancellationToken) => Task.FromResult(BillReading.Nothing);
 
-    public Task<BillDocument?> ReadComparisonAsync(string billNumber, CancellationToken cancellationToken) => Task.FromResult<BillDocument?>(null);
-
-    public Task<bool> HasAddressAsync(string billNumber, CancellationToken cancellationToken) => Task.FromResult(false);
+    public Task<BillDocument?> ReadComparisonAsync(string billNumber, string? address, CancellationToken cancellationToken) => Task.FromResult<BillDocument?>(null);
 }
 
 /// <summary>

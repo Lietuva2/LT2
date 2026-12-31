@@ -115,25 +115,46 @@ public sealed class FakeNewestTexts : INewestBillTexts
 }
 
 /// <summary>A reader of the bills' official documents that serves what a test gives it: null for a bill means "unavailable".</summary>
-public sealed class FakeBillTexts : IBillTextSource
+public sealed class FakeBillTexts(DatabaseFixture database) : IBillTextSource
 {
     public ConcurrentDictionary<string, IReadOnlyList<BillDocument>?> Texts { get; } = new(StringComparer.Ordinal);
 
     public bool CanRead => true;
 
-    public Task<IReadOnlyList<BillDocument>?> ReadAsync(string billNumber, CancellationToken cancellationToken) =>
-        Task.FromResult(Texts.GetValueOrDefault(billNumber));
+    /// <summary>What happens while a bill's documents are read, once, by bill.</summary>
+    public ConcurrentDictionary<string, Func<Task>> WhileReading { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The documents a test gives, read for the bill's version as it was before <see cref="WhileReading"/>.</summary>
+    public async Task<BillReading> ReadAsync(string billNumber, CancellationToken cancellationToken)
+    {
+        var address = WithoutAddress.ContainsKey(billNumber) ? null : await AddressAsync(billNumber);
+        if (WhileReading.TryRemove(billNumber, out var happens))
+        {
+            await happens();
+        }
+
+        return new BillReading(address, Texts.GetValueOrDefault(billNumber) ?? []);
+    }
+
+    /// <summary>The bill's address as the Seimas data gave it, when it names a document that can be read; otherwise its invented text's.</summary>
+    public async Task<string> AddressAsync(string bill) =>
+        await database.ScalarAsync<string>("SELECT e_seimas_url FROM parliament.bill WHERE number = @b", ("b", bill)) is { } given
+            && BillTextAddresses.BillDocumentId(given) is not null ? given : Text(bill).Address!;
 
     /// <summary>The bills' comparison versions, read only when the first answer was "not enough"; every other bill has none.</summary>
     public ConcurrentDictionary<string, BillDocument> Comparisons { get; } = new(StringComparer.Ordinal);
 
-    public Task<BillDocument?> ReadComparisonAsync(string billNumber, CancellationToken cancellationToken) =>
-        Task.FromResult(Comparisons.GetValueOrDefault(billNumber));
+    public Task<BillDocument?> ReadComparisonAsync(string billNumber, string? address, CancellationToken cancellationToken)
+    {
+        ComparedFor.Enqueue((billNumber, address));
+        return Task.FromResult(Comparisons.GetValueOrDefault(billNumber));
+    }
+
+    /// <summary>The bills' versions whose comparison versions were asked for.</summary>
+    public ConcurrentQueue<(string Bill, string? Address)> ComparedFor { get; } = new();
 
     /// <summary>The bills whose text has no known address; every other bill has one.</summary>
     public ConcurrentDictionary<string, bool> WithoutAddress { get; } = new(StringComparer.Ordinal);
-
-    public Task<bool> HasAddressAsync(string billNumber, CancellationToken cancellationToken) => Task.FromResult(!WithoutAddress.ContainsKey(billNumber));
 
     /// <summary>A bill's comparison version, its changes marked (design 8.13).</summary>
     public static BillDocument Comparison(string bill) =>
@@ -171,7 +192,7 @@ public sealed class SummaryFactory(DatabaseFixture database) : Lt2Factory(databa
 
     public SummaryAssistant Assistant { get; } = new();
 
-    public FakeBillTexts TextSource { get; } = new();
+    public FakeBillTexts TextSource { get; } = new(database);
 
     public FakeNewestTexts Newest { get; } = new();
 
@@ -514,7 +535,7 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
             using var visitor = Summaries.NewBrowser();
             var made = await visitor.RecordAsync(AppealSteps.SecondBill);
             made.Description.ShouldBe(SummaryAssistant.Summary(AppealSteps.SecondBill));
-            made.DescriptionUrl.ShouldBe(FakeBillTexts.Text(AppealSteps.SecondBill).Address, "the bill's text, whose changes the comparison version shows");
+            made.DescriptionUrl.ShouldBe(await Summaries.TextSource.AddressAsync(AppealSteps.SecondBill), "the bill's text, whose changes the comparison version shows");
             (await visitor.RecordAsync(AppealSteps.ThirdBill)).Description.ShouldBeEmpty();
             (await Database.ScalarAsync<string>("SELECT outcome FROM appeals.summary_attempt WHERE bill_number = @b", ("b", AppealSteps.ThirdBill))).ShouldBe("insufficient");
         }
@@ -770,11 +791,56 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
     }
 
     /// <summary>
-    /// Design 8.13, 8.13.3: a newer version of the bill that comes while the provider answers was not read, also when the answer rests on
-    /// the explanatory note, whose address tells no version: nothing is stored, and the next run reads the bill as it is now.
+    /// Design 8.13, "What is sent": when only the comparison version fits, the answer names it, and the description still has the address of
+    /// the bill's version it was made from.
     /// </summary>
     [Fact]
-    public async Task A_version_that_comes_while_the_provider_answers_is_read_before_anything_is_stored()
+    public async Task An_answer_from_the_comparison_version_alone_has_the_bill_s_address()
+    {
+        var bill = AppealSteps.ThirdBill;
+        await FreshAsync();
+        using var visitor = Summaries.NewBrowser();
+        try
+        {
+            Summaries.Texts[bill] =
+            [
+                FakeBillTexts.Note(bill) with { Text = new string('a', 105_000) },
+                FakeBillTexts.Text(bill) with { Text = new string('b', 85_000) },
+            ];
+            Summaries.TextSource.Comparisons[bill] = FakeBillTexts.Comparison(bill) with { Text = new string('l', 150_000) };
+            Summaries.Assistant.Answers[bill] = "Iš pateikto teksto neaišku, ką projektas keičia.";
+            Summaries.Assistant.AnswersWithComparison[bill] = SummaryAssistant.Title(bill) + "\n\n" + SummaryAssistant.Summary(bill) + SummaryAssistant.Tail(bill, source: 1);
+            var address = await Summaries.TextSource.AddressAsync(bill);
+
+            (await RunAsync(Summaries)).Made.ShouldBe(1);
+
+            Summaries.Assistant.Asked.Last(a => a.BillNumber == bill).Documents.ShouldHaveSingleItem().Kind.ShouldBe(BillDocumentKinds.Comparison);
+            Summaries.TextSource.ComparedFor.Last().ShouldBe((bill, address), "the comparison version of the version read");
+            (await visitor.RecordAsync(bill)).DescriptionUrl.ShouldBe(address);
+        }
+        finally
+        {
+            Summaries.Texts.Clear();
+            Summaries.TextSource.Comparisons.Clear();
+            Summaries.Assistant.Answers.Clear();
+            Summaries.Assistant.AnswersWithComparison.Clear();
+            await FreshAsync();
+        }
+    }
+
+    /// <summary>
+    /// Design 8.13, 8.13.3: a version of the bill that comes during a try was not read, whatever the try ended in: a description (also one that
+    /// rests on the explanatory note, whose address tells no version), "not enough", an unusable answer, or no text at all. Nothing is stored
+    /// and the wait of the old version's outcome does not hold for the new one: the next run reads the bill as it is now. So it is with the
+    /// first address the Seimas data gives, which replaces none.
+    /// </summary>
+    [Theory]
+    [InlineData("made", false)]
+    [InlineData("insufficient", false)]
+    [InlineData("failed", false)]
+    [InlineData("unavailable", false)]
+    [InlineData("made", true)]
+    public async Task A_version_that_comes_during_a_try_is_read_on_the_next_run(string otherwise, bool first)
     {
         const string Second = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/00000000000000000000000000989112";
         var bill = AppealSteps.ThirdBill;
@@ -783,23 +849,40 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
         using var visitor = Summaries.NewBrowser();
         try
         {
-            Summaries.Texts[bill] = [FakeBillTexts.Note(bill), FakeBillTexts.Text(bill)];
-            Summaries.Assistant.WhileAnswering[bill] = () =>
-                Database.ExecuteAsync("UPDATE parliament.bill SET e_seimas_url = @u, version_changed_at = clock_timestamp() WHERE number = @b", ("u", Second), ("b", bill));
+            if (otherwise != "unavailable")
+            {
+                Summaries.Texts[bill] = [FakeBillTexts.Note(bill), FakeBillTexts.Text(bill)];
+            }
+
+            if (otherwise is "insufficient" or "failed")
+            {
+                Summaries.Assistant.Answers[bill] = otherwise == "failed" ? "Be pavadinimo." : "Iš pateikto teksto neaišku, ką projektas keičia.";
+            }
+
+            // While the texts are read when the provider is never asked, or when the bill has no address yet.
+            var during = otherwise == "unavailable" || first ? Summaries.TextSource.WhileReading : Summaries.Assistant.WhileAnswering;
+            during[bill] = () => Database.ExecuteAsync(
+                "UPDATE parliament.bill SET e_seimas_url = @u, version_changed_at = CASE WHEN @first THEN NULL ELSE clock_timestamp() END WHERE number = @b",
+                ("u", Second), ("first", first), ("b", bill));
             var asked = Summaries.Assistant.Asked.Count;
             (await RunAsync(Summaries)).Made.ShouldBe(0);
             (await visitor.RecordAsync(bill)).Description.ShouldBeEmpty();
             (await Database.ScalarAsync<string>("SELECT outcome FROM appeals.summary_attempt WHERE bill_number = @b", ("b", bill))).ShouldBe("overtaken");
 
-            // The next run asks again at once, and with no version coming meanwhile stores the answer.
-            (await RunAsync(Summaries)).Made.ShouldBe(1);
-            (Summaries.Assistant.Asked.Count - asked).ShouldBe(2);
-            (await visitor.RecordAsync(bill)).DescriptionFromNote.ShouldBeTrue();
+            // The next run tries again at once: with no version coming meanwhile it ends as it does, with the usual wait.
+            (await RunAsync(Summaries)).Made.ShouldBe(otherwise == "made" ? 1 : 0);
+            (Summaries.Assistant.Asked.Count - asked).ShouldBe(otherwise == "unavailable" ? 0 : 2);
+            (await visitor.RecordAsync(bill)).DescriptionFromNote.ShouldBe(otherwise == "made");
+            (await Database.ScalarAsync<string>("SELECT outcome FROM appeals.summary_attempt WHERE bill_number = @b", ("b", bill))).ShouldBe(otherwise);
+            (await Database.ScalarAsync<int>("SELECT round(extract(epoch FROM retry_after - tried_at) / 86400)::int FROM appeals.summary_attempt WHERE bill_number = @b", ("b", bill)))
+                .ShouldBe(otherwise == "failed" ? 1 : 7);
         }
         finally
         {
             await Database.ExecuteAsync("UPDATE parliament.bill SET e_seimas_url = @u, version_changed_at = NULL WHERE number = @b", ("u", before), ("b", bill));
             Summaries.Assistant.WhileAnswering.Clear();
+            Summaries.TextSource.WhileReading.Clear();
+            Summaries.Assistant.Answers.Clear();
             Summaries.Texts.Clear();
             await FreshAsync();
         }

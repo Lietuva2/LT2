@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
+using Lt2.Api.Contracts.Me;
 using Lt2.Web.Client;
+using Lt2.Web.Client.Components;
 
 namespace Lt2.ArchitectureTests;
 
@@ -7,7 +9,7 @@ namespace Lt2.ArchitectureTests;
 /// Design 8.22.1: nothing that is not strictly necessary is kept in the browser, and the privacy notice lists it all. The
 /// end-to-end storage test reads the browser; this one reads the code, so a script that starts storing something fails before
 /// any browser runs: only the theme's two scripts touch local storage (with <see cref="BrowserKeys.Theme"/>), only the script that
-/// takes what a link carries after the <c>#</c> and the sign-in steps and the page back from confirming one's identity, which read and remove it, touch session storage (with
+/// takes what a link carries after the <c>#</c>, the sign-in steps, which read and remove it, and the page confirming one's identity was started from (<see cref="IdentityOrigin"/>) touch session storage (with
 /// <see cref="BrowserKeys.Landing"/> and <see cref="BrowserKeys.InvitationCode"/>), and no script writes a cookie.
 /// </summary>
 public sealed partial class BrowserStorageTests
@@ -28,7 +30,7 @@ public sealed partial class BrowserStorageTests
     public void Only_the_theme_scripts_the_invitation_script_and_the_pages_that_lead_back_use_the_browsers_storage()
     {
         var users = Sources().Where(f => Storage().IsMatch(StripComments(File.ReadAllText(f.FullName)))).Select(f => f.Name).Order(StringComparer.Ordinal).ToList();
-        users.ShouldBe(["IdentityReturn.razor", "SignInFlow.razor", "lt2-invitation.js", "lt2-theme-blazor.js", "lt2-theme.js"]);
+        users.ShouldBe(["IdentityOrigin.cs", "SignInFlow.razor", "lt2-invitation.js", "lt2-theme-blazor.js", "lt2-theme.js"]);
     }
 
     /// <summary>
@@ -65,13 +67,18 @@ public sealed partial class BrowserStorageTests
         form.ShouldNotContain("setItem", Case.Sensitive, "a code typed into the form is sent, not kept");
     }
 
+    /// <summary>Kept only with the mark that tells it from a sign-in's; the script leaves it in the address of the page that link leads to.</summary>
     [Fact]
-    public void The_page_back_from_confirming_only_reads_and_removes_the_page_to_go_back_to()
+    public void Confirming_ones_identity_keeps_only_the_page_to_go_back_to()
     {
-        var page = File.ReadAllText(Path.Combine(Root.FullName, "src", "Lt2.Web.Client", "Pages", "IdentityReturn.razor"));
-        Regex.Matches(page, @"sessionStorage\.\w+"", ([\w.]+)").Select(m => m.Value).ShouldBe(
-            ["sessionStorage.getItem\", BrowserKeys.Landing", "sessionStorage.removeItem\", BrowserKeys.Landing"]);
-        page.ShouldNotContain("localStorage");
+        var origin = File.ReadAllText(Path.Combine(Root.FullName, "src", "Lt2.Web.Client", "Components", "IdentityOrigin.cs"));
+        Regex.Matches(origin, @"sessionStorage\.\w+"", ([\w.]+)").Select(m => m.Groups[1].Value).Distinct().ShouldBe(["BrowserKeys.Landing"]);
+        Regex.Matches(origin, @"sessionStorage\.setItem"", ([^)]+)\)").ShouldHaveSingleItem().Groups[1].Value.ShouldBe("BrowserKeys.Landing, Mark + from");
+        origin.ShouldNotContain("localStorage");
+        LandingPath.Accept(IdentityOrigin.Mark + "/seimas/XVP-0412").ShouldBeNull("signing in does not go there");
+
+        File.ReadAllText(Path.Combine(Root.FullName, "src", "Lt2.Web", "wwwroot", "js", "lt2-invitation.js"))
+            .ShouldContain($"CONFIRMING = '{IdentityRoutes.AccountPart.Split('#')[0]}'");
     }
 
     [Fact]

@@ -403,25 +403,26 @@ internal static class AiDraftRules
     }
 
     /// <summary>
-    /// The documents of the second try, after the first was "not enough" or lacked the comparison version (design 8.13): the comparison version with the first
-    /// try's documents before it, a longer one left out when they would pass <see cref="ReadMaxLength"/> together. Null without
+    /// The documents of the second try, after the first was "not enough" or lacked the comparison version (design 8.13): the
+    /// comparison version with the first try's documents before it. When they would pass <see cref="ReadMaxLength"/> together,
+    /// the bill's text is kept before the explanatory note, which alone was not enough. Null without
     /// a comparison version that can be sent: there is nothing more to show the assistant.
     /// </summary>
     public static IReadOnlyList<BillDocument>? WithComparison(IReadOnlyList<BillDocument> documents, BillDocument? comparison) =>
-        comparison is not null && Sendable([comparison, .. documents]) is { Count: > 0 } sent && sent[0].Kind == BillDocumentKinds.Comparison
-            ? [.. sent.Skip(1), sent[0]]
-            : null;
+        comparison is not null && Sendable([comparison, .. documents.OrderBy(d => d.Kind == BillDocumentKinds.BillText ? 0 : 1)]) is { Count: > 0 } sent
+            && sent[0].Kind == BillDocumentKinds.Comparison
+                ? [.. sent.Skip(1).OrderBy(d => d.Kind == BillDocumentKinds.BillText ? 1 : 0), sent[0]]
+                : null;
 
     /// <summary>
     /// The address of the document an answer rests on (from 1). The comparison version shows the bill's own changes, so an
-    /// answer that names it has the bill's text beside it when that was read: the version a description is later compared by.
+    /// answer that names it has the address of the bill's version all were read for (<see cref="BillReading.Address"/>), whether
+    /// or not its text was sent: the version a description is later compared by.
     /// </summary>
-    public static string? SourceAddress(IReadOnlyList<BillDocument> documents, int source)
+    public static string? SourceAddress(IReadOnlyList<BillDocument> documents, int source, string? billAddress)
     {
         var named = documents[source - 1];
-        return named.Kind == BillDocumentKinds.Comparison
-            ? (documents.FirstOrDefault(d => d.Kind == BillDocumentKinds.BillText) ?? named).Address
-            : named.Address;
+        return named.Kind == BillDocumentKinds.Comparison ? billAddress ?? named.Address : named.Address;
     }
 
     /// <summary>

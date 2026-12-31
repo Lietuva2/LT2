@@ -167,6 +167,12 @@ public sealed class DescriptionChecksTests(DatabaseFixture database) : Descripti
         using var visitor = NewBrowser();
         (await visitor.RecordAsync(Considered)).DescriptionCompared.ShouldBeTrue();
 
+        // The first version's address written another way is in the history, and asks for no other check.
+        await RewriteAsync(First + "/");
+        (await RowAsync()).ShouldBeNull("compared with the second version already");
+        (await visitor.RecordAsync(Considered)).DescriptionCompared.ShouldBeTrue();
+        WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/seimas/" + Considered + "/istorija")).ShouldContain(First + "/");
+
         // A third version is due a check of its own; the first one stays behind.
         const string Third = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/00000000000000000000000000989103";
         await Database.ExecuteAsync("UPDATE parliament.bill SET e_seimas_url = @u, version_changed_at = clock_timestamp() WHERE number = @n", ("u", Third), ("n", Considered));

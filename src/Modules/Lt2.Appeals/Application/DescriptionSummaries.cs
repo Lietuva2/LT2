@@ -99,34 +99,33 @@ internal sealed class DescriptionSummaries(
                 break;
             }
 
-            var version = await VersionChangedAtAsync(bill.Number, cancellationToken);
-            var documents = AiDraftRules.Sendable(await texts.ReadAsync(bill.Number, cancellationToken));
-            if (documents.Count == 0)
+            var reading = await texts.ReadAsync(bill.Number, cancellationToken);
+            reading = reading with { Documents = AiDraftRules.Sendable(reading.Documents) };
+            if (reading.Documents.Count == 0)
             {
                 // Over-long text is not cut (design 8.11.4); like a missing one, it waits seven days. A bill whose address nobody
                 // knows yet waits one: the address may come with the next agenda.
-                var outcome = await texts.HasAddressAsync(bill.Number, cancellationToken) ? SummaryOutcomes.Unavailable : SummaryOutcomes.NoAddress;
-                await AttemptAsync(bill.Number, outcome, askedProvider: false, cancellationToken);
+                await NotMadeAsync(bill.Number, reading, reading.Address is null ? SummaryOutcomes.NoAddress : SummaryOutcomes.Unavailable, askedProvider: false, cancellationToken);
                 continue;
             }
 
             asked++;
-            var (_, read, sent) = await DescriptionDrafting.AskAsync(assistant, texts, bill, documents, DraftPurpose.Summary, cancellationToken);
+            var (_, read, sent) = await DescriptionDrafting.AskAsync(assistant, texts, bill, reading, DraftPurpose.Summary, cancellationToken);
             if (read.Kind == DraftAnswerKind.Invalid)
             {
                 logger.LogWarning("AI summary for bill {Bill} not made: the provider gave no usable answer ({Problem})", bill.Number, read.Problem);
-                await AttemptAsync(bill.Number, SummaryOutcomes.Failed, askedProvider: true, cancellationToken);
+                await NotMadeAsync(bill.Number, reading, SummaryOutcomes.Failed, askedProvider: true, cancellationToken);
                 continue;
             }
 
             if (read.Kind == DraftAnswerKind.NotEnough)
             {
                 logger.LogInformation("AI summary for bill {Bill} not made: the official text is not enough", bill.Number);
-                await AttemptAsync(bill.Number, SummaryOutcomes.Insufficient, askedProvider: true, cancellationToken);
+                await NotMadeAsync(bill.Number, reading, SummaryOutcomes.Insufficient, askedProvider: true, cancellationToken);
                 continue;
             }
 
-            if (await StoreAsync(bill.Number, read, sent, version, wanted, cancellationToken))
+            if (await StoreAsync(bill.Number, read, reading with { Documents = sent }, wanted, cancellationToken))
             {
                 made++;
             }
@@ -192,17 +191,17 @@ internal sealed class DescriptionSummaries(
     /// <summary>
     /// Stores the summary as the bill's description, creating the record if needed (closed for a finished bill members asked
     /// about, as a moderator's description does), unless a person wrote or removed one
-    /// meanwhile, or the bill got a newer version after <paramref name="version"/>, which the texts read do not hold: the next run then reads
+    /// meanwhile, or the bill has another version by now than <paramref name="reading"/> was read for: the next run then reads
     /// that one. Under the bill's lock, so a moderator's description cannot be written over (design 6.8). The address is
     /// the one of the document the answer named (<see cref="AiDraftRules.SourceAddress"/>), when the description's address rule accepts it; the answer's statement is
     /// in the public history with it (design 8.13). Audited with the system as the actor: the bill, the model, the time;
     /// never the text.
     /// </summary>
-    private async Task<bool> StoreAsync(string billNumber, DraftAnswer answer, IReadOnlyList<BillDocument> documents, DateTimeOffset? version, bool asked, CancellationToken ct)
+    private async Task<bool> StoreAsync(string billNumber, DraftAnswer answer, BillReading reading, bool asked, CancellationToken ct)
     {
         var title = answer.Title!;
         var summary = answer.Description!;
-        var documentAddress = AiDraftRules.SourceAddress(documents, answer.Source);
+        var documentAddress = AiDraftRules.SourceAddress(reading.Documents, answer.Source, reading.Address);
         var address = documentAddress is not null && RecordRules.CheckDescriptionUrl(documentAddress) is null ? RecordRules.NormaliseDescriptionUrl(documentAddress) : null;
         var model = await settings.GetAsync(SettingKeys.AiDraftModel, ct);
         await using var db = await contexts.CreateDbContextAsync(ct);
@@ -213,7 +212,7 @@ internal sealed class DescriptionSummaries(
         var touched = record is not null && await db.Revisions.AnyAsync(
             r => r.EntityKind == "record" && r.EntityId == record.Id && r.Field == "description" && r.ChangedByUserId != null, ct);
         if (record is null || !SummaryRules.IsDue(record.Status, record.Description, touched, null, now, asked)
-            || await VersionChangedAtAsync(billNumber, ct) != version)
+            || await IsOvertakenAsync(billNumber, reading, ct))
         {
             await transaction.RollbackAsync(ct);
             await AttemptAsync(billNumber, SummaryOutcomes.Overtaken, askedProvider: true, ct);
@@ -233,7 +232,7 @@ internal sealed class DescriptionSummaries(
         record.DescriptionSource = DescriptionSources.Ai;
         record.DescriptionUrl = address;
         record.DescriptionComparedAt = null;
-        record.ExplanatoryNoteUrl = RecordRules.ExplanatoryNoteUrl(documents) ?? record.ExplanatoryNoteUrl;
+        record.ExplanatoryNoteUrl = RecordRules.ExplanatoryNoteUrl(reading.Documents) ?? record.ExplanatoryNoteUrl;
         record.DescriptionAt = now;
         record.ChangedAt = now;
         await BillCards.WriteAsync(db, bills, billNumber, title, ct); // the search copy holds the readable title (design 8.12.5)
@@ -246,9 +245,16 @@ internal sealed class DescriptionSummaries(
         return true;
     }
 
-    /// <summary>When the site was last given another version of the bill (design 8.13.3), noted before its texts are read; null while the first one stands.</summary>
-    private async Task<DateTimeOffset?> VersionChangedAtAsync(string billNumber, CancellationToken ct) =>
-        (await checkpoints.ForBillsAsync([billNumber], ct)).GetValueOrDefault(billNumber)?.VersionChangedAt;
+    /// <summary>Whether the bill's version now is another than the one read (design 8.13.3), or came when none was known.</summary>
+    private async Task<bool> IsOvertakenAsync(string billNumber, BillReading reading, CancellationToken ct) =>
+        (await checkpoints.ForBillsAsync([billNumber], ct)).GetValueOrDefault(billNumber)?.VersionUrl is { } current && !BillTextAddresses.Same(current, reading.Address);
+
+    /// <summary>
+    /// A try that made nothing, with the wait its outcome sets; that wait is the read version's, so a bill that has another one by now is
+    /// tried again on the next run.
+    /// </summary>
+    private async Task NotMadeAsync(string billNumber, BillReading reading, string outcome, bool askedProvider, CancellationToken ct) =>
+        await AttemptAsync(billNumber, await IsOvertakenAsync(billNumber, reading, ct) ? SummaryOutcomes.Overtaken : outcome, askedProvider, ct);
 
     private async Task AttemptAsync(string billNumber, string outcome, bool askedProvider, CancellationToken ct)
     {

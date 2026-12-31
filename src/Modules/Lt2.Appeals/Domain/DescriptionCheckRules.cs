@@ -89,6 +89,13 @@ internal static class DescriptionCheckRules
     }
 
     /// <summary>
+    /// When a description was given the document it is made from, by the changes of its address: the last one that named another
+    /// document. The same document's address written another way (a slash, a query) gives it nothing new.
+    /// </summary>
+    public static DateTimeOffset? AddressedAt(IEnumerable<(string? From, string? To, DateTimeOffset At)> changes) =>
+        changes.Where(c => !BillTextAddresses.Same(c.From, c.To)).Max(c => (DateTimeOffset?)c.At);
+
+    /// <summary>
     /// The bill has a newer version than the description was made from: since the site was given it, or, for a description made from an
     /// earlier version when the newer one was there already, since the description was given its address (any later look answers it).
     /// </summary>

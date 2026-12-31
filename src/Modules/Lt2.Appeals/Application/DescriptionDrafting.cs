@@ -9,19 +9,20 @@ internal sealed record DescriptionAnswer(Result<string> Raw, DraftAnswer Read, I
 /// <summary>
 /// Asking the assistant for a bill's description from the documents the server read (design 8.11.4, 8.13), the same for the
 /// summary job and a moderator's draft: from the explanatory note and the bill's text; and once more with the comparison version
-/// (lyginamasis variantas) when the bill has one and the assistant answers that those are not enough, or describes the bill but
-/// says that it lacked that version (owner, 2026-12-30 and 2026-12-31). A description already given stands when the second
-/// answer is not one.
+/// (lyginamasis variantas) of the same version of the bill, when it has one and the assistant answers that those are not enough,
+/// or describes the bill but says that it lacked that version (owner, 2026-12-30 and 2026-12-31). A description already given
+/// stands when the second answer is not one.
 /// </summary>
 internal static class DescriptionDrafting
 {
     public static async Task<DescriptionAnswer> AskAsync(
-        IAiAssistant assistant, IBillTextSource texts, BillFacts bill, IReadOnlyList<BillDocument> documents, DraftPurpose purpose, CancellationToken cancellationToken)
+        IAiAssistant assistant, IBillTextSource texts, BillFacts bill, BillReading reading, DraftPurpose purpose, CancellationToken cancellationToken)
     {
+        var documents = reading.Documents;
         var first = await OnceAsync(assistant, bill, documents, purpose, cancellationToken);
         if ((first.Read.Kind != DraftAnswerKind.NotEnough && !first.Read.WantsComparison)
             || documents.Any(d => d.Kind == BillDocumentKinds.Pasted) // a moderator who pastes a text chose what is read
-            || AiDraftRules.WithComparison(documents, await texts.ReadComparisonAsync(bill.Number, cancellationToken)) is not { } more)
+            || AiDraftRules.WithComparison(documents, await texts.ReadComparisonAsync(bill.Number, reading.Address, cancellationToken)) is not { } more)
         {
             return first;
         }

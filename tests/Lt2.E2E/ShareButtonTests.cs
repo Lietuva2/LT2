@@ -90,6 +90,45 @@ public sealed class ShareButtonTests : E2ETest
         (await page.EvaluateAsync<bool>("() => window.opened === true")).ShouldBeTrue();
     }
 
+    /// <summary>
+    /// "Pakviesti kitus" begins its copy during the press and has the link only once the server answers (<c>window.lt2Share</c>). "Dalintis",
+    /// or another invitation, pressed meanwhile is the later wish: the personal link that comes after it is never on the clipboard.
+    /// </summary>
+    [E2EFact]
+    public async Task An_invitation_link_that_comes_late_never_replaces_the_one_copied_after_it()
+    {
+        await using var context = await (await E2ERun.BrowserAsync()).NewContextAsync(new() { IgnoreHTTPSErrors = true });
+        await context.AddInitScriptAsync(Recorded + """
+            navigator.clipboard.write = async items => { window.waiting = (window.waiting ?? 0) + 1; try { copied.push(await (await items[0].getType('text/plain')).text()); } finally { window.waiting--; } };
+            """);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(Base + Bill, new() { WaitUntil = WaitUntilState.Load });
+        Task<string> CopiedAsync() => page.EvaluateAsync<string>("() => copied.splice(0).join()");
+        Task<string> LateAsync(int press) => page.EvaluateAsync<string>(
+            "async press => JSON.stringify([await lt2Share.sheet('/seimas/XVP-0412#kodas=ABCD-EFGH', null, press), await lt2Share.copy('/seimas/XVP-0412#kodas=ABCD-EFGH', press)])", press);
+
+        var invited = await page.EvaluateAsync<int>("() => lt2Share.begin()");
+        await page.Locator("#share").ClickAsync();
+        await Assertions.Expect(page.Locator(".share [role=status]")).ToHaveTextAsync("Nuoroda nukopijuota.");
+        (await LateAsync(invited)).ShouldBe("[null,null]");
+        (await page.EvaluateAsync<bool>("press => lt2Share.drop(press)", invited)).ShouldBeTrue("nothing to say of a press another followed");
+        (await CopiedAsync()).ShouldBe(Base + Bill);
+
+        // Two invitations: the second alone is copied, once.
+        var first = await page.EvaluateAsync<int>("() => lt2Share.begin()");
+        var second = await page.EvaluateAsync<int>("() => lt2Share.begin()");
+        (await LateAsync(first)).ShouldBe("[null,null]");
+        (await LateAsync(second)).ShouldBe("[false,true]");
+        (await CopiedAsync()).ShouldBe(Base + Bill + "#kodas=ABCD-EFGH");
+
+        // A link that could not be read, or a page left: the copy begun with the press ends.
+        var failed = await page.EvaluateAsync<int>("() => lt2Share.begin()");
+        (await page.EvaluateAsync<bool>("press => lt2Share.drop(press)", failed)).ShouldBeFalse();
+        await page.WaitForFunctionAsync("() => waiting === 0");
+        (await LateAsync(failed)).ShouldBe("[null,null]");
+        (await CopiedAsync()).ShouldBeEmpty();
+    }
+
     [E2EFact]
     public async Task On_a_computer_it_copies_the_link_or_shows_it_when_copying_is_refused()
     {

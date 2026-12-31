@@ -196,7 +196,7 @@ change shows beside older arguments too.
 read: country, personal code, age over 18; nothing else) and `TrialPersonProvider` (`Identity:InventedProvider`, refused without `Demo:Allowed`), `PersonKeys`
 (the hash; `Security:PersonHashKey`), rules `PersonConfirmationRules`; every write that depends on who is confirmed, the account's deletion included, under `IdentityLocks.ConfirmationsAsync`; tables `person_confirmation`, `person_confirmation_attempt`.
 Routes `GET|DELETE /me/identity`, `POST /me/identity/start|complete` (`IdentityRoutes`), administrators' `POST /admin/accounts/identity/confirm|remove` (`IdentityByHandEndpoints`, the form `AccountIdentity` on "Paskyros"); pages `MyIdentity` (`#identity` on "Saugumas ir
-duomenys"), `IdentityReturn` (`/paskyra/tapatybe`, an island: it posts `state` and `code`, drops them from the address and leads back to where confirming was started: links to confirming are `IdentityRoutes.ConfirmLink(path)`, the way back `AfterConfirming`; forms on
+duomenys"), `IdentityReturn` (`/paskyra/tapatybe`, an island: it posts `state` and `code`, drops them from the address and leads back to where confirming was started: links to confirming are `IdentityRoutes.ConfirmLink(path)`, whose page stays in the address until `IdentityOrigin.KeepAsync` puts it, marked, in the tab at the press that starts; `IdentityOrigin.TakeAsync` reads it back; the way back `AfterConfirming`; forms on
 that page post to `FormAddress`, never the query) and `InventedIdentity` (`/paskyra/tapatybe/bandymas`). Appeals is told through `IConfirmedPersons` in Identity's
 transaction; `ConfirmedPersons`, `ConfirmedCounts` and `ConfirmedRules` count at night (job `confirmed-counts`, 03:35) into
 `bill_record.confirmed_for|against` and `confirmed_support`, read as `SideCounts.ForConfirmed|AgainstConfirmed` and shown by `SideConfirmed`; none read or counted while `Identity:Enabled` is off (`SettingRules.ConfirmedMinimumAsync`, null then; `IdentityConfirmationResponse.Counting` for the account's part).
@@ -958,11 +958,11 @@ The line of what the approval changed, on the agenda page and the front page (de
   `Confirmed`, `Statement`); `RecordHistory.razor` shows them (`.history-url` "A → B" through `OfficialLink`,
   `.history-statement` through `TypedText`, " · aprašymas patvirtintas be pakeitimų"). The moderators' log keeps its own
   copy. The summary job's entry carries the AI's statement.
-- **The AI's document choice and statement** (design 8.11.4, 8.13, owner 2026-11-25): `IBillTextSource.ReadAsync` gives
-  `BillDocument`s (`BillDocumentKinds`: explanatory note, bill text; `pasted` for the form's text); on a "not enough" answer,
+- **The AI's document choice and statement** (design 8.11.4, 8.13, owner 2026-11-25): `IBillTextSource.ReadAsync` gives a
+  `BillReading`: the address of the version read (null while none is known) and its `BillDocument`s (`BillDocumentKinds`: explanatory note, bill text; `pasted` for the form's text); on a "not enough" answer,
   or a valid one with `DraftAnswer.WantsComparison` (the line "Lyginamasis variantas: reikia", or a statement naming that version),
-  `DescriptionDrafting.AskAsync` (the job's and the draft's one way to ask) reads `ReadComparisonAsync` (the comparison version, `MarkedText`)
-  and asks once more (`AiDraftRules.WithComparison`; an answer naming it gets the bill's text's address, `SourceAddress`);
+  `DescriptionDrafting.AskAsync` (the job's and the draft's one way to ask) reads `ReadComparisonAsync` for that address (the comparison version, `MarkedText`)
+  and asks once more (`AiDraftRules.WithComparison`, which drops the note before the bill's text; an answer naming it gets the bill's text's address, `SourceAddress`);
   `AiDraftRules.Sendable` keeps them whole within 200 000 characters together (`ReadMaxLength`; pasted text 20 000,
   `SourceMaxLength`); `ClaudeDraftMapping.UserMessage` numbers them in `<document>` elements; `DraftAnswers.Read(answer, documents)` wants the title, the description, `Šaltinis: N` and
   `Paaiškinimas:` with the statement, or it is a failure. The draft (`DescriptionDraftResponse.Statement`,
@@ -976,11 +976,11 @@ The line of what the approval changed, on the agenda page and the front page (de
   (`DescriptionCheckRules.ComparedSince`: a checkpoint of 8.13.3 passed after the address was given, and the text was made anew or checked after it;
   kept in `bill_record.description_compared_at` by `DescriptionCheckReads.KeepComparedAsync`, so a third version does not undo it).
   Whether two addresses are one e-seimas document is `BillTextAddresses.Same` (SharedKernel), never a comparison of the strings.
-  A version that comes while the provider answers (`BillCheckpoints.VersionChangedAt`) makes the summary `overtaken`, asked again on the next run.
+  A version, or a first address, that comes during a try (`BillCheckpoints.VersionUrl` is not the reading's address) makes it `overtaken`, however it ended, and it is asked again on the next run.
   The reader is `Lt2.Parliament` `Import/BillTexts/BillTextReader` (pure page reading in `BillTextPages`), added to both
   hosts by `AddParliamentBillTexts` (it replaces Appeals' `UnavailableBillTextSource`); `CanRead` = `ESeimas:BaseAddress`
   set. A bill without `e_seimas_url` is searched for by its number (`BillSearch`, the field ending `:paramAdoptionNo`; the TAP
-  row of the latest revision) and the address stored; `HasAddressAsync` tells the job which wait applies. Tests:
+  row of the latest revision) and the address stored, unless the import stored one meanwhile, which is then read. Tests:
   `RecordedSearchTests`, `RecordedBillTextTests` (import, on the recorded e-seimas pages), `BillTextReadingTests` (integration, a
   stand-in e-seimas); the job and the draft use stand-in readers.
 - **An AI agent in the moderator's form** (design 8.13, owner 2026-11-25): "describe" has a checkbox
@@ -1496,13 +1496,14 @@ The line of what the approval changed, on the agenda page and the front page (de
 - "Dalintis" under the title of a page about one thing (owner, 2026-12-29 and 2026-12-30; which pages: design 8.11.5):
   `Components/Layout/ShareButton.razor` (`#share`, server-rendered, for everyone; in `.follow-line__do`, or `.share-line` on a page without
   that line) with `js/lt2-share.js`: `navigator.share` on a touch screen, else the clipboard, else the address shown. It shares
-  `data-share`, the thing's plain path, never the address bar's. `VisitorIslandTests`, `LinkPreviewTests` (what is shared is what the
+  `data-share`, the thing's plain path, never the address bar's. Presses are numbered (`lt2Share.begin`, shared with "Pakviesti kitus"): only the last
+  one copies or opens the sheet, and `lt2Share.drop` ends a promised copy whose link never came. `VisitorIslandTests`, `LinkPreviewTests` (what is shared is what the
   preview shows), `ShareButtonTests` (E2E).
 - The share line, "Pakviesti kitus" (owner, 2026-11-17: "Facebook only shows the 'Prisijungti' page"): the bill's own address with the
   member's code after the `#` (`LandingPath.ShareLink(code, path)`: `/seimas/XVP-0412#kodas=…`; the plain address when the
   code is off or used up, with `Share.NoLink`); the same link whichever side. The front page's "Jūsų projektai" and an
   organisation's per-bill links (`OrganisationBillLinkResponse.Link`, its own code) are made the same way.
-  `js/lt2-invitation.js` (every page, before blazor.web.js) moves a `#kodas=` into session storage `lt2.invitation-code`, a `#tikslas=` into `lt2.return-path`, and both out of the
+  `js/lt2-invitation.js` (every page, before blazor.web.js) moves a `#kodas=` into session storage `lt2.invitation-code`, a `#tikslas=` into `lt2.return-path` (not on "Saugumas ir duomenys", see "Confirming one's identity"), and both out of the
   address bar (`history.replaceState`, other `#` parameters kept); the sign-in form sends the code with the
   address, `SignInFlow` sends it again with the last step and forgets it after that or a sign-in to a finished account. The old query forms
   (`?kodas=`, `?tikslas=`) are not read (owner: "we don't need old links to work").

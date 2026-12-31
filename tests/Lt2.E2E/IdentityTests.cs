@@ -73,7 +73,7 @@ public sealed class IdentityTests(AdministratorFixture administrator) : E2ETest,
         await admin.Locator("#acc-identity-address").FillAsync(email);
         await admin.Locator("#acc-identity-code").FillAsync(NewPerson());
         await confirm.ClickAsync();
-        await Assertions.Expect(admin.GetByText("Į skaičius žmogus bus įtrauktas naktį.")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
+        await Assertions.Expect(admin.GetByText("Į skaičius žmogus bus įtrauktas naktį")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
 
         await page.ReloadAsync();
         await Assertions.Expect(page.Locator("#identity-confirmed")).ToContainTextAsync("Pagal asm", new() { Timeout = E2ESteps.Slow });
@@ -103,7 +103,7 @@ public sealed class IdentityTests(AdministratorFixture administrator) : E2ETest,
             await Assertions.Expect(identity).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
             await Assertions.Expect(page.Locator("#confirm-address")).ToHaveCountAsync(0);
             await identity.ClickAsync();
-            await page.WaitForURLAsync(new Regex("/paskyra/saugumas#identity$"), new() { Timeout = E2ESteps.Slow });
+            await page.WaitForURLAsync(new Regex("/paskyra/saugumas#identity&tikslas=[^&]+$"), new() { Timeout = E2ESteps.Slow });
             await AnswerAtProviderAsync(page, page.Locator("#identity-start"), person);
 
             // 2. Then, back on the organisation's page, the passkey: made and signed in with in place.
@@ -143,6 +143,46 @@ public sealed class IdentityTests(AdministratorFixture administrator) : E2ETest,
         {
             await administrator.RestoreSettingAsync(before);
         }
+    }
+
+    /// <summary>
+    /// Design 6.2: the page to go back to is the visit's that carried it. One left without confirming, before or at the provider, leads
+    /// neither a later visit nor a sign-in away.
+    /// </summary>
+    [E2EFact]
+    public async Task A_page_confirming_was_not_finished_from_is_not_gone_back_to_later()
+    {
+        const string FromBill = "/paskyra/saugumas#identity&tikslas=%2Fseimas%2FXVP-0412";
+        await using var member = await PasskeyBrowser.StartAsync("native");
+        var page = member.Page;
+        await PasskeyTests.RegisterAsync(page, "Apsigalvojanti Narė");
+        var start = page.Locator("#identity-start");
+        Task<string?> KeptAsync() => page.EvaluateAsync<string?>("() => sessionStorage.getItem('lt2.return-path')");
+
+        // Come from a bill, and left again: nothing is kept.
+        await page.GotoAsync(Base + "/projektai");
+        await page.GotoAsync(Base + FromBill);
+        await Assertions.Expect(start).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
+        (await KeptAsync()).ShouldBeNull();
+
+        // Given up at the provider, then a visit of its own: its answer leads back to that visit, refused and retried or not.
+        await start.ClickAsync();
+        await page.WaitForURLAsync(new Regex(@"/paskyra/tapatybe/bandymas\?"), new() { Timeout = E2ESteps.Slow });
+        (await KeptAsync()).ShouldBe("identity:/seimas/XVP-0412");
+        await page.GotoAsync(Base + "/paskyra/saugumas");
+        await AnswerAtProviderAsync(page, start, "9001");
+        await Assertions.Expect(page.Locator("#identity-failed")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
+        await Assertions.Expect(page.Locator("#identity-back")).ToHaveCountAsync(0);
+
+        // From the bill again: refused, retried from there, and back on the bill.
+        await page.GotoAsync(Base + "/projektai");
+        await page.GotoAsync(Base + FromBill);
+        await AnswerAtProviderAsync(page, start, "9001");
+        await Assertions.Expect(page.Locator("#identity-back")).ToHaveAttributeAsync("href", "/seimas/XVP-0412", new() { Timeout = E2ESteps.Slow });
+        await page.Locator("#identity-to-account").ClickAsync();
+        await AnswerAtProviderAsync(page, start, NewPerson());
+        await page.WaitForURLAsync(Base + "/seimas/XVP-0412#side-confirmed", new() { Timeout = E2ESteps.Slow });
+        (await KeptAsync()).ShouldBeNull();
     }
 
     /// <summary>Presses <paramref name="start"/>, answers as the invented <paramref name="person"/> on the provider's page and is sent back.</summary>
