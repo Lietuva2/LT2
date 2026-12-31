@@ -37,6 +37,7 @@
   --slate-tint: #dfe4e1;
   --slate-ink: #48554f;
   --said: #e8ece9;      /* a text on a side: the bubble of an argument, of an organisation's position */
+  --answer: #d3e8d7;    /* an MP's response: its bubble */
   --leaf-tint: #e4f2d3;
   --leaf-ink: #2c540f;
   --brand-deep: #154d29;
@@ -114,7 +115,7 @@
     --slate: #6d7872; --leaf: #8fd158; --brand: #3f9a5c;
     --ground: #0e1411; --sheet: #17201b; --sheet-2: #1e2923;
     --ink: #e8efea; --ink-2: #b4c1b9; --ink-3: #8d9a93; --rule: #2d3a33;
-    --slate-tint: #242e29; --slate-ink: #b4c1b9; --said: #2e3b34;
+    --slate-tint: #242e29; --slate-ink: #b4c1b9; --said: #2e3b34; --answer: #24402e;
     --leaf-tint: #21331a; --leaf-ink: #bfe89b;
     --brand-deep: #123d22; --brand-tint: #1b2e22;
     --action: #2a7d45; --action-hover: #2e8449; --action-ink: #ffffff; --link: #82d196;
@@ -137,7 +138,7 @@
   --slate: #6d7872; --leaf: #8fd158; --brand: #3f9a5c;
   --ground: #0e1411; --sheet: #17201b; --sheet-2: #1e2923;
   --ink: #e8efea; --ink-2: #b4c1b9; --ink-3: #8d9a93; --rule: #2d3a33;
-  --slate-tint: #242e29; --slate-ink: #b4c1b9; --said: #2e3b34;
+  --slate-tint: #242e29; --slate-ink: #b4c1b9; --said: #2e3b34; --answer: #24402e;
   --leaf-tint: #21331a; --leaf-ink: #bfe89b;
   --brand-deep: #123d22; --brand-tint: #1b2e22;
   --action: #2a7d45; --action-hover: #2e8449; --action-ink: #ffffff; --link: #82d196;
@@ -218,7 +219,7 @@ h1[tabindex="-1"]:focus { outline: none; }
   gap: var(--sp-6);
   align-items: start;
 }
-/* A bill's page (design 8.12.1; owner, 2026-12-28), its parts in the order a phone shows them, with no reordering by style. On a
+/* A bill's page (design 8.12.1; owner, 2026-12-28), its parts in the order a phone shows them, with no reordering by style there. On a
    wide screen the first ones make two columns: at the right the voting, at the left what the bill is about, a closed bill's decision and
    the stages. Every other part spans both columns below the taller one (owner, 2026-12-30). The distances are margins, since a row's gap
    would also stand round the rows of parts the bill does not have; the last row takes what the voting is longer by. */
@@ -240,6 +241,14 @@ h1[tabindex="-1"]:focus { outline: none; }
 .bill-grid > .bill-grid__sides {
   align-self: end; position: sticky; inset-block-end: var(--sp-4);
   min-block-size: min(100%, calc(100vh - 2 * var(--sp-4)));
+}
+/* Under the two columns a wide screen shows the voting once more, the speeches and the proposals before people's words; a phone keeps the
+   markup's order, people's words first (owner, 2026-12-31). The keyboard follows what is seen where the browser can (reading-flow). */
+@media (min-width: 54.01rem) {
+  .bill-rest { reading-flow: flex-visual; }
+  .bill-rest > :is(#sides-again, #debates, #proposals) { order: -1; }
+  /* Opening or closing either never moves the page: the browser would hold still what comes first in the markup, the texts below them. */
+  .bill-rest:has(> :is(#debates, #proposals):is(:hover, :focus-within)) { overflow-anchor: none; }
 }
 /* In a column the voting's heading is the column's size. */
 .bill-grid__sides h2 { font-size: var(--fs-4); line-height: 1.05; }
@@ -358,8 +367,8 @@ lt2-logo-spin > svg { display: block; width: 100%; height: auto; }
 .bubble--for, .bubble--against, .bubble--remarks { --b-edge: var(--against); --b-bg: var(--said); border-inline-start: 4px solid var(--b-edge); border-start-start-radius: 0; border-end-start-radius: 0; }
 .bubble--for { --b-edge: var(--for); }
 .bubble--remarks { --b-edge: var(--abstain); }
-.bubble--mp { --b-bg: var(--brand-deep); --b-ink: #ffffff; }
-.bubble--mp a { color: #ffffff; }
+/* An MP's response stands out by a light green fill, not a dark one (owner, 2026-12-31). */
+.bubble--mp { --b-bg: var(--answer); }
 .said { display: flex; flex-direction: column; gap: var(--sp-2); }
 .said__by { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); font-size: var(--fs-1); color: var(--ink-2); }
 .said--mp .said__by { justify-content: flex-end; }

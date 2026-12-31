@@ -205,6 +205,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   the bars in the MPs' emails are one light pair of colours, with a thin gap between the parts and no outline (8.16.3, 2026-12-28).
 - An argument's and an organisation's bubble has one grey fill and the tail whichever side it takes; only its edge has the side's colour
   (8.16.3, 2026-12-28).
+- An MP's response is highlighted by a light green bubble with ordinary text, not a dark green one (8.16.3, 2026-12-31).
 - "Jūs prašote balsuoti už / prieš" and "Dar nenurodėte, ko prašote" are said in words only in a list's row without the side buttons (a
   bill voted on or finished) and in "Jūsų projektai"; where the buttons stand the pressed one says it. "Sekate" and the link to
   what is new stay in every row, "Sekate" in the line of the tags, where the mark "Aktualus" is one word (8.7, 8.12.1, 8.13.4, 2026-12-28).
@@ -415,7 +416,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   said in the sittings and the proposals, so a voting is in view all the way down (2026-12-30). On a wide screen it stays in view while the left column goes on, which is why the stages
   are in the left one (2026-12-29); that second voting stays at the top once scrolled there, on a phone as one slim line with
   "Ko prašote?" and the two buttons, and no list's heading stays on this page (8.16.5, 2026-12-29); the speeches and the
-  proposals have the page's full width, closed and opened (2026-12-30); on a phone the stages follow it. The Seimas's latest result stands under the participants' numbers, without a switch; the
+  proposals have the page's full width, closed and opened (2026-12-30), and on a phone stand after the arguments (2026-12-31). The Seimas's latest result stands under the participants' numbers, without a switch; the
   seat map is on the vote's page, one link away. How far the bill is from the summaries is one sentence, with no ruler. What was
   said in the sittings stands under the description; the summaries after the votes. The official title is one press away
   (8.12.1, 8.12.2, 8.13.1, 8.29.5, owner, 2026-12-28).
