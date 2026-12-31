@@ -1325,9 +1325,16 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
 /* A notice with its action in place (the passkey step, owner 2026-11-17): the text and the button on one line where they fit. */
 .note--act { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3) var(--sp-4); }
 .note--act > p { max-inline-size: none; }
-/* The offer to install the site after "Sekti" (design 8.34.3): the text with its close button, the action under it. */
-.install-offer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); align-items: start; justify-items: start; }
+/* The offer to install the site after "Sekti" or a vote (design 8.34.3): at the foot of the window as what an action says (.toasts), under it
+   when both are there; the text with its close button, the action under them. */
+.install-offer {
+  position: fixed; inset-block-end: calc(0.75rem + var(--bar)); inset-inline: 4.25rem; z-index: 24; margin-inline: auto; max-inline-size: 32rem;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); align-items: start; justify-items: start;
+  border: 1px solid var(--rule); box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.25);
+}
 .install-offer > .btn { grid-column: 1 / -1; }
+@media (max-width: 47.99rem) { .install-offer { inset-inline: 0.75rem; } }
+@media (prefers-reduced-motion: no-preference) { .install-offer { animation: feedback-slide 0.18s ease-out; } }
 
 .said__name { overflow-wrap: anywhere; }
 /* Owner, 2026-11-30: "Parašyti argumentą" right after the arguments' heading, under it only where the line is too narrow.

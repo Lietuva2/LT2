@@ -1474,9 +1474,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   browser calls `PhoneBrowser.DisableAsync` (or `lt2-account.js` for the menu's form). Tests: `PushTests` (with the RFC's own
   example), `PhoneNoticesTests` (unit), `PushScriptTests` (architecture), `PhoneNoticeTests` (integration, with stand-in push services).
 - **Installing the site on a phone (design 8.34.3; owner, 2026-12-31).** `js/lt2-install.js` shows what the server renders hidden for a member:
-  `[data-install-item]` (`#nav-install` in `AccountMenu`), `Components/Layout/InstallOffer.razor` (`#install-offer`, on the bill's page; `FollowButton` calls
-  `lt2Install.followed` after a bill's "Sekti") and `InstallSteps.razor` (`dialog#install-steps`, in the layout). It keeps the browser's `beforeinstallprompt` until a press
-  opens it, else shows the steps; `[data-install-for="apple|android"]` picks the texts. Tests: `FollowerLineTests` (unit), `BrowserStorageTests`
+  `[data-install-item]` (`#nav-install` in `AccountMenu`), `Components/Layout/InstallOffer.razor` (`#install-offer`, in the layout;
+  `FollowButton` after a bill's "Sekti" and `SideButtons` after a side is taken call `InstallOffers.OfferInstallAsync`), `InstallPart` (`#install-part`, the end
+  of `Hello`) and `InstallSteps.razor` (`dialog#install-steps`, in the layout). It keeps the browser's `beforeinstallprompt` until a press opens it, else shows the steps; `[data-install-for="apple|android"]` picks the texts. Tests: `FollowerLineTests` (unit), `BrowserStorageTests`
   (architecture), `NavigationTests` (integration), `InstallOfferTests` (E2E, with an invented install event).
 - **The stop link (design 8.24.1, owner 2026-11-17; what one press stops is the designer's proposal awaiting the owner).**
   Every email of the rhythm carries `List-Unsubscribe` (`/api/v1/notices/{token}/stop`) with `List-Unsubscribe-Post`

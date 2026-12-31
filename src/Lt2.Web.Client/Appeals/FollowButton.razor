@@ -175,20 +175,7 @@
         _followers = Math.Max(0, (Followers ?? 0) + _moved);
         if (follow && Kind == Bill)
         {
-            await OfferInstallAsync();
+            await JS.OfferInstallAsync();
         }
     });
-
-    /// <summary>On a phone where the site is not installed, the page offers that now (design 8.34.3, js/lt2-install.js).</summary>
-    private async Task OfferInstallAsync()
-    {
-        try
-        {
-            await JS.InvokeVoidAsync("lt2Install.followed");
-        }
-        catch (JSException)
-        {
-            // The script did not load: followed all the same.
-        }
-    }
 }

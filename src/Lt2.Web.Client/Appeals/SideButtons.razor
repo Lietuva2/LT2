@@ -181,6 +181,7 @@
         if (Succeeded(result))
         {
             await OnChanged.InvokeAsync();
+            await JS.OfferInstallAsync();
         }
     }
 

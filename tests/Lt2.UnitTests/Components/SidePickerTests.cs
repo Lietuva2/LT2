@@ -252,6 +252,7 @@ public sealed class SidePickerTests : BunitContext
         picker.WaitForAssertion(() => picker.Find("#side-for").GetAttribute("aria-pressed").ShouldBe("false"));
         ((PositionRequest)_appeals.Arguments[_appeals.Calls.IndexOf("ClearPositionAsync")][1]!).Side.ShouldBe("for");
         _appeals.Calls.ShouldNotContain("TakePositionAsync");
+        JSInterop.Invocations.ShouldNotContain(i => i.Identifier == "lt2Install.offer", "design 8.34.3: only a side taken offers to install the site");
         picker.Find("#side-private").TextContent.ShouldBe("Jūsų pasirinkimas nėra viešas.");
         SidePresses.Ignored(0).ShouldBeFalse("a key press");
         SidePresses.Ignored(1).ShouldBeFalse();
@@ -346,6 +347,7 @@ public sealed class SidePickerTests : BunitContext
         picker.WaitForAssertion(() => picker.Find("#side-for").GetAttribute("aria-pressed").ShouldBe("true"));
         _appeals.Calls.CountOf("TakePositionAsync").ShouldBe(taken);
         _appeals.Calls.ShouldNotContain("ClearPositionAsync");
+        picker.WaitForAssertion(() => JSInterop.Invocations.Count(i => i.Identifier == "lt2Install.offer").ShouldBe(taken, "design 8.34.3: a side taken offers to install the site"));
         picker.Find(".sides__early").TextContent.ShouldBeEmpty();
     }
 

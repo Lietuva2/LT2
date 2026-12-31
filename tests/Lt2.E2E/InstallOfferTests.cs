@@ -82,6 +82,16 @@ public sealed class InstallOfferTests : E2ETest
         await page.Keyboard.PressAsync("Escape");
         await Assertions.Expect(steps).ToBeHiddenAsync();
         await Assertions.Expect(page.Locator("#account-toggle")).ToBeFocusedAsync();
+
+        // So does "Profilis", also once its island has started.
+        await page.GotoAsync(E2ESteps.Base + "/paskyra");
+        await SignUpTests.WaitForInteractivityAsync(page);
+        var part = page.Locator("#install-part");
+        await Assertions.Expect(part).ToBeVisibleAsync();
+        await part.GetByRole(AriaRole.Button, new() { Name = "Kaip pridėti" }).TapAsync();
+        await Assertions.Expect(steps).ToBeVisibleAsync();
+        await steps.GetByRole(AriaRole.Button, new() { Name = "Uždaryti" }).TapAsync();
+        await Assertions.Expect(part).ToBeVisibleAsync();
     }
 
     [E2EFact]
@@ -111,6 +121,26 @@ public sealed class InstallOfferTests : E2ETest
         await Assertions.Expect(page.Locator("#nav-install")).ToBeHiddenAsync();
     }
 
+    /// <summary>Owner, 2026-12-31: a vote offers it too, where the person can see it, on the bill's page and in a list.</summary>
+    [E2ETheory]
+    [InlineData(Bill, "#side-for")]
+    [InlineData("/projektai", ".tl-ask__sides .btn--for")]
+    public async Task A_vote_offers_it_too_in_sight_of_the_button(string path, string button)
+    {
+        await using var context = await PhoneAsync(IPhone);
+        var page = await MemberOnAsync(context);
+        await page.GotoAsync(E2ESteps.Base + path);
+        var side = page.Locator(button).First;
+        await Assertions.Expect(side).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
+        var offer = page.Locator("#install-offer");
+        await side.TapAsync();
+        await page.Locator("dialog[open] input[type=checkbox]").CheckAsync();
+        await Assertions.Expect(offer).ToBeHiddenAsync();
+        await page.Locator("dialog[open] .btn--for").TapAsync();
+        await Assertions.Expect(side).ToHaveAttributeAsync("aria-pressed", "true");
+        await Assertions.Expect(offer).ToBeInViewportAsync(new() { Ratio = 1 });
+    }
+
     [E2EFact]
     public async Task On_a_computer_and_in_another_apps_browser_nothing_is_offered()
     {
@@ -120,6 +150,9 @@ public sealed class InstallOfferTests : E2ETest
         await Assertions.Expect(page.Locator("#follow-toggle-bill")).ToHaveAttributeAsync("aria-pressed", "true");
         await Assertions.Expect(page.Locator("#install-offer")).ToBeHiddenAsync();
         (await page.EvaluateAsync<bool>(CanInstall)).ShouldBeFalse("the browser's own way is left alone");
+        await page.GotoAsync(E2ESteps.Base + "/paskyra");
+        await SignUpTests.WaitForInteractivityAsync(page);
+        await Assertions.Expect(page.Locator("#install-part")).ToBeHiddenAsync();
 
         await using var inApp = await PhoneAsync("Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS]");
         await inApp.AddCookiesAsync((await context.CookiesAsync()).Select(c => new Cookie { Name = c.Name, Value = c.Value, Domain = c.Domain, Path = c.Path, Secure = c.Secure, HttpOnly = c.HttpOnly, SameSite = c.SameSite }));

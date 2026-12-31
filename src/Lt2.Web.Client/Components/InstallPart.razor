@@ -1,0 +1,17 @@
+@inject IStringLocalizer<UiText> L
+@inject IJSRuntime JS
+
+@* Design 8.34.3 (owner, 2026-12-31): the lasting way to install the site, the last part of "Profilis" on a phone or a tablet where it is not
+   installed. Served hidden, like the menu's item: js/lt2-install.js shows it and answers the press, before the island starts too. *@
+<section class="part stack" aria-labelledby="install-part-title" id="install-part" data-install-item hidden>
+    <h3 id="install-part-title">@L["Install.Part.Title"]</h3>
+    <p data-install-for="android" hidden>@L["Install.Part.Android"]</p>
+    <p data-install-for="apple" hidden>@L["Install.Part.Apple"]</p>
+    <p data-install-for="android" hidden><button type="button" class="btn btn--plain" data-install>@L["Install.Part.Button.Android"]</button></p>
+    <p data-install-for="apple" hidden><button type="button" class="btn btn--plain" data-install>@L["Install.Part.Button.Apple"]</button></p>
+</section>
+
+@code {
+    /// <summary>The starting island replaces what the script had already shown, so it is asked again.</summary>
+    protected override Task OnAfterRenderAsync(bool firstRender) => firstRender ? JS.ShowInstallAsync() : Task.CompletedTask;
+}
