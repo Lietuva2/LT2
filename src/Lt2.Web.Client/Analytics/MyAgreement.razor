@@ -5,8 +5,8 @@
 
 @* "Kas Seime balsuoja taip, kaip prašote jūs" (design 8.26.4): the caller's own sides on closed bills against the factions' positions and
    the MPs' public ballots, asked only in the browser and only for the caller, so nothing of it is in the page's HTML and
-   nobody else sees it. Factions first, then MPs; those with 20 common votes or more by their share, the rest by name with
-   "maža imtis" (owner, 2026-11-16). No controls: the list of every MP opens with the browser's own disclosure. *@
+   nobody else sees it. Factions first, then MPs; those with 20 common votes or more by their share, then the rest, by
+   their part of matched votes too, with "maža imtis". No controls: the list of every MP opens with the browser's own disclosure. *@
 @if (_visitor)
 {
     <p id="mine-sign-in"><a href="@LandingPath.SignInLink(Path)">@L["Mine.SignIn"]</a> @L["Mine.SignInWhy"]</p>

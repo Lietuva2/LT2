@@ -238,8 +238,9 @@ public static class AnalyticsRules
     }
 
     /// <summary>
-    /// The caller's order (design 8.26.4, owner 2026-11-16): those with a share (20 common votes or more) by the share,
-    /// highest first, then by name; then the small samples by name. Nobody without a common vote is listed.
+    /// The caller's order (design 8.26.4): those with a share (20 common votes or more), then the small samples; within
+    /// each, the larger part of matched votes first, then the more common votes, then by name. Nobody without a common
+    /// vote is listed.
     /// </summary>
     public static IReadOnlyList<T> OrderForCaller<T>(IEnumerable<T> rows, Func<T, Agreement> agreement, Func<T, string> name)
     {
@@ -247,10 +248,11 @@ public static class AnalyticsRules
         ArgumentNullException.ThrowIfNull(agreement);
         ArgumentNullException.ThrowIfNull(name);
         var byName = Comparer<string>.Create((a, b) => Lithuanian.Compare(a, b, CompareOptions.IgnoreCase));
-        var listed = rows.Where(r => agreement(r).Common > 0).ToList();
-        return listed.Where(r => agreement(r).Share is not null)
-            .OrderByDescending(r => agreement(r).Share).ThenBy(name, byName)
-            .Concat(listed.Where(r => agreement(r).Share is null).OrderBy(name, byName))
+        return rows.Where(r => agreement(r).Common > 0)
+            .OrderBy(r => agreement(r).Share is null)
+            .ThenByDescending(r => (decimal)agreement(r).Matched / agreement(r).Common)
+            .ThenByDescending(r => agreement(r).Common)
+            .ThenBy(name, byName)
             .ToList();
     }
 

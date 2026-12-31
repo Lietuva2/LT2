@@ -203,7 +203,7 @@ public sealed class AgreementRuleTests
     }
 
     [Fact]
-    public void Those_with_a_share_come_first_highest_first_then_small_samples_by_name_and_nobody_without_a_common_vote()
+    public void Those_with_a_share_come_first_then_small_samples_each_by_agreement_and_nobody_without_a_common_vote()
     {
         var rows = new (string Name, Agreement Agreement)[]
         {
@@ -217,6 +217,23 @@ public sealed class AgreementRuleTests
 
         AnalyticsRules.OrderForCaller(rows, r => r.Agreement, r => r.Name).Select(r => r.Name)
             .ShouldBe(["Adomaitis", "Jonaitienė", "Petraitis", "Ąžuolas", "Žilinskas"]);
+    }
+
+    [Fact]
+    public void Small_samples_are_ordered_by_the_part_that_matched_then_by_more_common_votes_then_by_name()
+    {
+        var rows = new (string Name, Agreement Agreement)[]
+        {
+            ("Adomaitis", new Agreement(0, 1, 1, null)),
+            ("Butkus", new Agreement(1, 3, 0, null)),
+            ("Jonaitienė", new Agreement(1, 2, 1, null)),
+            ("Petraitis", new Agreement(2, 3, 0, null)),
+            ("Ąžuolas", new Agreement(2, 3, 0, null)),
+            ("Žilinskas", new Agreement(2, 4, 0, null)),
+        };
+
+        AnalyticsRules.OrderForCaller(rows, r => r.Agreement, r => r.Name).Select(r => r.Name)
+            .ShouldBe(["Ąžuolas", "Petraitis", "Žilinskas", "Jonaitienė", "Butkus", "Adomaitis"]);
     }
 }
 
