@@ -44,6 +44,7 @@ public sealed class SideRequestsTests : BunitContext
         Add<IModerationApi>();
         Add<IOrganisationModerationApi>();
         Add<IMyBillsApi>();
+        Add<Lt2.Api.Contracts.Me.IIdentityConfirmationApi>();
         Add<Lt2.Api.Contracts.Me.IProfilesApi>();
         Add<Lt2.Api.Contracts.Auth.IAuthApi>();
         Add<Lt2.Api.Contracts.Digests.IDigestsApi>();

@@ -1,7 +1,11 @@
 /*
  * Sharing a page's link. window.lt2Share, for an island that has to read the link first ("Pakviesti kitus", SidePicker.razor;
- * owner, 2026-12-30): begin during the press; then sheet opens the system's own share sheet on a touch screen with a path of this
- * site and answers whether that was on the screen; where it was not, copy copies the address and answers whether it could.
+ * owner, 2026-12-30): begin during the press, which gives the press its number; then, with that number, sheet opens the system's
+ * own share sheet on a touch screen with a path of this site and answers whether that was on the screen; where it was not, copy
+ * copies the address and answers whether it could. When the link could not be read, or the page is left, drop ends the press.
+ *
+ * One press shares at a time, the page's latest, "Dalintis" too: an earlier one still waiting for its link is given up, and sheet
+ * and copy then do nothing and answer null, so a link that comes late never takes the place of the one copied after it.
  *
  * "Dalintis" on a page about one thing (component Lt2.Web/Components/Layout/ShareButton.razor; design 8.11.5; owner, 2026-12-29).
  * On a touch screen a press opens the system's own share sheet (navigator.share), so the link goes to whichever app the person
@@ -22,30 +26,54 @@
     if (status) status.textContent = text;
   }
 
-  // A copy begun in the press and waiting for its text: Safari refuses one begun after a read from the server.
+  // The number of the page's latest press; 0 once it was dropped.
+  var latest = 0;
+  var presses = 0;
+
+  // The latest press's copy, begun in the press and waiting for its text: Safari refuses one begun after a read from the server.
   var begun = null;
 
-  function begin() {
+  // A new press: the earlier one's waiting copy is given up, so it writes nothing.
+  function press() {
+    if (begun) begun.giveUp(new Error('Given up.'));
     begun = null;
-    if (ready() || typeof ClipboardItem !== 'function') return;
-    var give;
-    var text = new Promise(function (resolve) { give = resolve; });
+    latest = ++presses;
+    return latest;
+  }
+
+  function begin() {
+    var number = press();
+    if (ready() || typeof ClipboardItem !== 'function') return number;
+    var give, giveUp;
+    var text = new Promise(function (resolve, reject) { give = resolve; giveUp = reject; });
+    text.catch(function () { }); // given up: the browser is told through the item, the console need not be
     try {
       var written = navigator.clipboard.write([new ClipboardItem({ 'text/plain': text })]).then(function () { return true; }, function () { return false; });
-      begun = { give: give, written: written };
+      begun = { give: give, giveUp: giveUp, written: written };
     } catch (e) {
       // No waiting copy here: copy() writes the text when it has it.
     }
+    return number;
   }
 
-  // True once the address of a path on this site is on the clipboard.
-  async function copy(path) {
+  // The press is over without a link. True when a later one had taken its place: there is then nothing to say of this one.
+  function drop(number) {
+    if (number !== latest) return true;
+    press();
+    latest = 0;
+    return false;
+  }
+
+  // True once the address of a path on this site is on the clipboard; null when the press is not the latest any more.
+  async function copy(path, number) {
+    if (number !== latest) return null;
     var url = new URL(path, location.origin).href;
     var waiting = begun;
     begun = null;
     if (waiting) {
       waiting.give(new Blob([url], { type: 'text/plain' }));
       if (await waiting.written) return true;
+      if (number !== latest) return null;
     }
     try {
       await navigator.clipboard.writeText(url);
@@ -59,8 +87,9 @@
     return typeof navigator.share === 'function' && matchMedia('(pointer: coarse)').matches;
   }
 
-  // True once the sheet was on the screen, whether the person picked an app or closed it.
-  async function sheet(path, title) {
+  // True once the sheet was on the screen, whether the person picked an app or closed it; null when the press is not the latest any more.
+  async function sheet(path, title, number) {
+    if (number !== latest) return null;
     if (!ready()) return false;
     var pressed = performance.now();
     try {
@@ -72,15 +101,18 @@
     }
   }
 
-  window.lt2Share = { begin: begin, sheet: sheet, copy: copy };
+  window.lt2Share = { begin: begin, sheet: sheet, copy: copy, drop: drop };
 
   document.addEventListener('click', async function (event) {
     var button = event.target instanceof Element ? event.target.closest('[data-share]') : null;
     if (!button) return;
     var path = button.getAttribute('data-share');
+    var number = press();
     say(button, '');
     // No sheet, or one that was never on the screen: the link is copied, so a press always shows something.
-    if (await sheet(path, button.getAttribute('data-share-title'))) return;
-    say(button, await copy(path) ? button.getAttribute('data-copied') : button.getAttribute('data-failed') + ' ' + new URL(path, location.origin).href);
+    if (await sheet(path, button.getAttribute('data-share-title'), number)) return;
+    var copied = await copy(path, number);
+    if (copied === null) return; // pressed again, or another link asked for, meanwhile
+    say(button, copied ? button.getAttribute('data-copied') : button.getAttribute('data-failed') + ' ' + new URL(path, location.origin).href);
   });
 })();

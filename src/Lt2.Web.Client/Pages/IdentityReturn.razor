@@ -8,7 +8,7 @@
 @* Design 6.2, "Confirming identity": where the provider returns the person. Its one-time code comes in the address (OpenID Connect; the exception of
    design 6.8): the browser takes it out of the address at once, before anything else, and sends it on in a request body. Not
    [Authorize]: the way to the sign-in page would carry the address, with the code, along. Who confirmed goes straight back to the page
-   they started from (owner, 2026-12-31), which this tab kept; the page stays only for what they have to read here: that it did not
+   they started from (owner, 2026-12-31), which this tab kept (IdentityOrigin); the page stays only for what they have to read here: that it did not
    work, or that the name could not be taken. *@
 <PageTitle>@L["Identity.Title"]</PageTitle>
 
@@ -31,7 +31,7 @@
             break;
         case Step.SignedOut:
             <p id="identity-signed-out">@L["Identity.SignedOut"]</p>
-            <p><a href="/prisijungti" id="identity-sign-in">@L["Identity.SignIn"]</a></p>
+            <p><a href="@LandingPath.SignInLink(_from)" id="identity-sign-in">@L["Identity.SignIn"]</a></p>
             break;
         default:
             <p class="note" role="alert" id="identity-failed"><span>@(Message ?? L["Identity.NotConfirmed"])</span></p>
@@ -75,13 +75,13 @@
             // The address keeps a code that is worth nothing once sent, below.
         }
 
+        _from = await IdentityOrigin.TakeAsync(JS);
         if (!await IsSignedInAsync())
         {
             _step = Step.SignedOut;
             return;
         }
 
-        _from = await TakeStartAsync();
         var left = false;
         if (answer is { } given)
         {
@@ -111,21 +111,6 @@
         if (_step == Step.Checking && !left)
         {
             _step = Step.Failed;
-        }
-    }
-
-    /// <summary>The page this tab kept when the person followed a link to confirming (js/lt2-invitation.js), taken out once read; null when storage is refused.</summary>
-    private async Task<string?> TakeStartAsync()
-    {
-        try
-        {
-            var kept = await JS.InvokeAsync<string?>("sessionStorage.getItem", BrowserKeys.Landing);
-            await JS.InvokeVoidAsync("sessionStorage.removeItem", BrowserKeys.Landing);
-            return LandingPath.Accept(kept);
-        }
-        catch (JSException)
-        {
-            return null;
         }
     }
 }

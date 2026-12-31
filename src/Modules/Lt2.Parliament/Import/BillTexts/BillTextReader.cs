@@ -33,12 +33,12 @@ internal sealed class BillTextReader(
     /// <summary>The portal address of a bill's text, the address a description rests on.</summary>
     public static string PortalAddress(string id) => "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/" + id;
 
-    public async Task<IReadOnlyList<BillDocument>?> ReadAsync(string billNumber, CancellationToken cancellationToken)
+    public async Task<BillReading> ReadAsync(string billNumber, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(billNumber);
         if (options.Value.BaseAddress is not { } baseAddress)
         {
-            return null;
+            return BillReading.Nothing;
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
@@ -48,7 +48,7 @@ internal sealed class BillTextReader(
         if (document is not { } id)
         {
             logger.LogInformation("Official texts of {Bill}: no e-seimas address to read them from", billNumber);
-            return null;
+            return BillReading.Nothing;
         }
 
         var portal = PortalAddress(id);
@@ -87,23 +87,18 @@ internal sealed class BillTextReader(
 
         await NoteAsync(db, billNumber, problems, cancellationToken);
         logger.LogInformation("Official texts of {Bill}: {Documents} read", billNumber, documents.Count);
-        return documents.Count == 0 ? null : documents;
+        return new BillReading(portal, documents);
     }
 
-    public async Task<BillDocument?> ReadComparisonAsync(string billNumber, CancellationToken cancellationToken)
+    public async Task<BillDocument?> ReadComparisonAsync(string billNumber, string? address, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(billNumber);
-        if (options.Value.BaseAddress is not { } baseAddress)
+        if (options.Value.BaseAddress is not { } baseAddress || BillTextPages.BillDocumentId(address) is not { } id)
         {
             return null;
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        if (await AddressedAsync(db, billNumber, cancellationToken) is not (_, { } id))
-        {
-            return null;
-        }
-
         using var client = http.CreateClient(AgendaDocumentReader.HttpClientName);
         var (related, relatedProblem) = await RelatedAsync(client, baseAddress, id, cancellationToken);
         if (relatedProblem is not null)
@@ -146,13 +141,6 @@ internal sealed class BillTextReader(
         await ReadingProblemNotes.NoteAsync(db, clock, ReadingSources.BillText, problems, cancellationToken);
     }
 
-    public async Task<bool> HasAddressAsync(string billNumber, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(billNumber);
-        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        return await AddressedAsync(db, billNumber, cancellationToken) is (_, not null);
-    }
-
     /// <summary>Whether a bill has the number, and the id of the document its stored address names.</summary>
     private static async Task<(bool Known, string? Id)> AddressedAsync(ParliamentDb db, string billNumber, CancellationToken cancellationToken)
     {
@@ -161,8 +149,8 @@ internal sealed class BillTextReader(
     }
 
     /// <summary>
-    /// The id of the bill's text as e-seimas's search finds it by the bill's number, its address stored with the bill unless the
-    /// import stored one meanwhile; null when the search does not list the bill, or failed (noted for <c>/seimo-duomenys</c>).
+    /// The id of the bill's text as e-seimas's search finds it by the bill's number, its address stored with the bill. When the
+    /// import stored one meanwhile that one is the bill's, and its id is the answer; null when the search does not list the bill, or failed (noted for <c>/seimo-duomenys</c>).
     /// </summary>
     private async Task<string?> FindAsync(ParliamentDb db, HttpClient client, Uri baseAddress, string billNumber, CancellationToken cancellationToken)
     {
@@ -180,8 +168,14 @@ internal sealed class BillTextReader(
         if (id is not null)
         {
             var portal = PortalAddress(id);
-            await db.Bills.Where(b => b.Number == billNumber && (b.ESeimasUrl == null || b.ESeimasUrl == ""))
+            var stored = await db.Bills.Where(b => b.Number == billNumber && (b.ESeimasUrl == null || b.ESeimasUrl == ""))
                 .ExecuteUpdateAsync(b => b.SetProperty(x => x.ESeimasUrl, portal), cancellationToken);
+            if (stored == 0 && (await AddressedAsync(db, billNumber, cancellationToken)).Id is { } given)
+            {
+                logger.LogInformation("Address of {Bill}: the import gave one while it was looked up", billNumber);
+                return given;
+            }
+
             logger.LogInformation("Address of {Bill}: found by its number, {Address}", billNumber, portal);
         }
 

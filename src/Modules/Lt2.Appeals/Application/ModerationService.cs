@@ -867,9 +867,10 @@ internal sealed class ModerationService(
 
         // Pasted text is one document whose address the assistant does not know; an empty field, where a reader exists,
         // sends the bill's documents as read, and the draft then names the address of the one it rests on (design 8.11.4, 8.13).
-        IReadOnlyList<BillDocument> documents = string.IsNullOrWhiteSpace(sourceText)
-            ? AiDraftRules.Sendable(await texts.ReadAsync(bill.Number, cancellationToken))
-            : [new BillDocument(BillDocumentKinds.Pasted, sourceText.Trim(), null)];
+        var reading = string.IsNullOrWhiteSpace(sourceText)
+            ? await texts.ReadAsync(bill.Number, cancellationToken)
+            : new BillReading(null, [new BillDocument(BillDocumentKinds.Pasted, sourceText.Trim(), null)]);
+        var documents = AiDraftRules.Sendable(reading.Documents);
         if (documents.Count == 0)
         {
             return Error.Validation("draft.source-unavailable", "sourceText");
@@ -897,7 +898,7 @@ internal sealed class ModerationService(
             await transaction.CommitAsync(cancellationToken);
         }
 
-        var (answer, read, sent) = await DescriptionDrafting.AskAsync(assistant, texts, bill, documents, DraftPurpose.ModeratorDraft, cancellationToken);
+        var (answer, read, sent) = await DescriptionDrafting.AskAsync(assistant, texts, bill, reading with { Documents = documents }, DraftPurpose.ModeratorDraft, cancellationToken);
         if (!answer.IsSuccess)
         {
             return answer.Error!;
@@ -907,7 +908,7 @@ internal sealed class ModerationService(
         // 8.13); an answer in any other form is a failure, and "not enough" is the sentence alone, with no title.
         return read.Kind switch
         {
-            DraftAnswerKind.Valid => new DescriptionDraft(read.Description!, read.Title, read.Statement, DraftAddress(AiDraftRules.SourceAddress(sent, read.Source))),
+            DraftAnswerKind.Valid => new DescriptionDraft(read.Description!, read.Title, read.Statement, DraftAddress(AiDraftRules.SourceAddress(sent, read.Source, reading.Address))),
             DraftAnswerKind.NotEnough => new DescriptionDraft(SummaryRules.NotEnoughAnswer, null, null, null),
             _ => Error.Conflict("draft.failed"),
         };
