@@ -1,14 +1,15 @@
 /*
  * Design 8.34.3 (owner, 2026-12-31): the way to put the site on a phone's or a tablet's home screen, for a signed-in member. The
- * layout serves the account menu's item and the steps (InstallSteps.razor), a bill's page the line shown after "Sekti"
+ * layout serves the account menu's item, the steps (InstallSteps.razor) and the line shown after "Sekti" or a vote
  * (InstallOffer.razor), all hidden; this script shows them where the site can be installed and is not yet.
  *
  * Android: the browser's own window (beforeinstallprompt), kept here until a press opens it. Where the browser gives none (an iPhone
  * or iPad, Firefox, Chrome in the first half minute of a visit), a press shows the steps instead. Inside another app's browser and on a
  * computer nothing is shown.
  *
- * The line comes only after the person's own "Sekti" on a bill, and never again in this browser once it was closed or its button
- * pressed: local storage keeps "lt2-install", only then (design 8.22.1). The menu's item stays. Nothing is sent.
+ * The line comes only after the person's own "Sekti" on a bill or a side taken on one, stays until the page is left, and never comes
+ * again in this browser once it was closed or its button pressed: local storage keeps "lt2-install", only then (design 8.22.1). The
+ * menu's item and the part of "Profilis" (InstallPart.razor) stay. Nothing is sent.
  * Listeners sit on the document, so a page brought by enhanced navigation works as well.
  */
 (function () {
@@ -27,8 +28,11 @@
   // The browser's own install window, while it may still be opened (once).
   var prompt = null;
 
-  // The page where a bill was just followed.
-  var followed = null;
+  // The page where the person just followed a bill or took a side.
+  var offered = null;
+
+  // Where the focus was before it went into the line; it goes back there.
+  var before = null;
 
   function closed() {
     try {
@@ -39,7 +43,7 @@
   }
 
   function closeForGood() {
-    followed = null;
+    offered = null;
     try {
       window.localStorage.setItem(KEY, 'closed');
     } catch (e) {
@@ -52,11 +56,10 @@
     document.querySelectorAll('[data-install-for]').forEach(function (part) { part.hidden = part.getAttribute('data-install-for') !== kind; });
     document.querySelectorAll('[data-install-item]').forEach(function (item) { item.hidden = !can; });
     document.querySelectorAll('[data-install-offer]').forEach(function (offer) {
-      var on = can && followed === location.pathname && !closed();
+      var on = can && offered === location.pathname && !closed();
       var focused = !on && offer.contains(document.activeElement);
       offer.hidden = !on;
-      var follow = focused && document.getElementById('follow-toggle-bill');
-      if (follow) follow.focus({ preventScroll: true });
+      if (focused && before && before.isConnected) before.focus({ preventScroll: true });
     });
   }
 
@@ -70,7 +73,7 @@
       // The focus comes back to the menu's button, not to an item of a closed menu.
       menu.open = false;
       menu.querySelector('summary').focus();
-    } else {
+    } else if (button.closest('[data-install-offer]')) {
       closeForGood();
     }
 
@@ -92,9 +95,11 @@
   }
 
   window.lt2Install = {
-    // A bill was followed by the person's own press (FollowButton.razor).
-    followed: function () {
-      followed = location.pathname;
+    // An island that has just put its part in the page (InstallPart.razor).
+    show: show,
+    // The person's own press followed a bill or took a side on one (FollowButton.razor, SideButtons.razor).
+    offer: function () {
+      offered = location.pathname;
       show();
     },
   };
@@ -124,6 +129,11 @@
     } else {
       steps().close();
     }
+  });
+
+  document.addEventListener('focusin', function (event) {
+    var offer = event.target instanceof Element ? event.target.closest('[data-install-offer]') : null;
+    if (offer && event.relatedTarget instanceof HTMLElement && !offer.contains(event.relatedTarget)) before = event.relatedTarget;
   });
 
   // Back while the steps are open: closed before the next page takes the place of this one.

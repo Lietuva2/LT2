@@ -194,7 +194,7 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
 
     /// <summary>
     /// Design 8.34.3 (owner, 2026-12-31): the way to install the site is served to a member only, hidden until js/lt2-install.js finds a
-    /// phone where it can be installed: the item in their menu and the steps on every page, the line on a bill's.
+    /// phone where it can be installed: the item in their menu, the line and the steps on every page, a part of "Profilis".
     /// </summary>
     [Fact]
     public async Task The_way_to_install_the_site_is_served_hidden_and_to_members_only()
@@ -207,9 +207,11 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
             var html = await member.Client.GetStringAsync(path);
             html.ShouldContain("<li data-install-item hidden>");
             html.ShouldContain("<dialog class=\"dialog\" id=\"install-steps\"");
-            html.Contains("id=\"install-offer\" data-install-offer hidden>", StringComparison.Ordinal).ShouldBe(path != "/metodika", path);
+            html.ShouldContain("id=\"install-offer\" data-install-offer hidden>");
             (await visitor.Client.GetStringAsync(path)).ShouldNotContain("data-install", customMessage: path);
         }
+
+        (await member.Client.GetStringAsync("/paskyra")).ShouldContain("id=\"install-part\" data-install-item hidden>");
     }
 
     /// <summary>Owner, 2026-12-31 (design 8.21, 8.5.7): an MP's own list is an item of the header, for nobody else; in a staff session, which has "Moderavimas" there, it is in the account item.</summary>

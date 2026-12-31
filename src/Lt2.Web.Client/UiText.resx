@@ -157,6 +157,11 @@
 <data name="Date.Pick" xml:space="preserve"><value>Pasirinkti datą iš kalendoriaus</value></data>
 <data name="Error.Fields" xml:space="preserve"><value>Pataisykite pažymėtus laukus.</value></data>
 <data name="Logo.Label" xml:space="preserve"><value>Lietuva 2.0 logotipas</value></data>
+<data name="Install.Part.Title" xml:space="preserve"><value>Lietuva 2.0 telefone</value></data>
+<data name="Install.Part.Android" xml:space="preserve"><value>Įdiegę „Lietuva 2.0“ telefone atversite ją vienu paspaudimu, kaip programėlę.</value></data>
+<data name="Install.Part.Apple" xml:space="preserve"><value>Pridėję „Lietuva 2.0“ prie pradžios ekrano atversite ją vienu paspaudimu. „iPhone“ ir „iPad“ rodo tik taip pridėtų svetainių pranešimus.</value></data>
+<data name="Install.Part.Button.Android" xml:space="preserve"><value>Įdiegti</value></data>
+<data name="Install.Part.Button.Apple" xml:space="preserve"><value>Kaip pridėti</value></data>
 <data name="Messages.Close" xml:space="preserve"><value>Uždaryti pranešimą</value></data>
 <data name="Hint.More" xml:space="preserve"><value>Plačiau</value></data>
 <data name="Text.ShowMore" xml:space="preserve"><value>Rodyti daugiau</value></data>

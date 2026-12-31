@@ -822,8 +822,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - What comes by email and what to the phone is chosen in one list, a tick "Laiškai" and a tick "Telefonas" beside each kind; how often
   emails come is about emails only (8.34.1, 2026-12-29).
 - Every kind of news that comes by email comes to the phone as well (8.34.1, 2026-12-29).
-- On a phone the site offers a member to install it, right after they follow a bill, in one closable line, and always from the account
-  menu; where no button can open the phone's own window, it shows the steps (8.34.3, 2026-12-31).
+- On a phone the site offers a member to install it, right after they follow a bill or take a side on one, in one closable line, and
+  always from the account menu and "Profilis"; where no button can open the phone's own window, it shows the steps (8.34.3, 2026-12-31).
 
 ## 9. Hosting
 

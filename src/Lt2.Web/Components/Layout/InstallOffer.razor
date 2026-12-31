@@ -2,10 +2,10 @@
 @inject IStringLocalizer<Lt2.Web.Client.UiText> U
 @inject Lt2.Web.Services.PhoneNoticeOffer Notices
 
-@* Design 8.34.3 (owner, 2026-12-31): one line under a bill's title, right after the person pressed "Sekti" on a phone or a tablet
-   where the site is not installed. Served hidden to every member; js/lt2-install.js shows it, and never again in this browser
-   once it was closed or its button pressed. An iPhone shows notifications only of a site on its home screen, so its line says that where the
-   site has them. *@
+@* Design 8.34.3 (owner, 2026-12-31): one line at the foot of the window, right after the person followed a bill or took a side on one, on
+   a phone or a tablet where the site is not installed; there it is seen wherever the button was, on a bill's page or in a list. Served hidden to
+   every member; js/lt2-install.js shows it, and never again in this browser once it was closed or its button pressed. An iPhone shows
+   notifications only of a site on its home screen, so its line says that where the site has them. *@
 <div class="live" role="status">
     <div class="note note--quiet install-offer" id="install-offer" data-install-offer hidden>
         <p data-install-for="apple" hidden>@T[Notices.On ? "Install.Offer.Apple.Notices" : "Install.Offer.Apple"]</p>

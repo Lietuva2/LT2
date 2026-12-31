@@ -77,7 +77,7 @@ public sealed class FollowerLineTests : BunitContext
         var button = Render<FollowButton>(p => p.Add(c => c.Kind, kind).Add(c => c.Key, "raktas"));
         button.Find($"#follow-toggle-{kind}").Click();
         button.WaitForAssertion(() => button.Find($"#follow-toggle-{kind}").GetAttribute("aria-pressed").ShouldBe(following ? "false" : "true"));
-        button.WaitForAssertion(() => JSInterop.Invocations.Count(i => i.Identifier == "lt2Install.followed").ShouldBe(offers));
+        button.WaitForAssertion(() => JSInterop.Invocations.Count(i => i.Identifier == "lt2Install.offer").ShouldBe(offers));
     }
 
     /// <summary>
