@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Lt2.Api.Contracts;
+using Lt2.Api.Contracts.Auth;
 using Lt2.IntegrationTests.Infrastructure;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -10,8 +12,9 @@ using Microsoft.Extensions.Options;
 namespace Lt2.IntegrationTests;
 
 /// <summary>
-/// Design 8.21: the menu, the account item and the footer as the server renders them. Nothing about the person is in the page
-/// as served: the header is the same for every member (the sign-out form's antiforgery token aside), staff included. The
+/// Design 8.21: the menu, the account item and the footer as the server renders them. Nothing that says who the person is is in
+/// the page as served: the header is the same for every member (the sign-out form's antiforgery token aside), and says of a session
+/// only that it is a staff session, an MP's, or still to accept the terms (owner, 2026-12-31). The
 /// footer, with the terms and the privacy notice (8.22), is on every page: public, a member's, and a page opened from an
 /// MP's email link.
 /// </summary>
@@ -46,8 +49,36 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
         return header.Value;
     }
 
+    [GeneratedRegex("<a href=\"([^\"]+)\" id=\"nav-[a-z-]+\"[^>]*>([^<]+)</a>")]
+    private static partial Regex PanelLink();
+
+    /// <summary>The links of one of the header's disclosures, in their order.</summary>
+    private static List<(string Path, string Name)> LinksOf(string header, string id)
+    {
+        var menu = Regex.Match(header, $"<details class=\"account\" id=\"{id}\".*?</details>", RegexOptions.Singleline);
+        menu.Success.ShouldBeTrue($"the header has #{id}");
+        return [.. PanelLink().Matches(WebUtility.HtmlDecode(menu.Value)).Select(m => (m.Groups[1].Value, m.Groups[2].Value))];
+    }
+
+    private static readonly (string, string)[] AccountLinks =
+    [
+        ("/paskyra", "Profilis"), ("/paskyra/sekimas", "Sekimas ir laiškai"), ("/paskyra/dalyvavimas", "Dalyvavimas"), ("/paskyra/saugumas", "Saugumas ir duomenys"),
+    ];
+
+    private static readonly (string, string)[] ModerationLinks =
+    [
+        ("/moderavimas", "Laukia peržiūros"), ("/moderavimas/suvestines", "Suvestinės"), ("/moderavimas/atsiliepimai", "Atsiliepimai"),
+        ("/moderavimas/darbotvarke", "Seimo darbotvarkė"), ("/moderavimas/komitetai", "Komitetai"), ("/moderavimas/ispejimai", "Įspėjimai"),
+    ];
+
+    private static readonly (string, string)[] AdministrationLinks =
+    [
+        ("/administravimas/nustatymai", "Nustatymai"), ("/administravimas/kvietimai", "Kvietimai"), ("/administravimas/paskyros", "Paskyros"),
+        ("/administravimas/parama", "Paramos kampanija"), ("/administravimas/lankomumas", "Lankomumas"),
+    ];
+
     [Fact]
-    public async Task Two_members_and_a_moderator_get_the_same_header_apart_from_the_antiforgery_token()
+    public async Task Two_members_get_the_same_header_and_no_header_says_who_the_person_is()
     {
         var (ruta, rutaEmail) = await Factory.MemberAsync("Rūta Mockutė");
         using var _r = ruta;
@@ -69,17 +100,76 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
             headers.Add(AntiforgeryValue().Replace(header, "$1…$2"));
         }
 
-        headers[0].ShouldContain("id=\"account-menu\"", customMessage: "the account item, not the sign-in link");
-        headers[0].ShouldContain(">Paskyra</summary>");
-        headers[0].ShouldContain("data-account-name hidden");
-
-        // The administrators' screens, the Hangfire dashboard among them (design 3, 6.3), hidden until the browser has read
-        // what the account may open; the dashboard is no Blazor page, so its link is a full page load.
-        headers[0].ShouldContain("<li data-account-link=\"usage\" hidden>");
-        headers[0].ShouldContain("<li data-account-link=\"feedback\" hidden><a href=\"/moderavimas/atsiliepimai\">Atsiliepimai</a></li>");
-        headers[0].ShouldContain("<li data-account-link=\"jobs\" hidden><a href=\"/administravimas/darbai\" data-enhance-nav=\"false\">Foniniai darbai</a></li>");
         headers[1].ShouldBe(headers[0]);
-        headers[2].ShouldBe(headers[0], "a moderator's header names no staff screen of its own: the links are filled in the browser");
+        headers[0].ShouldContain(">Paskyra</summary>");
+        LinksOf(headers[0], "account-menu").ShouldBe(AccountLinks);
+        headers[0].ShouldNotContain("staff-menu");
+        headers[0].ShouldNotContain("moderavimas");
+        headers[0].ShouldNotContain(" hidden>", customMessage: "the menu opens whole: nothing in it waits for the browser");
+    }
+
+    /// <summary>Owner, 2026-12-31 (design 8.21): "Moderavimas" is a menu item of its own, in the page as served, only in a staff session.</summary>
+    [Fact]
+    public async Task Moderavimas_is_its_own_item_with_the_screens_the_role_opens_and_the_account_item_stays_a_members()
+    {
+        var (moderator, administrator) = await StaffAsync();
+        var asModerator = HeaderOf(await moderator.Browser.Client.GetStringAsync("/metodika"));
+        LinksOf(asModerator, "staff-menu").ShouldBe(ModerationLinks);
+        LinksOf(asModerator, "account-menu").ShouldBe(AccountLinks);
+        asModerator.ShouldNotContain("/administravimas");
+
+        var asAdministrator = HeaderOf(await administrator.Browser.Client.GetStringAsync("/administravimas/nustatymai"));
+        // The dashboard is no Blazor page, so its link is a full page load.
+        LinksOf(asAdministrator, "staff-menu").ShouldBe([.. ModerationLinks, .. AdministrationLinks, ("/administravimas/darbai", "Foniniai darbai")]);
+        asAdministrator.ShouldContain("id=\"nav-jobs\" data-enhance-nav=\"false\"");
+        LinksOf(asAdministrator, "account-menu").ShouldBe(AccountLinks);
+        asAdministrator.ShouldContain("id=\"staff-toggle\" aria-current=\"true\"");
+        asAdministrator.ShouldContain("id=\"nav-settings\" aria-current=\"page\"");
+
+        // Every screen the menu names answers the role it is shown to.
+        foreach (var (path, _) in ModerationLinks.Concat(AdministrationLinks))
+        {
+            using var response = await administrator.Browser.Client.GetAsync(path);
+            response.StatusCode.ShouldBe(HttpStatusCode.OK, path);
+        }
+
+        // A page answered 404 renders in one pass (SessionMenuRead): the item is there too.
+        using var missing = await moderator.Browser.Client.GetAsync("/tokio-puslapio-nera");
+        missing.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        LinksOf(HeaderOf(await missing.Content.ReadAsStringAsync()), "staff-menu").ShouldBe(ModerationLinks);
+    }
+
+    /// <summary>Design 6.2, 8.21: a staff account signed in by a code has no staff item but the way to its staff passkey, back to the page it is on.</summary>
+    [Fact]
+    public async Task A_staff_account_outside_its_staff_session_is_offered_the_staff_passkey()
+    {
+        using var staff = await StaffMembers.ActiveAsync(Factory, Database, "moderator");
+        using var byCode = NewBrowser();
+        using (var asked = await byCode.PostAsync(ApiRoutes.Auth.Code, new RequestCodeRequest { Email = staff.Email }))
+        {
+            asked.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        }
+
+        await byCode.SignInWithCodeAsync(staff.Email);
+
+        var header = HeaderOf(await byCode.Client.GetStringAsync("/projektai?q=mokes"));
+        header.ShouldNotContain("staff-menu");
+        LinksOf(header, "account-menu").ShouldBe([.. AccountLinks, ("/prisijungti/raktas#grizti=%2Fprojektai%3Fq%3Dmokes", "Prisijungti darbuotojo prieigos raktu")]);
+    }
+
+    /// <summary>Design 8.22.2, 8.5.7: what waits for the person stands first: the terms to accept, an MP's bills.</summary>
+    [Fact]
+    public async Task The_account_item_offers_the_terms_to_accept_and_an_mps_bills()
+    {
+        var (member, email) = await Factory.MemberAsync();
+        using var _ = member;
+        await Database.ExecuteAsync("DELETE FROM identity.consent WHERE kind = 'terms' AND user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)", ("e", email));
+        LinksOf(HeaderOf(await member.Client.GetStringAsync("/metodika")), "account-menu")
+            .ShouldBe([("/taisykles/sutikimas", "Sutikti su naudojimo taisyklėmis"), .. AccountLinks]);
+
+        using var mp = await Factory.MpAccountAsync(MpSteps.Gluosnis);
+        LinksOf(HeaderOf(await mp.Browser.Client.GetStringAsync("/metodika")), "account-menu")
+            .ShouldBe([("/seimo-narys/projektai", "Projektai, dėl kurių į jus kreipiamasi"), .. AccountLinks]);
     }
 
     /// <summary>Owner, 2026-12-28 (design 8.21): one level, five sections and signing in; a page under a section marks it "true", its own page "page".</summary>

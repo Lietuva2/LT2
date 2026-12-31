@@ -62,6 +62,19 @@ public sealed class SessionReadTests(DatabaseFixture database) : ApiTest(databas
         asModerator.Count(ReadsTheTicket).ShouldBe(1);
     }
 
+    /// <summary>Design 8.21: the menu of a signed-in page takes one read more than a visitor's, the state every staff check shares.</summary>
+    [Fact]
+    public async Task A_members_page_reads_what_its_menu_offers_in_one_statement()
+    {
+        using var counter = new CommandCounter();
+        var (member, _) = await Factory.MemberAsync();
+        using var _ = member;
+
+        var commands = await CommandsAsync(counter, member, "/taisykles");
+        commands.Count(c => c.Contains("identity.", StringComparison.Ordinal)).ShouldBe(2, "the session store's and the menu's: " + string.Join("\n", commands));
+        commands.Count(IsSessionStateRead).ShouldBe(1);
+    }
+
     /// <summary>
     /// A moderator's bill page asks the staff rules from the authorization handler, the moderators' panels and the islands'
     /// server clients, some at the same time: one read serves them all.

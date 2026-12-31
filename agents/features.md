@@ -116,12 +116,14 @@ height, 0 on a wide screen: whatever is fixed at the bottom of the window stands
 `page` on an item's own address and `true` under it (a vote, a bill, a profile, a summary's date page). The five lists are headed by
 `Layout/PageHeading` (their own name and the "i" `#page-what`) with the views and the switch in `div.list-tabs` on the list's sheet, or the search and filters in `div.stack.list-top`; "Projektai" has the views
 "Artimiausi", "Svarstomi", "Pasiūlymai", "Baigti" (`<ProjectViews>`). The
-account item (`Layout/AccountMenu`) is a `<details>` with "Mano paskyra" and "Atsijungti" (the server-rendered sign-out form);
-`js/lt2-account.js` fills the name and the account's links (staff screens, an MP's projects, accepting changed terms; for a
-staff account whose session is not a staff session, "Prisijungti darbuotojo prieigos raktu" to `StaffSessionPage` with the
-page to come back to after the `#`) from `GET /me` when it opens (the page's one answer, shared with the notices under the
-header and read again after an enhanced navigation) and closes it on Escape, a press outside and focus
-leaving. **No served page holds a member's name or role links**: the header is the same for every member apart from the antiforgery token (`NavigationTests`). The footer, on
+account item (`Layout/AccountMenu`, `#account-menu`) and, in a staff session, `Layout/StaffMenu` (`#staff-menu`) are `<details
+data-nav-menu>` the server renders whole: the four account screens (`AccountTabs.Screens`, `#nav-profile` …), "Atsijungti" (the
+server-rendered sign-out form), `#nav-terms`, `#nav-mp-bills`, `#nav-staff-key` (`StaffSessionPage.Link` with the page to come
+back to); the staff screens `#nav-queues` … `#nav-jobs`. What a session is offered is `IIdentityModule.GetSessionMenuAsync`
+(`SessionMenu`, from the request's one `SessionFacts` read), read by the middleware `Services/SessionMenuRead` (`MenuOffer`) before the page renders, as
+`InventedDataNotice` is. `js/lt2-account.js` only closes them (Escape, a press outside, focus leaving). **No served page holds a member's name
+or address**; the header says of a session only whether it is staff's, an MP's or still to accept the terms, and is the same for every other member apart
+from the antiforgery token (`NavigationTests`). A new staff screen goes on `StaffMenu`'s list. The footer, on
 every page (token pages from emails included), holds "Naršyti" (the menu's sections in its order, `MenuSections.Browse`, ids `foot-tab-…`, `foot-mps`, `foot-statistics`,
 nothing marked current; owner, 2026-11-19: no scrolling back to the top; the heading awaits a native read), "Apie"
 (Metodika, Moderavimo taisyklės, Naudojimo taisyklės, Privatumas), "Dalyvauti" (Organizacijos, Atsiliepimai), the theme
@@ -299,8 +301,7 @@ and report notices still reach a locked account (they use `IParticipants.FindAsy
 (`EndMpLinkEndpoint`, `MpLinkList` joins `IPoliticians.LinkedAsync` with `IMpDirectory.MpsAsync`, `AdminMpLinkResponse`: slug, name,
 since, nothing of the account) fills `Links`; "Baigti ryšį" opens one statement form at a time under its MP (`_ending`), `EndMpLinkAsync`
 with the same passkey dance, then the list is read again; `MpLinksScreenTests` (integration), `AccountsAdminPageTests`);
-`Nav.Accounts` in the account item, `data-account-link="accounts"` in
-`js/lt2-account.js`): it asks `GET /me` for an active administrator role (`Administrator` persistent state), else `#accounts-refused`
+`Nav.Accounts` in `Layout/StaffMenu`): it asks `GET /me` for an active administrator role (`Administrator` persistent state), else `#accounts-refused`
 and the staff `PasskeyStep`; address and statement, "Užrakinti paskyrą" / "Atrakinti paskyrą", the staff passkey asked on the same press
 when `passkey.confirmation-required`, the fields kept until the action goes through and then cleared (the address is never shown
 again). Tests: `AccountLockTests` (integration), `EmailRhythmTests.A_locked_accounts_follows_send_nothing`, `AccountsAdminPageTests`
@@ -328,7 +329,7 @@ list ("Užrakintos paskyros": `Reasons.Anonymous` for a person without a name, `
 `LockAuthorTests` and `AccountsAdminPageTests` (bUnit).
 **The account screens (design 8.21; the owner, 2026-11-16: "split into several forms", replacing the one page in four
 parts; under `/paskyra`, the owner, 2026-11-16: "the url sveiki reads strange, change it"; `/sveiki` is gone, no redirect).** Four screens, each its own page with its own forms, joined by `<AccountTabs>` (`Lt2.Web.Client/Components`, the
-`#account-parts` row of plain links, the current one `aria-current`, no script), with the same title and the terms note:
+`#account-parts` tabs in the look of `ProjectViews`, plain links on the screen's first `.sheet`, the words after the first in `.account-views__rest`, hidden on a phone), with the same title and the terms note:
 "Profilis" `/paskyra` (level and roles, then one form, `MyProfile`, below), "Sekimas ir laiškai" `/paskyra/sekimas` (`FollowList`, `#followed-items`; `EmailRhythm`, `#email-frequency`), "Dalyvavimas" `/paskyra/dalyvavimas`
 (`MyMp`, `MyOrganisations`, `MyInvitationCode` `#my-invitation`, the staff part), "Saugumas ir duomenys" `/paskyra/saugumas`
 (the email address `MyEmail` `#email-address`, passkeys, sessions, known browsers `#known-browsers`, the positions consent

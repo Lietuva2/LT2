@@ -737,11 +737,13 @@ public sealed class SignInComponentTests : BunitContext
         foreach (var (render, path, part, holds, notHere) in screens)
         {
             var page = render();
-            page.FindAll("#account-parts a").Select(a => a.GetAttribute("href"))
-                .ShouldBe(["/paskyra", "/paskyra/sekimas", "/paskyra/dalyvavimas", "/paskyra/saugumas"], path);
-            page.FindAll("#account-parts a").Select(a => a.TextContent)
-                .ShouldBe([Text("Parts.Profile"), Text("Parts.Follows"), Text("Parts.Taking"), Text("Parts.Security")]);
-            page.FindAll("#account-parts a[aria-current=page]").ShouldHaveSingleItem(path).GetAttribute("href").ShouldBe(path);
+            string[] paths = ["/paskyra", "/paskyra/sekimas", "/paskyra/dalyvavimas", "/paskyra/saugumas"];
+            string[] names = [Text("Parts.Profile"), Text("Parts.Follows"), Text("Parts.Taking"), Text("Parts.Security")];
+            page.FindAll("#account-parts a").Select(a => a.GetAttribute("href")).ShouldBe(paths.Where(p => p != path), path);
+            page.FindAll("#account-parts > *").Select(a => a.TextContent).ShouldBe(names);
+            page.FindAll("#account-parts > [aria-current=page]").ShouldHaveSingleItem(path).TextContent.ShouldBe(names[Array.IndexOf(paths, path)]);
+            page.FindAll("#account-parts .account-views__rest").Select(r => r.TextContent).ShouldBe([" ir laiškai", " ir duomenys"], "left out on a phone, so the four fit one row");
+            page.Find("#account-parts + section > .sheet").ShouldNotBeNull("the tabs stand on the screen's first sheet");
             page.Find("#hello-title").TextContent.ShouldBe("Sveiki, Rūta M.!");
             page.Find($"#{part} > h2").TextContent.ShouldNotBeNullOrWhiteSpace(part);
             page.FindAll("noscript").ShouldNotBeEmpty($"{path} carries <NeedsScript />");

@@ -1,13 +1,13 @@
 @inject IStringLocalizer<UiText> L
 
-@* The head of every account screen (design 8.21): the greeting, the row of screens and, for a session older than the terms in
-   force (design 8.22.2), the note with the link; it concerns the whole account, so it stands on every screen. *@
+@* The head of every account screen (design 8.21): the greeting, for a session older than the terms in force (design 8.22.2) the
+   note with the link (it concerns the whole account, so it stands on every screen), and last the tabs of the screens, which
+   stand on the first sheet of the section after this head. *@
 <PageTitle>@L.Format("Account.PageTitle", L[Title])</PageTitle>
 <section class="stack" aria-labelledby="hello-title">
     <p class="label">Lietuva 2.0</p>
     <h1 id="hello-title">@L.Format("Hello.Greeting", Me.DisplayName ?? Me.Email)</h1>
     <NeedsScript />
-    <AccountTabs Current="@Current" />
 </section>
 
 @if (Me.TermsRequired)
@@ -21,6 +21,8 @@
 {
     <p class="note" id="passkey-needed">@L["Hello.PasskeyNeeded"] <a href="@AccountScreens.Passkeys" id="passkey-needed-link">@L["Hello.PasskeyLink"]</a></p>
 }
+
+<AccountTabs Current="@Current" />
 
 @code {
     [Parameter, EditorRequired] public MeResponse Me { get; set; } = default!;

@@ -6,7 +6,7 @@ namespace Lt2.E2E;
 /// <summary>
 /// Design 8.21 against the stack: the menu on one line at 768 and 1280 px and the phone's bar at 360 and 390 px, in both themes, for a
 /// visitor and a member; the sections reaching each other and "Daugiau", with and without script; the views of "Projektai"; the
-/// account item with the keyboard, its name and links filled in the browser only. Screenshots go to <c>output/menu</c>.
+/// account item with the keyboard. Screenshots go to <c>output/menu</c>.
 /// </summary>
 public sealed class MenuTests : E2ETest
 {
@@ -148,7 +148,7 @@ public sealed class MenuTests : E2ETest
     }
 
     [E2EFact]
-    public async Task The_account_item_opens_and_closes_with_the_keyboard_and_shows_the_name_only_from_the_browser()
+    public async Task The_account_item_opens_whole_and_opens_and_closes_with_the_keyboard()
     {
         await using var member = await PasskeyBrowser.StartAsync("native", 390, 844);
         var page = member.Page;
@@ -156,7 +156,7 @@ public sealed class MenuTests : E2ETest
         await PasskeyTests.RegisterAsync(page, Name);
         await page.GotoAsync(E2ESteps.Base + "/projektai");
 
-        // The page as served holds nothing about the person.
+        // The page as served does not say who the person is.
         var served = await E2ESteps.ApiAsync(page, "GET", "/projektai");
         served.Status.ShouldBe(200);
         System.Net.WebUtility.HtmlDecode(served.Body).ShouldNotContain(Name);
@@ -166,22 +166,18 @@ public sealed class MenuTests : E2ETest
         var toggle = page.Locator("#account-toggle");
         await Assertions.Expect(item).Not.ToHaveAttributeAsync("open", "");
 
-        // Keyboard: focus the toggle, Enter opens, the name comes from GET /me; Tab moves through the links.
+        // Keyboard: focus the toggle, Enter opens; Tab moves through the links.
         await toggle.FocusAsync();
         await page.Keyboard.PressAsync("Enter");
         await Assertions.Expect(item).ToHaveAttributeAsync("open", "");
-        await Assertions.Expect(page.Locator("[data-account-name]")).ToHaveTextAsync(Name);
-        await Assertions.Expect(page.Locator("[data-account-link=moderation]")).ToBeHiddenAsync();
-        await Assertions.Expect(page.Locator("[data-account-link=feedback]")).ToBeHiddenAsync();
-        await Assertions.Expect(page.Locator("[data-account-link=mp]")).ToBeHiddenAsync();
-        await Assertions.Expect(page.Locator("[data-account-link=terms]")).ToBeHiddenAsync();
-        await Assertions.Expect(page.Locator("[data-account-link=staff-key]")).ToBeHiddenAsync();
+        await Assertions.Expect(item.Locator("a:visible")).ToHaveTextAsync(["Profilis", "Sekimas ir laiškai", "Dalyvavimas", "Saugumas ir duomenys"]);
         Directory.CreateDirectory(Shots);
         await page.ScreenshotAsync(new() { Path = Path.Combine(Shots, "account-open-390.png") });
-        await page.Keyboard.PressAsync("Tab");
-        await Assertions.Expect(page.Locator("#nav-account")).ToBeFocusedAsync();
-        await page.Keyboard.PressAsync("Tab");
-        await Assertions.Expect(page.Locator("#nav-sign-out button")).ToBeFocusedAsync();
+        foreach (var link in new[] { "#nav-profile", "#nav-follows", "#nav-taking", "#nav-security", "#nav-sign-out button" })
+        {
+            await page.Keyboard.PressAsync("Tab");
+            await Assertions.Expect(page.Locator(link)).ToBeFocusedAsync();
+        }
 
         // Escape closes and gives the focus back to "Paskyra".
         await page.Keyboard.PressAsync("Escape");
@@ -191,9 +187,11 @@ public sealed class MenuTests : E2ETest
         // Space opens it again; leaving it with Tab closes it.
         await page.Keyboard.PressAsync(" ");
         await Assertions.Expect(item).ToHaveAttributeAsync("open", "");
-        await page.Keyboard.PressAsync("Tab");
-        await page.Keyboard.PressAsync("Tab");
-        await page.Keyboard.PressAsync("Tab");
+        for (var i = 0; i < 6; i++)
+        {
+            await page.Keyboard.PressAsync("Tab");
+        }
+
         await Assertions.Expect(item).Not.ToHaveAttributeAsync("open", "");
 
         // A press outside closes it.
@@ -202,14 +200,15 @@ public sealed class MenuTests : E2ETest
         await page.Mouse.ClickAsync(8, 600);
         await Assertions.Expect(item).Not.ToHaveAttributeAsync("open", "");
 
-        // "Mano paskyra" leads to the account page; nothing about the item is stored.
+        // "Profilis" leads to the account page and the item closes; nothing about it is stored.
         await toggle.ClickAsync();
-        await page.Locator("#nav-account").ClickAsync();
+        await page.Locator("#nav-profile").ClickAsync();
         await page.WaitForURLAsync(new Regex("/paskyra$"), new() { Timeout = E2ESteps.Slow });
 
-        // Design 8.21 (owner, 2026-11-16): the account is four screens; the row under the title leads from one to another and
-        // marks the screen it stands on.
-        var follows = page.Locator("#account-parts").GetByRole(AriaRole.Link, new() { Name = "Sekimas ir laiškai", Exact = true });
+        // Design 8.21 (owner, 2026-11-16): the account is four screens; the tabs lead from one to another and mark the
+        // screen they stand on; on a phone they are one row, each by its first word (owner, 2026-12-31).
+        await Assertions.Expect(item).Not.ToHaveAttributeAsync("open", "");
+        var follows = page.Locator("#account-parts").GetByRole(AriaRole.Link, new() { Name = "Sekimas", Exact = true });
         await Assertions.Expect(follows).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
         await follows.ClickAsync();
         await page.WaitForURLAsync(new Regex("/paskyra/sekimas$"), new() { Timeout = E2ESteps.Slow });

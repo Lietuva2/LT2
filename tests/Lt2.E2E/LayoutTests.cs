@@ -57,18 +57,16 @@ public sealed class LayoutTests(LayoutTests.ModeratorFixture moderator) : E2ETes
         await ShootAllAsync(page, "moderator");
         await page.SetViewportSizeAsync(1280, 900);
 
-        // Design 8.21: the account item of a staff passkey session offers the staff screens it has, read in the browser.
+        // Design 8.21 (owner, 2026-12-31): "Moderavimas" is a menu item of its own, with a moderator's screens and no administrator's.
         await page.GotoAsync($"{Base}/darbotvarke");
-        await page.Locator("#account-toggle").ClickAsync();
-        await Assertions.Expect(page.Locator("[data-account-link=moderation]")).ToBeVisibleAsync();
-        await Assertions.Expect(page.Locator("[data-account-link=feedback]")).ToBeVisibleAsync();
-        await Assertions.Expect(page.Locator("[data-account-link=settings]")).ToBeHiddenAsync();
-        await Assertions.Expect(page.Locator("[data-account-link=invitations]")).ToBeHiddenAsync();
-        await Assertions.Expect(page.Locator("[data-account-link=jobs]")).ToBeHiddenAsync();
-        await Assertions.Expect(page.Locator("[data-account-link=staff-key]")).ToBeHiddenAsync();
-        await Assertions.Expect(page.Locator("[data-account-name]")).ToHaveTextAsync("Moderatorius L.");
+        await page.Locator("#staff-toggle").ClickAsync();
+        await Assertions.Expect(page.Locator("#nav-queues")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("#nav-staff-feedback")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("#nav-settings")).ToHaveCountAsync(0);
+        await Assertions.Expect(page.Locator("#nav-jobs")).ToHaveCountAsync(0);
+        await Assertions.Expect(page.Locator("#nav-staff-key")).ToHaveCountAsync(0);
         Directory.CreateDirectory(Shots);
-        await page.ScreenshotAsync(new() { Path = Path.Combine(Shots, "account-moderator-1280.png") });
+        await page.ScreenshotAsync(new() { Path = Path.Combine(Shots, "staff-menu-moderator-1280.png") });
         await page.Keyboard.PressAsync("Escape");
         await page.GotoAsync($"{Base}/seimas/XVP-0533");
         await Assertions.Expect(page.Locator("#moderate-bill")).ToBeVisibleAsync(new() { Timeout = 60_000 });

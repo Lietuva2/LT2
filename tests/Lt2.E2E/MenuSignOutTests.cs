@@ -37,15 +37,14 @@ public sealed class MenuSignOutTests : E2ETest
         var item = page.Locator("#account-menu");
         var signOut = nav.GetByRole(AriaRole.Button, new() { Name = "Atsijungti" });
         await Assertions.Expect(nav.GetByRole(AriaRole.Link, new() { Name = "Prisijungti" })).ToHaveCountAsync(0);
-        await Assertions.Expect(nav.GetByRole(AriaRole.Link, new() { Name = "Mano paskyra" })).ToBeHiddenAsync();
+        await Assertions.Expect(nav.GetByRole(AriaRole.Link, new() { Name = "Profilis" })).ToBeHiddenAsync();
         await Assertions.Expect(signOut).ToBeHiddenAsync();
 
         // The browser's own disclosure: no script needed to open it.
         await page.Locator("#account-toggle").ClickAsync();
         await Assertions.Expect(item).ToHaveAttributeAsync("open", "");
-        await Assertions.Expect(nav.GetByRole(AriaRole.Link, new() { Name = "Mano paskyra" })).ToBeVisibleAsync();
+        await Assertions.Expect(nav.GetByRole(AriaRole.Link, new() { Name = "Profilis" })).ToBeVisibleAsync();
         await Assertions.Expect(signOut).ToBeVisibleAsync();
-        await Assertions.Expect(page.Locator("[data-account-name]")).ToBeHiddenAsync();
         await page.ScreenshotAsync(new() { Path = Shot($"menu-sign-out-{width}.png") });
 
         await signOut.ClickAsync();

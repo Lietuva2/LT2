@@ -19,7 +19,11 @@
         }
         <AuthorizeView>
             <Authorized>
-                <AccountMenu />
+                @if (Offer.Staff)
+                {
+                    <StaffMenu Path="@Path" Administrator="@Offer.Administrator" />
+                }
+                <AccountMenu Path="@Path" Offer="@Offer" />
             </Authorized>
             <NotAuthorized>
                 <a href="/prisijungti" id="nav-sign-in" aria-current="@Current(Path == "prisijungti", "prisijungti")">@T["Nav.SignIn"]</a>
@@ -117,6 +121,9 @@
 
     /// <summary>The page's path without the leading <c>/</c>, query or fragment.</summary>
     private string Path => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/');
+
+    /// <summary>What the menu offers this session (design 8.21), read before the page renders.</summary>
+    private Lt2.Web.Services.MenuOffer Offer => Lt2.Web.Services.SessionMenuRead.Of(HttpContext);
 
     private bool OnSignInPage => Path == "prisijungti";
 

@@ -19,7 +19,7 @@ else
     <AccountHeader Me="Me" Current="@AccountScreens.Security" />
 
     <section class="stack" aria-labelledby="security-title" id="security-and-data">
-        <h2 id="security-title">@L["Parts.Security"]</h2>
+        <h2 class="visually-hidden" id="security-title">@L["Parts.Security"]</h2>
 
         @* Design 6.2: the address in use (read in the browser only) and "Keisti adresą"; a change ends the other sessions. *@
         <MyEmail Changed="ReloadSessionsAsync" />

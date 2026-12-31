@@ -23,8 +23,8 @@ Read before writing or changing a test. The commands are in [AGENTS.md](../AGENT
   `TermsTests`) or setting an earlier `text_version` (E2E `TermsTests`). A new API write route needs nothing: the sweep in
   integration `TermsTests` sends every mapped write as such an account and expects `terms.required`; put a route on
   `TermsExemptions.Routes` only when the design says the write must work before acceptance.
-- **Navigation in end-to-end tests (design 8.21).** "Mano paskyra" and "Atsijungti" are inside the account item: open it with
-  `#account-toggle` first; the four tabs are `#project-tabs`; the theme switch is in the footer. The account page's own
+- **Navigation in end-to-end tests (design 8.21).** The account screens and "Atsijungti" are inside the account item: open it with
+  `#account-toggle` first (the staff screens: `#staff-toggle`); the four tabs are `#project-tabs`; the theme switch is in the footer. The account page's own
   "Atsijungti" (`main`) is unchanged.
 - **Staff:** `ModeratorAsync()` / `AdministratorAsync()` of `ApiTest` give the run's shared staff members. Only a test about
   the staff account itself (passkeys, sessions, a reset, a per-moderator limit) makes its own with `StaffMembers.ActiveAsync`.

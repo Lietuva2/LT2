@@ -18,27 +18,29 @@ else
     <AccountHeader Me="Me" Current="@AccountScreens.Profile" />
 
     <section class="stack" aria-labelledby="account-profile-title" id="profile">
-        <h2 id="account-profile-title">@L["Parts.Profile"]</h2>
-        <p class="row" id="account-level">
-            <span class="tag @(Me.VerificationLevel is VerificationLevels.Email or VerificationLevels.Person ? "tag--people" : "")">@(Me.NameConfirmed ? L["Level.PersonAndName"] : L["Level." + Me.VerificationLevel])</span>
-            @foreach (var role in Me.Roles)
+        <h2 class="visually-hidden" id="account-profile-title">@L["Parts.Profile"]</h2>
+        <div class="sheet stack" id="account-standing">
+            <p class="row" id="account-level">
+                <span class="tag @(Me.VerificationLevel is VerificationLevels.Email or VerificationLevels.Person ? "tag--people" : "")">@(Me.NameConfirmed ? L["Level.PersonAndName"] : L["Level." + Me.VerificationLevel])</span>
+                @foreach (var role in Me.Roles)
+                {
+                    <span class="tag tag--brand">@L["Role." + role]</span>
+                }
+            </p>
+
+            @* Design 6.2 (owner, 2026-12-29): the invitation to confirm one's identity, beside the level it would change; the choice of the name,
+               what is kept and the button that leaves the site are where it leads. In the page the server renders too, so nothing moves. *@
+            @if (Me.IdentityInvited)
             {
-                <span class="tag tag--brand">@L["Role." + role]</span>
+                <div class="note note--quiet note--act" id="identity-invite">
+                    <p>@L["Identity.Invite"]</p>
+                    <a class="btn btn--plain" href="@IdentityRoutes.ConfirmLink(AccountScreens.Profile)" id="identity-invite-link">@L["Identity.InviteLink"]</a>
+                </div>
             }
-        </p>
 
-        @* Design 6.2 (owner, 2026-12-29): the invitation to confirm one's identity, beside the level it would change; the choice of the name,
-           what is kept and the button that leaves the site are where it leads. In the page the server renders too, so nothing moves. *@
-        @if (Me.IdentityInvited)
-        {
-            <div class="note note--quiet note--act" id="identity-invite">
-                <p>@L["Identity.Invite"]</p>
-                <a class="btn btn--plain" href="@IdentityRoutes.ConfirmLink(AccountScreens.Profile)" id="identity-invite-link">@L["Identity.InviteLink"]</a>
-            </div>
-        }
-
-        @* Design 8.5.1, 8.5.4 (owner, 2026-11-17): the MP whose official address this is, filled in the browser only. *@
-        <MyMpLine />
+            @* Design 8.5.1, 8.5.4 (owner, 2026-11-17): the MP whose official address this is, filled in the browser only. *@
+            <MyMpLine />
+        </div>
 
         @* Design 8.28.5: the name, "Apie mane", "Viešas profilis", the party and its box, one form saved whole. *@
         <MyProfile NameChanged="NameChanged" ConsentOutdated="Me.PublicProfileConsentOutdated" ConsentAccepted="ReloadMeAsync" />

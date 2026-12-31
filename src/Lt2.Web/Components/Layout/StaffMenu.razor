@@ -1,0 +1,64 @@
+@inject IStringLocalizer<PageText> T
+
+@* Design 8.21 (owner, 2026-12-31): "Moderavimas", the staff screens as a menu item of their own, only in a staff session: a
+   moderator's screens and, for an administrator, the administrator's under a heading. The same disclosure as "Paskyra". Where the
+   word does not fit beside the rest of the header (an upright tablet, the narrowest phones) a shield stands for it, the word kept
+   for screen readers. *@
+<details class="account" id="staff-menu" data-nav-menu>
+    <summary class="account__toggle account__toggle--staff" id="staff-toggle" aria-current="@(Path.Split('/')[0] is "moderavimas" or "administravimas" ? "true" : null)">
+        <Icon Name="shield" /><span class="account__word">@T["Nav.Moderation"]</span>
+    </summary>
+    <div class="account__panel">
+        @if (Administrator)
+        {
+            <p class="label" id="staff-moderation">@T["Nav.Moderation"]</p>
+        }
+        <ul class="account__links" aria-labelledby="@(Administrator ? "staff-moderation" : null)">
+            @Links(Moderation)
+        </ul>
+        @if (Administrator)
+        {
+            <p class="label" id="staff-administration">@T["Nav.Administration"]</p>
+            <ul class="account__links" aria-labelledby="staff-administration">
+                @Links(Administration)
+                @* Design 3, 6.3: the Hangfire dashboard, not a Blazor page: a full page load, never enhanced navigation. *@
+                <li><a href="@Lt2.Web.Jobs.JobsDashboard.Path" id="nav-jobs" data-enhance-nav="false">@T["Nav.Jobs"]</a></li>
+            </ul>
+        }
+    </div>
+</details>
+
+@code {
+    private static readonly (string Slug, string Path, string Key)[] Moderation =
+    [
+        ("queues", "/moderavimas", "Nav.Queues"),
+        ("staff-digests", Lt2.Api.Contracts.Digests.DigestRoutes.ModerationPage, "Nav.Digests"),
+        ("staff-feedback", "/moderavimas/atsiliepimai", "Nav.Feedback"),
+        ("agenda-entry", Lt2.Api.Contracts.ParliamentRoutes.AgendaEntryPage, "Nav.AgendaEntry"),
+        ("committee-entry", Lt2.Api.Contracts.ParliamentRoutes.CommitteeEntryPage, "Nav.CommitteeEntry"),
+        ("alerts", Lt2.Api.Contracts.Alerts.AlertRoutes.Page, "Nav.Alerts"),
+    ];
+
+    private static readonly (string Slug, string Path, string Key)[] Administration =
+    [
+        ("settings", "/administravimas/nustatymai", "Nav.Settings"),
+        ("invitations", "/administravimas/kvietimai", "Nav.Invitations"),
+        ("accounts", "/administravimas/paskyros", "Nav.Accounts"),
+        ("pledges", Lt2.Api.Contracts.Pledges.PledgeRoutes.AdminPage, "Nav.Pledges"),
+        ("usage", Lt2.Api.Contracts.Admin.UsageRoutes.Page, "Nav.Usage"),
+    ];
+
+    /// <summary>The page's path without the leading <c>/</c>, query or fragment.</summary>
+    [Parameter, EditorRequired] public string Path { get; set; } = "";
+
+    /// <summary>An active administrator: the screens that refuse a moderator are shown too.</summary>
+    [Parameter, EditorRequired] public bool Administrator { get; set; }
+
+    private RenderFragment Links((string Slug, string Path, string Key)[] items) => __builder =>
+    {
+        foreach (var item in items)
+        {
+            <li><a href="@item.Path" id="@("nav-" + item.Slug)" aria-current="@("/" + Path == item.Path ? "page" : null)">@T[item.Key]</a></li>
+        }
+    };
+}

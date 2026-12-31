@@ -277,6 +277,9 @@ internal static class WebHost
         app.UseRequestTimeouts();
         app.UsePageLoad();
 
+        // Design 8.21: what a signed-in session's menu offers, read before its page renders (Services/SessionMenuRead).
+        app.UseSessionMenu();
+
         // Static files (the WebAssembly runtime, styles, scripts, images) are answered by the routing step itself, before
         // authentication: a signed-in browser's dozens of parallel downloads must not each look up the session in the
         // database (design 9.5). They need no person; pages and the API still check the session on every request, so an

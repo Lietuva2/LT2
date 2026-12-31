@@ -379,6 +379,9 @@ internal sealed class IdentityModuleFacade(
     public Task<StaffSession> GetStaffSessionAsync(ClaimsPrincipal user, CancellationToken cancellationToken) =>
         staff.SessionAsync(user, cancellationToken);
 
+    public Task<SessionMenu> GetSessionMenuAsync(ClaimsPrincipal user, CancellationToken cancellationToken) =>
+        account.MenuAsync(user, cancellationToken);
+
     // Identity's MakePasskeyRequestOptionsAsync takes no token; with no account it reads nothing from the database.
     public Task<Result<string>> GetPasskeyRequestOptionsAsync(CancellationToken cancellationToken) =>
         passkeys.RequestOptionsAsync();

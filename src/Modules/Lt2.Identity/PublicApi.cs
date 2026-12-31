@@ -207,6 +207,18 @@ public sealed record StaffSession(IReadOnlyList<string> ActiveRoles, bool Recent
     public bool Has(params string[] roles) => ActiveRoles.Any(roles.Contains);
 }
 
+/// <summary>
+/// What the menu of a signed-in page offers this session (design 8.21): nothing that says who the person is.
+/// </summary>
+/// <param name="StaffRoles">The staff roles that work in this session (<see cref="StaffSession.ActiveRoles"/>).</param>
+/// <param name="StaffKeyNeeded">The account has an activated staff role, but this session is not a staff session.</param>
+/// <param name="SpeaksForMp">The account is an MP's or an MP's office member's (an open link, design 8.5.4).</param>
+/// <param name="TermsRequired">The terms of use in force are not accepted yet (design 8.22.2).</param>
+public sealed record SessionMenu(IReadOnlyList<string> StaffRoles, bool StaffKeyNeeded, bool SpeaksForMp, bool TermsRequired)
+{
+    public static readonly SessionMenu Plain = new([], false, false, false);
+}
+
 /// <summary>Who performs an administrative action, for the audit log.</summary>
 /// <param name="UserId"><c>null</c> for the server itself (the migrator).</param>
 /// <param name="Role">The role acted in, for example <c>administrator</c> or <c>system</c>.</param>
@@ -333,6 +345,12 @@ public interface IIdentityModule
 
     /// <summary>What the current session may do as staff; checked on every staff request.</summary>
     Task<StaffSession> GetStaffSessionAsync(ClaimsPrincipal user, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// What the menu offers this session (design 8.21), read for every page of a signed-in session in the same one statement as
+    /// <see cref="GetStaffSessionAsync"/>.
+    /// </summary>
+    Task<SessionMenu> GetSessionMenuAsync(ClaimsPrincipal user, CancellationToken cancellationToken);
 
     Task<Result<string>> GetPasskeyRequestOptionsAsync(CancellationToken cancellationToken);
 

@@ -9,7 +9,7 @@ src/Lt2.Web                host: API endpoints in Endpoints/<Module>/ (one per f
                            auth, security middleware (forwarding headers believed only from ReverseProxy:Address,
                            Security/TrustedProxy.cs; no-store on pages answered to a signed-in session; Security/TermsGate.cs,
                            design 8.22.2; Security/BrowserStorage.cs, the inventory of 8.22.1), the layout (Components/Layout:
-                           the menu, AccountMenu with js/lt2-account.js, the footer, LinkPreview and LinkPreviewText (Open
+                           the menu, AccountMenu and StaffMenu (Services/SessionMenuRead) with js/lt2-account.js, the footer, LinkPreview and LinkPreviewText (Open
                            Graph tags, design 8.22.5, images wwwroot/img/link-preview.png and link-preview-home.png;
                            a vote's seat-map image and a bill's title card drawn on request in Previews/, /img/votes/{id}/… and /img/bills/{number}/…); js/lt2-invitation.js takes a
                            link's #kodas= and #tikslas= on any page, 8.11.5) and the terms and privacy pages
