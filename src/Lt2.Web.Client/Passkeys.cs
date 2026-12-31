@@ -15,6 +15,22 @@ internal sealed class Passkeys(IJSRuntime js) : IAsyncDisposable
     /// <summary>Returns the assertion JSON, or <c>null</c> when the person cancelled or the browser refused.</summary>
     public async Task<string?> GetAsync(string optionsJson) => await CallAsync("get", optionsJson);
 
+    /// <summary>
+    /// The passkey the person picks in the sign-in page's offer (design 6.2, <c>js/lt2-passkey.js</c>), whenever that is, before
+    /// this call or after it. Until then the call waits; it may never end.
+    /// </summary>
+    public async Task<string?> OfferedAsync()
+    {
+        try
+        {
+            return await (await ModuleAsync()).InvokeAsync<string?>("offered");
+        }
+        catch (JSException)
+        {
+            return null;
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (_module is not null)

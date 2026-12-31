@@ -99,6 +99,45 @@ public sealed class RateLimitTests(DatabaseFixture database) : IAsyncDisposable
         System.Net.WebUtility.HtmlDecode(await limited.Content.ReadAsStringAsync()).ShouldContain("Per daug bandymų. Palaukite ir bandykite vėliau.");
     }
 
+    /// <summary>
+    /// Design 6.2, 6.4: the sign-in page asks for a passkey request's options each time it opens, so they have a limit of their own:
+    /// however often one address opens the page, signing in still works from it.
+    /// </summary>
+    [Fact]
+    public async Task Opening_the_sign_in_page_often_uses_up_no_sign_ins()
+    {
+        await using var factory = new PasskeyOptionsFactory(database);
+        using var browser = factory.NewBrowser();
+        using (var page = await browser.Client.GetAsync("/prisijungti"))
+        {
+            (await page.Content.ReadAsStringAsync()).ShouldContain($"data-passkey-offer=\"{ApiRoutes.Auth.PasskeyRequestOptions}\"");
+        }
+
+        for (var i = 0; i < 2; i++)
+        {
+            using var allowed = await browser.PostAsync(ApiRoutes.Auth.PasskeyRequestOptions);
+            allowed.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        using (var limited = await browser.PostAsync(ApiRoutes.Auth.PasskeyRequestOptions))
+        {
+            await limited.ShouldBeProblemAsync(HttpStatusCode.TooManyRequests, "rate-limited");
+        }
+
+        using var signIn = await browser.PostAsync(ApiRoutes.Auth.SignIn, new SignInRequest { Email = TestData.Email(), Code = "123456" });
+        await signIn.ShouldBeProblemAsync(HttpStatusCode.BadRequest, "auth.code-invalid");
+    }
+
+    private sealed class PasskeyOptionsFactory(DatabaseFixture database) : Lt2Factory(database)
+    {
+        protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.UseSetting("RateLimits:PasskeyOptions:PermitLimit", "2");
+            builder.UseSetting("RateLimits:SignIn:PermitLimit", "1");
+        }
+    }
+
     [Fact]
     public async Task The_per_account_limit_stops_sending_codes_without_saying_so()
     {

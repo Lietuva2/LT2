@@ -441,6 +441,63 @@ public sealed class SignInComponentTests : BunitContext
         page.FindAll("button").ShouldHaveSingleItem().TextContent.ShouldBe(Text("SignIn.Passkey"));
     }
 
+    /// <summary>Design 6.2: the passkey picked in the offer the sign-in page makes as it opens signs in with nothing more to press.</summary>
+    [Fact]
+    public void A_passkey_picked_as_the_page_opens_signs_in_at_once()
+    {
+        var module = JSInterop.SetupModule("./js/passkeys.js");
+        var offered = module.Setup<string?>("offered");
+        _me.Account = FakeMeApi.Member;
+        var navigation = Services.GetRequiredService<BunitNavigationManager>();
+        var page = Render<SignInFlow>(p => p.Add(f => f.PasskeyOnly, true));
+        page.Find("#passkey-button").HasAttribute("disabled").ShouldBeFalse("the button works while the offer waits");
+        navigation.History.ShouldBeEmpty();
+
+        offered.SetResult("{\"id\":\"x\"}");
+
+        page.WaitForAssertion(() => navigation.History.ShouldHaveSingleItem().Options.ForceLoad.ShouldBeTrue());
+        new Uri(navigation.Uri).AbsolutePath.ShouldBe("/");
+        module.VerifyNotInvoke("get");
+    }
+
+    /// <summary>
+    /// Design 6.2: the offer's challenge ends after five minutes or when another tab asks for one; the person has chosen the
+    /// passkey, so the page asks for it again itself, once, and only then says that it did not work.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_picked_passkey_refused_for_its_old_challenge_is_asked_for_again_once(bool works)
+    {
+        const string invalid = "Prieigos rakto patikrinti nepavyko.";
+        var module = JSInterop.SetupModule("./js/passkeys.js");
+        module.Setup<string?>("offered").SetResult("{\"id\":\"old\"}");
+        module.Setup<bool>("isSupported").SetResult(true);
+        module.Setup<string>("get", _ => true).SetResult("{\"id\":\"new\"}");
+        var signIns = 0;
+        _auth.PasskeySignIn = () => Task.FromResult(++signIns > 1 && works
+            ? ApiResult<SignInResponse>.Ok(new SignInResponse(false))
+            : ApiResult<SignInResponse>.Fail(new ApiProblem { Status = 400, Code = "passkey.invalid", Detail = invalid }));
+        _me.Account = FakeMeApi.Member;
+        var navigation = Services.GetRequiredService<BunitNavigationManager>();
+
+        var page = Render<SignInFlow>(p => p.Add(f => f.PasskeyOnly, true));
+
+        if (works)
+        {
+            page.WaitForAssertion(() => navigation.History.ShouldHaveSingleItem());
+            page.FindAll(".note[role=alert]").ShouldBeEmpty();
+        }
+        else
+        {
+            page.WaitForElement(".note[role=alert]").TextContent.ShouldBe(invalid);
+            navigation.History.ShouldBeEmpty();
+        }
+
+        signIns.ShouldBe(2);
+        module.VerifyInvoke("get", 1);
+    }
+
     [Fact]
     public void A_links_code_goes_with_the_request_and_when_the_code_is_asked_for_again()
     {

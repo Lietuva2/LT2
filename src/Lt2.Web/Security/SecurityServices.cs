@@ -36,6 +36,12 @@ internal static class RateLimitPolicies
     /// <summary>Fetching a proof-of-work challenge (design 6.4), per client address: a person needs one or two a visit.</summary>
     public const string BotChallenge = "bot-challenge";
 
+    /// <summary>
+    /// Asking for a passkey request's options (design 6.2, 6.4), per client address: every opening of the sign-in page asks, so they
+    /// have a count of their own and never use up the sign-ins'.
+    /// </summary>
+    public const string PasskeyOptions = "passkey-options";
+
     /// <summary>Registering an organisation, per account (design 8.14.14).</summary>
     public const string RegisterOrganisation = "organisation-register";
 
@@ -121,6 +127,9 @@ internal sealed class RateLimitOptions
 
     /// <summary>A challenge costs the server one hash and costs a visitor's browser a fraction of a second of work; this stops a script asking for many.</summary>
     public FixedWindow BotChallenge { get; set; } = new() { PermitLimit = 150, WindowSeconds = 15 * 60 };
+
+    /// <summary>Options cost the server a random challenge and a cookie; the sign-in page asks for them each time it opens.</summary>
+    public FixedWindow PasskeyOptions { get; set; } = new() { PermitLimit = 150, WindowSeconds = 15 * 60 };
 
     public FixedWindow RegisterOrganisation { get; set; } = new() { PermitLimit = 5, WindowSeconds = 60 * 60 };
 
@@ -221,6 +230,7 @@ internal static class SecurityServices
             options.AddPolicy(RateLimitPolicies.CodeRequest, context => Posts(context, Limits(context).CodeRequest));
             options.AddPolicy(RateLimitPolicies.SignIn, context => PerIp(context, Limits(context).SignIn));
             options.AddPolicy(RateLimitPolicies.BotChallenge, context => PerIp(context, Limits(context).BotChallenge));
+            options.AddPolicy(RateLimitPolicies.PasskeyOptions, context => PerIp(context, Limits(context).PasskeyOptions));
             options.AddPolicy(RateLimitPolicies.RegisterOrganisation, context => PerAccount(context, Limits(context).RegisterOrganisation));
             options.AddPolicy(RateLimitPolicies.WriteReason, context => PerAccount(context, Limits(context).WriteReason));
             options.AddPolicy(RateLimitPolicies.WriteComment, context => PerAccount(context, Limits(context).WriteComment));

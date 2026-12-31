@@ -13,7 +13,7 @@ internal static class PasskeyRequestOptionsEndpoint
         api.MapPost(ApiEndpoints.Relative(ApiRoutes.Auth.PasskeyRequestOptions), HandleAsync)
             .WithName("GetPasskeyRequestOptions")
             .WithTags("Passkeys")
-            .RequireRateLimiting(RateLimitPolicies.SignIn)
+            .RequireRateLimiting(RateLimitPolicies.PasskeyOptions)
             .Produces<string>(StatusCodes.Status200OK, "application/json");
 
     private static async Task<IResult> HandleAsync(AuthWrites writes, ErrorMapper errors, CancellationToken cancellationToken) =>

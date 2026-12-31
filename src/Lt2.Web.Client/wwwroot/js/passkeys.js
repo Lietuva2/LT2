@@ -12,14 +12,75 @@ export function isSupported() {
     && typeof PublicKeyCredential.parseRequestOptionsFromJSON === "function";
 }
 
+// One request at a time: a browser refuses a second one while the sign-in page's offer waits, so every other request ends it first.
 export async function create(optionsJson) {
+  stopOffer();
   const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(JSON.parse(optionsJson));
   return serialize(await navigator.credentials.create({ publicKey }));
 }
 
 export async function get(optionsJson) {
+  stopOffer();
   const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(JSON.parse(optionsJson));
   return serialize(await navigator.credentials.get({ publicKey }));
+}
+
+// The sign-in page's offer (design 6.2; js/lt2-passkey.js): a request that waits, showing nothing itself, until the person picks a
+// saved passkey in the address field's suggestions or in the password manager's window.
+let waiting = null; // the offer's AbortController while it waits
+let answer = null; // a picked passkey nobody has taken yet
+let taker = null; // who waits for one: offered()'s resolve
+
+// ask(signal) resolves to the options' JSON, or to null when there are none to be had: then nothing is offered.
+export async function offer(ask) {
+  stopOffer();
+  const own = new AbortController();
+  waiting = own;
+  try {
+    if (!isSupported() || !(await PublicKeyCredential.isConditionalMediationAvailable?.())) return;
+    const optionsJson = await ask(own.signal);
+    if (!optionsJson || own.signal.aborted) return;
+
+    // The offer waits as long as the page is open. Browsers leave the options' time limit aside for such a request; password
+    // managers may not, and would end it.
+    const options = JSON.parse(optionsJson);
+    delete options.timeout;
+    const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(options);
+    const credential = await navigator.credentials.get({ publicKey, mediation: "conditional", signal: own.signal });
+
+    // A password manager may answer a request that has been ended, or answer with nothing when its window is closed.
+    if (!credential || own.signal.aborted) return;
+    const json = serialize(credential);
+    if (taker) {
+      taker(json);
+      taker = null;
+    } else {
+      answer = json;
+    }
+  } catch {
+    // Ended, refused or offline: the address and the passkey button are still there.
+  } finally {
+    if (waiting === own) waiting = null;
+  }
+}
+
+export function stopOffer() {
+  waiting?.abort();
+  waiting = null;
+  answer = null;
+}
+
+// The passkey picked in the offer, now or when it is; the newest caller gets it, an earlier one gets null.
+export function offered() {
+  taker?.(null);
+  taker = null;
+  if (answer) {
+    const json = answer;
+    answer = null;
+    return json;
+  }
+
+  return new Promise((resolve) => { taker = resolve; });
 }
 
 function serialize(credential) {

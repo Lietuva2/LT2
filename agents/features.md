@@ -146,6 +146,15 @@ form, `PUT /me/profile`, even when it only unticks a box). The export is a read.
 launch although the text changed while building (owner, 2026-11-17): nobody accepted an earlier one. The server-rendered feedback form asks the same question. Pending accounts accept with their registration;
 the invented demonstration members get the consent like their others (`--demo-appeal`, repeatable).
 
+**The sign-in page's passkey offer (design 6.2).** The form of `Pages/SignIn.razor` carries `data-passkey-offer` (the options' address);
+`js/lt2-passkey.js` (every page, a few lines) then fetches `js/passkeys.js` and calls its `offer`: a WebAuthn request with
+`mediation: "conditional"`, without the options' `timeout`, which 1Password is reported to obey. `SignInFlow PasskeyOnly` takes the picked one with
+`Passkeys.OfferedAsync` (`offered`), signs in, and on `passkey.invalid` asks again once with new options (the button's way).
+`create` and `get` end a waiting offer first (`stopOffer`); a password manager may ignore that or answer with nothing, and both are
+handled there. The script and the island must import the one unfingerprinted `/js/passkeys.js`, or they would not share its state.
+The options have their own limit (`RateLimitPolicies.PasskeyOptions`). Tests: `SignInComponentTests`, `RateLimitTests`, `PasskeyTests` (E2E: the
+virtual authenticator answers the offer at once, so `SignInWithPasskeyAsync` presses nothing; `PasskeyBrowser.AnswerAsync(false)` leaves it waiting).
+
 **Bot check (design 6.2, 6.4).** `GET /api/v1/bot-check/challenge` (`BotChallengeEndpoint`, `ApiRoutes.BotCheck.Challenge`,
 `BotChallengeResponse` in `Lt2.Api.Contracts/Auth`) and `botCheck` on `RequestCodeRequest`, which
 `RequestCodeHandler` checks first through `BotCheck.CheckAsync` (`Identity/Application/BotCheck.cs`,

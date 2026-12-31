@@ -278,6 +278,42 @@
         {
             await BotCheckScript.PrepareAsync();
         }
+
+        if (firstRender && RendererInfo.IsInteractive && PasskeyOnly && _step == Step.Address)
+        {
+            await TakeOfferedAsync();
+        }
+    }
+
+    /// <summary>
+    /// Design 6.2: the sign-in page offers a saved passkey as soon as it opens (js/lt2-passkey.js); the one the person picks signs
+    /// them in here, also when it was picked before WebAssembly came.
+    /// </summary>
+    private async Task TakeOfferedAsync()
+    {
+        var credential = await PasskeyBrowser.OfferedAsync();
+        if (credential is null || Busy)
+        {
+            return;
+        }
+
+        var signingIn = RunAsync(async () =>
+        {
+            var signedIn = await Auth.SignInWithPasskeyAsync(new PasskeyCredentialRequest { Credential = credential });
+
+            // The offer's challenge holds for five minutes and until another tab asks for one: the page may have stood open longer.
+            // The person has chosen the passkey, so it is asked for again at once, as by the button.
+            if (signedIn.Problem?.Code == "passkey.invalid")
+            {
+                await AskForPasskeyAsync();
+                return;
+            }
+
+            await PasskeyAnsweredAsync(signedIn);
+        });
+        StateHasChanged();
+        await signingIn;
+        StateHasChanged();
     }
 
     protected override async Task OnInitializedAsync()
@@ -553,7 +589,9 @@
         }
     });
 
-    private Task SignInWithPasskeyAsync() => RunAsync(async () =>
+    private Task SignInWithPasskeyAsync() => RunAsync(AskForPasskeyAsync);
+
+    private async Task AskForPasskeyAsync()
     {
         if (!await PasskeyBrowser.IsSupportedAsync())
         {
@@ -574,14 +612,18 @@
             return;
         }
 
-        var signedIn = await Auth.SignInWithPasskeyAsync(new PasskeyCredentialRequest { Credential = credential });
+        await PasskeyAnsweredAsync(await Auth.SignInWithPasskeyAsync(new PasskeyCredentialRequest { Credential = credential }));
+    }
+
+    private async Task PasskeyAnsweredAsync(ApiResult<SignInResponse> signedIn)
+    {
         if (Succeeded(signedIn, FieldsOnThisStep))
         {
             var me = (await Me.GetAsync()).Value;
             await ForgetCodeAsync(me);
             await GoOnAsync(signedIn.Value!, me, AfterSignIn(me, ReturnTo ?? await NextPageAsync()));
         }
-    });
+    }
 
     /// <summary>
     /// Goes to <paramref name="next"/>; when the sign-in ended another account's session in this browser (design 6.2, owner
