@@ -10,7 +10,7 @@
    in the browser, so the server shows the lead and a disabled button. *@
 @if (Current is { PublicKey: { } key } current)
 {
-    <section class="part stack" aria-labelledby="phone-notices-title" id="phone-notices">
+    <section class="stack" aria-labelledby="phone-notices-title" id="phone-notices">
         <h3 id="phone-notices-title">@L["Phone.Title"]</h3>
         <p>@L["Phone.Lead"]</p>
         @switch (_browser?.Support)
@@ -45,11 +45,6 @@
                 }
                 break;
         }
-        @if (current.Devices.Count > 0)
-        {
-            @* Design 8.34.1: the list has the phone's ticks only while notifications are on somewhere, so only then it is named. *@
-            <p id="phone-choose">@L["Phone.Choose"] <a href="@AccountScreens.NoticeChoices">@L["Follows.Emails"]</a>.</p>
-        }
         @if (current.Devices.Where(d => d.Id != _browser?.DeviceId).ToList() is { Count: > 0 } others && _browser is not null)
         {
             <h4>@L["Phone.Others"]</h4>
@@ -73,7 +68,7 @@
 }
 else if (_unread)
 {
-    <section class="part stack" aria-labelledby="phone-notices-title" id="phone-notices">
+    <section class="stack" aria-labelledby="phone-notices-title" id="phone-notices">
         <h3 id="phone-notices-title">@L["Phone.Title"]</h3>
         <p>@L["Phone.Unread"]</p>
         <p><button type="button" class="btn btn--plain" id="phone-again" disabled="@Locked" @onclick="() => RunAsync(StartAsync)">@L["Phone.Again"]</button></p>

@@ -1,0 +1,90 @@
+@using Lt2.Api.Contracts.Follows
+@inherits InteractiveBase<AppealUi>
+@inject IFollowsApi Follows
+
+@* "Apie ką pranešti" (design 8.34.1): each kind of news with a tick for emails and one for phones (MPs' responses, design 8.20.1;
+   new proposals, 8.33.9; followed members, 8.25.5; comments under one's arguments, 8.23.9). It stands right under the switch
+   of the phone notifications (PhoneNotices; owner, 2026-12-31). The person's own choices only. *@
+<section class="stack" aria-labelledby="follow-notices-title" id="follow-notices">
+    <h3 id="follow-notices-title">@L["Follows.Emails"]</h3>
+    @if (Notices is { } notices)
+    {
+        var phone = PhonesOn ? notices.Phone : null;
+        <div class="stack stack--tight" @key="_noticesShown">
+            @* Design 8.34.1: a tick for emails and one for phones for each kind; the phone's only while the
+               account has notifications on in some device. *@
+            <table class="table notice-table">
+                <thead>
+                    <tr>
+                        <th scope="col"><span class="visually-hidden">@L["Follows.Notices.What"]</span></th>
+                        <th scope="col">@L["Follows.Notices.email"]</th>
+                        @if (phone is not null)
+                        {
+                            <th scope="col">@L["Follows.Notices.phone"]</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @NoticeRow("planned", L["Follows.Email.planned"], notices.Planned, on => new() { Planned = on }, phone?.Planned, on => new(Planned: on))
+                    @NoticeRow("voted", L["Follows.Email.voted"], notices.Voted, on => new() { Voted = on }, phone?.Voted, on => new(Voted: on))
+                    @NoticeRow("new-proposals", L["Follows.Email.new-proposals"], notices.NewProposals, on => new() { NewProposals = on }, phone?.NewProposals, on => new(NewProposals: on))
+                    @NoticeRow("responses", L["Follows.Email.responses"], notices.Responses, on => new() { Responses = on }, phone?.Responses, on => new(Responses: on))
+                    @NoticeRow("statements", L["Follows.Email.statements"], notices.Statements, on => new() { Statements = on }, phone?.Statements, on => new(Statements: on))
+                    @NoticeRow("members", L["Follows.Email.members"], notices.Members, on => new() { Members = on }, phone?.Members, on => new(Members: on))
+                    @* Design 8.23.9: the last two, about the person's own arguments and proposals rather than what they follow. *@
+                    @NoticeRow("comments", L["Follows.Email.comments"], notices.Comments, on => new() { Comments = on }, phone?.Comments, on => new(Comments: on))
+                    @NoticeRow("proposals", L["Follows.Email.proposals"], notices.Proposals, on => new() { Proposals = on }, phone?.Proposals, on => new(Proposals: on))
+                </tbody>
+            </table>
+            @if (phone is not null)
+            {
+                <p class="small" id="notice-phones">@L["Follows.Notices.PhoneWhere"]</p>
+            }
+            @* Design 8.24.2: new arguments never cause an email, so they have no switch. *@
+            <p class="small" id="notice-arguments">@L["Follows.Email.ArgumentCounts"]</p>
+        </div>
+    }
+    <Messages Message="@Message" Info="@Info" />
+</section>
+
+@code {
+    private int _noticesShown;
+
+    /// <summary>Whether the account has phone notifications on in any device (design 8.34.1): only then the list has the phone's ticks.</summary>
+    [Parameter] public bool PhonesOn { get; set; }
+
+    [PersistentState(AllowUpdates = true)] public NoticeSettingsResponse? Notices { get; set; }
+
+    protected override async Task OnInitializedAsync() => Notices ??= (await StartReadAsync(() => Follows.GetNoticesAsync())).Value;
+
+    /// <summary>One kind: its tick for emails, and its tick for phones where the list has those (<paramref name="phone"/> not null).</summary>
+    private RenderFragment NoticeRow(
+        string kind, string what, bool email, Func<bool, NoticeSettingsRequest> setEmail, bool? phone, Func<bool, PhoneNoticesChange> setPhone) => __builder =>
+    {
+        <tr>
+            <th scope="row">@what</th>
+            <td><label class="notice-table__tick"><input type="checkbox" id="notice-@kind" aria-label="@(L["Follows.Notices.email"] + ": " + what)" checked="@email" disabled="@Locked" @onchange="e => SetAsync(setEmail(e.Value is true))" /></label></td>
+            @if (phone is { } shown)
+            {
+                <td><label class="notice-table__tick"><input type="checkbox" id="phone-notice-@kind" aria-label="@(L["Follows.Notices.phone"] + ": " + what)" checked="@shown" disabled="@Locked" @onchange="e => SetAsync(new NoticeSettingsRequest { Phone = setPhone(e.Value is true) })" /></label></td>
+            }
+        </tr>
+    };
+
+    /// <summary>One tick pressed: that alone is sent, and the list then shows what holds now, also what was changed elsewhere since the page opened.</summary>
+    private Task SetAsync(NoticeSettingsRequest change) => RunAsync(async () =>
+    {
+        var result = await Follows.SetNoticesAsync(change);
+        if (!result.IsSuccess)
+        {
+            // The box the person clicked shows the saved state again: rebuilt, since the values themselves did not change.
+            _noticesShown++;
+            Show(result.Problem);
+            return;
+        }
+
+        // Without an answer now, at least what was saved.
+        Notices = (await Follows.GetNoticesAsync()).Value ?? Notices?.With(change);
+        Info = L["Follows.Saved"];
+    });
+}

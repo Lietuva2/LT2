@@ -1,0 +1,31 @@
+@page "/sekimas"
+@attribute [Authorize]
+@rendermode InteractiveWebAssembly
+@inherits AccountScreenBase
+
+@* "Sekimas" (design 8.11.2; owner, 2026-12-31: a page of its own, not a part of the profile): what the person follows, reached
+   from the account item and the front page. What they are told about it is chosen on the account screen "Pranešimai". *@
+<PageTitle>@L["MyFollows.PageTitle"]</PageTitle>
+<div class="page-head" id="page-head">
+    <h1>@L["Menu.Follows"]</h1>
+</div>
+<div class="stack page-head__rest">
+    <NeedsScript />
+    <p class="lead">@L["MyFollows.Lead"]</p>
+    <p><a href="@AccountScreens.NoticeChoices" id="follows-to-notices">@L["MyFollows.ToNotices"]</a></p>
+</div>
+
+@if (Me is null)
+{
+    <Preloader Stopped="@(Message is not null)" />
+}
+else
+{
+    <FollowList />
+}
+
+<Messages Message="@Message" Info="@Info" />
+
+@code {
+    protected override async Task OnInitializedAsync() => await LoadMeAsync();
+}

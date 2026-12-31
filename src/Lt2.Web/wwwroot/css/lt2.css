@@ -2047,7 +2047,7 @@ main > .page-head + .list-tabs { margin-block-start: calc(var(--sp-5) - var(--sp
 .views a { color: var(--ink-2); text-decoration: none; background: color-mix(in srgb, var(--sheet) 45%, transparent); }
 .views a:hover { color: var(--ink); background: color-mix(in srgb, var(--sheet) 80%, transparent); }
 .views b { background: var(--sheet); border-block-start-color: var(--brand); }
-/* The account's four screens (design 8.21; owner, 2026-12-31): the same tabs, standing on the screen's one sheet, whose parts (.part) are
+/* The account's screens (design 8.21; owner, 2026-12-31): the same tabs, standing on the screen's one sheet, whose parts (.part) are
    set apart by a thin line. */
 main > .account-views { margin-block-start: calc(var(--sp-5) - var(--sp-7)); }
 main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
@@ -2059,6 +2059,8 @@ main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
 #hello-title { overflow-wrap: anywhere; }
 .part__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); }
 @media (max-width: 47.99rem) { .account-views__rest { display: none; } }
+/* The four first words are as wide as the smallest phones (320 px). */
+@media (max-width: 21.99rem) { .account-views { font-size: 0.8125rem; } }
 .part-box { position: relative; font-size: var(--fs-1); }
 .part-box > summary {
   display: flex; align-items: center; gap: var(--sp-1); list-style: none; cursor: pointer; font-weight: 700; background: var(--sheet);

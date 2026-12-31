@@ -1,8 +1,8 @@
 @inject IStringLocalizer<UiText> T
 
-@* Design 8.21 (the owner, 2026-11-16: "split into several forms"; 2026-12-31: tabs in one row): the four account screens as tabs
-   standing on the screen's first sheet, in the look of the views of "Projektai"; the same four stand in the menu's "Paskyra".
-   Plain links, no script, so they work before the island starts. On a phone only the first word shows, so the four fit one row. *@
+@* Design 8.21 (the owner, 2026-11-16: "split into several forms"; 2026-12-31: tabs in one row): the account screens as tabs
+   standing on the screen's first sheet, in the look of the views of "Projektai"; the same stand in the menu's "Paskyra".
+   Plain links, no script, so they work before the island starts. On a phone only the first word shows, so they fit one row. *@
 <nav class="views account-views" aria-label="@T["Parts.Label"]" id="account-parts">
     @foreach (var screen in Screens)
     {
@@ -18,11 +18,11 @@
 </nav>
 
 @code {
-    /// <summary>The four screens in their order: the address, the name's resource key and the part of its element ids.</summary>
+    /// <summary>The screens in their order: the address, the name's resource key and the part of its element ids.</summary>
     public static readonly IReadOnlyList<(string Path, string Key, string Slug)> Screens =
     [
         (AccountScreens.Profile, "Parts.Profile", "profile"),
-        (AccountScreens.Follows, "Parts.Follows", "follows"),
+        (AccountScreens.Notices, "Parts.Notices", "notices"),
         (AccountScreens.Organisations, "Parts.Organisations", "organisations"),
         (AccountScreens.Security, "Parts.Security", "security"),
     ];
@@ -30,7 +30,7 @@
     /// <summary>The screen the row stands on: one of <see cref="AccountScreens.All"/>.</summary>
     [Parameter, EditorRequired] public string Current { get; set; } = AccountScreens.Profile;
 
-    /// <summary>The name, all after its first word marked as left out on a phone ("Sekimas" of "Sekimas ir laiškai").</summary>
+    /// <summary>The name, all after its first word marked as left out on a phone ("Saugumas" of "Saugumas ir duomenys").</summary>
     private RenderFragment Name(string key) => __builder =>
     {
         var name = T[key].Value;

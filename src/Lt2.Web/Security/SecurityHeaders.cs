@@ -138,7 +138,7 @@ internal static class SecurityHeaders
 
     private static readonly string[] PrivatePages =
     [
-        "/paskyra", "/moderavimas", "/administravimas", "/prisijungti", "/taisykles/sutikimas", "/seimo-narys",
+        "/paskyra", Lt2.Vocabulary.AccountScreens.Follows, "/moderavimas", "/administravimas", "/prisijungti", "/taisykles/sutikimas", "/seimo-narys",
         "/organizacijos/kvietimas", "/organizacijos/nauja",
     ];
 

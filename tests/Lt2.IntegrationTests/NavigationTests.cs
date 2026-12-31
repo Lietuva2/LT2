@@ -62,7 +62,7 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
 
     private static readonly (string, string)[] AccountLinks =
     [
-        ("/paskyra", "Profilis"), ("/paskyra/sekimas", "Sekimas ir laiškai"), ("/paskyra/organizacijos", "Organizacijos"), ("/paskyra/saugumas", "Saugumas ir duomenys"),
+        ("/sekimas", "Sekimas"), ("/paskyra", "Profilis"), ("/paskyra/pranesimai", "Pranešimai"), ("/paskyra/organizacijos", "Organizacijos"), ("/paskyra/saugumas", "Saugumas ir duomenys"),
     ];
 
     private static readonly (string, string)[] ModerationLinks =
@@ -344,19 +344,20 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
             .Select(m => (Path: m.Groups[1].Value, Name: m.Groups[2].Value, Line: m.Groups[3].Value)).ToList();
         links.Select(l => l.Path).ShouldBe(
         [
-            "/darbotvarke", "/seimas/balsavimai", "/seimo-nariai", "/suvestines", "/statistika", "/paskyra",
+            "/darbotvarke", "/seimas/balsavimai", "/seimo-nariai", "/suvestines", "/statistika", "/sekimas", "/paskyra",
             "/metodika", "/seimo-duomenys", "/moderavimo-taisykles", "/taisykles", "/privatumas", "/organizacijos", "/atsiliepimai", "/parama",
         ]);
-        links.Select(l => l.Path).Where(p => p != "/paskyra").ShouldBe(FooterLinks, "the footer's links, the account item besides");
+        links.Select(l => l.Path).Where(p => p is not ("/sekimas" or "/paskyra")).ShouldBe(FooterLinks, "the footer's links, a member's two items besides");
         links.ShouldContain(("/seimo-nariai", "Seimo nariai", "Kiekvieno Seimo nario pareigos, balsavimai ir atsakymai."));
         links.ShouldContain(("/statistika", "Statistika", "Kiek projektų sulaukė dalyvių ir dėl kurių projektų dalyvių daugumos pozicija sutapo su Seimo daugumos balsais."));
-        links.ShouldContain(("/paskyra", "Paskyra", "Jūsų profilis, sekami projektai, laiškai ir duomenys."));
+        links.ShouldContain(("/sekimas", "Sekimas", "Jūsų sekami projektai, Seimo nariai, organizacijos ir dalyviai."));
+        links.ShouldContain(("/paskyra", "Paskyra", "Jūsų profilis, pranešimai, organizacijos ir duomenys."));
 
         foreach (var (path, _, _) in links)
         {
             using var response = await visitor.Client.GetAsync(path);
-            // The account item sends a visitor to sign in and back (design 8.21); every other page answers itself.
-            var expected = path == "/paskyra" ? new[] { HttpStatusCode.OK, HttpStatusCode.Redirect, HttpStatusCode.Found } : [HttpStatusCode.OK];
+            // A member's items send a visitor to sign in and back (design 8.21); every other page answers itself.
+            var expected = path is "/sekimas" or "/paskyra" ? new[] { HttpStatusCode.OK, HttpStatusCode.Redirect, HttpStatusCode.Found } : [HttpStatusCode.OK];
             response.StatusCode.ShouldBeOneOf(expected, path);
         }
     }

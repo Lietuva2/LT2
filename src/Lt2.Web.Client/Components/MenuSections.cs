@@ -22,6 +22,7 @@ public static class MenuSections
         new(MpsSlug, Mps, "Mps", MenuPlace.Bar),
         new(DigestsSlug, "/suvestines", "Digests", MenuPlace.Menu),
         new(StatisticsSlug, Statistics, "Statistics", MenuPlace.Menu),
+        new("follows", AccountScreens.Follows, "Follows", MenuPlace.Account),
         new("account", AccountScreens.Profile, "Account", MenuPlace.Account),
         new("methodology", "/metodika", "Methodology", MenuPlace.FooterAbout),
         new("import-log", Parliament.ImportLogRules.Path, "ImportLog", MenuPlace.FooterAbout),
@@ -120,7 +121,7 @@ public enum MenuPlace
     /// <summary>The menu and, on a phone, "Daugiau".</summary>
     Menu,
 
-    /// <summary>The account item (a member's; a visitor has "Prisijungti" there).</summary>
+    /// <summary>In the account item, or the item itself (a member's; a visitor has "Prisijungti" there).</summary>
     Account,
 
     /// <summary>The footer's group "Apie".</summary>

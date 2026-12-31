@@ -140,7 +140,7 @@ public sealed class MemberStopLinkTests
     /// <summary>The follows screen renders <c>#email-frequency</c> (the account screens' test in <c>SignInComponentTests</c>).</summary>
     [Fact]
     public void The_footers_link_to_how_often_is_the_follows_screens_part_on_the_choice() =>
-        NoticeDelivery.AccountPath.ShouldBe("/paskyra/sekimas#email-frequency");
+        NoticeDelivery.AccountPath.ShouldBe("/paskyra/pranesimai#email-frequency");
 
     [Fact]
     public void The_modules_links_and_the_contracts_routes_name_the_same_addresses()

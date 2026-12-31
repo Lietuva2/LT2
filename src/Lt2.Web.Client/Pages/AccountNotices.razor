@@ -1,0 +1,35 @@
+@page "/paskyra/pranesimai"
+@attribute [Authorize]
+@rendermode InteractiveWebAssembly
+@inherits AccountScreenBase
+
+@* "Pranešimai" (design 8.21; owner, 2026-12-31: apart from what one follows): notifications on the phone (design 8.34) right over
+   the list of what to be told, by email and there (design 8.34.1), and how often the emails come (design 8.24). *@
+@if (Me is null)
+{
+    <Preloader Stopped="@(Message is not null)" />
+}
+else
+{
+    <AccountHeader Me="Me" Current="@AccountScreens.Notices" />
+
+    <section class="sheet stack stack--parts" aria-labelledby="account-notices-title" id="account-notices">
+        <h2 class="visually-hidden" id="account-notices-title">@L["Parts.Notices"]</h2>
+        @* One part, without a line between them: turning notifications on or off shows or hides the phone's ticks in the list
+           at once (design 8.34.1). The switch is absent where the site does not offer them. *@
+        <div class="part stack">
+            <PhoneNotices @bind-OnSomewhere="_phonesOn" />
+            <NoticeChoices PhonesOn="_phonesOn" />
+        </div>
+        <EmailRhythm />
+    </section>
+}
+
+<Messages Message="@Message" Info="@Info" />
+
+@code {
+    // Whether the account has notifications on in any device: said by the part that asks for the devices.
+    private bool _phonesOn;
+
+    protected override async Task OnInitializedAsync() => await LoadMeAsync();
+}

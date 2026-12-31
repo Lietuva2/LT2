@@ -192,7 +192,7 @@ public sealed class TermsTests : E2ETest
             (await page.EvaluateAsync<string?>("() => sessionStorage.getItem('lt2.return-path')")).ShouldBe("/seimas/XVP-0412", "the check sees what the site stores");
             await E2ESteps.RegisterHereAsync(page, E2ESteps.NewEmail(), "Atminties Narė", SignUpTests.Invitation);
             await page.WaitForURLAsync(new Regex("/seimas/XVP-0412$"), new() { Timeout = E2ESteps.Slow });
-            foreach (var path in paths.Concat(["/paskyra", "/paskyra/sekimas", "/paskyra/organizacijos", "/paskyra/saugumas"]))
+            foreach (var path in paths.Concat(["/paskyra", "/sekimas", "/paskyra/pranesimai", "/paskyra/organizacijos", "/paskyra/saugumas"]))
             {
                 await page.GotoAsync(E2ESteps.Base + path);
                 await page.WaitForLoadStateAsync(LoadState.NetworkIdle);

@@ -92,7 +92,7 @@ public sealed class FollowTests(DatabaseFixture database) : ApiTest(database)
             mine.Bills.Single(b => b.Number == AppealSteps.TaxBill).Finished.ShouldBe(new Lt2.Api.Contracts.Appeals.BillEndResponse("vote", Lt2.SharedKernel.VilniusTime.DateOf(held)));
             mine.Bills.Single(b => b.Number == AppealSteps.SecondBill).Finished.ShouldBeNull();
 
-            var account = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/paskyra/sekimas"));
+            var account = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/sekimas"));
             account.ShouldContain("id=\"follows-finished\"");
             account.ShouldContain("Nebesekti visų baigtų (1)");
             account.ShouldContain("Galutinis balsavimas " + Lt2.SharedKernel.VilniusTime.DateOf(held).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
@@ -243,7 +243,7 @@ public sealed class FollowTests(DatabaseFixture database) : ApiTest(database)
                 payload.RootElement.GetProperty("billNumber").GetString().ShouldBe(AppealSteps.SecondBill);
                 payload.RootElement.GetProperty("date").GetString().ShouldBe(date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
                 payload.RootElement.GetProperty("stage").GetString().ShouldBe("adoption");
-                payload.RootElement.GetProperty("accountPath").GetString().ShouldBe("/paskyra/sekimas#email-frequency");
+                payload.RootElement.GetProperty("accountPath").GetString().ShouldBe("/paskyra/pranesimai#email-frequency");
                 payload.RootElement.GetProperty("movedFrom").ValueKind.ShouldBe(JsonValueKind.Null, "the bill was put on the agenda, not moved");
             }
 
@@ -543,10 +543,13 @@ public sealed class FollowTests(DatabaseFixture database) : ApiTest(database)
         var (member, _) = await Factory.MemberAsync();
         using var _m = member;
         await member.FollowBillAsync(AppealSteps.ThirdBill);
-        var account = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/paskyra/sekimas"));
+        var account = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/sekimas"));
         account.ShouldContain("id=\"followed-items\"");
         account.ShouldContain(AppealSteps.ThirdBill);
-        account.ShouldContain("Kai Seimas balsuoja dėl sekamo projekto");
+        account.ShouldNotContain("id=\"follow-notices\"");
+        var notices = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/paskyra/pranesimai"));
+        notices.ShouldContain("Kai Seimas balsuoja dėl sekamo projekto");
+        notices.ShouldNotContain("id=\"followed-items\"");
 
         var bill = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/seimas/" + AppealSteps.ThirdBill));
         bill.ShouldContain("id=\"follow-toggle-bill\"");

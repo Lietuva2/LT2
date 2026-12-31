@@ -168,20 +168,20 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
         }
 
         // Design 8.34.1: the phone's choices are on the page only once some device is on.
-        var off = await member.Client.GetStringAsync("/paskyra/sekimas");
+        var off = await member.Client.GetStringAsync("/paskyra/pranesimai");
         off.ShouldContain("id=\"phone-notices\"");
         off.ShouldContain("id=\"notice-voted\"");
         off.ShouldNotContain("id=\"phone-notice-voted\"");
         var phone = new Phone();
         await TurnOnAsync(member, phone);
-        (await member.Client.GetStringAsync("/paskyra/sekimas")).ShouldContain("id=\"phone-notice-voted\"");
+        (await member.Client.GetStringAsync("/paskyra/pranesimai")).ShouldContain("id=\"phone-notice-voted\"");
         (await member.SendAsync(HttpMethod.Delete, PhoneNoticeRoutes.DeviceOf(phone.Id))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        (await member.Client.GetStringAsync("/paskyra/sekimas")).ShouldNotContain("id=\"phone-notice-voted\"");
+        (await member.Client.GetStringAsync("/paskyra/pranesimai")).ShouldNotContain("id=\"phone-notice-voted\"");
 
         var (elsewhere, _) = await Factory.MemberAsync(consent: false);
         using var _e = elsewhere;
         (await MineAsync(elsewhere)).PublicKey.ShouldBeNull();
-        (await elsewhere.Client.GetStringAsync("/paskyra/sekimas")).ShouldNotContain("id=\"phone-notices\"");
+        (await elsewhere.Client.GetStringAsync("/paskyra/pranesimai")).ShouldNotContain("id=\"phone-notices\"");
         using var none = await elsewhere.SendAsync(HttpMethod.Put, PhoneNoticeRoutes.Devices, new Phone().Request);
         await none.ShouldBeProblemAsync(HttpStatusCode.Conflict, "push.not-offered");
         (await Database.ScalarAsync<long>("SELECT count(*) FROM notify.push_device WHERE user_id = @u", ("u", await Database.UserIdAsync(email)))).ShouldBe(0);
@@ -721,7 +721,7 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
         using (var message = JsonDocument.Parse(text))
         {
             message.RootElement.GetProperty("notification").GetProperty("title").GetString().ShouldBe("Pranešimai įjungti");
-            message.RootElement.GetProperty("notification").GetProperty("navigate").GetString().ShouldBe(PushFactory.Address + "/paskyra/sekimas#phone-notices");
+            message.RootElement.GetProperty("notification").GetProperty("navigate").GetString().ShouldBe(PushFactory.Address + "/paskyra/pranesimai#phone-notices");
         }
 
         Should.Throw<CryptographicException>(() => gone.Read(sent.Body));

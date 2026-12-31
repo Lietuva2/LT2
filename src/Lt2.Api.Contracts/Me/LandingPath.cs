@@ -63,6 +63,6 @@ public static partial class LandingPath
     /// organisation's, a member's (design 8.25.2); registering an organisation (design 8.14.14); the statistics page (design
     /// 8.26.4: a member's own comparison, owner 2026-11-17 at <c>/statistika</c>).
     /// </summary>
-    [GeneratedRegex(@"^(/seimas/[A-Za-z0-9_\-]+(/[A-Za-z0-9_\-]+)*|/paskyra(/[a-z]+)?|/p/[a-z0-9\-]+(/balsavimai)?|/o/[a-z0-9\-]+|/organizacijos/nauja|/nariai/([a-z0-9]+-)*[a-z0-9]{10}|/statistika)$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(/seimas/[A-Za-z0-9_\-]+(/[A-Za-z0-9_\-]+)*|/paskyra(/[a-z]+)?|/sekimas|/p/[a-z0-9\-]+(/balsavimai)?|/o/[a-z0-9\-]+|/organizacijos/nauja|/nariai/([a-z0-9]+-)*[a-z0-9]{10}|/statistika)$", RegexOptions.CultureInvariant)]
     private static partial Regex Shape();
 }
