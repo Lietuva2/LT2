@@ -640,7 +640,7 @@ public sealed class RecordReasonsTests : BunitContext
         noSide.Find($"#mark-{First}").GetAttribute("aria-pressed").ShouldBe("true");
         noSide.Find($"#mark-{First}").HasAttribute("disabled").ShouldBeFalse();
         noSide.Find($"#mark-{Second}").HasAttribute("disabled").ShouldBeFalse("either side, without a side of one's own");
-        noSide.Find($"#mark-note-{First}").TextContent.ShouldBe("Bus skaičiuojama, kai prašysite balsuoti už.");
+        noSide.Find($"#mark-note-{First}").TextContent.ShouldBe("Jūsų palaikymas bus skaičiuojamas, kai prašysite balsuoti už.");
         noSide.Find($"#mark-{First}").GetAttribute("aria-describedby").ShouldBe($"mark-note-{First}");
         noSide.FindAll($"#mark-note-{Second}").ShouldBeEmpty("not marked");
         noSide.FindAll("#reasons-note").ShouldBeEmpty("no side note: marking needs no side");
@@ -648,7 +648,7 @@ public sealed class RecordReasonsTests : BunitContext
         _appeals.On("GetMineAsync", ApiResult<MyBillRecordResponse>.Ok(new MyBillRecordResponse("against", [First, Second], null, [], null, true) { Uncounted = [First] }));
         Services.GetRequiredService<MyBillState>().Forget(Bill);
         var against2 = Render<RecordReasons>(p => p.Add(c => c.Number, Bill));
-        against2.Find($"#mark-note-{First}").TextContent.ShouldBe("Neskaičiuojama: jūs prašote balsuoti prieš.");
+        against2.Find($"#mark-note-{First}").TextContent.ShouldBe("Jūsų palaikymas neskaičiuojamas: prašote balsuoti prieš.");
         against2.Find($"#said-actions-{First} > #mark-note-{First}").ClassList.ShouldContain("act__panel", "right under the row with the button (owner, 2026-12-01)");
         against2.FindAll($"#mark-note-{Second}").ShouldBeEmpty("a counted mark has no note");
         against2.Find($"#mark-{Second}").HasAttribute("aria-describedby").ShouldBeFalse();
