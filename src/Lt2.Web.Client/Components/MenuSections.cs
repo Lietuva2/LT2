@@ -22,7 +22,7 @@ public static class MenuSections
         new(MpsSlug, Mps, "Mps", MenuPlace.Bar),
         new(DigestsSlug, "/suvestines", "Digests", MenuPlace.Menu),
         new(StatisticsSlug, Statistics, "Statistics", MenuPlace.Menu),
-        new("follows", AccountScreens.Follows, "Follows", MenuPlace.Account),
+        new("activity", AccountScreens.Activity, "Activity", MenuPlace.Account),
         new("account", AccountScreens.Profile, "Account", MenuPlace.Account),
         new("methodology", "/metodika", "Methodology", MenuPlace.FooterAbout),
         new("import-log", Parliament.ImportLogRules.Path, "ImportLog", MenuPlace.FooterAbout),

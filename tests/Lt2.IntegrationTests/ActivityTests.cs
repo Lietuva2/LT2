@@ -1,0 +1,295 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using Lt2.Api.Contracts;
+using Lt2.Api.Contracts.Appeals;
+using Lt2.Api.Contracts.Comments;
+using Lt2.Api.Contracts.Follows;
+using Lt2.Api.Contracts.Me;
+using Lt2.Api.Contracts.Parliament;
+using Lt2.IntegrationTests.Infrastructure;
+using Lt2.SharedKernel;
+
+namespace Lt2.IntegrationTests;
+
+/// <summary>
+/// Design 8.35, "Mano veikla": the news of what a member follows, only theirs and only what holds now; and what they did, which nobody else
+/// sees and which keeps no history of a side. The bill, its proposals and its votes are the test's own.
+/// </summary>
+public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(database), IAsyncLifetime
+{
+    private const string News = "/mano-veikla";
+    private const string Own = "/mano-veikla/veikla";
+    private const string Bill = "XVP-9871";
+    private const string Title = "Bandomoji pataisa, kurios naujienos rodomos";
+    private const long Considered = 99199871;
+    private const long Long = 99199872;
+
+    private readonly DateTimeOffset _started = DateTimeOffset.UtcNow;
+
+    private static Guid Id(int n) => Guid.Parse($"00000000-0000-4000-8000-00000000971{n}");
+
+    public async ValueTask InitializeAsync()
+    {
+        await CleanAsync();
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.bill (id, number, title) VALUES (gen_random_uuid(), @bill, @title);
+            INSERT INTO parliament.bill_proposal (id, bill_id, revision, registered_on, url, withdrawn, institution)
+            SELECT ('00000000-0000-4000-8000-00000000971' || n)::uuid, (SELECT id FROM parliament.bill WHERE number = @bill),
+                   @bill, @on::date, 'https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/veikla' || n, false, NULL
+            FROM generate_series(1, 2) AS n;
+            INSERT INTO parliament.bill_proposal_author (proposal_id, position, name, person_id) VALUES (@a, 1, 'Jonas Petraitis', NULL), (@b, 1, 'Ona Jonaitienė', NULL);
+            INSERT INTO parliament.proposal_description (proposal_id, title, text, source, written_at, first_written_at)
+            VALUES (@a, 'Mažesnis tarifas parduodant šeimos verslą', 'Kas keistųsi.', 'ai', now(), now());
+            """,
+            ("bill", Bill), ("title", Title), ("a", Id(1)), ("b", Id(2)), ("on", VilniusTime.DateOf(_started).AddDays(-20)));
+        await Database.RefreshBillCardsAsync();
+    }
+
+    public async ValueTask DisposeAsync() => await CleanAsync();
+
+    private async Task CleanAsync()
+    {
+        await Database.RemoveVoteAsync(Considered);
+        await Database.RemoveVoteAsync(Long);
+        await Database.UnplanAsync(Bill);
+        await Database.ForgetEventsAsync(Bill);
+        await Database.UnfollowBillAsync(Bill);
+        await Database.FreeBillAsync(Bill);
+        await Database.DeleteBillsAsync(Bill);
+    }
+
+    private Task VoteAsync(long id, DateTimeOffset at, int votesFor) => Database.ExecuteAsync(
+        """
+        INSERT INTO parliament.vote (id, agenda_item_id, bill_id, held_at, wording, kind, stage, is_consensus, has_result, "for", against, abstain)
+        SELECT @v, v.agenda_item_id, b.id, @at, 'Dėl pritarimo po svarstymo', 'StageResult', 'Consideration', false, true, @f, 15, 25 FROM parliament.vote v, parliament.bill b WHERE v.id = 99100102 AND b.number = @b;
+        INSERT INTO parliament.vote_bill (vote_id, bill_id) SELECT id, bill_id FROM parliament.vote WHERE id = @v ON CONFLICT DO NOTHING;
+        """, ("b", Bill), ("v", id), ("at", at.UtcDateTime), ("f", votesFor));
+
+    private static async Task<string> PageAsync(TestBrowser browser, string path) =>
+        WebUtility.HtmlDecode(await browser.Client.GetStringAsync(path, TestContext.Current.CancellationToken));
+
+    /// <summary>The kinds of the entries on a page, in their order.</summary>
+    private static List<string> Entries(string html, string prefix) =>
+        EntryId().Matches(html).Select(m => m.Groups[1].Value).Where(id => id.StartsWith(prefix, StringComparison.Ordinal)).ToList();
+
+    [GeneratedRegex("<article class=\"feed__item\" id=\"([^\"]+)\"")]
+    private static partial Regex EntryId();
+
+    [Fact]
+    public async Task The_news_hold_what_happened_to_what_the_member_follows_the_newest_first_and_nobody_elses()
+    {
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        var (other, _) = await Factory.MemberAsync();
+        using var _o = other;
+        var (written, _, profile) = await Factory.PublicMemberAsync("Eglė Beržinytė");
+        using var _w = written;
+
+        (await PageAsync(member, News)).ShouldContain("id=\"news-none\"");
+        await member.FollowBillAsync(Bill);
+        await member.FollowMpAsync(ReasonsToComeSteps.Petraitis);
+        await member.FollowMemberAsync(profile);
+        (await PageAsync(member, News)).ShouldContain("nieko neįvyko");
+
+        await VoteAsync(Considered, _started.AddDays(-2), 80);
+        await VoteAsync(Long, _started.AddDays(-31), 66);
+        await Database.AddBallotAsync(Considered, await PetraitisAsync(), "Against");
+        await Database.PlanAsync(Bill, VilniusTime.DateOf(_started).AddDays(14), "adoption");
+        await Database.ExecuteAsync("UPDATE parliament.planned_item SET first_seen = now() - interval '1 day' WHERE bill_number = @b", ("b", Bill));
+        (await written.TakeSideAsync(Bill, "for")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        using var wrote = await written.WriteReasonAsync(Bill, "for", AppealSteps.ForReason);
+        wrote.StatusCode.ShouldBe(HttpStatusCode.Created);
+        var argument = (await wrote.ReadAsync<ReasonCreatedResponse>()).Id;
+        var moderator = (await ModeratorAsync()).Browser;
+        (await moderator.PostAsync(AppealRoutes.With(AppealRoutes.PublishReason, argument), new ModerationRequest())).Dispose();
+
+        // Followed the moment after it all happened: the news do not ask when the person began to follow.
+        var html = await PageAsync(member, News);
+        Entries(html, "news-").ShouldBe([$"news-argument-{argument:N}", $"news-planned-{Bill}", $"news-voted-{Considered}"]);
+        html.ShouldContain(Title);
+        html.ShouldContain("Šiandien");
+        html.ShouldContain("Už 80, prieš 15, susilaikė 25");
+        html.ShouldContain("Jonas Petraitis</a> <span class=\"choice choice--against\">Prieš</span>");
+        html.ShouldContain($"/seimas/balsavimai/{Considered}");
+        html.ShouldContain("Eglė Beržinytė");
+        html.ShouldContain(AppealSteps.ForReason);
+        html.ShouldContain($"/seimas/{Bill}?argumentas={argument:N}#reason-{argument:D}");
+
+        // The switches of "Pranešimai" are about emails and phones, not this page.
+        (await member.SendAsync(HttpMethod.Put, FollowRoutes.Notices, new NoticeSettingsRequest { Planned = false, Voted = false, Members = false })).Dispose();
+        Entries(await PageAsync(member, News), "news-").Count.ShouldBe(3);
+
+        // Another member follows nothing of it, and is shown nothing of it.
+        Entries(await PageAsync(other, News), "news-").ShouldBeEmpty();
+
+        // Hidden by a moderator or its author's profile switched off, it is gone from the news too.
+        (await written.SavedProfileAsync(null, false)).ShouldNotBeNull();
+        var after = await PageAsync(member, News);
+        after.ShouldNotContain("Eglė Beržinytė");
+        after.ShouldNotContain(AppealSteps.ForReason);
+        Entries(after, "news-").Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task A_comment_under_the_members_argument_and_an_MPs_answer_are_news_until_they_are_hidden_or_withdrawn()
+    {
+        var moderator = (await ModeratorAsync()).Browser;
+        var (author, _) = await Factory.MemberAsync("Rūta Mockutė");
+        using var _a = author;
+        var (commenter, _) = await Factory.MemberAsync("Tomas Atsakantis");
+        using var _c = commenter;
+        using var mp = await Factory.MpAccountAsync(MpSteps.Klevinskas);
+        try
+        {
+            await Database.PrepareBillAsync(author, moderator, Bill, "against");
+            var argument = (await author.RecordAsync(Bill)).Reasons.ShouldHaveSingleItem().Id;
+            var comment = await commenter.CommentOkAsync("reason", argument, "O kaip bus su mažesniais miesteliais?");
+            await author.CommentOkAsync("reason", argument, "Tai mano paties atsakymas.");
+            await mp.Browser.RespondOkAsync(Bill, "against", "Pritariu tikslui, bet ne priemonei.");
+
+            // Taking a side followed the bill. One's own comment is not news.
+            var html = await PageAsync(author, News);
+            Entries(html, "news-").Count(e => e.StartsWith("news-commented-", StringComparison.Ordinal)).ShouldBe(1);
+            html.ShouldContain($"id=\"news-commented-{comment:N}\"");
+            html.ShouldContain("Tomas Atsakantis");
+            html.ShouldContain($"/seimas/{Bill}?komentaras={comment:N}#comment-{comment:N}");
+            html.ShouldNotContain("Tai mano paties atsakymas.");
+            html.ShouldContain("Seimo nario atsakymas");
+            html.ShouldContain("Vytautas Klevinskas");
+            html.ShouldContain("Pritariu tikslui, bet ne priemonei.");
+
+            // The MP follows the bill too, and is not told of their own answer.
+            (await PageAsync(mp.Browser, News)).ShouldNotContain("Pritariu tikslui, bet ne priemonei.");
+
+            await moderator.ActOnCommentAsync(CommentRoutes.Hide, comment);
+            (await mp.Browser.WithdrawResponseAsync(Bill)).Dispose();
+            var after = await PageAsync(author, News);
+            after.ShouldNotContain("O kaip bus su mažesniais miesteliais?");
+            after.ShouldNotContain("Pritariu tikslui, bet ne priemonei.");
+
+            // The commenter alone still sees the hidden comment, among what they did.
+            var own = await PageAsync(commenter, Own);
+            own.ShouldContain("O kaip bus su mažesniais miesteliais?");
+            own.ShouldContain("Paslėpė moderatorius");
+            (await PageAsync(author, Own)).ShouldNotContain("O kaip bus su mažesniais miesteliais?");
+        }
+        finally
+        {
+            await mp.Browser.DeleteAccountAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Proposals_committees_organisations_and_a_rejected_bill_are_news_and_a_supported_proposals_end_is_told_once()
+    {
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        var (representative, _) = await Factory.MemberAsync("Tomas Atstovas");
+        using var _r = representative;
+        var organisation = await representative.RegisterOrganisationAsync(OrganisationSteps.NewName());
+        await member.FollowBillAsync(Bill);
+        (await member.SendAsync(HttpMethod.Put, FollowRoutes.OrganisationOf(organisation.Slug))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var statement = await representative.PublishStatementAsync(Bill, organisation.Slug, "for", "Asociacija pritaria pataisai, nes ji mažina naštą šeimoms.");
+        await Database.ExecuteAsync(
+            "UPDATE parliament.bill_proposal SET listed_at = @at, registered_on = @on::date WHERE id IN (@a, @b)",
+            ("at", _started.AddDays(-3).UtcDateTime), ("on", VilniusTime.DateOf(_started).AddDays(-5)), ("a", Id(1)), ("b", Id(2)));
+        const string committee = "biudzeto-ir-finansu-komitetas";
+        await Database.PlanInCommitteeAsync(Bill, committee, VilniusTime.DateOf(_started).AddDays(6));
+        try
+        {
+            using (var given = await member.SendAsync(HttpMethod.Put, ParliamentRoutes.ProposalSupportOf(Bill, Id(1))))
+            {
+                given.StatusCode.ShouldBe(HttpStatusCode.OK, await given.Content.ReadAsStringAsync());
+            }
+
+            await Database.ExecuteAsync("UPDATE appeals.proposal_support SET created_at = now() - interval '4 days' WHERE proposal_id = @p", ("p", Id(1)));
+            await VoteAsync(Considered, _started.AddDays(-2), 80);
+            await Database.ExecuteAsync("UPDATE parliament.vote SET kind = 'Amendment', wording = 'Nepritarta – dėl J. Petraičio pasiūlymo, kuriam nepritarė pagrindinis komitetas' WHERE id = @v", ("v", Considered));
+
+            var html = await PageAsync(member, News);
+            Entries(html, "news-").ShouldBe([$"news-committee-{Bill}", $"news-statement-{statement.Id:N}", $"news-proposal-{Id(1):N}", $"news-proposals-{Bill}"], ignoreOrder: true);
+            html.ShouldContain("Užregistruoti 2 pasiūlymai, kaip keisti projektą");
+            html.ShouldContain("Seimas pasiūlymui nepritarė.");
+            html.ShouldContain("Prašo balsuoti už");
+            html.ShouldContain("Asociacija pritaria pataisai");
+            html.ShouldContain("/komitetai/" + committee);
+            html.ShouldNotContain("Head.", Case.Sensitive, "every text is written");
+
+            // The Seimas rejects the bill: the follower of the bill reads it once, not again for the proposal.
+            await Database.ExecuteAsync(
+                "UPDATE appeals.bill_record SET status = 'closed', closed_at = now(), closed_reason = 'rejected', closed_decided_on = @d::date, closed_source_url = 'https://www.lrs.lt/bandymas' WHERE bill_number = @b",
+                ("d", VilniusTime.DateOf(_started)), ("b", Bill));
+            var ended = await PageAsync(member, News);
+            Entries(ended, "news-").Count(e => e.StartsWith("news-closed-", StringComparison.Ordinal)).ShouldBe(1);
+            Entries(ended, "news-proposal-").Count.ShouldBe(1);
+            ended.ShouldContain("Seimas projektą atmetė");
+        }
+        finally
+        {
+            await Database.ClearCommitteesAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Own_activity_is_what_stands_now_only_the_members_own_and_a_changed_side_leaves_no_trace()
+    {
+        var moderator = (await ModeratorAsync()).Browser;
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        var (other, _) = await Factory.MemberAsync();
+        using var _o = other;
+        (await PageAsync(member, Own)).ShouldContain("id=\"own-none\"");
+
+        await Database.PrepareBillAsync(member, moderator, Bill, "against");
+        var argument = (await member.RecordAsync(Bill)).Reasons.ShouldHaveSingleItem().Id;
+        using (var given = await member.SendAsync(HttpMethod.Put, ParliamentRoutes.ProposalSupportOf(Bill, Id(1))))
+        {
+            given.StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        var comment = await member.CommentOkAsync("reason", argument, "Papildau savo argumentą.");
+        var html = await PageAsync(member, Own);
+        Entries(html, "own-").Order(StringComparer.Ordinal).ShouldBe(new[] { $"own-argument-{argument:N}", $"own-comment-{comment:N}", $"own-proposal-{Id(1):N}", $"own-side-{Bill}" });
+        html.ShouldContain("Prašote balsuoti prieš");
+        html.ShouldContain("Mažesnis tarifas parduodant šeimos verslą");
+        html.ShouldContain("Pasiūlymų pavadinimus sukūrė DI");
+        html.ShouldContain("Komentarai: 1");
+        Entries(await PageAsync(other, Own), "own-").ShouldBeEmpty();
+
+        (await member.TakeSideAsync(Bill, "for")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        var changed = await PageAsync(member, Own);
+        changed.ShouldContain("Prašote balsuoti už");
+        changed.ShouldNotContain("Prašote balsuoti prieš");
+        Entries(changed, "own-side-").Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task More_of_the_news_are_a_press_away()
+    {
+        var moderator = (await ModeratorAsync()).Browser;
+        var (author, _) = await Factory.MemberAsync("Rūta Mockutė");
+        using var _a = author;
+        await Database.PrepareBillAsync(author, moderator, Bill, "against");
+        var argument = (await author.RecordAsync(Bill)).Reasons.ShouldHaveSingleItem().Id;
+        var (commenter, _) = await Factory.MemberAsync("Tomas Atsakantis");
+        using var _c = commenter;
+        var first = await commenter.CommentOkAsync("reason", argument, "Pirmas komentaras.");
+        await Database.ExecuteAsync(
+            "INSERT INTO appeals.comment SELECT (jsonb_populate_record(c, jsonb_build_object('id', gen_random_uuid(), 'created_at', c.created_at + n * interval '1 millisecond'))).* FROM appeals.comment c, generate_series(1, 20) n WHERE c.id = @id",
+            ("id", first));
+
+        var html = await PageAsync(author, News);
+        Entries(html, "news-").Count.ShouldBe(20);
+        html.ShouldContain("href=\"/mano-veikla?rodyti=40\" id=\"news-more\"");
+        var all = await PageAsync(author, News + "?rodyti=40");
+        Entries(all, "news-").Count.ShouldBe(21);
+        all.ShouldNotContain("id=\"news-more\"");
+        var own = await PageAsync(commenter, Own);
+        Entries(own, "own-").Count.ShouldBe(20);
+        own.ShouldContain("href=\"/mano-veikla/veikla?rodyti=40\" id=\"own-more\"");
+    }
+
+    private Task<long> PetraitisAsync() =>
+        Database.ScalarAsync<long>("SELECT seimas_person_id FROM parliament.person WHERE slug = @s", ("s", ReasonsToComeSteps.Petraitis));
+}

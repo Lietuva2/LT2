@@ -19,7 +19,7 @@ internal sealed class MpResponseFeed(IDbContextFactory<AppealsDb> contexts) : IM
             .Where(r => r.Status == ResponseStatuses.Published && r.AnnouncedAt >= from && r.AnnouncedAt < to)
             .Where(r => !db.BillRecords.Any(b => b.BillNumber == r.BillNumber && b.Status == BillRecordStatuses.Rejected))
             .OrderBy(r => r.AnnouncedAt)
-            .Select(r => new PublicResponseFacts(r.BillNumber, r.SeimasPersonId, r.Stance, r.AnnouncedAt))
+            .Select(r => new PublicResponseFacts(r.BillNumber, r.SeimasPersonId, r.Stance, r.AnnouncedAt) { Id = r.Id })
             .ToListAsync(cancellationToken);
     }
 }

@@ -1,0 +1,43 @@
+@page "/mano-veikla/veikla"
+@attribute [Authorize]
+@using Lt2.Vocabulary
+@inherits ActivityPageBase
+@inject IStringLocalizer<ActivityText> T
+
+@* "Veikla" of "Mano veikla" (design 8.35.2): the person's sides, arguments, comments and supported proposals as they stand; a side
+   has no history (design 6). Server-rendered, for the person alone. *@
+<ActivityHead Current="@AccountScreens.OwnActivity" Hint="@T["Own.Hint"]" />
+<section class="sheet stack" aria-label="@T["View.Own"]" id="own-activity">
+    @if (_view is { } view)
+    {
+        @if (view.Entries.Count == 0)
+        {
+            <p id="own-none">@T["Own.None"]</p>
+            <p><a href="/darbotvarke">@T["ToAgenda"]</a></p>
+        }
+        else
+        {
+            <ActivityFeed Id="own-feed" Entries="view.Entries" At="e => e.Item.At">
+                <OwnEntryView Entry="context" @key="context.ElementId" />
+            </ActivityFeed>
+            <Lt2.Web.Client.Components.ShowMore Id="own-more" Controls="own-feed" Href="@More(AccountScreens.OwnActivity, view.More)" />
+            @if (view.Entries.Any(e => e.TitleByAi))
+            {
+                <p class="fine">@T["Proposals.ByAi"]</p>
+            }
+        }
+    }
+</section>
+
+@code {
+    private Lt2.Web.Services.OwnView? _view;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _view = await Reads.OwnAsync(Take);
+        if (_view is null)
+        {
+            ToSignIn();
+        }
+    }
+}

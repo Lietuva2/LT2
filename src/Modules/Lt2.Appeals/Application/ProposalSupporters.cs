@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Lt2.Appeals.Application;
 
-/// <summary><see cref="IProposalSupporters"/> (design 8.33.8), for the follow job alone.</summary>
+/// <summary><see cref="IProposalSupporters"/> (design 8.33.8), for the follow job and a member's own news (design 8.35.1).</summary>
 internal sealed class ProposalSupporters(IDbContextFactory<AppealsDb> contexts) : IProposalSupporters
 {
     public async Task<IReadOnlyList<SupportedProposal>> SupportedAsync(DateTimeOffset closedSince, CancellationToken cancellationToken)
@@ -30,5 +30,14 @@ internal sealed class ProposalSupporters(IDbContextFactory<AppealsDb> contexts) 
                       join r in db.BillRecords.AsNoTracking().Shown() on s.RecordId equals r.Id
                       where ids.Contains(s.ProposalId)
                       select new ProposalSupporter(s.ProposalId, s.UserId, s.CreatedAt)).ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<SupportedProposal>> OfMemberAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await (from s in db.ProposalSupports.AsNoTracking()
+                      join r in db.BillRecords.AsNoTracking().Shown() on s.RecordId equals r.Id
+                      where s.UserId == userId
+                      select new SupportedProposal(s.ProposalId, r.BillNumber)).ToListAsync(cancellationToken);
     }
 }

@@ -114,7 +114,7 @@ internal static class ProposalNewsRules
         return now - news.At <= FollowRules.VoteSendWindow;
     }
 
-    private static bool IsEnd(string kind) => kind is ProposalNewsKinds.FinalVote or ProposalNewsKinds.BillRejected or ProposalNewsKinds.BillWithdrawn;
+    public static bool IsEnd(string kind) => kind is ProposalNewsKinds.FinalVote or ProposalNewsKinds.BillRejected or ProposalNewsKinds.BillWithdrawn;
 
     /// <summary>The main committee's opinion, unless the Seimas voted on the whole proposal (design 8.33.2).</summary>
     private static ProposalNewsLine? OpinionLine(ProposalFacts proposal) =>

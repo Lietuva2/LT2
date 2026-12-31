@@ -2061,6 +2061,18 @@ main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
 @media (max-width: 47.99rem) { .account-views__rest { display: none; } }
 /* The four first words are as wide as the smallest phones (320 px). */
 @media (max-width: 21.99rem) { .account-views { font-size: 0.8125rem; } }
+/* "Mano veikla" (design 8.35): what happened, day by day, each thing between thin lines. */
+.feed { display: flex; flex-direction: column; gap: var(--sp-5); }
+.feed p { max-width: none; }
+.feed__day { margin: 0 0 var(--sp-3); font-size: var(--fs-3); }
+.feed__item { display: flex; flex-direction: column; gap: var(--sp-2); padding-block: var(--sp-4); border-block-start: 1px solid var(--rule); max-inline-size: 46rem; }
+.feed__item:last-child { padding-block-end: 0; }
+.feed__head { font-size: var(--fs-1); color: var(--ink-2); }
+.feed__head b { color: var(--ink); }
+.feed__bill { font-weight: 700; overflow-wrap: anywhere; }
+.feed__bill .small { font-weight: 400; white-space: nowrap; }
+.feed__mps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
+.feed .said { margin-block-start: var(--sp-1); }
 .part-box { position: relative; font-size: var(--fs-1); }
 .part-box > summary {
   display: flex; align-items: center; gap: var(--sp-1); list-style: none; cursor: pointer; font-weight: 700; background: var(--sheet);

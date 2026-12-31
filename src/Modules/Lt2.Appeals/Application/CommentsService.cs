@@ -777,11 +777,26 @@ internal sealed class CommentsService(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var comments = await db.Comments.AsNoTracking()
             .Where(c => c.TargetKind == CommentKinds.Reason && c.Status == CommentStatuses.Published && c.CreatedAt >= since && c.CreatedAt < until)
-            .Select(c => new { c.Id, c.TargetId, c.AuthorUserId, c.CreatedAt })
+            .Select(c => new CommentUnder(c.Id, c.TargetId, c.AuthorUserId, c.CreatedAt))
             .ToListAsync(cancellationToken);
-        var arguments = await CommentTargets.ReadAsync(db, CommentKinds.Reason, comments.Select(c => c.TargetId).ToList(), cancellationToken);
+        return await UnderShownArgumentsAsync(db, comments, cancellationToken);
+    }
 
-        // Shown under a shown argument (design 8.23.7), and written by someone other than the argument's author.
+    public async Task<IReadOnlyList<CommentedArgumentAt>> UnderArgumentsOfAsync(Guid author, DateTimeOffset since, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var comments = await (from r in db.Reasons.AsNoTracking()
+                              join c in db.Comments.AsNoTracking() on r.Id equals c.TargetId
+                              where r.AuthorUserId == author && c.TargetKind == CommentKinds.Reason && c.Status == CommentStatuses.Published && c.CreatedAt >= since
+                              select new CommentUnder(c.Id, c.TargetId, c.AuthorUserId, c.CreatedAt))
+            .ToListAsync(cancellationToken);
+        return await UnderShownArgumentsAsync(db, comments, cancellationToken);
+    }
+
+    /// <summary>Of the published comments under arguments, those under a shown one (design 8.23.7) by someone other than its author.</summary>
+    private static async Task<IReadOnlyList<CommentedArgumentAt>> UnderShownArgumentsAsync(AppealsDb db, List<CommentUnder> comments, CancellationToken cancellationToken)
+    {
+        var arguments = await CommentTargets.ReadAsync(db, CommentKinds.Reason, comments.Select(c => c.TargetId).ToList(), cancellationToken);
         return comments
             .Where(c => arguments.TryGetValue(c.TargetId, out var a) && a.Shown && (c.AuthorUserId is null || c.AuthorUserId != a.ReasonAuthorUserId))
             .Select(c =>
@@ -791,6 +806,8 @@ internal sealed class CommentsService(
             })
             .ToList();
     }
+
+    private sealed record CommentUnder(Guid Id, Guid TargetId, Guid? AuthorUserId, DateTimeOffset CreatedAt);
 
     /// <summary>A comment that is published with its target shown, and its bill (not hidden); null otherwise.</summary>
     private async Task<(Comment Comment, BillForStatements Bill, CommentTarget Target)?> ShownCommentAsync(AppealsDb db, Guid commentId, CancellationToken ct)

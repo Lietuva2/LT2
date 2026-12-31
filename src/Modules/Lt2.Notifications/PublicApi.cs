@@ -494,7 +494,11 @@ public sealed record MyFollows(
     IReadOnlyList<FollowedMember>? Members = null);
 
 /// <summary>A member with a public profile the person follows (design 8.25.5): the public id and the display name.</summary>
-public sealed record FollowedMember(string ProfileId, string DisplayName);
+public sealed record FollowedMember(string ProfileId, string DisplayName)
+{
+    /// <summary>Whether the name is the one the person confirmed and asked to show (design 6.2, "Confirmed name").</summary>
+    public bool NameConfirmed { get; init; }
+}
 
 /// <summary>
 /// Which follow emails are on: planned and voted bills (design 8.11.2), organisations' statements (design 8.14.14), MPs' responses

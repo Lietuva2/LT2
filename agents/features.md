@@ -117,7 +117,7 @@ height, 0 on a wide screen: whatever is fixed at the bottom of the window stands
 `Layout/PageHeading` (their own name and the "i" `#page-what`) with the views and the switch in `div.list-tabs` on the list's sheet, or the search and filters in `div.stack.list-top`; "Projektai" has the views
 "Artimiausi", "Svarstomi", "Pasiūlymai", "Baigti" (`<ProjectViews>`). The
 account item (`Layout/AccountMenu`, `#account-menu`) and, in a staff session, `Layout/StaffMenu` (`#staff-menu`) are `<details
-data-nav-menu>` the server renders whole: "Sekimas" (`#nav-follows`), the four account screens (`AccountTabs.Screens`, `#nav-profile` …), "Atsijungti" (the
+data-nav-menu>` the server renders whole: "Mano veikla" (`#nav-activity`), the four account screens (`AccountTabs.Screens`, `#nav-profile` …), "Atsijungti" (the
 server-rendered sign-out form), `#nav-terms`, `#nav-staff-key` (`StaffSessionPage.Link` with the page to come
 back to); the staff screens `#nav-queues` … `#nav-jobs`. An MP's list is the header link `#nav-mp-bills` ("Kreipimaisi"; in a staff session it is in the account item, `MenuOffer.MpItem`). What a session is offered is `IIdentityModule.GetSessionMenuAsync`
 (`SessionMenu`, from the request's one `SessionFacts` read), read by the middleware `Services/SessionMenuRead` (`MenuOffer`) before the page renders, as
@@ -346,9 +346,9 @@ parts; under `/paskyra`, the owner, 2026-11-16: "the url sveiki reads strange, c
 "Profilis" `/paskyra` (one form, `MyProfile`, below; `Hello` gives it the level and staff roles beside "Vardas" and what stands under them, and after the form `MyMp` and `MyInvitationCode` `#my-invitation`), "Pranešimai" `/paskyra/pranesimai` (`AccountNotices`: `PhoneNotices`, `#phone-notices`, and `NoticeChoices`, `#follow-notices`, in one part; `EmailRhythm`, `#email-frequency`), "Organizacijos" `/paskyra/organizacijos`
 (`MyOrganisations`), "Saugumas ir duomenys" `/paskyra/saugumas`
 (the email address `MyEmail` `#email-address`, passkeys, a staff role's activation, sessions, known browsers `#known-browsers`, the positions consent
-`#positions-consent` for any consent not withdrawn, export and deletion `#my-data`, signing out). What the person follows is a page of its own, "Sekimas" `/sekimas` (`MyFollows` with `FollowList`, `#followed-items`; `#nav-follows` in the account item).
+`#positions-consent` for any consent not withdrawn, export and deletion `#my-data`, signing out). What the person follows is a view of "Mano veikla" (below).
 The addresses are `AccountScreens` (`Lt2.Vocabulary/AccountScreens.cs`): links in emails, legal texts and pages are built from it, never
-written by hand. A visitor sent to sign in from one comes back to it (`LandingPath` accepts `/paskyra…` and `/sekimas`). Without a page to
+written by hand. A visitor sent to sign in from one comes back to it (`LandingPath` accepts `/paskyra…` and `/mano-veikla…`). Without a page to
 return to, signing in, a staff session and accepting the terms land on the front page `/` (owner, 2026-11-17); a
 registration just completed lands on "Profilis" with the mark of that visit (`AccountScreens.AfterRegistration`,
 `/paskyra#po-registracijos`, only when `SignInFlow` falls back to it; one begun from a bill's page ends on the bill), the MP's
@@ -1922,3 +1922,17 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   `MpMailTemplateTests`, `FollowTemplateTests`, `ReasonsToComeRuleTests` (unit); `CommitteeEntryTests`,
   `CommitteePageTests`, `DigestTests.A_weekly_summary_holds_a_bill_on_its_main_committees_agenda_that_week_for_that_committee_only`,
   `FollowTests.A_follower_gets_one_email_when_the_bill_goes_on_its_main_committees_agenda` (integration).
+
+## "Mano veikla" (design 8.35)
+
+- Pages in `Lt2.Web/Components/Activity`, server-rendered with no endpoint or client (AGENTS.md, the exception for new pages): `News`
+  `/mano-veikla`, `OwnActivities` `/mano-veikla/veikla`, `MyFollows` `/mano-veikla/sekimas` (the island `FollowList`, `#followed-items`).
+  `ActivityHead` is the title and the views, `ActivityFeed` the days, `NewsEntryView` and `OwnEntryView` one entry (`#news-{kind}-{id}`,
+  `#own-{kind}-{id}`), `ActivityPageBase` the paging (`?rodyti=`) and the way to sign in. Texts in `ActivityText.resx`.
+- `Services/ActivityServices.cs` (`ActivityReads`) joins, for the request's own member only: Notifications' `INewsFeed` (`Follows/NewsFeed`: what
+  happened, read from the follow emails' sources, not from `notify.bill_event`; the pure `FeedRules`), Appeals' `IMemberActivity`
+  (`Application/MemberActivity`: what the member did, and the texts of the news as shown now) and the readable titles. News whose text is no
+  longer shown is left out here.
+- Codes: `ActivityCodes.cs` (`NewsKinds`, `NewsTargets`, `OwnActivityKinds`). A new kind of news needs its source in `NewsFeed`, its `Head.{kind}` text and
+  its facts in `NewsEntryView`.
+- Tests: `FeedRuleTests` (unit), `ActivityTests` (integration).

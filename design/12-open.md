@@ -258,6 +258,11 @@ for the lawyer).
 To check before it is relied on: a real iPhone (added to the home screen, by the steps of 8.34.3), and the phone's own install window opened by "Įdiegti" on a real Android phone, from the trial. On a real Android phone installing
 the site and the first notification work (owner, 2026-12-27).
 
+**8.35 "Mano veikla".** Built as proposed; "no" names what changes:
+1. The news reach 30 days back, also to before the person began to follow. If no: another number, or only from the follow on.
+2. They hold every kind, whatever is ticked on "Pranešimai". If no: only the ticked kinds.
+3. A side is shown at the day it was last changed, without what it was. If no: sides are left out of "Veikla".
+
 **8.25 Public profiles.**
 - 8.25.1: "Apie mane" only with a public profile, one switch and one explanation (built so). Or: "Apie mane" shown in a
   card also for members without a page.
@@ -505,7 +510,8 @@ the site and the first notification work (owner, 2026-12-27).
   on that page the lead, "Laukia atsakymo", "Jūsų atsakymai", "Keisti" and "Oficialus pavadinimas: …" (`AppealUi` `MpBills.*`).
 - 8.21: the menu's "Moderavimas": "Laukia peržiūros" and "Administravimas" (`PageText` `Nav.Queues`, `Nav.Administration`), and the
   account tabs' short word on a phone, "Saugumas"; the tabs "Organizacijos" and "Pranešimai" (`UiText` `Parts.Organisations`, `Parts.Notices`);
-  the page "Sekimas" (`UiText` `Menu.Follows*`, `MyFollows.*`).
+  the item "Mano veikla" (`UiText` `Menu.Activity*`).
+- 8.35: all of "Mano veikla" (`ActivityText`): the views "Naujienos", "Veikla" and "Ką seku", what each piece of news is called, the empty pages.
 - 8.21: the footer heading "Naršyti" (`PageText` `Footer.Browse`). If no: "Puslapiai", "Skyriai" or "Lietuva 2.0".
 - 8.22.5, 8.11.5: the link-preview and share-link texts, "Dalintis", "Nuoroda nukopijuota." and "Nepavyko nukopijuoti. Nuoroda:"
   (`PageText` `Share.*`) among them.

@@ -1,7 +1,7 @@
 @inject IStringLocalizer<PageText> T
 @inject IStringLocalizer<Lt2.Web.Client.UiText> U
 
-@* Design 8.21 (owner, 2026-12-31): the account item, the person's own name ("Paskyra" to a screen reader before it), a disclosure that works without script: what waits for the person and "Sekimas"
+@* Design 8.21 (owner, 2026-12-31): the account item, the person's own name ("Paskyra" to a screen reader before it), a disclosure that works without script: what waits for the person and "Mano veikla"
    (owner, 2026-12-31), the account screens, and "Atsijungti". All of it is in the page as served, so it opens whole.
    In a narrow window a drawn person stands for the name, which is then the panel's first line. js/lt2-account.js closes it (Escape,
    a press outside, focus leaving) and puts a name just saved on "Profilis" in it (data-account-name). *@
@@ -28,7 +28,7 @@
                 @* In a staff session "Moderavimas" has the header's room. *@
                 <li><a href="@Lt2.Api.Contracts.Mps.MpResponseRoutes.BillsPage" id="nav-mp-bills" aria-current="@Mark(Lt2.Api.Contracts.Mps.MpResponseRoutes.BillsPage)">@T["Nav.MpBills"]</a></li>
             }
-            <li><a href="@AccountScreens.Follows" id="nav-follows" aria-current="@Mark(AccountScreens.Follows)">@U["Menu.Follows"]</a></li>
+            <li><a href="@AccountScreens.Activity" id="nav-activity" aria-current="@(InActivity ? "page" : null)">@U["Menu.Activity"]</a></li>
         </ul>
         <ul class="account__links">
             @foreach (var screen in AccountTabs.Screens)
@@ -67,7 +67,10 @@
     /// <summary>What this session is offered (<see cref="Lt2.Web.Services.SessionMenuRead"/>).</summary>
     [Parameter, EditorRequired] public Lt2.Web.Services.MenuOffer Offer { get; set; } = Lt2.Web.Services.MenuOffer.Plain;
 
-    private bool InSection => AccountScreens.All.Append(AccountScreens.Follows).Any(screen => Mark(screen) is not null) || (!Offer.MpItem && Mark(Lt2.Api.Contracts.Mps.MpResponseRoutes.BillsPage) is not null);
+    /// <summary>Whether the page is one of the views of "Mano veikla".</summary>
+    private bool InActivity => ("/" + Path + "/").StartsWith(AccountScreens.Activity + "/", StringComparison.Ordinal);
+
+    private bool InSection => InActivity || AccountScreens.All.Any(screen => Mark(screen) is not null) || (!Offer.MpItem && Mark(Lt2.Api.Contracts.Mps.MpResponseRoutes.BillsPage) is not null);
 
     private string? Mark(string path) => "/" + Path == path ? "page" : null;
 }

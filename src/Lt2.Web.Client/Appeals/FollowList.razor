@@ -3,10 +3,10 @@
 @inherits InteractiveBase<AppealUi>
 @inject IFollowsApi Follows
 
-@* The list on "Sekimas" (design 8.11.2, 8.14.14): the followed bills with their planned date or last stage result,
+@* The list on "Ką seku" of "Mano veikla" (design 8.11.2, 8.14.14): the followed bills with their planned date or last stage result,
    the followed MPs, organisations and members, each with "Nebesekti". The person's own data only; what is told about them is
    chosen on "Pranešimai" (NoticeChoices). *@
-<section class="sheet stack" aria-labelledby="follows-title" id="followed-items">
+<section class="stack" aria-labelledby="follows-title" id="followed-items">
     <h2 class="visually-hidden" id="follows-title">@L["Follows.Title"]</h2>
     @if (Mine is { } mine)
     {

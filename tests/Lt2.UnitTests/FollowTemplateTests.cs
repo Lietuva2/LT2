@@ -99,8 +99,8 @@ public sealed class FollowTemplateTests
         part.ShouldContain("Šaltinis: " + Source);
 
         // Design 8.11.2: a finished bill's email shows where to stop following finished bills, a plain link (no token).
-        email.TextBody.ShouldContain("Jį ir kitus baigtus projektus galite nebesekti iš karto: https://lt2.pavyzdys.test/sekimas#follows-finished");
-        part.ShouldEndWith("Baigtus projektus galite nebesekti iš karto: https://lt2.pavyzdys.test/sekimas#follows-finished");
+        email.TextBody.ShouldContain("Jį ir kitus baigtus projektus galite nebesekti iš karto: https://lt2.pavyzdys.test/mano-veikla/sekimas#follows-finished");
+        part.ShouldEndWith("Baigtus projektus galite nebesekti iš karto: https://lt2.pavyzdys.test/mano-veikla/sekimas#follows-finished");
     }
 
     /// <summary>
@@ -116,7 +116,7 @@ public sealed class FollowTemplateTests
         var final = new FollowVotedEmail(
             "ruta@pavyzdys.test", "XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa", "adoption", new DateOnly(2026, 5, 26), false, 74, 44, 10,
             null, "/seimas/balsavimai/99100906", [], "/paskyra/pranesimai#email-frequency");
-        const string Link = "https://lt2.pavyzdys.test/sekimas#follows-finished";
+        const string Link = "https://lt2.pavyzdys.test/mano-veikla/sekimas#follows-finished";
         var email = templates.Voted(final);
         email.TextBody.ShouldContain("Seimas šio projekto nebesvarsto. Jį ir kitus baigtus projektus galite nebesekti iš karto: " + Link);
         email.HtmlBody!.ShouldContain(Link);

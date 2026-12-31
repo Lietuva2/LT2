@@ -19,10 +19,18 @@ public static class AccountScreens
     public const string Security = "/paskyra/saugumas";
 
     /// <summary>
-    /// "Sekimas": what the person follows (design 8.11.2), a page of its own in the account item, not one of the screens (owner,
-    /// 2026-12-31). "Jūsų projektai" and the emails that count new arguments link here.
+    /// "Mano veikla" (design 8.35): the news of what the person follows. A page of its own in the account item, not one of the screens
+    /// (owner, 2026-12-31).
     /// </summary>
-    public const string Follows = "/sekimas";
+    public const string Activity = "/mano-veikla";
+
+    /// <summary>"Veikla" of "Mano veikla": what the person did.</summary>
+    public const string OwnActivity = Activity + "/veikla";
+
+    /// <summary>
+    /// "Ką seku" of "Mano veikla": what the person follows (design 8.11.2). "Jūsų projektai" and the emails that count new arguments link here.
+    /// </summary>
+    public const string Follows = Activity + "/sekimas";
 
     /// <summary>
     /// The followed bills the Seimas has finished, with "Nebesekti visų baigtų" (design 8.11.2): the start page's "Jūsų projektai"

@@ -1,0 +1,34 @@
+@typeparam TEntry
+@inject IStringLocalizer<ActivityText> T
+@inject TimeProvider Clock
+
+@* Design 8.35: things that happened, the newest first, under the day of each. *@
+<div class="feed" id="@Id">
+    @foreach (var day in Entries.GroupBy(e => Display.DayOf(At(e))))
+    {
+        <section class="feed__part" aria-labelledby="@($"day-{Display.Day(day.Key)}")">
+            <h2 class="feed__day num" id="@($"day-{Display.Day(day.Key)}")">@Name(day.Key)</h2>
+            @foreach (var entry in day)
+            {
+                @ChildContent(entry)
+            }
+        </section>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    /// <summary>In the order shown.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<TEntry> Entries { get; set; } = [];
+
+    [Parameter, EditorRequired] public Func<TEntry, DateTimeOffset> At { get; set; } = default!;
+
+    [Parameter, EditorRequired] public RenderFragment<TEntry> ChildContent { get; set; } = default!;
+
+    private string Name(DateOnly day)
+    {
+        var today = Display.Today(Clock);
+        return day == today ? T["Day.Today"] : day == today.AddDays(-1) ? T.Format("Day.Yesterday", Display.Day(day)) : Display.Day(day);
+    }
+}
