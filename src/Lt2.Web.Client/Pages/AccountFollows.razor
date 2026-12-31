@@ -13,11 +13,11 @@ else
 {
     <AccountHeader Me="Me" Current="@AccountScreens.Follows" />
 
-    <section class="stack" aria-labelledby="following-title" id="following-and-emails">
+    <section class="sheet stack stack--parts" aria-labelledby="following-title" id="following-and-emails">
         <h2 class="visually-hidden" id="following-title">@L["Parts.Follows"]</h2>
         <FollowList />
 
-        @* Design 8.24: how often the emails come, its own sheet beside the switches (#email-frequency). *@
+        @* Design 8.24: how often the emails come, its own part after the switches (#email-frequency). *@
         <EmailRhythm />
 
         @* Design 8.34: the followed bills' notifications on a phone (#phone-notices); nothing where the site does not offer them. *@

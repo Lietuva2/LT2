@@ -125,7 +125,7 @@ public sealed partial class SignUpTests : E2ETest
         await Assertions.Expect(page.Locator("#profile-save")).ToBeEnabledAsync(new() { Timeout = 60_000 });
         await Assertions.Expect(page.Locator("#profile-skip")).ToHaveCountAsync(0);
         await page.Locator("#profile-save").ClickAsync();
-        await Assertions.Expect(page.Locator("#profile-form-sheet [role=status]")).Not.ToBeEmptyAsync(new() { Timeout = E2ESteps.Slow });
+        await Assertions.Expect(page.Locator("#profile-part [role=status]")).Not.ToBeEmptyAsync(new() { Timeout = E2ESteps.Slow });
         page.Url.ShouldEndWith("/paskyra");
 
         await page.GotoAsync(E2ESteps.Base + "/paskyra/saugumas");

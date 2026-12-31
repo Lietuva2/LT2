@@ -9,7 +9,7 @@
    where the site does not offer it and the person has not confirmed. *@
 @if (_mine is { } mine && (mine.Offered || mine.ConfirmedAt is not null || mine is { OnlyByAdministrator: true, RepresentativesFrom: not null }))
 {
-    <section class="sheet stack" aria-labelledby="identity-title" id="identity">
+    <section class="part stack" aria-labelledby="identity-title" id="identity">
         <h3 id="identity-title">@L["Identity.Title"]</h3>
         @if (mine.ConfirmedAt is { } confirmedAt)
         {

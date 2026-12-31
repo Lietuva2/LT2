@@ -48,6 +48,10 @@
         case "shield":
             <path d="M12 3l7.5 2.7v5.6c0 4.5-3 7.8-7.5 9.7-4.5-1.9-7.5-5.2-7.5-9.7V5.7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
             break;
+        case "person":
+            <circle cx="12" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="2" />
+            <path d="M4 20.5c.6-4 3.8-6.2 8-6.2s7.4 2.2 8 6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            break;
         case "calendar":
             <rect x="3.5" y="5" width="17" height="15.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
             <path d="M3.5 10h17M8 3v4M16 3v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
@@ -56,6 +60,6 @@
 </svg>
 
 @code {
-    /// <summary><c>heart</c> ("Man svarbu"), <c>agree</c> ("Sutinku"), <c>chat</c> ("Komentarai"), <c>dots</c> (more actions), <c>plus</c> ("Parašyti argumentą"), <c>down</c> (a moderator's "Kiti veiksmai"), <c>info</c> (the hint's small circled "i"), <c>confirmed</c> (the filled tick beside a confirmed name), <c>calendar</c> (the button beside a typed date field), <c>search</c> (the button in a list's search field), <c>share</c> ("Dalintis", named by its button), <c>shield</c> (a bill's "Moderuoti", named by its button).</summary>
+    /// <summary><c>heart</c> ("Man svarbu"), <c>agree</c> ("Sutinku"), <c>chat</c> ("Komentarai"), <c>dots</c> (more actions), <c>plus</c> ("Parašyti argumentą"), <c>down</c> (a moderator's "Kiti veiksmai"), <c>info</c> (the hint's small circled "i"), <c>confirmed</c> (the filled tick beside a confirmed name), <c>calendar</c> (the button beside a typed date field), <c>search</c> (the button in a list's search field), <c>share</c> ("Dalintis", named by its button), <c>shield</c> (a bill's "Moderuoti", named by its button), <c>person</c> (the account item in a narrow window).</summary>
     [Parameter, EditorRequired] public string Name { get; set; } = "";
 }

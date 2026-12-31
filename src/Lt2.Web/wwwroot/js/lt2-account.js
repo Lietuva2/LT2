@@ -36,6 +36,10 @@
       taken = true;
       return mine;
     },
+    // A name just saved on "Profilis" (Hello.razor), shown in the account item without loading the page again.
+    named: (name) => {
+      for (const item of document.querySelectorAll("[data-account-name]")) item.textContent = name;
+    },
   };
 
   const close = (details, focusToggle) => {

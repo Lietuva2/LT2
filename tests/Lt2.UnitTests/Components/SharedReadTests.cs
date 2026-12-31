@@ -153,6 +153,8 @@ public sealed class SharedReadTests : BunitContext
         private MeResponse? _left = answer;
 
         public Task<MeResponse?> TakeAsync() => Task.FromResult(Interlocked.Exchange(ref _left, null));
+
+        public Task ShowNameAsync(string name) => Task.CompletedTask;
     }
 
     [Fact]

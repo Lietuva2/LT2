@@ -1887,8 +1887,14 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
   background: var(--sheet); color: var(--ink); border-block-start: 1px solid var(--rule); box-shadow: 0 -0.5rem 1.5rem rgb(0 0 0 / 0.2);
 }
 .bar__links { list-style: none; margin: 0; padding: 0; display: contents; font-size: var(--fs-1); }
-.bar__links a { display: flex; align-items: center; min-block-size: 2.75rem; color: var(--ink); text-decoration: none; }
-.bar__links a[aria-current] { text-decoration: underline; text-decoration-color: var(--link); text-decoration-thickness: 3px; text-underline-offset: 0.3em; }
+/* The page one is on, in this panel and in the header's menus (.account__links), looks as the chosen row of a list's dropdown does, not like
+   a link (owner, 2026-12-31): bold on a tint, with the green edge. Here the row reaches out of its column, so the words stay in line. */
+.bar__links a {
+  display: flex; align-items: center; min-block-size: 2.75rem; margin-inline: calc(-1 * var(--sp-3));
+  padding-inline: calc(var(--sp-3) - 3px) var(--sp-3); border-inline-start: 3px solid transparent; color: var(--ink); text-decoration: none;
+}
+.bar__links a:hover { background: var(--slate-tint); }
+:is(.bar__links, .top__nav .account__links) a[aria-current] { font-weight: 700; background: var(--sheet-2); border-inline-start-color: var(--brand); }
 
 /* "Paskyra": a disclosure (no script needed); the panel lies over the page under the item, at its right edge, at a readable
    width, never wider than the window nor longer than it (an administrator's "Moderavimas" scrolls on a low phone).
@@ -1907,9 +1913,17 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 .account[open] > .account__toggle::after { margin-block-start: 0.2em; transform: rotate(-135deg); }
 .account__toggle:hover, .account[open] > .account__toggle { border-bottom-color: var(--slate); }
 .account__toggle[aria-current], .account[open] > .account__toggle[aria-current] { border-bottom-color: var(--link); }
-/* "Moderavimas": the word, or a shield where the word does not fit beside the rest of the header. */
-.account__toggle--staff .icon { display: none; inline-size: 1.375rem; block-size: 1.375rem; }
-@media (max-width: 22.49rem), (min-width: 48rem) and (max-width: 55.99rem) {
+/* In a narrow window (under 60rem) a drawn person stands for the name, which is then the panel's first line; a long name is cut on the
+   button. "Moderavimas" keeps its word on a phone and is a shield between the two, where the five links leave it no room. */
+.account__toggle .icon { display: none; inline-size: 1.375rem; block-size: 1.375rem; }
+.account__toggle--person .account__word { max-inline-size: 10rem; overflow: hidden; text-overflow: ellipsis; }
+.account__name { padding: 0 var(--sp-4) var(--sp-2); border-block-end: 1px solid var(--rule); font-weight: 700; overflow-wrap: anywhere; }
+@media (min-width: 60rem) { .account__name { display: none; } }
+@media (max-width: 59.99rem) {
+  .account__toggle--person .icon { display: block; }
+  .account__toggle--person .account__word { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (min-width: 48rem) and (max-width: 59.99rem) {
   .account__toggle--staff .icon { display: block; }
   .account__toggle--staff .account__word { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 }
@@ -1918,17 +1932,19 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
   display: flex; flex-direction: column; gap: var(--sp-2);
   inline-size: max-content; min-inline-size: 13rem; max-inline-size: min(20rem, 100vw - 2rem);
   max-block-size: calc(100dvh - var(--bar) - 5.5rem); overflow-y: auto; overscroll-behavior: contain;
-  padding: var(--sp-3) var(--sp-4); background: var(--sheet); color: var(--ink); border: 1px solid var(--rule);
+  padding-block: var(--sp-3); background: var(--sheet); color: var(--ink); border: 1px solid var(--rule);
   box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.2); font-size: var(--fs-1); white-space: normal;
 }
+.account__panel > .label { padding-inline: var(--sp-4); }
 .account__links { display: flex; flex-direction: column; }
-.account__links:not(:first-child, .label + *), .account__links + .label { border-block-start: 1px solid var(--rule); padding-block-start: var(--sp-2); }
+.account__links:not(:first-child, .label + *, .account__name + *), .account__links + .label { border-block-start: 1px solid var(--rule); padding-block-start: var(--sp-2); }
 .top__nav .account__links a, .account__links .top__signout button {
-  display: block; inline-size: 100%; padding: var(--sp-2) 0; border: 0; text-align: start;
+  display: block; inline-size: 100%; padding: var(--sp-2) var(--sp-4) var(--sp-2) calc(var(--sp-4) - 3px); text-align: start;
+  border: 0; border-inline-start: 3px solid transparent;
   color: var(--ink); text-decoration: none; font-weight: 600;
 }
-.top__nav .account__links a[aria-current] { text-decoration: underline; text-decoration-color: var(--link); text-decoration-thickness: 3px; text-underline-offset: 0.3em; }
-.top__nav .account__links a:hover, .account__links .top__signout button:hover { text-decoration: underline; border: 0; }
+.top__nav .account__links a:hover, .account__links .top__signout button:hover { background: var(--slate-tint); }
+:is(.top__nav .account__links a, .account__links .top__signout button):focus-visible { outline-offset: -3px; }
 .account__links .top__signout { display: block; }
 
 /* Design 8.28.4: "Kur ką rasti" on the methodology page, the menu's own list with the same lines. */
@@ -2001,9 +2017,17 @@ main > .page-head + .list-tabs { margin-block-start: calc(var(--sp-5) - var(--sp
 .views a { color: var(--ink-2); text-decoration: none; background: color-mix(in srgb, var(--sheet) 45%, transparent); }
 .views a:hover { color: var(--ink); background: color-mix(in srgb, var(--sheet) 80%, transparent); }
 .views b { background: var(--sheet); border-block-start-color: var(--brand); }
-/* The account's four screens (design 8.21; owner, 2026-12-31): the same tabs, standing on the screen's first sheet. */
+/* The account's four screens (design 8.21; owner, 2026-12-31): the same tabs, standing on the screen's one sheet, whose parts (.part) are
+   set apart by a thin line. */
 main > .account-views { margin-block-start: calc(var(--sp-5) - var(--sp-7)); }
 main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
+.stack--parts { --between: clamp(var(--sp-5), 4vw, var(--sp-6)); gap: var(--between); }
+.part ~ .part { border-block-start: 1px solid var(--rule); padding-block-start: var(--between); }
+/* A list that ends a part has no line of its own under it: the part's line follows. */
+.part > .rows:last-child, .part > .rows:last-child > li:last-child { border-block-end: 0; padding-block-end: 0; }
+/* The greeting is the address while the person gave no name: one long word. */
+#hello-title { overflow-wrap: anywhere; }
+.part__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); }
 @media (max-width: 47.99rem) { .account-views__rest { display: none; } }
 .part-box { position: relative; font-size: var(--fs-1); }
 .part-box > summary {

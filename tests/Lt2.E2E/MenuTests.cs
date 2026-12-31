@@ -119,7 +119,7 @@ public sealed class MenuTests : E2ETest
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 900);
         await PasskeyTests.RegisterAsync(member.Page, "Meniu Narė");
         await ShootMenuAsync(member.Page, "member");
-        await Assertions.Expect(member.Page.Locator("#account-toggle")).ToHaveTextAsync("Paskyra");
+        await Assertions.Expect(member.Page.Locator("#account-toggle")).ToHaveTextAsync("Paskyra: Meniu Narė");
         member.ConsoleErrors.ShouldBeEmpty();
     }
 
@@ -156,10 +156,10 @@ public sealed class MenuTests : E2ETest
         await PasskeyTests.RegisterAsync(page, Name);
         await page.GotoAsync(E2ESteps.Base + "/projektai");
 
-        // The page as served does not say who the person is.
+        // The page as served has the person's own name: on the button, and in a narrow window as the panel's first line.
         var served = await E2ESteps.ApiAsync(page, "GET", "/projektai");
         served.Status.ShouldBe(200);
-        System.Net.WebUtility.HtmlDecode(served.Body).ShouldNotContain(Name);
+        System.Net.WebUtility.HtmlDecode(served.Body).ShouldContain($"data-account-name>{Name}<");
         served.Body.ShouldContain("id=\"account-menu\"");
 
         var item = page.Locator("#account-menu");
@@ -170,6 +170,7 @@ public sealed class MenuTests : E2ETest
         await toggle.FocusAsync();
         await page.Keyboard.PressAsync("Enter");
         await Assertions.Expect(item).ToHaveAttributeAsync("open", "");
+        await Assertions.Expect(page.Locator("#account-name")).ToHaveTextAsync(Name);
         await Assertions.Expect(item.Locator("a:visible")).ToHaveTextAsync(["Profilis", "Sekimas ir laiškai", "Dalyvavimas", "Saugumas ir duomenys"]);
         Directory.CreateDirectory(Shots);
         await page.ScreenshotAsync(new() { Path = Path.Combine(Shots, "account-open-390.png") });

@@ -21,7 +21,7 @@ public sealed class EmailRhythmTests : E2ETest
         var page = member.Page;
         await PasskeyTests.RegisterAsync(page, "Laiškų Skaitytoja");
 
-        // Design 8.21, 8.24: on the follows screen, its own sheet after the switches.
+        // Design 8.21, 8.24: on the follows screen, its own part after the switches.
         await page.GotoAsync($"{Base}/paskyra/sekimas#email-frequency");
         var immediate = page.Locator("#rhythm-immediate");
         var daily = page.Locator("#rhythm-daily");

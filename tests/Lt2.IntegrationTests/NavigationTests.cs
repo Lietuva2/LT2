@@ -77,8 +77,9 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
         ("/administravimas/parama", "Paramos kampanija"), ("/administravimas/lankomumas", "Lankomumas"),
     ];
 
+    /// <summary>Owner, 2026-12-31 (design 8.21): the account item is the person's own name, their address only while they gave no name; the rest of the header is every member's.</summary>
     [Fact]
-    public async Task Two_members_get_the_same_header_and_no_header_says_who_the_person_is()
+    public async Task Two_members_get_the_same_header_but_for_their_own_name()
     {
         var (ruta, rutaEmail) = await Factory.MemberAsync("Rūta Mockutė");
         using var _r = ruta;
@@ -91,17 +92,17 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
         {
             var header = HeaderOf(await browser.Client.GetStringAsync("/metodika"));
             AntiforgeryValue().IsMatch(header).ShouldBeTrue("the sign-out form carries its token");
+            var text = WebUtility.HtmlDecode(header);
             if (name.Length > 0)
             {
-                WebUtility.HtmlDecode(header).ShouldNotContain(name);
+                text.ShouldContain($"<span class=\"visually-hidden\">Paskyra: </span><span data-account-name>{name}</span>");
+                text.ShouldNotContain(email, Case.Insensitive);
             }
 
-            WebUtility.HtmlDecode(header).ShouldNotContain(email, Case.Insensitive);
-            headers.Add(AntiforgeryValue().Replace(header, "$1…$2"));
+            headers.Add(AntiforgeryValue().Replace(name.Length > 0 ? text.Replace(name, "…", StringComparison.Ordinal) : text, "$1…$2"));
         }
 
         headers[1].ShouldBe(headers[0]);
-        headers[0].ShouldContain(">Paskyra</summary>");
         LinksOf(headers[0], "account-menu").ShouldBe(AccountLinks);
         headers[0].ShouldNotContain("staff-menu");
         headers[0].ShouldNotContain("moderavimas");
