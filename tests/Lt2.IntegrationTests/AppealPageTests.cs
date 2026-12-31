@@ -190,7 +190,7 @@ public sealed partial class AppealPageTests(DatabaseFixture database) : ApiTest(
         html.ShouldContain("<div class=\"bill-grid\">");
         html.ShouldContain("<div class=\"bill-grid__sides\">", customMessage: "the voting is the right column, alone (owner, 2026-12-29)");
         InOrder(html, "id=\"about\"", "id=\"sides\"", "id=\"stages\"", "id=\"sides-again\"", "id=\"reasons\"", "class=\"lists lists--two\" id=\"bill-lists\"", "aria-labelledby=\"h-votes\"", "id=\"digests\"", "Lietuvos Respublikos Seimo atvirieji duomenys");
-        Regex.IsMatch(html, "<div class=\"stack stack--loose\">(\\s|<!--.*?-->)*<section class=\"sheet ask-again\"", RegexOptions.Singleline)
+        Regex.IsMatch(html, "<div class=\"stack stack--loose bill-rest\">(\\s|<!--.*?-->)*<section class=\"sheet ask-again\"", RegexOptions.Singleline)
             .ShouldBeTrue("the voting under the two columns shares one box with the rest of the page, within which it stays at the top (owner, 2026-12-29)");
         var sides = html[html.IndexOf("id=\"sides\"", StringComparison.Ordinal)..html.IndexOf("id=\"stages\"", StringComparison.Ordinal)];
         InOrder(sides, "id=\"side-picker\"", "id=\"side-numbers\"", "id=\"threshold\"", "id=\"not-a-poll\"");

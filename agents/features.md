@@ -940,7 +940,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   `.stack--snug` (8px apart, owner 2026-12-30). Then one `.bill-grid` whose parts stand in a phone's order (owner, 2026-12-28):
   `.bill-grid__about`, `.bill-grid__result`, `.bill-grid__sides` (round `#sides`, sticky), `.bill-grid__stages` (`#stages` with
   `#planned-source` and `DateFlagForm`); then in one `.stack`
-  `BillSidesAgain`, `BillDebates`, `BillProposals`, `WhatsNew`, `BillResponses`, `OrganisationPositions`, `RecordReasons`, the votes and `#digests` (side by side in `#bill-lists`), `SourceLine`; lt2.css places the first ones in two columns.
+  `BillSidesAgain`, `WhatsNew`, `BillResponses`, `OrganisationPositions`, `RecordReasons`, `BillDebates`, `BillProposals` (a phone's order; on a wide screen `.bill-rest` shows the last two right after `BillSidesAgain`), the votes and `#digests` (side by side in `#bill-lists`), `SourceLine`; lt2.css places the first ones in two columns.
   `#sides` is one island, `Lt2.Web.Client/Appeals/BillSides`: `SidePicker` (after a side `#side-write`, which raises
   `MyBillState.WriteAsked` for `RecordReasons`, and `#side-invite`, which opens the share sheet or copies the link, `lt2Share` of `js/lt2-share.js`, said in `#side-invited`; `ShareLine` only when neither worked), `SideCounts` (`#count-for`,
   `#count-against`; the Seimas's too, `#seimas-numbers`, from `SeimasVoteView`), `SidesNote`, `SideProposalLine`, `ThresholdLine` in
