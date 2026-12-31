@@ -64,6 +64,12 @@ public sealed class ClaudeDraftMappingTests
     [Theory]
     [InlineData(DraftPurpose.Summary)]
     [InlineData(DraftPurpose.ModeratorDraft)]
+    public void The_prompts_say_how_to_ask_for_the_comparison_version(DraftPurpose purpose) =>
+        ClaudeDraftMapping.SystemPrompt(Source with { Purpose = purpose }).ShouldContain("on the last line, by itself, „Lyginamasis variantas: reikia“");
+
+    [Theory]
+    [InlineData(DraftPurpose.Summary)]
+    [InlineData(DraftPurpose.ModeratorDraft)]
     public void The_public_statement_never_says_that_a_document_is_missing(DraftPurpose purpose) =>
         // The comparison version is held back from the first try (design 8.13), so "it was not provided" would be untrue in the bill's history.
         ClaudeDraftMapping.SystemPrompt(Source with { Purpose = purpose }).ShouldContain("never write that one is missing, was not provided or does not exist");

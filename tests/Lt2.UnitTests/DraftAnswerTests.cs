@@ -16,6 +16,25 @@ public sealed class DraftAnswerTests
     /// <summary>What follows the description in a valid answer: the source's line and the statement.</summary>
     private static string Tail(int source = 1, string statement = Statement) => $"\n\nŠaltinis: {source}\nPaaiškinimas: {statement}";
 
+    [Theory]
+    [InlineData("Lyginamasis variantas: reikia")]
+    [InlineData("\nlyginamasis variantas: Reikia.\n")]
+    public void The_line_that_asks_for_the_comparison_version_is_read_and_never_part_of_the_statement(string line)
+    {
+        var read = DraftAnswers.Read(Title + "\n\n" + Description + Tail() + "\n" + line, 1);
+        (read.Kind, read.WantsComparison, read.Statement).ShouldBe((DraftAnswerKind.Valid, true, Statement));
+    }
+
+    [Theory]
+    [InlineData("Perskaitytas projekto tekstas. Lyginamojo varianto nebuvo, todėl neatskirta, kurie žodžiai nauji.", true)]
+    [InlineData("Aiškinamasis raštas ir lyginamasis variantas nepateikti.", true)]
+    [InlineData("Perskaitytas projekto tekstas. Praleista: kitų variantų apžvalga.", false)]
+    public void A_statement_that_speaks_of_the_comparison_version_asks_for_it(string statement, bool wants)
+    {
+        var read = DraftAnswers.Read(Title + "\n\n" + Description + Tail(statement: statement), 1);
+        (read.Kind, read.WantsComparison, read.Statement).ShouldBe((DraftAnswerKind.Valid, wants, statement));
+    }
+
     [Fact]
     public void A_title_an_empty_line_a_description_a_source_and_a_statement_are_a_valid_answer()
     {

@@ -39,7 +39,7 @@ internal sealed class SummaryJobNotices
 /// list's order, a finished bill members asked about too; owner, 2026-12-22), then the other active bills without a
 /// description, those with a planned date first (soonest first), then the newest. For each it reads the official text through <see cref="IBillTextSource"/> and asks the assistant
 /// for two to four sentences with its own public prompt (<c>Ai/description-summary.prompt.md</c>), once more with the comparison
-/// version when the texts are not enough (<see cref="DescriptionDrafting"/>); at most <c>Ai:SummariesPerDay</c> bills asked about a Vilnius day. A summary is
+/// version when the texts are not enough or the answer says it lacked it (<see cref="DescriptionDrafting"/>); at most <c>Ai:SummariesPerDay</c> bills asked about a Vilnius day. A summary is
 /// stored as the bill's description with the source <c>ai</c>, shown at once, in the public history, audited with the
 /// system as the actor and never with its text. A bill whose text is unavailable or not enough is tried again after seven
 /// days, one without an address the next day. A description a person ever wrote, corrected or removed is never written over.
