@@ -8,7 +8,7 @@
    party"): what others may see of the person and what they say of themself. Its one form (design 8.28.5): the display name
    (design 6.2), "Apie mane" with "Viešas profilis" (design 8.25), party support (design 5.2, private) with "Rodyti viešame
    profilyje" (design 8.25.9), one "Išsaugoti". Beside "Vardas" stand the level and
-   roles (owner, 2026-12-31), under it the invitation to confirm one's identity. After the form
+   the staff roles (owner, 2026-12-31; "Dalyvis" is everyone's, so it is not shown), under it the invitation to confirm one's identity. After the form
    the MP part (design 8.5) and the personal invitation code (design 6.2). The other screens are reached from the row under the
    title. *@
 @if (Me is null)
@@ -26,7 +26,7 @@ else
             <Tags>
                 <p class="row" id="account-level">
                     <span class="tag @(Me.VerificationLevel is VerificationLevels.Email or VerificationLevels.Person ? "tag--people" : "")">@(Me.NameConfirmed ? L["Level.PersonAndName"] : L["Level." + Me.VerificationLevel])</span>
-                    @foreach (var role in Me.Roles)
+                    @foreach (var role in Me.Roles.Where(role => role != AccountRoles.Member))
                     {
                         <span class="tag tag--brand">@L["Role." + role]</span>
                     }

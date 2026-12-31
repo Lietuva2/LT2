@@ -1,9 +1,11 @@
+using Lt2.Vocabulary;
+
 namespace Lt2.SharedKernel;
 
 /// <summary>Application roles (design 6.3).</summary>
 public static class Roles
 {
-    public const string Member = "member";
+    public const string Member = AccountRoles.Member;
     public const string Moderator = "moderator";
     public const string Administrator = "administrator";
 
