@@ -506,7 +506,7 @@ public sealed class RepresentativeRequirementTests(DatabaseFixture database) : A
 
         var register = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/organizacijos/nauja"));
         register.ShouldContain("Kad veiktumėte organizacijos vardu, patvirtinkite savo tapatybę.");
-        register.ShouldContain("href=\"/paskyra/saugumas#identity\"");
+        register.ShouldContain("href=\"/paskyra/saugumas#identity&tikslas=%2Forganizacijos%2Fnauja\"");
         var profile = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/o/" + organisation.Slug));
         profile.ShouldContain("manage-representing-identity");
         profile.ShouldNotContain("id=\"invite-create\"");

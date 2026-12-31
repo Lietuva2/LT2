@@ -56,8 +56,9 @@ public sealed class RepresentingStepTests : BunitContext
     [Fact]
     public void A_missing_identity_leads_to_the_accounts_part()
     {
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/o/pavyzdine-asociacija");
         var step = Render<RepresentingStep>(p => p.Add(s => s.Refusal, "representative.identity-required"));
-        step.Find("#representing-identity a").GetAttribute("href").ShouldBe("/paskyra/saugumas#identity");
+        step.Find("#representing-identity a").GetAttribute("href").ShouldBe("/paskyra/saugumas#identity&tikslas=%2Fo%2Fpavyzdine-asociacija", "and brings the person back here");
         step.FindAll("button").ShouldBeEmpty();
     }
 

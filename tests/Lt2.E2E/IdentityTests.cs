@@ -36,10 +36,8 @@ public sealed class IdentityTests(AdministratorFixture administrator) : E2ETest,
 
         // An adult: confirmed, and neither the page's address nor the history keeps the provider's answer.
         await AnswerAtProviderAsync(page, page.Locator("#identity-start"), person);
-        await Assertions.Expect(page.Locator("#identity-done")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
-        page.Url.ShouldBe(Base + "/paskyra/tapatybe", "design 6.8: the one-time code leaves the address at once");
-        await page.Locator("#identity-to-account").ClickAsync();
         await Assertions.Expect(page.Locator("#identity-confirmed")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
+        page.Url.ShouldBe(Base + "/paskyra/saugumas#identity", "back where it was started, without the one-time code (design 6.8)");
         await E2ESteps.NoSidewaysScrollAsync(page);
 
         // The same person on another account is refused.
@@ -55,7 +53,7 @@ public sealed class IdentityTests(AdministratorFixture administrator) : E2ETest,
         await Assertions.Expect(page.Locator("#identity-start")).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
         await second.Locator("#identity-to-account").ClickAsync();
         await AnswerAtProviderAsync(second, second.Locator("#identity-start"), person);
-        await Assertions.Expect(second.Locator("#identity-done")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
+        await Assertions.Expect(second.Locator("#identity-confirmed")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
 
         // The server answers a refusal with an error status, which the browser itself writes to the console.
         member.ConsoleErrors.ShouldAllBe(e => e.StartsWith("Failed to load resource"));
@@ -107,10 +105,9 @@ public sealed class IdentityTests(AdministratorFixture administrator) : E2ETest,
             await identity.ClickAsync();
             await page.WaitForURLAsync(new Regex("/paskyra/saugumas#identity$"), new() { Timeout = E2ESteps.Slow });
             await AnswerAtProviderAsync(page, page.Locator("#identity-start"), person);
-            await Assertions.Expect(page.Locator("#identity-done")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
 
-            // 2. Then the passkey: made and signed in with in place, without leaving the organisation.
-            await page.GotoAsync(Base + profile);
+            // 2. Then, back on the organisation's page, the passkey: made and signed in with in place.
+            await page.WaitForURLAsync(Base + profile, new() { Timeout = E2ESteps.Slow });
             var create = page.Locator("#manage-representing-create-passkey");
             await Assertions.Expect(create).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
             await create.ClickAsync();
@@ -148,7 +145,7 @@ public sealed class IdentityTests(AdministratorFixture administrator) : E2ETest,
         }
     }
 
-    /// <summary>Presses <paramref name="start"/>, answers as the invented <paramref name="person"/> on the provider's page and comes back.</summary>
+    /// <summary>Presses <paramref name="start"/>, answers as the invented <paramref name="person"/> on the provider's page and is sent back.</summary>
     private static async Task AnswerAtProviderAsync(IPage page, ILocator start, string person)
     {
         await Assertions.Expect(start).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
@@ -156,7 +153,6 @@ public sealed class IdentityTests(AdministratorFixture administrator) : E2ETest,
         await page.WaitForURLAsync(new Regex(@"/paskyra/tapatybe/bandymas\?"), new() { Timeout = E2ESteps.Slow });
         await page.Locator("#invented-person").FillAsync(person);
         await page.Locator("#invented-confirm").ClickAsync();
-        await page.WaitForURLAsync(new Regex("/paskyra/tapatybe($|\\?)"), new() { Timeout = E2ESteps.Slow });
     }
 
     private static string NewPersonBut(string person)

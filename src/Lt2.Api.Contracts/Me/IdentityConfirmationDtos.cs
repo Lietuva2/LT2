@@ -26,6 +26,24 @@ public static class IdentityRoutes
     /// <summary>The account page's part.</summary>
     public const string AccountPart = "/paskyra/saugumas#identity";
 
+    /// <summary>The line on a bill's page that says the identity is confirmed now; what the address has after its <c>#</c> when the person comes back to it.</summary>
+    public const string ConfirmedPart = "side-confirmed";
+
+    /// <summary>
+    /// <see cref="AccountPart"/>, with the page the person comes from after the <c>#</c>, as a sign-in link has it (<see cref="LandingPath"/>): once
+    /// confirmed they go back to it. A path <see cref="LandingPath.Accept"/> does not take is left out.
+    /// </summary>
+    public static string ConfirmLink(string? from) =>
+        LandingPath.Accept(from) is { } path ? $"{AccountPart}&{LandingPath.Parameter}={Uri.EscapeDataString(path)}" : AccountPart;
+
+    /// <summary>Where a person who confirmed goes: the page they came from, on a bill's page to the line that says it is done; the account page's part when they started there.</summary>
+    public static string AfterConfirming(string? from) => LandingPath.Accept(from) switch
+    {
+        null => AccountPart,
+        { } bill when bill.StartsWith("/seimas/", StringComparison.Ordinal) && bill.LastIndexOf('/') == "/seimas".Length => bill + "#" + ConfirmedPart,
+        { } path => path,
+    };
+
     /// <summary>The account page's passkeys, where a lost one is replaced.</summary>
     public const string PasskeysPart = "/paskyra/saugumas#passkeys";
 }
