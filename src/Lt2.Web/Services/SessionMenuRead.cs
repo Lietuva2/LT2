@@ -4,15 +4,16 @@ using Microsoft.AspNetCore.Components.Endpoints;
 
 namespace Lt2.Web.Services;
 
-/// <summary>What the menu of a signed-in page offers its session (design 8.21), for the layout; nothing says who the person is.</summary>
+/// <summary>What the menu of a signed-in page offers its session (design 8.21), for the layout.</summary>
 /// <param name="Staff">A staff session: the item "Moderavimas".</param>
 /// <param name="Administrator">An administrator's: the administrator's screens in it too.</param>
 /// <param name="StaffKeyNeeded">A staff account outside its staff session: the way to its staff passkey.</param>
 /// <param name="SpeaksForMp">An MP's account or an MP's office member's: the bills they are asked about.</param>
 /// <param name="TermsRequired">The terms of use in force wait to be accepted.</param>
-public sealed record MenuOffer(bool Staff, bool Administrator, bool StaffKeyNeeded, bool SpeaksForMp, bool TermsRequired)
+/// <param name="Name">The person's own name, or their address while there is none, on the button of their menu.</param>
+public sealed record MenuOffer(bool Staff, bool Administrator, bool StaffKeyNeeded, bool SpeaksForMp, bool TermsRequired, string? Name)
 {
-    public static readonly MenuOffer Plain = new(false, false, false, false, false);
+    public static readonly MenuOffer Plain = new(false, false, false, false, false, null);
 }
 
 /// <summary>
@@ -32,7 +33,7 @@ internal static class SessionMenuRead
             var identity = context.RequestServices.GetRequiredService<IIdentityModule>();
             var menu = await identity.GetSessionMenuAsync(context.User, context.RequestAborted);
             context.Items[Key] = new MenuOffer(
-                menu.StaffRoles.Count > 0, menu.StaffRoles.Contains(Roles.Administrator), menu.StaffKeyNeeded, menu.SpeaksForMp, menu.TermsRequired);
+                menu.StaffRoles.Count > 0, menu.StaffRoles.Contains(Roles.Administrator), menu.StaffKeyNeeded, menu.SpeaksForMp, menu.TermsRequired, menu.Name);
         }
 
         await next(context);

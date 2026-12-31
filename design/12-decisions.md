@@ -612,9 +612,10 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   gone, with no redirect (2026-11-16).
 - The menu has one level: "Projektai" (its views "Artimiausi", "Svarstomi", "Pasiūlymai", "Baigti"), "Balsavimai", "Seimo nariai",
   "Suvestinės", "Statistika"; on a phone the first three and "Daugiau" stand in a bar at the bottom of the screen, all of "Daugiau" in one look (8.21, 2026-12-28).
-- "Paskyra" in the menu holds the four account screens, which are also tabs in one row on their pages, by their first words on a
+- The account item in the menu is the person's own name, a drawn person in a narrow window; it holds the four account screens, which are also tabs in one row on their pages, by their first words on a
   phone; the staff screens are an item of their own, "Moderavimas", shown only in a staff session. The server renders both whole, so
-  the page says whether a session is staff's or an MP's, never whose it is (8.21, 2026-12-31).
+  the page says whether a session is staff's or an MP's and names the person to themself. Each account screen is one sheet with lines
+  between its parts, and the page one is on is marked in the menus as in a list's dropdown (8.21, 2026-12-31).
 - What is proposed to change a bill is "pasiūlymas" everywhere: the view "Pasiūlymai", the bill's page, the votes ("Balsuota dėl
   pasiūlymo"); "pataisa" stays only in an official title and in the Seimas's own wording of a vote (8.33, 2026-12-28).
 - Not done, both looked into on 2026-12-28: an official title shortened by a rule in the lists (of 190 bills without a readable

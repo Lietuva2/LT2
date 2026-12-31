@@ -10,7 +10,7 @@
    in the browser, so the server shows the lead and a disabled button. *@
 @if (Current is { PublicKey: { } key } current)
 {
-    <section class="sheet stack" aria-labelledby="phone-notices-title" id="phone-notices">
+    <section class="part stack" aria-labelledby="phone-notices-title" id="phone-notices">
         <h3 id="phone-notices-title">@L["Phone.Title"]</h3>
         <p>@L["Phone.Lead"]</p>
         @switch (_browser?.Support)
@@ -68,7 +68,7 @@
 }
 else if (_unread)
 {
-    <section class="sheet stack" aria-labelledby="phone-notices-title" id="phone-notices">
+    <section class="part stack" aria-labelledby="phone-notices-title" id="phone-notices">
         <h3 id="phone-notices-title">@L["Phone.Title"]</h3>
         <p>@L["Phone.Unread"]</p>
         <p><button type="button" class="btn btn--plain" id="phone-again" disabled="@Locked" @onclick="() => RunAsync(StartAsync)">@L["Phone.Again"]</button></p>

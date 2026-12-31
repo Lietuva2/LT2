@@ -208,15 +208,16 @@ public sealed record StaffSession(IReadOnlyList<string> ActiveRoles, bool Recent
 }
 
 /// <summary>
-/// What the menu of a signed-in page offers this session (design 8.21): nothing that says who the person is.
+/// What the menu of a signed-in page offers this session (design 8.21), and the person's own name for its button.
 /// </summary>
 /// <param name="StaffRoles">The staff roles that work in this session (<see cref="StaffSession.ActiveRoles"/>).</param>
 /// <param name="StaffKeyNeeded">The account has an activated staff role, but this session is not a staff session.</param>
 /// <param name="SpeaksForMp">The account is an MP's or an MP's office member's (an open link, design 8.5.4).</param>
 /// <param name="TermsRequired">The terms of use in force are not accepted yet (design 8.22.2).</param>
-public sealed record SessionMenu(IReadOnlyList<string> StaffRoles, bool StaffKeyNeeded, bool SpeaksForMp, bool TermsRequired)
+/// <param name="Name">The display name, or the address while there is none; null for an account that is no more.</param>
+public sealed record SessionMenu(IReadOnlyList<string> StaffRoles, bool StaffKeyNeeded, bool SpeaksForMp, bool TermsRequired, string? Name)
 {
-    public static readonly SessionMenu Plain = new([], false, false, false);
+    public static readonly SessionMenu Plain = new([], false, false, false, null);
 }
 
 /// <summary>Who performs an administrative action, for the audit log.</summary>

@@ -15,7 +15,7 @@ else
 {
     <AccountHeader Me="Me" Current="@AccountScreens.Taking" />
 
-    <section class="stack" aria-labelledby="participation-title" id="participation">
+    <section class="sheet stack stack--parts" aria-labelledby="participation-title" id="participation">
         <h2 class="visually-hidden" id="participation-title">@L["Parts.Taking"]</h2>
 
         @* Design 8.5.1 to 8.5.4: the offer to take over an MP's profile, or the link; filled in the browser only. *@
@@ -29,7 +29,7 @@ else
         @if (Me.AwaitingActivation)
         {
             @* A granted staff role waits for the one-time code the administrator passed on (design 6.2). *@
-            <section class="sheet sheet--cut stack" aria-labelledby="activation-title">
+            <section class="part stack" aria-labelledby="activation-title">
                 <h3 id="activation-title">@L["Activation.Title"]</h3>
                 <p>@L["Activation.Text"]</p>
                 <form class="stack" @onsubmit="ActivateAsync" novalidate>
@@ -46,8 +46,10 @@ else
         @if (Me.StaffAccount && Me.ActiveStaffRoles.Count == 0)
         {
             @* Design 6.2 (owner, 2026-11-16): the way to a staff session without signing out, in place (owner, 2026-11-17). *@
-            <p class="note note--quiet" id="staff-key-note"><span>@L["Staff.KeyText"]</span></p>
-            <PasskeyStep Staff="true" Account="Me" IdPrefix="staff-key-" />
+            <div class="part stack">
+                <p class="note note--quiet" id="staff-key-note"><span>@L["Staff.KeyText"]</span></p>
+                <PasskeyStep Staff="true" Account="Me" IdPrefix="staff-key-" />
+            </div>
         }
     </section>
 }

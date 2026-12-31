@@ -206,7 +206,7 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
 
             foreach (var page in new[] { firstPage, secondPage })
             {
-                var text = WebUtility.HtmlDecode(page);
+                var text = WebUtility.HtmlDecode(FrontPageTests.WithoutOwnName(page));
                 foreach (var own in new[] { firstEmail, secondEmail, "Pirmoji Sąrašo", "Antrasis Sąrašo" })
                 {
                     text.ShouldNotContain(own, Case.Insensitive);

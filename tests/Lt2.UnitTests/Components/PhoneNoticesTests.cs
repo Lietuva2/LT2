@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Lt2.UnitTests.Components;
 
 /// <summary>
-/// Design 8.34: the account page's sheet "Pranešimai telefone". What it offers follows from what the browser can do; turning on
+/// Design 8.34: the account page's part "Pranešimai telefone". What it offers follows from what the browser can do; turning on
 /// asks the browser first and tells the site only then; "this device" is the one whose id the browser itself knows.
 /// </summary>
 public sealed class PhoneNoticesTests : BunitContext

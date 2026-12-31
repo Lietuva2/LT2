@@ -24,6 +24,7 @@ internal sealed record SessionKeys(Guid Id, byte[]? PasskeyId, DateTimeOffset? P
 /// <param name="ActivatedRoles">Roles granted to the account whose activation code was used (whatever the staff passkey).</param>
 /// <param name="Registered">The account is a member's, its registration completed.</param>
 /// <param name="TermsVersion">The newest version of the terms of use the account accepted, or null (design 8.22.2).</param>
+/// <param name="Name">What the person is called on their own pages: the display name, or the address while there is none (design 8.21).</param>
 internal sealed record SessionFacts(
     Guid UserId,
     bool HasProfile,
@@ -36,7 +37,8 @@ internal sealed record SessionFacts(
     bool HasPasskey,
     IReadOnlyList<string> ActivatedRoles,
     bool Registered,
-    string? TermsVersion);
+    string? TermsVersion,
+    string? Name);
 
 /// <summary>
 /// Reads <see cref="SessionFacts"/> from the database, once per request: the
@@ -85,10 +87,11 @@ internal sealed class SessionFactsReader(IDbContextFactory<IdentityDb> contexts,
                          select r.Name!).ToList(),
                 Registered = p.RegisteredAt != null,
                 TermsVersion = terms.FirstOrDefault(),
+                Name = p.DisplayName ?? db.Users.Where(u => u.Id == userId).Select(u => u.Email).FirstOrDefault(),
             })
             .FirstOrDefaultAsync(cancellationToken);
         return row is null
-            ? new SessionFacts(userId, false, null, null, false, false, null, false, false, [], false, null)
+            ? new SessionFacts(userId, false, null, null, false, false, null, false, false, [], false, null, null)
             : new SessionFacts(
                 userId,
                 true,
@@ -101,6 +104,7 @@ internal sealed class SessionFactsReader(IDbContextFactory<IdentityDb> contexts,
                 row.HasPasskey,
                 row.Roles,
                 row.Registered,
-                row.TermsVersion);
+                row.TermsVersion,
+                row.Name);
     }
 }

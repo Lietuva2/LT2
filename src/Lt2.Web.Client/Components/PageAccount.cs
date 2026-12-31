@@ -12,15 +12,20 @@ public interface IPageAccount
 {
     /// <summary>The script's answer, given once a page load; null when it has none to give or was asked already.</summary>
     Task<MeResponse?> TakeAsync();
+
+    /// <summary>Puts the name the person just saved in the header's account item (design 8.21).</summary>
+    Task ShowNameAsync(string name);
 }
 
 /// <summary>Where no script runs: while the server prerenders, and in tests.</summary>
 public sealed class NoPageAccount : IPageAccount
 {
     public Task<MeResponse?> TakeAsync() => Task.FromResult<MeResponse?>(null);
+
+    public Task ShowNameAsync(string name) => Task.CompletedTask;
 }
 
-/// <summary>In the browser: <c>lt2Account.take</c>.</summary>
+/// <summary>In the browser: <c>lt2Account.take</c> and <c>lt2Account.named</c>.</summary>
 public sealed class BrowserPageAccount(IJSRuntime js) : IPageAccount
 {
     public async Task<MeResponse?> TakeAsync()
@@ -33,6 +38,18 @@ public sealed class BrowserPageAccount(IJSRuntime js) : IPageAccount
         {
             // The script did not load or its request failed: the account is asked for as if there were no script.
             return null;
+        }
+    }
+
+    public async Task ShowNameAsync(string name)
+    {
+        try
+        {
+            await js.InvokeVoidAsync("lt2Account.named", name);
+        }
+        catch (JSException)
+        {
+            // The script did not load: the next page has the name.
         }
     }
 }

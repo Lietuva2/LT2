@@ -328,7 +328,7 @@ public sealed partial class AgendaTests(DatabaseFixture database) : ApiTest(data
                 FrontPageTests.WithoutMineNumber(FrontPageTests.Frameless(secondPage)), "the same page for every member, apart from the frame and the number beside \"Mano\"");
             foreach (var page in new[] { firstPage, secondPage })
             {
-                var text = WebUtility.HtmlDecode(page);
+                var text = WebUtility.HtmlDecode(FrontPageTests.WithoutOwnName(page));
                 foreach (var own in new[] { firstEmail, secondEmail, "Pirmoji Darbotvarkės", "Antrasis Darbotvarkės" })
                 {
                     text.ShouldNotContain(own, Case.Insensitive);

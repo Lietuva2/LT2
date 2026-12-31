@@ -107,7 +107,8 @@ internal sealed class AccountHandlers(
             roles,
             staff.AccountHasActiveStaffRole && roles.Count == 0,
             facts.Registered && facts.Link is not null,
-            Consents.TermsHandlers.Required(facts.Registered, facts.TermsVersion));
+            Consents.TermsHandlers.Required(facts.Registered, facts.TermsVersion),
+            facts.Name);
     }
 
     private sealed record AccountRow(

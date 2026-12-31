@@ -18,7 +18,7 @@ else
 {
     <AccountHeader Me="Me" Current="@AccountScreens.Security" />
 
-    <section class="stack" aria-labelledby="security-title" id="security-and-data">
+    <section class="sheet stack stack--parts" aria-labelledby="security-title" id="security-and-data">
         <h2 class="visually-hidden" id="security-title">@L["Parts.Security"]</h2>
 
         @* Design 6.2: the address in use (read in the browser only) and "Keisti adresą"; a change ends the other sessions. *@
@@ -27,54 +27,52 @@ else
         @* Design 6.2: confirming one's identity; nothing where the site does not offer it. *@
         <MyIdentity Changed="ReloadMeAsync" />
 
-        <div class="pair">
-            <section class="sheet sheet--cut stack" aria-labelledby="passkeys-title" id="passkeys">
-                <h3 id="passkeys-title">@L["Passkeys.Title"]</h3>
-                <p>@L["Passkeys.Text"]</p>
-                <p class="small num">@L.Format("Passkeys.Count", Display.Number(Me.PasskeyCount))</p>
-                @* Design 6.2: a representative's passkeys change only in a passkey session, or once their identity was shown again. *@
-                <PasskeyLock @ref="_lock" Changed="ReloadSessionsAsync">
-                    <button type="button" class="btn" id="add-passkey" disabled="@Locked" @onclick="AddPasskeyAsync">@L["Passkeys.Add"]</button>
-                </PasskeyLock>
-                @if (_passkeySessionNeeded)
-                {
-                    @* Design 8.5.2, 8.5.3: a linked account adds a passkey only in a passkey session; owner, 2026-11-17: made here. *@
-                    <PasskeyStep IdPrefix="add-" />
-                }
-            </section>
+        <section class="part stack" aria-labelledby="passkeys-title" id="passkeys">
+            <h3 id="passkeys-title">@L["Passkeys.Title"]</h3>
+            <p>@L["Passkeys.Text"]</p>
+            <p class="small num">@L.Format("Passkeys.Count", Display.Number(Me.PasskeyCount))</p>
+            @* Design 6.2: a representative's passkeys change only in a passkey session, or once their identity was shown again. *@
+            <PasskeyLock @ref="_lock" Changed="ReloadSessionsAsync">
+                <p><button type="button" class="btn" id="add-passkey" disabled="@Locked" @onclick="AddPasskeyAsync">@L["Passkeys.Add"]</button></p>
+            </PasskeyLock>
+            @if (_passkeySessionNeeded)
+            {
+                @* Design 8.5.2, 8.5.3: a linked account adds a passkey only in a passkey session; owner, 2026-11-17: made here. *@
+                <PasskeyStep IdPrefix="add-" />
+            }
+        </section>
 
-            <section class="sheet stack" aria-labelledby="sessions-title">
-                <h3 id="sessions-title">@L["Sessions.Title"]</h3>
-                <p>@L["Sessions.Text"]</p>
-                <ul class="rows">
-                    @foreach (var session in Sessions ?? [])
-                    {
-                        <li @key="session.Id">
-                            <div class="rows__main">
-                                <b>@(session.Device ?? L["Sessions.UnknownDevice"])</b>
-                                <span class="small">
-                                    @L["Sessions.Method." + (string.IsNullOrEmpty(session.Method) ? "unknown" : session.Method)] ·
-                                    <span class="num">@L.Format("Sessions.LastSeen", Display.DayTime(session.LastSeenAt))</span>
-                                </span>
-                            </div>
-                            <div class="rows__side">
-                                @if (session.IsCurrent)
-                                {
-                                    <span class="tag tag--people">@L["Sessions.Current"]</span>
-                                }
-                                else
-                                {
-                                    <button type="button" class="btn btn--plain" disabled="@Locked" @onclick="() => EndSessionAsync(session.Id)">@L["Sessions.End"]</button>
-                                }
-                            </div>
-                        </li>
-                    }
-                </ul>
-            </section>
-        </div>
+        <section class="part stack" aria-labelledby="sessions-title">
+            <h3 id="sessions-title">@L["Sessions.Title"]</h3>
+            <p>@L["Sessions.Text"]</p>
+            <ul class="rows">
+                @foreach (var session in Sessions ?? [])
+                {
+                    <li @key="session.Id">
+                        <div class="rows__main">
+                            <b>@(session.Device ?? L["Sessions.UnknownDevice"])</b>
+                            <span class="small">
+                                @L["Sessions.Method." + (string.IsNullOrEmpty(session.Method) ? "unknown" : session.Method)] ·
+                                <span class="num">@L.Format("Sessions.LastSeen", Display.DayTime(session.LastSeenAt))</span>
+                            </span>
+                        </div>
+                        <div class="rows__side">
+                            @if (session.IsCurrent)
+                            {
+                                <span class="tag tag--people">@L["Sessions.Current"]</span>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn--plain" disabled="@Locked" @onclick="() => EndSessionAsync(session.Id)">@L["Sessions.End"]</button>
+                            }
+                        </div>
+                    </li>
+                }
+            </ul>
+        </section>
 
         @* Design 8.20.2: the browsers known to the account, beside the sessions; forgetting one makes it a stranger again. *@
-        <section class="sheet stack" aria-labelledby="known-browsers-title" id="known-browsers">
+        <section class="part stack" aria-labelledby="known-browsers-title" id="known-browsers">
             <h3 id="known-browsers-title">@L["KnownBrowsers.Title"]</h3>
             <p>@L["KnownBrowsers.Text"]</p>
             @if (KnownBrowsers is { Count: > 0 } known)
@@ -109,7 +107,7 @@ else
             @* Withdrawing the consent deletes every position and mark (design 6.5), whatever text version it was given to
                (owner, 2026-11-19: any consent not withdrawn is shown). A consent to an older text adds one line and the text in
                force, read and accepted in the dialog a first side asks in (PositionConsentDialog). *@
-            <section class="sheet stack" aria-labelledby="consent-title" id="positions-consent">
+            <section class="part stack" aria-labelledby="consent-title" id="positions-consent">
                 <h3 id="consent-title">@L["PositionConsent.Title"]</h3>
                 <p>@L["PositionConsent.Text"]</p>
                 @if (Me.PositionConsentOutdated)
@@ -127,7 +125,7 @@ else
 
         @* Design 6.5: everything the person gave, and deleting the account. What deleting removes is said in the confirmation
            it opens, the step before anything is deleted (design 8.15: what cannot be undone stays where the person acts). *@
-        <section class="sheet stack" aria-labelledby="data-title" id="my-data">
+        <section class="part stack" aria-labelledby="data-title" id="my-data">
             <h3 id="data-title">@L["Data.Title"]</h3>
             <p>@L["Data.Text"]</p>
             <p><a class="btn btn--plain" href="/api/v1/me/export" download id="export">@L["Data.Export"]</a></p>
@@ -162,7 +160,7 @@ else
             }
         </section>
 
-        <p><button type="button" class="btn btn--plain" id="account-sign-out" disabled="@Locked" @onclick="SignOutAsync">@L["SignOut"]</button></p>
+        <div class="part"><button type="button" class="btn btn--plain" id="account-sign-out" disabled="@Locked" @onclick="SignOutAsync">@L["SignOut"]</button></div>
     </section>
 }
 

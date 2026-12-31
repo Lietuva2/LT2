@@ -11,7 +11,7 @@
    the controls stay off and "Patvirtinti prieigos raktu" (PasskeyStep, owner 2026-11-17) makes the session one in place. *@
 @if (Offer is { } offer)
 {
-    <section class="sheet stack" aria-labelledby="mp-title" id="mp-offer">
+    <section class="part stack" aria-labelledby="mp-title" id="mp-offer">
         <h3 id="mp-title">@L["Mp.Title"]</h3>
         <p>@L.Format("Mp.Offer", offer.FirstName + " " + offer.LastName)</p>
         @if (_sent)
@@ -27,7 +27,7 @@
 }
 else if (Link is { } link)
 {
-    <section class="sheet stack" aria-labelledby="mp-title" id="mp-link">
+    <section class="part stack" aria-labelledby="mp-title" id="mp-link">
         <h3 id="mp-title">@L["Mp.Title"]</h3>
         <p>
             @L.Format(link.Part == PoliticianParts.Mp ? "Mp.Managing" : "Mp.OfficeOf", link.FirstName + " " + link.LastName)

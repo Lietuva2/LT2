@@ -154,7 +154,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   preview has no other. A public page that is the same for every visitor and posts no form goes on `VisitorCache.Pages` (design
   9.5: visitors are answered from a copy kept 10 s) and into `VisitorCacheTests.Every_kept_page_is_the_same_for_every_visitor`.
 - **Surfaces (design 8.16).** The ground carries what frames a page: title, lead, the way back, notices (`.note`), an
-  introduction, a plain row of links. What a person comes to read or act on lies on a `.sheet`, one unit per sheet (a
+  introduction, a plain row of links. What a person comes to read or act on lies on a `.sheet`, one unit per sheet (an account screen is one `.sheet.stack--parts`, each part a `.part` under a thin line; a
   list, a table, a part of a bill's page, a form, a queue item); a sheet is never inside a sheet. A form or panel that
   opens inside a sheet is `.sheet--quiet`, and a quiet sheet never stands on the ground. A component used both inside
   and outside a sheet takes a `Panel` parameter and drops its own sheet inside one (`CommentQueueItem`). Filters and sort links of a list sit on the ground directly above the list's sheet, on every

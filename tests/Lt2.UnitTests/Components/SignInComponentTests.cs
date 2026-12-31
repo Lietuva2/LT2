@@ -24,6 +24,7 @@ public sealed class SignInComponentTests : BunitContext
     private readonly FakeMeApi _me = new();
     private readonly BunitAuthorizationContext _authorization;
     private readonly ApiFake _profiles;
+    private readonly HeaderName _header = new();
 
     public SignInComponentTests()
     {
@@ -67,6 +68,7 @@ public sealed class SignInComponentTests : BunitContext
         // Design 8.25: the "Profilis" screen's "Apie mane" and "Viešas profilis": a member without a public profile.
         var profiles = System.Reflection.DispatchProxy.Create<IProfilesApi, ApiFake>();
         _profiles = (ApiFake)(object)profiles;
+        Services.AddSingleton<IPageAccount>(_header);
         _profiles.On("GetMineAsync", ApiResult<MyProfileResponse>.Ok(Form));
         Services.AddSingleton(profiles);
         _authorization = AddAuthorization();
@@ -743,7 +745,8 @@ public sealed class SignInComponentTests : BunitContext
             page.FindAll("#account-parts > *").Select(a => a.TextContent).ShouldBe(names);
             page.FindAll("#account-parts > [aria-current=page]").ShouldHaveSingleItem(path).TextContent.ShouldBe(names[Array.IndexOf(paths, path)]);
             page.FindAll("#account-parts .account-views__rest").Select(r => r.TextContent).ShouldBe([" ir laiškai", " ir duomenys"], "left out on a phone, so the four fit one row");
-            page.Find("#account-parts + section > .sheet").ShouldNotBeNull("the tabs stand on the screen's first sheet");
+            page.FindAll(".sheet").ShouldHaveSingleItem("owner, 2026-12-31: a screen is one sheet, its parts set apart by lines").Matches("#account-parts + section").ShouldBeTrue("the tabs stand on it");
+            page.FindAll(".part").Count.ShouldBeGreaterThan(1);
             page.Find("#hello-title").TextContent.ShouldBe("Sveiki, Rūta M.!");
             page.Find($"#{part} > h2").TextContent.ShouldNotBeNullOrWhiteSpace(part);
             page.FindAll("noscript").ShouldNotBeEmpty($"{path} carries <NeedsScript />");
@@ -909,7 +912,7 @@ public sealed class SignInComponentTests : BunitContext
         Profile(Form with { DisplayName = "Rūta Mockutė", NameConfirmed = true });
         _profiles.On("SaveAsync", ApiResult<MyProfileResponse>.Ok(Form with { DisplayName = "Rūta M." }));
         var page = Render<Hello>();
-        page.Find("#account-level").TextContent.ShouldContain("Tapatybė ir vardas patvirtinti");
+        page.Find("#name h3 + #account-level").TextContent.ShouldContain("Tapatybė ir vardas patvirtinti", customMessage: "beside the heading \"Vardas\"");
 
         page.Find("#display-name").Input("Rūta M.");
         page.Find("#profile-form").Submit();
@@ -925,6 +928,7 @@ public sealed class SignInComponentTests : BunitContext
         page.Find("#name-change-confirm").Click();
         page.WaitForAssertion(() => page.Find("#account-level").TextContent.ShouldContain("Tapatybė patvirtinta"));
         Sent().DisplayName.ShouldBe("Rūta M.");
+        _header.Names.ShouldBe(["Rūta M."], "the header's account item follows (design 8.21)");
         page.Find("#profile-form").TextContent.ShouldContain(Text("Name.MarkGone"));
     }
 
@@ -1640,5 +1644,19 @@ public sealed class SignInComponentTests : BunitContext
             Task.FromResult(ApiResult<IReadOnlyList<KnownBrowserResponse>>.Ok([]));
 
         public Task<ApiResult> ForgetKnownBrowserAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(ApiResult.Ok());
+    }
+
+    /// <summary>The names put in the header's account item (design 8.21).</summary>
+    private sealed class HeaderName : IPageAccount
+    {
+        public List<string> Names { get; } = [];
+
+        public Task<MeResponse?> TakeAsync() => Task.FromResult<MeResponse?>(null);
+
+        public Task ShowNameAsync(string name)
+        {
+            Names.Add(name);
+            return Task.CompletedTask;
+        }
     }
 }

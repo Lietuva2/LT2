@@ -121,9 +121,10 @@ data-nav-menu>` the server renders whole: the four account screens (`AccountTabs
 server-rendered sign-out form), `#nav-terms`, `#nav-mp-bills`, `#nav-staff-key` (`StaffSessionPage.Link` with the page to come
 back to); the staff screens `#nav-queues` … `#nav-jobs`. What a session is offered is `IIdentityModule.GetSessionMenuAsync`
 (`SessionMenu`, from the request's one `SessionFacts` read), read by the middleware `Services/SessionMenuRead` (`MenuOffer`) before the page renders, as
-`InventedDataNotice` is. `js/lt2-account.js` only closes them (Escape, a press outside, focus leaving). **No served page holds a member's name
-or address**; the header says of a session only whether it is staff's, an MP's or still to accept the terms, and is the same for every other member apart
-from the antiforgery token (`NavigationTests`). A new staff screen goes on `StaffMenu`'s list. The footer, on
+`InventedDataNotice` is. `js/lt2-account.js` closes them (Escape, a press outside, focus leaving). The button is the person's own name (`[data-account-name]`: the display
+name, or the address while there is none), cut by CSS at 10rem; under 60rem it is `<Icon Name="person">` and the name is `#account-name` in the
+panel. `Hello` puts a saved name there through `IPageAccount.ShowNameAsync` (`lt2Account.named`). **No other member's name or address is in it**, and
+the rest of the header is the same for every member without a role apart from the antiforgery token (`NavigationTests`). A new staff screen goes on `StaffMenu`'s list. The footer, on
 every page (token pages from emails included), holds "Naršyti" (the menu's sections in its order, `MenuSections.Browse`, ids `foot-tab-…`, `foot-mps`, `foot-statistics`,
 nothing marked current; owner, 2026-11-19: no scrolling back to the top; the heading awaits a native read), "Apie"
 (Metodika, Moderavimo taisyklės, Naudojimo taisyklės, Privatumas), "Dalyvauti" (Organizacijos, Atsiliepimai), the theme
@@ -329,8 +330,8 @@ list ("Užrakintos paskyros": `Reasons.Anonymous` for a person without a name, `
 `LockAuthorTests` and `AccountsAdminPageTests` (bUnit).
 **The account screens (design 8.21; the owner, 2026-11-16: "split into several forms", replacing the one page in four
 parts; under `/paskyra`, the owner, 2026-11-16: "the url sveiki reads strange, change it"; `/sveiki` is gone, no redirect).** Four screens, each its own page with its own forms, joined by `<AccountTabs>` (`Lt2.Web.Client/Components`, the
-`#account-parts` tabs in the look of `ProjectViews`, plain links on the screen's first `.sheet`, the words after the first in `.account-views__rest`, hidden on a phone), with the same title and the terms note:
-"Profilis" `/paskyra` (level and roles, then one form, `MyProfile`, below), "Sekimas ir laiškai" `/paskyra/sekimas` (`FollowList`, `#followed-items`; `EmailRhythm`, `#email-frequency`), "Dalyvavimas" `/paskyra/dalyvavimas`
+`#account-parts` tabs in the look of `ProjectViews`, plain links on the screen's one `.sheet`, whose parts are `.part`, the words after the first in `.account-views__rest`, hidden on a phone), with the same title and the terms note:
+"Profilis" `/paskyra` (one form, `MyProfile`, below; `Hello` gives it the level and roles beside "Vardas" and what stands under them), "Sekimas ir laiškai" `/paskyra/sekimas` (`FollowList`, `#followed-items`; `EmailRhythm`, `#email-frequency`), "Dalyvavimas" `/paskyra/dalyvavimas`
 (`MyMp`, `MyOrganisations`, `MyInvitationCode` `#my-invitation`, the staff part), "Saugumas ir duomenys" `/paskyra/saugumas`
 (the email address `MyEmail` `#email-address`, passkeys, sessions, known browsers `#known-browsers`, the positions consent
 `#positions-consent` for any consent not withdrawn, export and deletion `#my-data`, signing out).
@@ -1426,7 +1427,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   answer (key: `FollowRules.ResponseKey`, the person number and the moment), with the three-day rule of votes.
 - **How often emails come (design 8.24, the designer's proposals in section 12 await the owner).** A member chooses "Iš karto"
   (the default), "Kartą per dieną" or "Kartą per savaitę ir artėjant balsavimui" (`notice_setting.frequency`,
-  `GET|PUT /me/notices/frequency`, the island `EmailRhythm` on the follows screen `/paskyra/sekimas`, its own sheet
+  `GET|PUT /me/notices/frequency`, the island `EmailRhythm` on the follows screen `/paskyra/sekimas`, its own part
   `#email-frequency` after the switches; audited `notices.frequency-changed` without the choice). One place decides and sends:
   `Rhythm/NoticeDelivery` (Notifications) makes, each run, the run's emails, the "planned" dates that cannot wait, the daily
   email from `Follows:ResponsesAt` ("Rytinių laiškų laikas", 08:00) and Monday's, and gathers everything for one person into

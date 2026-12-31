@@ -125,7 +125,7 @@ public sealed partial class FrontPageTests(DatabaseFixture database) : ApiTest(d
             Frameless(firstPage).ShouldBe(Frameless(secondPage), "the same page for every member, apart from the frame");
             foreach (var page in new[] { firstPage, secondPage })
             {
-                var text = WebUtility.HtmlDecode(page);
+                var text = WebUtility.HtmlDecode(WithoutOwnName(page));
                 foreach (var own in new[] { firstCode!, secondCode!, firstEmail, secondEmail, "Pirmoji Narė", "Antrasis Narys" })
                 {
                     text.ShouldNotContain(own, Case.Insensitive);
@@ -264,10 +264,13 @@ public sealed partial class FrontPageTests(DatabaseFixture database) : ApiTest(d
     /// <summary>The page without the number beside "Mano" in the switch, the one thing of the member's own it holds (design 8.16.1).</summary>
     internal static string WithoutMineNumber(string page) => System.Text.RegularExpressions.Regex.Replace(page, "Mano <span class=\"num\">\\d+</span>", "Mano");
 
-    /// <summary>The page without what the frame varies per request and per session: antiforgery tokens and Blazor's markers.</summary>
+    /// <summary>The page without the person's own name in the header's account item (design 8.21); a name anywhere else stays.</summary>
+    internal static string WithoutOwnName(string page) => System.Text.RegularExpressions.Regex.Replace(page, "(<(span|p)[^>]* data-account-name>)[^<]*", "$1…");
+
+    /// <summary>The page without what the frame varies per request and per session: antiforgery tokens, Blazor's markers and the person's own name.</summary>
     internal static string Frameless(string html)
     {
-        html = AntiforgeryValue().Replace(html, "value=\"…\"");
+        html = AntiforgeryValue().Replace(WithoutOwnName(html), "value=\"…\"");
         html = BlazorState().Replace(html, "<!--Blazor-state-->");
         return PrerenderId().Replace(html, "\"prerenderId\":\"…\"");
     }
