@@ -893,7 +893,7 @@ public sealed class SignInComponentTests : BunitContext
         var page = Render<Hello>();
 
         page.FindAll("#identity-invite").Count.ShouldBe(invited ? 1 : 0);
-        page.FindAll("#identity-invite-link").Select(a => a.GetAttribute("href")).ShouldBe(invited ? ["/paskyra/saugumas#identity"] : []);
+        page.FindAll("#identity-invite-link").Select(a => a.GetAttribute("href")).ShouldBe(invited ? ["/paskyra/saugumas#identity&tikslas=%2Fpaskyra"] : []);
     }
 
     /// <summary>

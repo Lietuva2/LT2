@@ -15,7 +15,8 @@
  *     page as if it were the same one: the reader stays where they stood, as with the filters' form;
  *   - on a link whose fragment the patched page does not show yet, goes there when it does: a signed-in member's islands
  *     bring an argument or a comment further down the list, or open its discussion, only after the page is patched
- *     (design 8.33.7), when Blazor has already looked for it. A reader who scrolls or presses something meanwhile wins.
+ *     (design 8.33.7), when Blazor has already looked for it. A reader who scrolls or presses something meanwhile wins. So too
+ *     when an island leads to another page itself (back from confirming one's identity, design 6.2);
  *   - on Back or Forward to the page still in the document, pressed before the next one has come, asks Blazor for that page
  *     again when its address has a fragment: Blazor takes the step for one within the page, does nothing, and the next
  *     page then came in under this one's address (owner, 2026-12-27);
@@ -84,8 +85,17 @@
     return link;
   }
 
+  // The part of the page the address names; a link's parameters may stand after it, until lt2-invitation.js has taken them.
+  function part() {
+    return decodeURIComponent(window.location.hash.slice(1).split('&')[0]);
+  }
+
+  function place() {
+    return pageOf(window.location.href) + '#' + part();
+  }
+
   function fragment() {
-    var el = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+    var el = document.getElementById(part());
     return el && el.getClientRects().length > 0 ? el : null;
   }
 
@@ -97,10 +107,10 @@
       return;
     }
 
-    var place = window.location.href;
+    var awaited = place();
     var observer = new MutationObserver(function () {
-      var el = window.location.href === place ? fragment() : null;
-      if (!el && window.location.href === place) return;
+      var el = place() === awaited ? fragment() : null;
+      if (!el && place() === awaited) return;
       stopWaiting();
       if (el) el.scrollIntoView();
     });
@@ -182,6 +192,8 @@
       window.location.reload();
       return;
     }
+    // An island led here itself (NavigateTo), with no press that said so: to the fragment, as from a link.
+    if (shown !== pageOf(window.location.href)) toFragment = true;
     shown = pageOf(window.location.href);
     held = shown;
     stop();

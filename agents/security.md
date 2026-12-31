@@ -124,7 +124,7 @@ code review.
   session, the passkey step, the request-forgery and the known-browser cookies; `lt2-theme` in local storage once a theme is
   chosen; the framework's `blazor-resource-hash:Lt2.Web.Client` in local storage (`BrowserKeys.FrameworkResourceHash`);
   `lt2.return-path` and `lt2.invitation-code` in session storage, `Lt2.Web.Client/BrowserKeys`; both are written
-  only by `js/lt2-invitation.js`, which takes a link's `#kodas=` and `#tikslas=` on any page, design 8.11.5). The privacy notice's
+  only by `js/lt2-invitation.js`, which takes a link's `#kodas=` and `#tikslas=` on any page, design 8.11.5; read and removed by `SignInFlow` and `IdentityReturn`). The privacy notice's
   "Slapukai ir naršyklės atmintis" is built from it (`data-storage` on each row); `TermsTests` (E2E) visits the site as a
   visitor and as a member and fails on any cookie or storage key outside it, `BrowserStorageTests` (architecture) on any script
   that starts using storage. A new cookie or key is a design change, not a build detail; the account item's open state is not

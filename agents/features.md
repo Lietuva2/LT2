@@ -194,7 +194,7 @@ change shows beside older arguments too.
 read: country, personal code, age over 18; nothing else) and `TrialPersonProvider` (`Identity:InventedProvider`, refused without `Demo:Allowed`), `PersonKeys`
 (the hash; `Security:PersonHashKey`), rules `PersonConfirmationRules`; every write that depends on who is confirmed, the account's deletion included, under `IdentityLocks.ConfirmationsAsync`; tables `person_confirmation`, `person_confirmation_attempt`.
 Routes `GET|DELETE /me/identity`, `POST /me/identity/start|complete` (`IdentityRoutes`), administrators' `POST /admin/accounts/identity/confirm|remove` (`IdentityByHandEndpoints`, the form `AccountIdentity` on "Paskyros"); pages `MyIdentity` (`#identity` on "Saugumas ir
-duomenys"), `IdentityReturn` (`/paskyra/tapatybe`, an island: it posts `state` and `code` and drops them from the address; forms on
+duomenys"), `IdentityReturn` (`/paskyra/tapatybe`, an island: it posts `state` and `code`, drops them from the address and leads back to where confirming was started: links to confirming are `IdentityRoutes.ConfirmLink(path)`, the way back `AfterConfirming`; forms on
 that page post to `FormAddress`, never the query) and `InventedIdentity` (`/paskyra/tapatybe/bandymas`). Appeals is told through `IConfirmedPersons` in Identity's
 transaction; `ConfirmedPersons`, `ConfirmedCounts` and `ConfirmedRules` count at night (job `confirmed-counts`, 03:35) into
 `bill_record.confirmed_for|against` and `confirmed_support`, read as `SideCounts.ForConfirmed|AgainstConfirmed` and shown by `SideConfirmed`; none read or counted while `Identity:Enabled` is off (`SettingRules.ConfirmedMinimumAsync`, null then; `IdentityConfirmationResponse.Counting` for the account's part).

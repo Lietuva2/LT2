@@ -392,13 +392,12 @@
   <data name="Identity.ShowName" xml:space="preserve"><value>Rodyti mano patvirtintą vardą</value></data>
   <data name="Identity.ShowNameHint" xml:space="preserve"><value>Jūsų vardą svetainėje pakeis vardas ir pavardė iš Smart-ID arba Mobile-ID. Kiti juos matys prie jūsų argumentų, komentarų ir žymų „Sutinku“, taip pat ir ankstesnių. Ženklas „Patvirtintas vardas“ bus rodomas prie argumentų ir komentarų bei viešame profilyje, jei jį įjungėte. Pakeitus vardą, ženklas dings. Tai neprivaloma: nepažymėjus vardo ir pavardės neprašome.</value></data>
   <data name="Identity.NameShown" xml:space="preserve"><value>Patvirtintą vardą rodome prie jūsų argumentų ir komentarų. Jis matomas ir viešame profilyje, jei jį įjungėte.</value></data>
-  <data name="Identity.NameTaken" xml:space="preserve"><value>Patvirtintą vardą rodysime prie jūsų argumentų ir komentarų. Jis bus matomas ir viešame profilyje, jei jį įjungėte.</value></data>
   <data name="Identity.NameNotTaken" xml:space="preserve"><value>Patvirtinto vardo gauti nepavyko. Jūsų vardas svetainėje nepasikeitė.</value></data>
   <data name="Identity.ToProfile" xml:space="preserve"><value>Į profilį</value></data>
   <data name="Identity.RemoveName" xml:space="preserve"><value>Jūsų patvirtintas vardas liks matomas, tik be ženklo. Rodomą vardą pakeisite dalyje „Profilis“.</value></data>
   <data name="Identity.Start" xml:space="preserve"><value>Patvirtinti</value></data>
   <data name="Identity.StartInvented" xml:space="preserve"><value>Patvirtinti išgalvotu asmeniu</value></data>
-  <data name="Identity.LeadsTo" xml:space="preserve"><value>Reikės Smart-ID arba Mobile-ID. Atsidarys tapatybės tvirtinimo paslaugos „Authentigate“ (SK ID Solutions) puslapis. Patvirtinę grįšite čia.</value></data>
+  <data name="Identity.LeadsTo" xml:space="preserve"><value>Reikės Smart-ID arba Mobile-ID. Atsidarys tapatybės tvirtinimo paslaugos „Authentigate“ (SK ID Solutions) puslapis. Patvirtinę grįšite į puslapį, kuriame pradėjote.</value></data>
   <data name="Identity.LeadsToInvented" xml:space="preserve"><value>Bandomojoje svetainėje tikra tapatybė netvirtinama: atsidarys puslapis, kuriame pasirinksite išgalvotą asmenį.</value></data>
   <data name="Identity.ByAdministrator" xml:space="preserve"><value>Tapatybę galite patvirtinti pas Lietuva 2.0 administratorių, parodę asmens dokumentą.</value></data>
   <data name="Identity.ByAdministratorWrite" xml:space="preserve"><value>Parašykite mums</value></data>
@@ -421,6 +420,7 @@
   <data name="Identity.NotConfirmed" xml:space="preserve"><value>Tapatybė nepatvirtinta. Galite bandyti dar kartą.</value></data>
   <data name="Identity.SignedOut" xml:space="preserve"><value>Esate neprisijungę, todėl tapatybės patvirtinti negalime. Prisijunkite ir pradėkite iš savo paskyros.</value></data>
   <data name="Identity.SignIn" xml:space="preserve"><value>Prisijungti</value></data>
+  <data name="Identity.Back" xml:space="preserve"><value>Grįžti į puslapį, kuriame pradėjote</value></data>
   <data name="Identity.ToAccount" xml:space="preserve"><value>Į „Saugumas ir duomenys“</value></data>
   <data name="Identity.Invented.Title" xml:space="preserve"><value>Išgalvotas asmuo</value></data>
   <data name="Identity.Invented.Text" xml:space="preserve"><value>Čia bandomoji svetainė, todėl vietoj Smart-ID ar Mobile-ID pasirenkamas išgalvotas asmuo. Tikra tapatybė netvirtinama.</value></data>

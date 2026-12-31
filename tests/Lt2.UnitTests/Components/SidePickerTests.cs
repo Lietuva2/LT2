@@ -562,11 +562,31 @@ public sealed class SidePickerTests : BunitContext
         var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
         picker.FindAll(".sides button")[1].Click();
         picker.WaitForAssertion(() => picker.FindAll(".sides button")[1].GetAttribute("aria-pressed").ShouldBe("true"));
-        picker.FindAll("#side-identity a").Select(a => a.GetAttribute("href")).ShouldBe(invited ? ["/paskyra/saugumas#identity"] : []);
+        picker.FindAll("#side-identity a").Select(a => a.GetAttribute("href")).ShouldBe(invited ? ["/paskyra/saugumas#identity&tikslas=%2Fseimas%2F" + Bill] : []);
 
         picker.FindAll(".sides button")[1].Click();
         picker.WaitForAssertion(() => picker.FindAll(".side-next").ShouldBeEmpty());
         picker.FindAll("#side-identity").ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// Design 6.2 (owner, 2026-12-31): who comes back from confirming finds under their side that it is done; a link with the same words says
+    /// it to nobody else, and the pair by the arguments does not repeat it.
+    /// </summary>
+    [Theory]
+    [InlineData("person", "#side-confirmed", 1)]
+    [InlineData("email", "#side-confirmed", 0)]
+    [InlineData("person", "", 0)]
+    public void Who_comes_back_from_confirming_reads_that_it_is_done(string level, string fragment, int lines)
+    {
+        _me.On("GetAsync", ApiResult<MeResponse>.Ok(new MeResponse { RegistrationComplete = true, VerificationLevel = level }));
+        _appeals.On("GetMineAsync", Mine("for"));
+        JSInterop.Setup<string>("location.toString").SetResult($"http://localhost/seimas/{Bill}{fragment}");
+        var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
+
+        picker.FindAll("#side-confirmed").Select(l => l.TextContent)
+            .ShouldBe(Enumerable.Repeat("Tapatybė patvirtinta. Prie patvirtintų asmenų jūsų pasirinkimą įskaičiuosime naktį.", lines));
+        Render<SidePicker>(p => p.Add(c => c.Number, Bill).Add(c => c.IdPrefix, "again-").Add(c => c.Short, true)).FindAll("#side-confirmed").ShouldBeEmpty();
     }
 
     /// <summary>
@@ -595,7 +615,7 @@ public sealed class SidePickerTests : BunitContext
         }
 
         Press(again, "again-side-for", "for", true);
-        sheet.FindAll("#side-identity a").Select(a => a.GetAttribute("href")).ShouldBe(invited ? ["/paskyra/saugumas#identity"] : []);
+        sheet.FindAll("#side-identity a").Select(a => a.GetAttribute("href")).ShouldBe(invited ? ["/paskyra/saugumas#identity&tikslas=%2Fseimas%2F" + Bill] : []);
         Press(sheet, "side-for", "for", false);
         sheet.FindAll("#side-identity").ShouldBeEmpty();
         again.FindAll("#again-side-identity").ShouldBeEmpty();
