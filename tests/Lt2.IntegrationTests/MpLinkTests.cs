@@ -65,7 +65,7 @@ public sealed class MpLinkTests(DatabaseFixture database) : ApiTest(database)
             // only to members; the browser fills it from GET /me.
             var notice = NoticeOf(await mp.Client.GetStringAsync("/darbotvarke"));
             notice.ShouldContain("hidden");
-            notice.ShouldContain("href=\"/paskyra/dalyvavimas#mp-offer\"");
+            notice.ShouldContain("href=\"/paskyra#mp-offer\"");
             WebUtility.HtmlDecode(notice).ShouldNotContain("Uosytė");
             NoticeOf(await ordinary.Client.GetStringAsync("/darbotvarke")).ShouldBe(notice);
             (await visitor.Client.GetStringAsync("/darbotvarke")).ShouldNotContain("mp-offer-notice");

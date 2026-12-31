@@ -36,7 +36,7 @@ public sealed class OfficeCopyTests(DatabaseFixture database) : ApiTest(database
             await admin.IntroduceAsync();
             await admin.SetFreshAsync("Digest:Sending", "automatic");
 
-            // The office member's own choice: the default, on "Dalyvavimas", in any session.
+            // The office member's own choice: the default, on "Profilis", in any session.
             (await office.GetJsonAsync<MpOfficeCopiesResponse>(MpMailRoutes.OfficeCopies)).Frequency.ShouldBe("default");
             (await mp.Browser.Client.GetAsync(MpMailRoutes.OfficeCopies)).StatusCode.ShouldBe(HttpStatusCode.NotFound, "the MP's own account has no copies: it gets the summary");
 

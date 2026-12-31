@@ -121,7 +121,8 @@ data-nav-menu>` the server renders whole: the four account screens (`AccountTabs
 server-rendered sign-out form), `#nav-terms`, `#nav-staff-key` (`StaffSessionPage.Link` with the page to come
 back to); the staff screens `#nav-queues` … `#nav-jobs`. An MP's list is the header link `#nav-mp-bills` ("Kreipimaisi"; in a staff session it is in the account item, `MenuOffer.MpItem`). What a session is offered is `IIdentityModule.GetSessionMenuAsync`
 (`SessionMenu`, from the request's one `SessionFacts` read), read by the middleware `Services/SessionMenuRead` (`MenuOffer`) before the page renders, as
-`InventedDataNotice` is. `js/lt2-account.js` closes them (Escape, a press outside, focus leaving). The button is the person's own name (`[data-account-name]`: the display
+`InventedDataNotice` is; beside it the middleware reads the organisations the person represents (`IOrganisations.MineAsync`, not the closed ones), links
+under "Organizacijos" (`[data-own-organisation]`). `js/lt2-account.js` closes them (Escape, a press outside, focus leaving). The button is the person's own name (`[data-account-name]`: the display
 name, or the address while there is none), cut by CSS at 10rem; under 60rem it is `<Icon Name="person">` and the name is `#account-name` in the
 panel. `Hello` puts a saved name there through `IPageAccount.ShowNameAsync` (`lt2Account.named`). **No other member's name or address is in it**, and
 the rest of the header is the same for every member without a role apart from the antiforgery token (`NavigationTests`). A new staff screen goes on `StaffMenu`'s list. The footer, on
@@ -340,16 +341,16 @@ list ("Užrakintos paskyros": `Reasons.Anonymous` for a person without a name, `
 **The account screens (design 8.21; the owner, 2026-11-16: "split into several forms", replacing the one page in four
 parts; under `/paskyra`, the owner, 2026-11-16: "the url sveiki reads strange, change it"; `/sveiki` is gone, no redirect).** Four screens, each its own page with its own forms, joined by `<AccountTabs>` (`Lt2.Web.Client/Components`, the
 `#account-parts` tabs in the look of `ProjectViews`, plain links on the screen's one `.sheet`, whose parts are `.part`, the words after the first in `.account-views__rest`, hidden on a phone), with the same title and the terms note:
-"Profilis" `/paskyra` (one form, `MyProfile`, below; `Hello` gives it the level and roles beside "Vardas" and what stands under them), "Sekimas ir laiškai" `/paskyra/sekimas` (`FollowList`, `#followed-items`; `EmailRhythm`, `#email-frequency`), "Dalyvavimas" `/paskyra/dalyvavimas`
-(`MyMp`, `MyOrganisations`, `MyInvitationCode` `#my-invitation`, the staff part), "Saugumas ir duomenys" `/paskyra/saugumas`
-(the email address `MyEmail` `#email-address`, passkeys, sessions, known browsers `#known-browsers`, the positions consent
+"Profilis" `/paskyra` (one form, `MyProfile`, below; `Hello` gives it the level and roles beside "Vardas" and what stands under them, and after the form `MyMp` and `MyInvitationCode` `#my-invitation`), "Sekimas ir laiškai" `/paskyra/sekimas` (`FollowList`, `#followed-items`; `EmailRhythm`, `#email-frequency`), "Organizacijos" `/paskyra/organizacijos`
+(`MyOrganisations`), "Saugumas ir duomenys" `/paskyra/saugumas`
+(the email address `MyEmail` `#email-address`, passkeys, a staff role's activation, sessions, known browsers `#known-browsers`, the positions consent
 `#positions-consent` for any consent not withdrawn, export and deletion `#my-data`, signing out).
 The addresses are `AccountScreens` (`Lt2.Vocabulary/AccountScreens.cs`): links in emails, legal texts and pages are built from it, never
 written by hand. A visitor sent to sign in from one comes back to it (`LandingPath` accepts `/paskyra…`). Without a page to
 return to, signing in, a staff session and accepting the terms land on the front page `/` (owner, 2026-11-17); a
 registration just completed lands on "Profilis" with the mark of that visit (`AccountScreens.AfterRegistration`,
 `/paskyra#po-registracijos`, only when `SignInFlow` falls back to it; one begun from a bill's page ends on the bill), the MP's
-take-over on "Dalyvavimas". Every screen is
+take-over on "Profilis", `#mp-link`. Every screen is
 `no-store` and carries `<NeedsScript />`; `IslandsBeforeStartTests` walks all four.
 
 **"Profilis", one form (design 8.28.5).** `MyProfile` (`Lt2.Web.Client/Pages`) is one `.sheet` holding one form with one
@@ -727,8 +728,8 @@ The line of what the approval changed, on the agenda page and the front page (de
 - The official address: an "El. p." contact of open data on `lrs.lt` (not a sub-domain), compared ignoring case, of an MP
   whose mandate has not ended; listed for two or more such MPs, it belongs to nobody (`OfficialAddresses` in Parliament,
   also used for the summaries' recipients). An account whose own address is one gets the offer in its own `GET /me`
-  (`mpOffer`), shown on `/paskyra/dalyvavimas` by `MyMp`, as one line on "Profilis" by `MyMpLine` and (owner, 2026-11-17) as the
-  notice `#mp-offer-notice` under the header of every page but the take-over page and "Dalyvavimas" (`MainLayout`, hidden markup
+  (`mpOffer`), shown on "Profilis" by `MyMp` and (owner, 2026-11-17) as the
+  notice `#mp-offer-notice` under the header of every page but the take-over page (`MainLayout`, hidden markup
   the same for every member, shown by `js/lt2-account.js` from one `GET /me` per page load), in the browser only; the page the
   server renders holds nothing of it (`ServerMeApi` leaves `mpOffer` and `mp` out). Nothing is linked or public before the take-over.
 - `Registration:OfficialAddressesWithoutInvitation` (off by default; on for the local stack and the trial site, owner
@@ -1724,7 +1725,7 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
   `IMpLinks.OfficeMembersAsync`, Identity) gets a copy of every summary that goes for the MP (`DigestService.OfficeCopiesAsync`,
   recipient `office`, one delivery row per member with `office_user_id`, never an address), whatever the MP chose: by the
   member's own choice (`notify.office_copy`, the four `Frequencies`, no row = default; `GET|PUT /me/mp/office/copies`, any
-  session, `MyMp` on "Dalyvavimas"), own weekly ceiling (`SendingRules.OfficeStatus`) and the suppression list. The copy's
+  session, `MyMp` on "Profilis"), own weekly ceiling (`SendingRules.OfficeStatus`) and the suppression list. The copy's
   one-click stop is the MP's route `POST /api/v1/mp-mail/{token}/stop` with the member's own token (derived per account, MP and
   generation, its hash on the member's row), and its "Nebegauti kopijų" page the copies' page; both stop only that member.
   Ending the office link ends them and deletes the choice (`IOfficeCopiesEnd`, Notifications, called by Identity's
@@ -1737,7 +1738,7 @@ an empty description when none) or, `newRecordOnly`, a finished bill's record, t
   routes and pages are limited per address and per token (`RateLimits:MpMail`, `RateLimits:MpMailToken`) and answer the same for
   an unknown and a wrong token. Every change is confirmed to the official address. An extra recipient is confirmed from the
   official address (a page with a button, 24 hours, one use) and each copy has its own "Nebegauti kopijų" page. A linked account
-  changes the same choice on "Dalyvavimas", `/paskyra/dalyvavimas` (`MyMp` in `AccountTaking.razor`,
+  changes the same choice on "Profilis", `/paskyra#mp-link` (`MyMp` in `Hello.razor`,
   `GET|PUT /me/mp/mail`, passkey session).
 - The introduction letter (`/administravimas/pristatymas`; public `/suvestines/pristatymas`): written and signed by a person,
   a test copy to the administrator's own address, sent with a fresh passkey confirmation to MPs who have had none; a changed

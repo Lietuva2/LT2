@@ -95,10 +95,10 @@ public sealed class TermsRuleTests
     [Fact]
     public void An_invitation_after_the_hash_stays_after_the_hash_through_the_acceptance_screen()
     {
-        var link = TermsText.AcceptanceLink("/paskyra/dalyvavimas#kvietimas=nebandomas");
+        var link = TermsText.AcceptanceLink("/paskyra/organizacijos#kvietimas=nebandomas");
 
-        link.ShouldBe("/taisykles/sutikimas?grizti=%2Fpaskyra%2Fdalyvavimas#kvietimas=nebandomas");
-        TermsText.Next("/paskyra/dalyvavimas", "https://lt2.test" + link).ShouldBe("/paskyra/dalyvavimas#kvietimas=nebandomas");
+        link.ShouldBe("/taisykles/sutikimas?grizti=%2Fpaskyra%2Forganizacijos#kvietimas=nebandomas");
+        TermsText.Next("/paskyra/organizacijos", "https://lt2.test" + link).ShouldBe("/paskyra/organizacijos#kvietimas=nebandomas");
         TermsText.Next("/seimas/XVP-0412", "https://lt2.test/taisykles/sutikimas?grizti=x").ShouldBe("/seimas/XVP-0412");
         TermsText.Next("//kitas.pavyzdys.test", "https://lt2.test/taisykles/sutikimas#kvietimas=nebandomas").ShouldBe("/", "only to a page of this site, and nothing carried elsewhere");
         TermsText.AcceptanceLink("//kitas.pavyzdys.test#x").ShouldBe("/taisykles/sutikimas");

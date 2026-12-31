@@ -31,6 +31,14 @@
             @foreach (var screen in AccountTabs.Screens)
             {
                 <li><a href="@screen.Path" id="@("nav-" + screen.Slug)" aria-current="@Mark(screen.Path)">@U[screen.Key]</a></li>
+                @if (screen.Path == AccountScreens.Organisations)
+                {
+                    @* Owner, 2026-12-31: one's own organisation is one press away on every page. *@
+                    @foreach (var organisation in Offer.Organisations)
+                    {
+                        <li class="account__sub"><a href="@organisation.Path" data-own-organisation aria-current="@Mark(organisation.Path)">@organisation.Name</a></li>
+                    }
+                }
             }
         </ul>
         <ul class="account__links">

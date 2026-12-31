@@ -104,7 +104,7 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         if (copy)
         {
             blocks.Add(office
-                ? l.Format("Digest.CopyOfOffice", model.MpName, Link(AccountScreens.Taking))
+                ? l.Format("Digest.CopyOfOffice", model.MpName, Link(AccountScreens.MpLink))
                 : l.Format("Digest.CopyOf", model.MpName));
         }
 

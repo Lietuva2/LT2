@@ -54,8 +54,8 @@ public abstract class StaffFixture(string role, string displayName) : IAsyncLife
             var output = await Compose.RunAsync("run", "--rm", "--no-deps", "migrator", "--grant-role", role, email);
             var code = PasskeyTests.ActivationCode().Match(output).Value;
             code.ShouldNotBeNullOrEmpty("the migrator prints the activation code");
-            // Design 8.21: a granted role is activated on "Dalyvavimas".
-            await page.GotoAsync(E2ESteps.Base + "/paskyra/dalyvavimas");
+            // Design 8.21: a granted role is activated on "Saugumas ir duomenys".
+            await page.GotoAsync(E2ESteps.Base + "/paskyra/saugumas");
             await SignUpTests.WaitForInteractivityAsync(page);
             await page.GetByLabel("Aktyvinimo kodas").FillAsync(code);
             await page.GetByRole(AriaRole.Button, new() { Name = "Aktyvinti" }).ClickAsync();

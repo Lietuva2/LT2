@@ -608,14 +608,14 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 
 ## 8.21 Navigation
 
-- The account area is four screens, `/paskyra` ("Profilis": the name, "Apie mane", "Viešas profilis", party support),
-  `/paskyra/sekimas`, `/paskyra/dalyvavimas` and `/paskyra/saugumas`, with the row of parts as navigation; `/sveiki` is
+- The account area is four screens, `/paskyra` ("Profilis": the name, "Apie mane", "Viešas profilis", party support, the MP part, the
+  invitation code), `/paskyra/sekimas`, `/paskyra/organizacijos` (in place of "Dalyvavimas", 2026-12-31) and `/paskyra/saugumas`, with the row of parts as navigation; `/sveiki` is
   gone, with no redirect (2026-11-16).
 - The menu has one level: "Projektai" (its views "Artimiausi", "Svarstomi", "Pasiūlymai", "Baigti"), "Balsavimai", "Seimo nariai",
   "Suvestinės", "Statistika"; on a phone the first three and "Daugiau" stand in a bar at the bottom of the screen, all of "Daugiau" in one look (8.21, 2026-12-28).
-- The account item in the menu is the person's own name, a drawn person in a narrow window; it holds the four account screens, which are also tabs in one row on their pages, by their first words on a
+- The account item in the menu is the person's own name, a drawn person in a narrow window; it holds the four account screens and, by name, the organisations the person represents (2026-12-31); the screens are also tabs in one row on their pages, by their first words on a
   phone; the staff screens are an item of their own, "Moderavimas", shown only in a staff session, and so is an MP's and their office's list, "Kreipimaisi". The server renders all of it whole, so
-  the page says whether a session is staff's or an MP's and names the person to themself. Each account screen is one sheet with lines
+  the page says whether a session is staff's or an MP's and names the person and their organisations to themself. Each account screen is one sheet with lines
   between its parts, and the page one is on is marked in the menus as in a list's dropdown (8.21, 2026-12-31).
 - What is proposed to change a bill is "pasiūlymas" everywhere: the view "Pasiūlymai", the bill's page, the votes ("Balsuota dėl
   pasiūlymo"); "pataisa" stays only in an official title and in the Seimas's own wording of a vote (8.33, 2026-12-28).

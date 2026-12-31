@@ -1,0 +1,26 @@
+@page "/paskyra/organizacijos"
+@attribute [Authorize]
+@rendermode InteractiveWebAssembly
+@inherits AccountScreenBase
+
+@* "Organizacijos" (design 8.21; owner, 2026-12-31): the organisations the person represents and the way to register one
+   (design 8.14.14). *@
+@if (Me is null)
+{
+    <Preloader Stopped="@(Message is not null)" />
+}
+else
+{
+    <AccountHeader Me="Me" Current="@AccountScreens.Organisations" />
+
+    <section class="sheet stack stack--parts" aria-labelledby="account-organisations-title" id="account-organisations">
+        <h2 class="visually-hidden" id="account-organisations-title">@L["Parts.Organisations"]</h2>
+        <MyOrganisations />
+    </section>
+}
+
+<Messages Message="@Message" Info="@Info" />
+
+@code {
+    protected override async Task OnInitializedAsync() => await LoadMeAsync();
+}

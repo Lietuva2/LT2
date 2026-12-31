@@ -736,10 +736,10 @@ public sealed class SignInComponentTests : BunitContext
     public void The_hello_page_has_a_place_for_the_activation_code_only_while_a_role_waits_for_it()
     {
         SignedIn(FakeMeApi.Member);
-        Render<AccountTaking>().FindAll("#activation-code").ShouldBeEmpty();
+        Render<AccountSecurity>().FindAll("#activation-code").ShouldBeEmpty();
 
         SignedIn(FakeMeApi.Member with { Roles = ["administrator", "member"], AwaitingActivation = true });
-        var page = Render<AccountTaking>();
+        var page = Render<AccountSecurity>();
         page.Find("#activation-title").TextContent.ShouldBe(Text("Activation.Title"));
         page.Find("#activation-code").Input(" 7kq2-m9xd-4trb-hc0p ");
         page.Find("section[aria-labelledby=activation-title] form").Submit();
@@ -787,23 +787,23 @@ public sealed class SignInComponentTests : BunitContext
         SignedIn(FakeMeApi.Member);
         var screens = new (Func<IRenderedComponent<IComponent>> Render, string Path, string Part, string[] Holds, string[] NotHere)[]
         {
-            (() => Render<Hello>(), "/paskyra", "profile", ["#name", "#public-profile", "#about-text", "#profile-public-switch"], ["#followed-items", "#email-frequency", "#my-data", "#my-invitation"]),
+            (() => Render<Hello>(), "/paskyra", "profile", ["#name", "#public-profile", "#about-text", "#profile-public-switch", "#my-invitation"], ["#followed-items", "#email-frequency", "#my-data", "#my-organisations"]),
             (() => Render<AccountFollows>(), "/paskyra/sekimas", "following-and-emails", ["#followed-items", "#follow-notices", "#email-frequency", "#rhythm-choices"], ["#name", "#my-data", "#my-invitation"]),
-            (() => Render<AccountTaking>(), "/paskyra/dalyvavimas", "participation", ["#my-invitation", "#my-organisations"], ["#name", "#followed-items", "#email-frequency", "#my-data"]),
+            (() => Render<AccountOrganisations>(), "/paskyra/organizacijos", "account-organisations", ["#my-organisations"], ["#name", "#my-invitation", "#followed-items", "#email-frequency", "#my-data"]),
             (() => Render<AccountSecurity>(), "/paskyra/saugumas", "security-and-data", ["#known-browsers", "#my-data", "#export"], ["#name", "#followed-items", "#email-frequency", "#my-invitation"]),
         };
 
         foreach (var (render, path, part, holds, notHere) in screens)
         {
             var page = render();
-            string[] paths = ["/paskyra", "/paskyra/sekimas", "/paskyra/dalyvavimas", "/paskyra/saugumas"];
-            string[] names = [Text("Parts.Profile"), Text("Parts.Follows"), Text("Parts.Taking"), Text("Parts.Security")];
+            string[] paths = ["/paskyra", "/paskyra/sekimas", "/paskyra/organizacijos", "/paskyra/saugumas"];
+            string[] names = [Text("Parts.Profile"), Text("Parts.Follows"), Text("Parts.Organisations"), Text("Parts.Security")];
             page.FindAll("#account-parts a").Select(a => a.GetAttribute("href")).ShouldBe(paths.Where(p => p != path), path);
             page.FindAll("#account-parts > *").Select(a => a.TextContent).ShouldBe(names);
             page.FindAll("#account-parts > [aria-current=page]").ShouldHaveSingleItem(path).TextContent.ShouldBe(names[Array.IndexOf(paths, path)]);
             page.FindAll("#account-parts .account-views__rest").Select(r => r.TextContent).ShouldBe([" ir laiškai", " ir duomenys"], "left out on a phone, so the four fit one row");
             page.FindAll(".sheet").ShouldHaveSingleItem("owner, 2026-12-31: a screen is one sheet, its parts set apart by lines").Matches("#account-parts + section").ShouldBeTrue("the tabs stand on it");
-            page.FindAll(".part").Count.ShouldBeGreaterThan(1);
+            page.FindAll(".part").ShouldNotBeEmpty();
             page.Find("#hello-title").TextContent.ShouldBe("Sveiki, Rūta M.!");
             page.Find($"#{part} > h2").TextContent.ShouldNotBeNullOrWhiteSpace(part);
             page.FindAll("noscript").ShouldNotBeEmpty($"{path} carries <NeedsScript />");
@@ -889,7 +889,7 @@ public sealed class SignInComponentTests : BunitContext
         AccountScreens.EmailRhythm.ShouldBe("/paskyra/sekimas#email-frequency", "the footer of every email of the rhythm (design 8.24.1)");
         AccountScreens.KnownBrowsers.ShouldBe("/paskyra/saugumas#known-browsers");
         AccountScreens.MyData.ShouldBe("/paskyra/saugumas#my-data");
-        AccountScreens.MyInvitation.ShouldBe("/paskyra/dalyvavimas#my-invitation");
+        AccountScreens.MyInvitation.ShouldBe("/paskyra#my-invitation");
     }
 
     /// <summary>The "Profilis" form's state the fake answers: an ordinary member without a public profile or a party.</summary>
@@ -1240,33 +1240,6 @@ public sealed class SignInComponentTests : BunitContext
         }
     }
 
-    /// <summary>
-    /// Design 6.2 (owner, 2026-11-16, 2026-11-17): a code session on a staff account gets its staff passkey on "Dalyvavimas",
-    /// in place. The staff screens are reached from the account item only (owner, 2026-11-19): no staff links here.
-    /// </summary>
-    [Fact]
-    public void A_staff_account_in_a_code_session_is_offered_its_staff_passkey_and_no_staff_links()
-    {
-        SignedIn(FakeMeApi.Member with { Roles = ["member", "moderator"], StaffAccount = true });
-        var codeSession = Render<AccountTaking>();
-        codeSession.Find("#participation #staff-key-note span").TextContent.ShouldBe(Text("Staff.KeyText"));
-        codeSession.Find("#staff-key-passkey-step-confirm").TextContent.ShouldBe(Text("PasskeyStep.Confirm"));
-        codeSession.FindAll("#staff-links").ShouldBeEmpty();
-        Render<AccountSecurity>().FindAll("#delete-staff-passkey-step-confirm").ShouldNotBeEmpty("the one beside the deletion note stays, on its own screen");
-
-        SignedIn(FakeMeApi.Member with { Roles = ["member", "moderator"], StaffAccount = true, ActiveStaffRoles = ["moderator"] });
-        var staffSession = Render<AccountTaking>();
-        staffSession.FindAll("#staff-links").ShouldBeEmpty("owner, 2026-11-19: from the account item only");
-        staffSession.FindAll("#participation a[href='/moderavimas']").ShouldBeEmpty();
-        staffSession.FindAll("#participation a[href='/administravimas/nustatymai']").ShouldBeEmpty();
-        staffSession.FindAll("#staff-key-note").ShouldBeEmpty();
-
-        SignedIn(FakeMeApi.Member);
-        var member = Render<AccountTaking>();
-        member.FindAll("#staff-key-note").ShouldBeEmpty();
-        member.FindAll("#staff-links").ShouldBeEmpty();
-    }
-
     /// <summary>Design 6.2, 8.28.5: the display name is changed with the one form; the greeting follows.</summary>
     [Fact]
     public void A_member_changes_the_display_name_and_the_greeting_follows()
@@ -1389,7 +1362,7 @@ public sealed class SignInComponentTests : BunitContext
             Code = "role-activation.invalid",
             Errors = new Dictionary<string, string[]> { ["code"] = [invalid] },
         }));
-        var page = Render<AccountTaking>();
+        var page = Render<AccountSecurity>();
 
         page.Find("#activation-code").Input("AAAA-BBBB-CCCC-DDDD");
         page.Find("section[aria-labelledby=activation-title] form").Submit();
