@@ -341,7 +341,7 @@ list ("Užrakintos paskyros": `Reasons.Anonymous` for a person without a name, `
 **The account screens (design 8.21; the owner, 2026-11-16: "split into several forms", replacing the one page in four
 parts; under `/paskyra`, the owner, 2026-11-16: "the url sveiki reads strange, change it"; `/sveiki` is gone, no redirect).** Four screens, each its own page with its own forms, joined by `<AccountTabs>` (`Lt2.Web.Client/Components`, the
 `#account-parts` tabs in the look of `ProjectViews`, plain links on the screen's one `.sheet`, whose parts are `.part`, the words after the first in `.account-views__rest`, hidden on a phone), with the same title and the terms note:
-"Profilis" `/paskyra` (one form, `MyProfile`, below; `Hello` gives it the level and roles beside "Vardas" and what stands under them, and after the form `MyMp` and `MyInvitationCode` `#my-invitation`), "Sekimas ir laiškai" `/paskyra/sekimas` (`FollowList`, `#followed-items`; `EmailRhythm`, `#email-frequency`), "Organizacijos" `/paskyra/organizacijos`
+"Profilis" `/paskyra` (one form, `MyProfile`, below; `Hello` gives it the level and staff roles beside "Vardas" and what stands under them, and after the form `MyMp` and `MyInvitationCode` `#my-invitation`), "Sekimas ir laiškai" `/paskyra/sekimas` (`FollowList`, `#followed-items`; `EmailRhythm`, `#email-frequency`), "Organizacijos" `/paskyra/organizacijos`
 (`MyOrganisations`), "Saugumas ir duomenys" `/paskyra/saugumas`
 (the email address `MyEmail` `#email-address`, passkeys, a staff role's activation, sessions, known browsers `#known-browsers`, the positions consent
 `#positions-consent` for any consent not withdrawn, export and deletion `#my-data`, signing out).

@@ -15,3 +15,9 @@ public static class VerificationLevels
     /// </summary>
     public const string Person = "person";
 }
+
+/// <summary>The role every account has (design 6.3), so nothing on a page says it.</summary>
+public static class AccountRoles
+{
+    public const string Member = "member";
+}

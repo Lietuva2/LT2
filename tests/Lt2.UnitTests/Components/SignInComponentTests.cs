@@ -958,6 +958,21 @@ public sealed class SignInComponentTests : BunitContext
         page.FindAll("#identity-invite-link").Select(a => a.GetAttribute("href")).ShouldBe(invited ? ["/paskyra/saugumas#identity&tikslas=%2Fpaskyra"] : []);
     }
 
+    /// <summary>Design 8.21 (owner, 2026-12-31): beside "Vardas" stand the level and a staff role; that one is a "dalyvis" is not said.</summary>
+    [Fact]
+    public void Beside_the_name_stands_a_staff_role_and_never_the_role_everyone_has()
+    {
+        string[] Tags(params string[] roles)
+        {
+            SignedIn(FakeMeApi.Member with { VerificationLevel = "person", Roles = roles });
+            Profile(Form);
+            return [.. Render<Hello>().FindAll("#account-level .tag").Select(tag => tag.TextContent)];
+        }
+
+        Tags("member").ShouldBe(["Tapatybė patvirtinta"]);
+        Tags("administrator", "member").ShouldBe(["Tapatybė patvirtinta", "Administratorius"]);
+    }
+
     /// <summary>
     /// Design 6.2, "Confirmed name" (owner, 2026-12-29): the level says that the name is confirmed too, a change of it is asked about before
     /// anything is saved, and once it is changed the level is the identity's alone.
