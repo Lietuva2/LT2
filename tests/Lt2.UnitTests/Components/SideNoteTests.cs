@@ -25,6 +25,7 @@ public sealed class SideNoteTests : BunitContext
         Services.AddSingleton(DispatchProxy.Create<IModerationApi, ApiFake>());
         Services.AddSingleton(DispatchProxy.Create<IFollowsApi, ApiFake>());
         Services.AddSingleton(DispatchProxy.Create<IMyBillsApi, ApiFake>());
+        Services.AddSingleton(DispatchProxy.Create<Lt2.Api.Contracts.Me.IIdentityConfirmationApi, ApiFake>());
         Services.AddSingleton(DispatchProxy.Create<Lt2.Api.Contracts.Digests.IDigestsApi, ApiFake>());
         AddAuthorization();
         JSInterop.Mode = JSRuntimeMode.Loose;

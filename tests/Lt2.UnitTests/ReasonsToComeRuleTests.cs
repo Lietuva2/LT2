@@ -89,21 +89,28 @@ public sealed class AiDraftRuleTests
             .ShouldBe([BillDocumentKinds.ExplanatoryNote, BillDocumentKinds.BillText, BillDocumentKinds.Comparison]);
         AiDraftRules.WithComparison([Note(new string('a', 150_000)), BillText("Tekstas.")], Comparison(90_000)).ShouldNotBeNull().Select(d => d.Kind)
             .ShouldBe([BillDocumentKinds.BillText, BillDocumentKinds.Comparison], "the note is what does not fit");
+        AiDraftRules.WithComparison([Note(new string('a', 105_000)), BillText(new string('b', 85_000))], Comparison(30_000)).ShouldNotBeNull().Select(d => d.Kind)
+            .ShouldBe([BillDocumentKinds.BillText, BillDocumentKinds.Comparison], "the bill's text before the note, which was not enough");
+        AiDraftRules.WithComparison([Note("Raštas."), BillText(new string('b', 180_000))], Comparison(30_000)).ShouldNotBeNull().Select(d => d.Kind)
+            .ShouldBe([BillDocumentKinds.ExplanatoryNote, BillDocumentKinds.Comparison]);
+        AiDraftRules.WithComparison([Note(new string('a', 100_000)), BillText(new string('b', 100_000))], Comparison(150_000)).ShouldNotBeNull().Select(d => d.Kind)
+            .ShouldBe([BillDocumentKinds.Comparison]);
         AiDraftRules.WithComparison([Note("Raštas.")], null).ShouldBeNull();
         AiDraftRules.WithComparison([Note("Raštas.")], Comparison(0)).ShouldBeNull();
         AiDraftRules.WithComparison([Note("Raštas.")], Comparison(AiDraftRules.ReadMaxLength + 1)).ShouldBeNull("nothing more to show");
     }
 
     [Fact]
-    public void An_answer_resting_on_the_comparison_version_has_the_bill_s_text_beside_it()
+    public void An_answer_resting_on_the_comparison_version_has_the_address_of_the_bill_s_version_read()
     {
         var note = Note("Raštas.", "https://e-seimas.lrs.lt/n");
         var text = BillText("Tekstas.", "https://e-seimas.lrs.lt/t");
         var comparison = new BillDocument(BillDocumentKinds.Comparison, "Lyginamasis.", "https://e-seimas.lrs.lt/l");
 
-        AiDraftRules.SourceAddress([note, text, comparison], 3).ShouldBe(text.Address);
-        AiDraftRules.SourceAddress([note, text, comparison], 1).ShouldBe(note.Address);
-        AiDraftRules.SourceAddress([note, comparison], 2).ShouldBe(comparison.Address, "the bill's text was not read");
+        AiDraftRules.SourceAddress([note, text, comparison], 3, text.Address).ShouldBe(text.Address);
+        AiDraftRules.SourceAddress([note, text, comparison], 1, text.Address).ShouldBe(note.Address);
+        AiDraftRules.SourceAddress([comparison], 1, text.Address).ShouldBe(text.Address, "also when the bill's text was not sent");
+        AiDraftRules.SourceAddress([BillText("Tekstas.", null)], 1, null).ShouldBeNull();
     }
 
     [Fact]

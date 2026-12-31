@@ -4,6 +4,7 @@ using Bunit.TestDoubles;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Me;
 using Lt2.Web.Client;
+using Lt2.Web.Client.Components;
 using Lt2.Web.Client.Pages;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -85,7 +86,7 @@ public sealed class MyIdentityTests : BunitContext
     /// <summary>The page the provider returns to, with its answer; the tab kept <paramref name="from"/> as the page confirming was started from.</summary>
     private IRenderedComponent<IdentityReturn> Returned(string? from, string answer = "?code=kodas&state=busena")
     {
-        JSInterop.Setup<string?>("sessionStorage.getItem", BrowserKeys.Landing).SetResult(from);
+        JSInterop.Setup<string?>("sessionStorage.getItem", BrowserKeys.Landing).SetResult(from is null ? null : IdentityOrigin.Mark + from);
         Services.GetRequiredService<NavigationManager>().NavigateTo(IdentityRoutes.ReturnPage + answer);
         return Render<IdentityReturn>();
     }
@@ -115,7 +116,44 @@ public sealed class MyIdentityTests : BunitContext
         }
 
         Services.GetRequiredService<BunitNavigationManager>().History.First().Options.ReplaceHistoryEntry.ShouldBeTrue("Back does not bring the used answer");
-        Forgotten.ShouldBe(2, "kept until used");
+        Forgotten.ShouldBe(from is null ? 0 : 2, "kept until used");
+    }
+
+    /// <summary>A page a sign-in link left in the tab is not where confirming was started; it stays for signing in.</summary>
+    [Fact]
+    public void A_page_kept_for_signing_in_is_not_gone_back_to()
+    {
+        _identity.On("CompleteAsync", ApiResult<IdentityCompleteResponse>.Ok(new IdentityCompleteResponse("confirm")));
+        JSInterop.Setup<string?>("sessionStorage.getItem", BrowserKeys.Landing).SetResult("/seimas/XVP-0412");
+        Services.GetRequiredService<NavigationManager>().NavigateTo(IdentityRoutes.ReturnPage + "?code=kodas&state=busena");
+
+        Render<IdentityReturn>();
+
+        Address.ShouldBe("/paskyra/saugumas#identity");
+        Forgotten.ShouldBe(0);
+    }
+
+    /// <summary>
+    /// Design 6.2: the page to go back to is this visit's, from its address, and is kept only for the attempt that starts; a visit without one
+    /// clears what an attempt given up left, for a lost passkey too.
+    /// </summary>
+    [Theory]
+    [InlineData("#identity&tikslas=%2Fseimas%2FXVP-0412", "identity:/seimas/XVP-0412")]
+    [InlineData("#identity&tikslas=https%3A%2F%2Fpiktas.example%2Fseimas%2FXVP-0412", null)]
+    [InlineData("#identity", null)]
+    [InlineData("", null)]
+    public void Starting_keeps_the_page_this_visit_came_from_and_forgets_an_earlier_one(string fragment, string? kept)
+    {
+        JSInterop.Setup<string?>("location.toString").SetResult("http://localhost/paskyra/saugumas" + fragment);
+        _identity.On("StartAsync", ApiResult<IdentityStartResponse>.Ok(new IdentityStartResponse("https://id.test/authorize")));
+        var part = Part(offered: true);
+        JSInterop.Invocations.ShouldNotContain(i => i.Identifier.StartsWith("sessionStorage.", StringComparison.Ordinal), "nothing is kept before the press");
+
+        part.Find("#identity-start").Click();
+
+        JSInterop.Invocations.Where(i => i.Identifier == "sessionStorage.setItem").Select(i => string.Join('=', i.Arguments))
+            .ShouldBe(kept is null ? [] : [BrowserKeys.Landing + "=" + kept]);
+        Forgotten.ShouldBe(kept is null ? 1 : 0);
     }
 
     [Fact]
@@ -284,9 +322,10 @@ public sealed class MyIdentityTests : BunitContext
     public void A_person_no_longer_signed_in_is_asked_to_sign_in_and_nothing_is_sent()
     {
         _authorization.SetNotAuthorized();
-        Services.GetRequiredService<NavigationManager>().NavigateTo(IdentityRoutes.ReturnPage + "?code=kodas&state=busena");
-        Render<IdentityReturn>().Find("#identity-signed-out").TextContent.ShouldContain("Prisijunkite");
-        Forgotten.ShouldBe(0, "signing in then brings them back to where they started");
+        var page = Returned("/seimas/XVP-0412");
+        page.Find("#identity-signed-out").TextContent.ShouldContain("Prisijunkite");
+        page.Find("#identity-sign-in").GetAttribute("href").ShouldBe("/prisijungti#tikslas=%2Fseimas%2FXVP-0412", "signing in then brings them back to where they started");
+        Forgotten.ShouldBe(1, "in the link, not left for another sign-in");
         _identity.Calls.ShouldBeEmpty();
     }
 }

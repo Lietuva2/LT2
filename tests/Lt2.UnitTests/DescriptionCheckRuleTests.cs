@@ -203,4 +203,18 @@ public sealed class DescriptionCheckRuleTests
     [InlineData(null, false)]
     public void Only_a_text_no_person_wrote_or_read_is_corrected_by_the_job(string? source, bool corrected) =>
         DescriptionCheckRules.MayCorrect(source).ShouldBe(corrected);
+
+    /// <summary>The same document's address written another way gives the description nothing new, so a check already made stands.</summary>
+    [Fact]
+    public void A_description_got_its_document_when_its_address_last_named_another_one()
+    {
+        const string One = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/00000000000000000000000000989101";
+        const string Two = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/00000000000000000000000000989102";
+        var at = new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
+
+        DescriptionCheckRules.AddressedAt([]).ShouldBeNull();
+        DescriptionCheckRules.AddressedAt([(null, One, at), (One, One + "/", at.AddDays(1)), (One + "/", One + "?jfwid=x", at.AddDays(2))]).ShouldBe(at);
+        DescriptionCheckRules.AddressedAt([(null, One, at), (One, Two, at.AddDays(1)), (Two, One, at.AddDays(2))]).ShouldBe(at.AddDays(2));
+        DescriptionCheckRules.AddressedAt([(null, One, at), (One, null, at.AddDays(1)), (null, One, at.AddDays(2))]).ShouldBe(at.AddDays(2));
+    }
 }

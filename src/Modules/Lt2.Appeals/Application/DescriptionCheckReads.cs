@@ -114,17 +114,18 @@ internal sealed class DescriptionCheckReads(
         }
     }
 
-    /// <summary>When each description made from a bill's text was given its address, from the history; none for another document's.</summary>
+    /// <summary>When each description made from a bill's text was given it (<see cref="DescriptionCheckRules.AddressedAt"/>), from the history; none for another document's.</summary>
     private static async Task<Dictionary<Guid, DateTimeOffset?>> AddressedAsync(AppealsDb db, IReadOnlyCollection<BillRecord> records, CancellationToken cancellationToken)
     {
         var ids = records.Where(r => BillTextAddresses.IsBillText(r.DescriptionUrl)).Select(r => r.Id).ToList();
         return ids.Count == 0
             ? []
-            : await db.Revisions.AsNoTracking()
+            : (await db.Revisions.AsNoTracking()
                 .Where(r => r.EntityKind == "record" && r.Field == "description_url" && ids.Contains(r.EntityId))
+                .Select(r => new { r.EntityId, r.OldValue, r.NewValue, r.ChangedAt })
+                .ToListAsync(cancellationToken))
                 .GroupBy(r => r.EntityId)
-                .Select(g => new { g.Key, At = g.Max(r => r.ChangedAt) })
-                .ToDictionaryAsync(g => g.Key, g => (DateTimeOffset?)g.At, cancellationToken);
+                .ToDictionary(g => g.Key, g => DescriptionCheckRules.AddressedAt(g.Select(r => (r.OldValue, r.NewValue, r.ChangedAt))));
     }
 
     private static DescriptionCheckRules.Versions? VersionsOf(BillRecord record, BillCheckpoints points, DateTimeOffset? addressedAt) =>

@@ -56,6 +56,17 @@ public static partial class BillTextAddresses
 public sealed record BillDocument(string Kind, string Text, string? Address);
 
 /// <summary>
+/// One read of a bill's official documents (design 8.13): those that could be read now, the explanatory note first, and
+/// <paramref name="Address"/>, the bill's version they were read for (its text's address), also when none could be read; null while
+/// nobody knows the bill's address. What is made from them is that version's, whichever document it rests on.
+/// </summary>
+public sealed record BillReading(string? Address, IReadOnlyList<BillDocument> Documents)
+{
+    /// <summary>Nothing read, and no address to read from.</summary>
+    public static BillReading Nothing { get; } = new(null, []);
+}
+
+/// <summary>
 /// The one way to read a bill's official documents for its AI description (design 8.13): the bill's text and its
 /// explanatory note, each with its address, so the assistant can say which one the description rests on and that
 /// address is shown beside it. The Parliament module reads them from e-seimas when <c>ESeimas:BaseAddress</c> is set
@@ -68,20 +79,18 @@ public interface IBillTextSource
     bool CanRead { get; }
 
     /// <summary>
-    /// The bill's official documents that could be read now, the explanatory note first; empty or null when none could (the
+    /// The bill's official documents that could be read now; none when none could (the
     /// job tries the bill again after seven days, or the next day while the bill has no address). A bill without an address is
     /// looked up by its number first.
     /// </summary>
-    Task<IReadOnlyList<BillDocument>?> ReadAsync(string billNumber, CancellationToken cancellationToken);
+    Task<BillReading> ReadAsync(string billNumber, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The bill's comparison version, with what it takes out and puts in marked; null when it has none or it could not be read now.
+    /// The comparison version of the bill's version at <paramref name="address"/> (<see cref="BillReading.Address"/>), so that it is never
+    /// put beside another version's documents, with what it takes out and puts in marked; null when it has none or it could not be read now.
     /// Read only when the assistant found the documents of <see cref="ReadAsync"/> not enough.
     /// </summary>
-    Task<BillDocument?> ReadComparisonAsync(string billNumber, CancellationToken cancellationToken);
-
-    /// <summary>Whether the address of the bill's text is known; asked after a read that gave nothing.</summary>
-    Task<bool> HasAddressAsync(string billNumber, CancellationToken cancellationToken);
+    Task<BillDocument?> ReadComparisonAsync(string billNumber, string? address, CancellationToken cancellationToken);
 }
 
 /// <summary>

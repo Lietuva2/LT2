@@ -19,8 +19,8 @@ public static class BrowserKeys
 
     /// <summary>
     /// Session storage: the page a sign-in link comes back to (design 6.9, 8.11.5, <c>tikslas</c>), kept through the sign-in
-    /// steps, which reload the page, and the page confirming one's identity was started from (design 6.2), kept while the person is
-    /// at the provider; removed when used.
+    /// steps, which reload the page; or, marked as such, the page confirming one's identity was started from (design 6.2), kept while the
+    /// person is at the provider (<see cref="Components.IdentityOrigin"/>); removed when used.
     /// </summary>
     public const string Landing = "lt2.return-path";
 

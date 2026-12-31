@@ -7,6 +7,7 @@
 @inject MyAccountState Account
 @inject IMeApi MeApi
 @inject IJSRuntime JS
+@inject IIdentityConfirmationApi Identity
 
 @* Taking a side (design 8.12.1): the two buttons under the counts, on any active bill, the first side creating the bill's
    record. A visitor gets links to sign in, which also work without JavaScript. The side shown is only ever the visitor's
@@ -57,7 +58,7 @@
             }
             else if (_identityConfirmed)
             {
-                <p class="small side-identity" role="status" id="@IdentityRoutes.ConfirmedPart">@L["Side.IdentityConfirmed"]</p>
+                <p class="small side-identity" role="status" id="@IdentityRoutes.ConfirmedPart">@L["Side.IdentityConfirmed"]@(_confirmedCounting ? " " + L["Side.IdentityCounting"] : "")</p>
             }
         }
         else if (!Short)
@@ -79,6 +80,9 @@
     /// <summary>What the last press on "Pakviesti kitus" did, beside it.</summary>
     private string? _invited;
 
+    /// <summary>The number the page's script gave the last press; 0 before the first.</summary>
+    private int _press;
+
     /// <summary>The link itself stands in place: it could not be read, or neither shared nor copied.</summary>
     private bool _inviteLine;
 
@@ -87,6 +91,9 @@
 
     /// <summary>The person came back here from confirming their identity (<see cref="IdentityRoutes.AfterConfirming"/>).</summary>
     private bool _identityConfirmed;
+
+    /// <summary>Confirmed persons are counted on this site now; said only when the site answers so.</summary>
+    private bool _confirmedCounting;
 
     /// <summary>Until the island knows the person's own answer and whether this is an MP's own account, which takes no side.</summary>
     private bool _reading = true;
@@ -118,6 +125,7 @@
 
         _mpAccount = _signedIn && await Account.IsMpAccountAsync(RendererInfo.IsInteractive);
         _identityConfirmed = _signedIn && !Short && RendererInfo.IsInteractive && await CameConfirmedAsync();
+        _confirmedCounting = _identityConfirmed && (await StartReadAsync(() => Identity.GetAsync())).Value?.Counting == true;
         _reading = !RendererInfo.IsInteractive;
     }
 
@@ -125,47 +133,80 @@
     {
         State.Changed -= OnChanged;
         State.ConsentTold -= OnConsentTold;
+        if (_press != 0)
+        {
+            // The page is left: a link still being read is neither copied nor shared from the next one.
+            _ = DropAsync(_press);
+        }
     }
 
     /// <summary>
     /// "Pakviesti kitus" (design 8.11.5; owner, 2026-12-30) works as "Dalintis" does, with the person's invitation link: on a phone its
     /// share sheet; elsewhere, or where the sheet was never on the screen, the link is copied and the text beside the button says so, and
     /// why the link has no code when the code does not work now. The line with the link opens only when it could not be read (the line
-    /// then reads it again and says so) or copied.
+    /// then reads it again and says so) or copied. A press that another one, "Dalintis" too, followed before the link came does nothing more.
     /// </summary>
     private async Task InviteAsync()
     {
         _invited = null;
         _inviteLine = false;
+        var press = 0;
         try
         {
             // Before the link is read: some browsers let a page copy only what it began to copy during the press itself.
-            await JS.InvokeVoidAsync("lt2Share.begin");
+            _press = press = await JS.InvokeAsync<int>("lt2Share.begin");
             if (await MeApi.GetInvitationAsync() is { IsSuccess: true, Value: { } mine })
             {
                 var link = LandingPath.ShareLink(mine.Usable ? mine.Code : null, BillPath);
                 var noCode = mine.Usable ? null : L["Share.NoLink"].Value;
-                if (await JS.InvokeAsync<bool>("lt2Share.sheet", link))
+                switch (await JS.InvokeAsync<bool?>("lt2Share.sheet", link, null, press))
                 {
-                    _invited = noCode;
-                    return;
+                    case null:
+                        return;
+                    case true:
+                        _invited = noCode;
+                        return;
                 }
 
-                if (await JS.InvokeAsync<bool>("lt2Share.copy", link))
+                switch (await JS.InvokeAsync<bool?>("lt2Share.copy", link, press))
                 {
-                    _invited = noCode is null ? L["Side.Invite.Copied"] : $"{L["Side.Invite.Copied"]} {noCode}";
-                    return;
+                    case null:
+                        return;
+                    case true:
+                        _invited = noCode is null ? L["Side.Invite.Copied"] : $"{L["Side.Invite.Copied"]} {noCode}";
+                        return;
                 }
 
                 _invited = L["Share.CopyFailed"];
+            }
+            else if (await DropAsync(press))
+            {
+                return;
             }
         }
         catch (Exception failure) when (failure is JSException or HttpRequestException or TaskCanceledException)
         {
             // The line stands in for the sheet and the copy.
+            if (await DropAsync(press))
+            {
+                return;
+            }
         }
 
         _inviteLine = true;
+    }
+
+    /// <summary>Ends the press without a link, so its waiting copy is given up; true when a later press had taken its place, and there is nothing to say of this one.</summary>
+    private async Task<bool> DropAsync(int press)
+    {
+        try
+        {
+            return await JS.InvokeAsync<bool>("lt2Share.drop", press);
+        }
+        catch (JSException)
+        {
+            return false; // no script on the page: nothing waits
+        }
     }
 
     /// <summary>

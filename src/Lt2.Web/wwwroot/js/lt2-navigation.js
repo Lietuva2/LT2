@@ -85,7 +85,7 @@
     return link;
   }
 
-  // The part of the page the address names; a link's parameters may stand after it, until lt2-invitation.js has taken them.
+  // The part of the page the address names; a link's parameters may stand after it: until lt2-invitation.js has taken them, or as long as the visit (confirming one's identity).
   function part() {
     return decodeURIComponent(window.location.hash.slice(1).split('&')[0]);
   }

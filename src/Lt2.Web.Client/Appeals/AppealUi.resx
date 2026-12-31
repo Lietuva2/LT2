@@ -1370,7 +1370,7 @@
   <data name="Acc.Identity.Confirm" xml:space="preserve"><value>Patvirtinti tapatybę</value></data>
   <data name="Acc.Identity.Remove" xml:space="preserve"><value>Pašalinti patvirtinimą</value></data>
   <data name="Acc.Identity.RemoveHint" xml:space="preserve"><value>Pašalinti galima tik administratoriaus suteiktą patvirtinimą: užtenka el. pašto adreso.</value></data>
-  <data name="Acc.Identity.Confirmed" xml:space="preserve"><value>Tapatybė patvirtinta. Į skaičius žmogus bus įtrauktas naktį.</value></data>
+  <data name="Acc.Identity.Confirmed" xml:space="preserve"><value>Tapatybė patvirtinta. Į skaičius žmogus bus įtrauktas naktį, kai susidarys pakankamai didelė grupė.</value></data>
   <data name="Acc.Identity.PasskeyCode" xml:space="preserve"><value>Duoti kodą prieigos raktui pakeisti</value></data>
   <data name="Acc.Identity.PasskeyCodeHint" xml:space="preserve"><value>Kodas skirtas organizacijos atstovui, pametusiam prieigos raktą. Įveskite adresą ir asmens kodą iš dokumento: jis turi būti to paties žmogaus, kurio tapatybė paskyroje patvirtinta. Laišką žmogus gaus, kai pakeis raktą.</value></data>
   <data name="Acc.Identity.PasskeyCodeMade" xml:space="preserve"><value>Kodą perduokite žmogui. Jis galioja 24 valandas ir vieną kartą; čia jo daugiau nerodysime. Žmogus jį įveda savo paskyroje: „Saugumas ir duomenys“ → „Prieigos raktai“ → „Pametėte prieigos raktą?“</value></data>
@@ -1663,7 +1663,8 @@
   <data name="Side.Invite.Copied" xml:space="preserve"><value>Nuoroda nukopijuota.</value></data>
   <data name="Side.Identity" xml:space="preserve"><value>Patvirtinus tapatybę, jūsų pasirinkimą įskaičiuosime ir į šios pusės patvirtintų asmenų skaičių.</value></data>
   <data name="Side.IdentityLink" xml:space="preserve"><value>Patvirtinti tapatybę</value></data>
-  <data name="Side.IdentityConfirmed" xml:space="preserve"><value>Tapatybė patvirtinta. Prie patvirtintų asmenų jūsų pasirinkimą įskaičiuosime naktį.</value></data>
+  <data name="Side.IdentityConfirmed" xml:space="preserve"><value>Tapatybė patvirtinta.</value></data>
+  <data name="Side.IdentityCounting" xml:space="preserve"><value>Patvirtintų asmenų skaičius atnaujiname naktimis, kai susidaro pakankamai didelės grupės.</value></data>
   <data name="Side.Early" xml:space="preserve"><value>Palaukite, puslapis dar kraunamas.</value></data>
   <data name="Sides.Ask" xml:space="preserve"><value>Ko prašote Seimo narių?</value></data>
   <data name="Sides.Ask.Short" xml:space="preserve"><value>Ko prašote?</value></data>

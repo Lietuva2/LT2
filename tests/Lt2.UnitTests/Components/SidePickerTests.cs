@@ -23,6 +23,7 @@ public sealed class SidePickerTests : BunitContext
     private readonly ApiFake _me;
     private readonly ApiFake _follows;
     private readonly ApiFake _digests;
+    private readonly ApiFake _identity;
 
     public SidePickerTests()
     {
@@ -43,6 +44,9 @@ public sealed class SidePickerTests : BunitContext
         var digests = DispatchProxy.Create<Lt2.Api.Contracts.Digests.IDigestsApi, ApiFake>();
         _digests = (ApiFake)(object)digests;
         Services.AddSingleton(digests);
+        var identity = DispatchProxy.Create<IIdentityConfirmationApi, ApiFake>();
+        _identity = (ApiFake)(object)identity;
+        Services.AddSingleton(identity);
         AddAuthorization().SetAuthorized("member@pavyzdys.test");
         JSInterop.Mode = JSRuntimeMode.Loose;
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
@@ -470,12 +474,14 @@ public sealed class SidePickerTests : BunitContext
 
         var again = Render<SidePicker>(p => p.Add(c => c.Number, Bill).Add(c => c.IdPrefix, "again-").Add(c => c.Short, true));
 
-        var copy = JSInterop.Setup<bool>("lt2Share.copy", _ => true).SetResult(true);
+        var copy = JSInterop.Setup<bool?>("lt2Share.copy", _ => true).SetResult(true);
+        JSInterop.Setup<bool?>("lt2Share.sheet", _ => true).SetResult(false);
+        JSInterop.Setup<int>("lt2Share.begin").SetResult(7);
 
         again.Find("#again-side-invited").TextContent.ShouldBeEmpty();
         again.Find("#again-side-invite").Click();
         again.WaitForAssertion(() => again.Find("#again-side-invited").TextContent.ShouldBe("Nuoroda nukopijuota."));
-        copy.VerifyInvoke("lt2Share.copy").Arguments.ShouldHaveSingleItem().ShouldBe("/seimas/XVP-0412#kodas=ABCD-EFGH");
+        copy.VerifyInvoke("lt2Share.copy").Arguments.ShouldBe(["/seimas/XVP-0412#kodas=ABCD-EFGH", 7], "of this press");
         JSInterop.Invocations.Select(i => i.Identifier).Where(i => i.StartsWith("lt2Share.", StringComparison.Ordinal))
             .ShouldBe(["lt2Share.begin", "lt2Share.sheet", "lt2Share.copy"], "the copy is begun during the press, before the link is read");
         again.FindAll("#again-share-line").ShouldBeEmpty("the link itself is not shown");
@@ -498,8 +504,8 @@ public sealed class SidePickerTests : BunitContext
     {
         _appeals.On("GetMineAsync", Mine("for"));
         _me.On("GetInvitationAsync", ApiResult<MyInvitationResponse>.Ok(new MyInvitationResponse("ABCD-EFGH", "/prisijungti#kodas=ABCD-EFGH", 0, usable, null, usable)));
-        JSInterop.Setup<bool>("lt2Share.copy", _ => true).SetResult(copied);
-        var sheet = JSInterop.Setup<bool>("lt2Share.sheet", _ => true).SetResult(shown);
+        JSInterop.Setup<bool?>("lt2Share.copy", _ => true).SetResult(copied);
+        var sheet = JSInterop.Setup<bool?>("lt2Share.sheet", _ => true).SetResult(shown);
 
         var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
         picker.Find("#side-invite").Click();
@@ -507,7 +513,7 @@ public sealed class SidePickerTests : BunitContext
         picker.WaitForAssertion(() => picker.Find("#side-invited").TextContent.ShouldBe(said));
         picker.FindAll("#share-line").Count.ShouldBe(shown || copied ? 0 : 1);
         JSInterop.Invocations["lt2Share.copy"].Count.ShouldBe(shown ? 0 : 1);
-        sheet.VerifyInvoke("lt2Share.sheet").Arguments.ShouldHaveSingleItem().ShouldBe(usable ? "/seimas/XVP-0412#kodas=ABCD-EFGH" : "/seimas/XVP-0412");
+        sheet.VerifyInvoke("lt2Share.sheet").Arguments[0].ShouldBe(usable ? "/seimas/XVP-0412#kodas=ABCD-EFGH" : "/seimas/XVP-0412");
     }
 
     /// <summary>Before the island runs a press on either link would be lost, so both wait disabled, as every island control does.</summary>
@@ -533,7 +539,8 @@ public sealed class SidePickerTests : BunitContext
         _me.On("GetInvitationAsync", ApiResult<MyInvitationResponse>.Fail(new ApiProblem { Status = 503, Code = "unavailable", Detail = "Bandykite vėliau." }));
         if (!scripted)
         {
-            JSInterop.SetupVoid("lt2Share.begin").SetException(new Microsoft.JSInterop.JSException("lt2Share is undefined"));
+            JSInterop.Setup<int>("lt2Share.begin").SetException(new Microsoft.JSInterop.JSException("lt2Share is undefined"));
+            JSInterop.Setup<bool>("lt2Share.drop", _ => true).SetException(new Microsoft.JSInterop.JSException("lt2Share is undefined"));
         }
 
         var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
@@ -541,6 +548,49 @@ public sealed class SidePickerTests : BunitContext
 
         picker.WaitForAssertion(() => picker.Markup.ShouldContain("Bandykite vėliau."));
         picker.Find("#side-invited").TextContent.ShouldBeEmpty("nothing was copied");
+        JSInterop.Invocations["lt2Share.drop"].Count.ShouldBe(1, "the copy begun with the press does not wait for ever");
+    }
+
+    /// <summary>
+    /// Design 8.11.5: "Dalintis", or another press, came before the invitation link did: the clipboard is the later press's, so this one says
+    /// nothing, opens nothing and copies nothing, also when its link could not be read.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_invitation_a_later_press_took_the_place_of_does_nothing_more(bool read)
+    {
+        _appeals.On("GetMineAsync", Mine("for"));
+        var invitation = new TaskCompletionSource<ApiResult<MyInvitationResponse>>();
+        _me.OnTask("GetInvitationAsync", invitation.Task);
+        JSInterop.Setup<int>("lt2Share.begin").SetResult(3);
+        JSInterop.Setup<bool?>("lt2Share.sheet", _ => true).SetResult(null);
+        JSInterop.Setup<bool>("lt2Share.drop", _ => true).SetResult(true);
+        var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
+        var press = picker.Find("#side-invite").ClickAsync();
+
+        await picker.InvokeAsync(() => invitation.SetResult(read
+            ? ApiResult<MyInvitationResponse>.Ok(new MyInvitationResponse("ABCD-EFGH", "/prisijungti#kodas=ABCD-EFGH", 0, true, null, true))
+            : ApiResult<MyInvitationResponse>.Fail(new ApiProblem { Status = 503, Code = "unavailable", Detail = "Bandykite vėliau." })));
+        await press;
+
+        picker.Find("#side-invited").TextContent.ShouldBeEmpty();
+        picker.FindAll("#share-line").ShouldBeEmpty();
+        JSInterop.Invocations["lt2Share.copy"].ShouldBeEmpty();
+    }
+
+    /// <summary>The page left while the link is read: the press ends, so the next page's clipboard and share sheet are left alone.</summary>
+    [Fact]
+    public async Task Leaving_the_page_ends_a_press_still_waiting_for_its_link()
+    {
+        _appeals.On("GetMineAsync", Mine("for"));
+        _me.OnTask("GetInvitationAsync", new TaskCompletionSource<ApiResult<MyInvitationResponse>>().Task);
+        JSInterop.Setup<int>("lt2Share.begin").SetResult(3);
+        _ = Render<SidePicker>(p => p.Add(c => c.Number, Bill)).Find("#side-invite").ClickAsync();
+
+        await DisposeComponentsAsync();
+
+        JSInterop.Invocations["lt2Share.drop"].ShouldHaveSingleItem().Arguments.ShouldBe([3]);
     }
 
     /// <summary>
@@ -571,21 +621,27 @@ public sealed class SidePickerTests : BunitContext
 
     /// <summary>
     /// Design 6.2 (owner, 2026-12-31): who comes back from confirming finds under their side that it is done; a link with the same words says
-    /// it to nobody else, and the pair by the arguments does not repeat it.
+    /// it to nobody else, and the pair by the arguments does not repeat it. When the numbers change is said only while confirmed persons are
+    /// counted, and never as that night's: a few who joined wait for more (6.6).
     /// </summary>
     [Theory]
-    [InlineData("person", "#side-confirmed", 1)]
-    [InlineData("email", "#side-confirmed", 0)]
-    [InlineData("person", "", 0)]
-    public void Who_comes_back_from_confirming_reads_that_it_is_done(string level, string fragment, int lines)
+    [InlineData("person", "#side-confirmed", true, "Tapatybė patvirtinta. Patvirtintų asmenų skaičius atnaujiname naktimis, kai susidaro pakankamai didelės grupės.")]
+    [InlineData("person", "#side-confirmed", false, "Tapatybė patvirtinta.")]
+    [InlineData("person", "#side-confirmed", null, "Tapatybė patvirtinta.")]
+    [InlineData("email", "#side-confirmed", true, null)]
+    [InlineData("person", "", true, null)]
+    public void Who_comes_back_from_confirming_reads_that_it_is_done(string level, string fragment, bool? counting, string? line)
     {
+        _identity.On("GetAsync", counting is { } counted
+            ? ApiResult<IdentityConfirmationResponse>.Ok(new IdentityConfirmationResponse(true, DateTimeOffset.UnixEpoch, false) { Counting = counted })
+            : ApiResult<IdentityConfirmationResponse>.Fail(new ApiProblem { Status = 503, Code = "unavailable" }));
         _me.On("GetAsync", ApiResult<MeResponse>.Ok(new MeResponse { RegistrationComplete = true, VerificationLevel = level }));
         _appeals.On("GetMineAsync", Mine("for"));
         JSInterop.Setup<string>("location.toString").SetResult($"http://localhost/seimas/{Bill}{fragment}");
         var picker = Render<SidePicker>(p => p.Add(c => c.Number, Bill));
 
         picker.FindAll("#side-confirmed").Select(l => l.TextContent)
-            .ShouldBe(Enumerable.Repeat("Tapatybė patvirtinta. Prie patvirtintų asmenų jūsų pasirinkimą įskaičiuosime naktį.", lines));
+            .ShouldBe(line is null ? [] : [line]);
         Render<SidePicker>(p => p.Add(c => c.Number, Bill).Add(c => c.IdPrefix, "again-").Add(c => c.Short, true)).FindAll("#side-confirmed").ShouldBeEmpty();
     }
 

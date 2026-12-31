@@ -5,7 +5,9 @@
  * session storage under the two keys the inventory lists for them ('lt2.invitation-code', BrowserKeys.InvitationCode, and
  * 'lt2.return-path', BrowserKeys.Landing) and removes them from the address bar, so the address copied from there or shared
  * again carries neither. The page to come back to is checked when it is used (LandingPath). Anything else after the '#' (a page
- * part) stays. Storage may be refused (private windows, settings): then they are simply not kept.
+ * part) stays. So does the page to come back to of a link to confirming one's identity (design 6.2,
+ * /paskyra/saugumas#identity&tikslas=…): it is that visit's alone, and kept only once the person goes to the provider
+ * (Components/IdentityOrigin.cs). Storage may be refused (private windows, settings): then they are simply not kept.
  *
  * It also readies the sign-in page's own form, which works before WebAssembly has come: the kept invitation code goes into its
  * hidden field, with the line that says a link brought one; and a page made by posting that form is, read again, asked for
@@ -15,6 +17,7 @@
   'use strict';
 
   var KEYS = { kodas: 'lt2.invitation-code', tikslas: 'lt2.return-path' };
+  var CONFIRMING = '/paskyra/saugumas';
 
   function take() {
     var hash = window.location.hash;
@@ -24,7 +27,7 @@
     hash.substring(1).split('&').forEach(function (pair) {
       var equals = pair.indexOf('=');
       var name = equals > 0 ? pair.substring(0, equals) : '';
-      if (Object.prototype.hasOwnProperty.call(KEYS, name)) {
+      if (Object.prototype.hasOwnProperty.call(KEYS, name) && !(name === 'tikslas' && window.location.pathname === CONFIRMING)) {
         keep(KEYS[name], pair.substring(equals + 1));
       } else if (pair.length > 0) {
         rest.push(pair);
@@ -32,7 +35,7 @@
     });
 
     var address = window.location.pathname + window.location.search + (rest.length > 0 ? '#' + rest.join('&') : '');
-    replace(address);
+    if (address !== window.location.pathname + window.location.search + hash) replace(address);
   }
 
   function keep(key, text) {
