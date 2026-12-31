@@ -898,7 +898,7 @@ internal sealed class ModerationService(
             await transaction.CommitAsync(cancellationToken);
         }
 
-        var (answer, read, sent) = await DescriptionDrafting.AskAsync(assistant, texts, bill, reading with { Documents = documents }, DraftPurpose.ModeratorDraft, cancellationToken);
+        var (answer, read, sent) = await DescriptionDrafting.AskAsync(assistant, texts, bill, reading, DraftPurpose.ModeratorDraft, cancellationToken);
         if (!answer.IsSuccess)
         {
             return answer.Error!;

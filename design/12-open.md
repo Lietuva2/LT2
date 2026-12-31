@@ -468,7 +468,9 @@ the site and the first notification work (owner, 2026-12-27).
   aprašymą ir viešą paaiškinimą. …", "Palikite tuščią, ir DI pats perskaitys projekto tekstą ir aiškinamąjį raštą
   e. seime." (`AppealUi` `ModOpen.DraftReady`, `ModOpen.SourceHintReader`) and "Projekto dokumentų e. seime perskaityti
   nepavyko. Įklijuokite oficialų tekstą." (`ProblemText` `draft.source-unavailable`); the agents' box "Tik DI agentams:
-  pažymėkite, jei šį aprašymą parengėte ir siunčiate jūs, DI agentas, o ne žmogus. …" (`AppealUi` `Mod.WrittenByAi`).
+  pažymėkite, jei šį aprašymą parengėte ir siunčiate jūs, DI agentas, o ne žmogus. …" (`AppealUi` `Mod.WrittenByAi`);
+  the AI's note when nothing else in it says what was read: "Perskaityta: aiškinamasis raštas, projekto tekstas."
+  (`DraftStatements`).
 - 8.5.2: the MPs' section of "Paskyros": "Seimo narių profiliai", its lead, "Perimtas {0}", "Baigti ryšį", the sentence and
   "Ryšys baigtas. Seimo narys: {0}." (`AppealUi` `Acc.Mps.*`).
 - 8.7, 8.12.1: "Paspaudę dar kartą, atsiimsite." (`AppealUi` `Side.PressAgain`), the pressed button's title.

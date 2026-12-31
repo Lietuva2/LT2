@@ -1,5 +1,6 @@
 @using FluentValidation
 @inherits InteractiveBase<UiText>
+@implements IDisposable
 @inject IAuthApi Auth
 @inject IMeApi Me
 @inject AuthenticationStateProvider AuthenticationState
@@ -205,6 +206,7 @@
     /// </summary>
     private const string CodeKey = BrowserKeys.InvitationCode;
 
+    private readonly CancellationTokenSource _left = new();
     private Step _step = Step.Address;
     private string _email = "";
     private string? _invitation;
@@ -285,14 +287,21 @@
         }
     }
 
+    /// <summary>The page was left while it waited for the offer's passkey: one picked afterwards is another visit's.</summary>
+    public void Dispose()
+    {
+        _left.Cancel();
+        _left.Dispose();
+    }
+
     /// <summary>
     /// Design 6.2: the sign-in page offers a saved passkey as soon as it opens (js/lt2-passkey.js); the one the person picks signs
     /// them in here, also when it was picked before WebAssembly came.
     /// </summary>
     private async Task TakeOfferedAsync()
     {
-        var credential = await PasskeyBrowser.OfferedAsync();
-        if (credential is null || Busy)
+        var credential = await PasskeyBrowser.OfferedAsync(_left.Token);
+        if (credential is null || Busy || _left.IsCancellationRequested)
         {
             return;
         }

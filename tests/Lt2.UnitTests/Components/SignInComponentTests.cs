@@ -460,6 +460,78 @@ public sealed class SignInComponentTests : BunitContext
         module.VerifyNotInvoke("get");
     }
 
+    /// <summary>Design 6.2: a passkey picked after the page was left is another visit's; the page that is gone does nothing with it.</summary>
+    [Fact]
+    public async Task A_page_that_was_left_signs_nobody_in()
+    {
+        var module = JSInterop.SetupModule("./js/passkeys.js");
+        var offered = module.Setup<string?>("offered");
+        var signIns = 0;
+        _auth.PasskeySignIn = () =>
+        {
+            signIns++;
+            return Task.FromResult(ApiResult<SignInResponse>.Ok(new SignInResponse(false)));
+        };
+        Render<SignInFlow>(p => p.Add(f => f.PasskeyOnly, true));
+        module.VerifyInvoke("offered", 1);
+
+        await DisposeComponentsAsync();
+        offered.SetResult("{\"id\":\"x\"}");
+        await Task.Delay(100); // longer than the page would take to sign in
+
+        signIns.ShouldBe(0);
+        Services.GetRequiredService<BunitNavigationManager>().History.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// Design 6.2, 8.21: activating a staff role ends the sessions of the passkeys it removes, and the header gets the staff menu:
+    /// the list and the server's part of the page are read again, and the message stays.
+    /// </summary>
+    [Fact]
+    public void Activating_a_staff_role_reads_the_sessions_and_the_page_again()
+    {
+        SignedIn(FakeMeApi.Member with { AwaitingActivation = true });
+        var own = new SessionResponse { Id = Guid.NewGuid(), Device = "Chrome", Method = "passkey", IsCurrent = true };
+        var other = own with { Id = Guid.NewGuid(), Device = "Firefox", IsCurrent = false };
+        _me.Sessions = [own, other];
+        _me.Activate = _ =>
+        {
+            _me.Account = _me.Account! with { AwaitingActivation = false, ActiveStaffRoles = ["moderator"] };
+            _me.Sessions = [own];
+            return Task.FromResult(ApiResult.Ok());
+        };
+        var navigation = Services.GetRequiredService<BunitNavigationManager>();
+        var page = Render<AccountSecurity>();
+        page.Markup.ShouldContain("Firefox");
+
+        page.Find("#activation-code").Input("ABCD-EFGH-JKMN-PQRS");
+        page.Find("form:has(#activation-code)").Submit();
+
+        page.WaitForAssertion(() => page.FindAll("#activation-code").ShouldBeEmpty());
+        page.Markup.ShouldNotContain("Firefox");
+        page.Markup.ShouldContain("Chrome");
+        page.Markup.ShouldContain(Text("Activation.Done"));
+        navigation.History.ShouldHaveSingleItem("the page's own part is read again").Uri.ShouldBe(navigation.Uri);
+    }
+
+    /// <summary>Design 8.21: without a display name the greeting and the header show the address, so both follow a changed one.</summary>
+    [Theory]
+    [InlineData(null, "ruta.nauja@pavyzdys.test")]
+    [InlineData("Rūta M.", "Rūta M.")]
+    public void A_changed_address_is_in_the_greeting_and_the_header_unless_the_account_has_a_name(string? name, string shown)
+    {
+        SignedIn(FakeMeApi.Member with { DisplayName = name, PasskeyCount = 1, PasskeySession = true, PasskeyProvesEmailChange = true });
+        var page = Render<AccountSecurity>();
+        page.WaitForElement("#email-change-open").Click();
+        page.Find("#email-new").Input("ruta.nauja@pavyzdys.test");
+        page.Find("#email-change-form").Submit();
+        page.WaitForElement("#email-code").Input("123456");
+        page.Find("#email-confirm-form").Submit();
+
+        page.WaitForAssertion(() => _header.Names.ShouldBe([shown]));
+        page.Find("#hello-title").TextContent.ShouldBe($"Sveiki, {shown}!");
+    }
+
     /// <summary>
     /// Design 6.2: the offer's challenge ends after five minutes or when another tab asks for one; the person has chosen the
     /// passkey, so the page asks for it again itself, once, and only then says that it did not work.
@@ -1645,10 +1717,19 @@ public sealed class SignInComponentTests : BunitContext
 
         public Task<ApiResult> SendEmailProofCodeAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<ApiResult> ChangeEmailAsync(EmailChangeRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        private string? _changesTo;
 
-        public Task<ApiResult<EmailChangedResponse>> ConfirmEmailChangeAsync(EmailConfirmRequest request, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+        public Task<ApiResult> ChangeEmailAsync(EmailChangeRequest request, CancellationToken cancellationToken = default)
+        {
+            _changesTo = request.Email;
+            return Task.FromResult(ApiResult.Ok());
+        }
+
+        public Task<ApiResult<EmailChangedResponse>> ConfirmEmailChangeAsync(EmailConfirmRequest request, CancellationToken cancellationToken = default)
+        {
+            Account = Account! with { Email = _changesTo! };
+            return Task.FromResult(ApiResult<EmailChangedResponse>.Ok(new(_changesTo!)));
+        }
 
         public Task<ApiResult> RestoreEmailAsync(EmailRestoreRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 

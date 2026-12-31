@@ -63,9 +63,29 @@ public sealed class MpTakeoverTests : E2ETest
             await submit.ClickAsync();
             await page.WaitForURLAsync(new Regex("/paskyra#mp-link$"), new() { Timeout = E2ESteps.Slow });
 
-            // 4. Linked, in a passkey session, with one passkey.
-            await page.GotoAsync(Base + "/paskyra");
+            // 4. Linked, in a passkey session, with one passkey. The page opens at the MP's part, which comes with the island, after the
+            // browser has looked for it; so it does from the office's email, also when the account's answer is late.
             var linked = page.Locator("#mp-link");
+            async Task OpensAtItAsync() => await page.WaitForFunctionAsync(
+                "() => { const part = document.querySelector('#mp-link'); return part && Math.abs(part.getBoundingClientRect().top) < 150; }", null, new() { Timeout = 20_000 });
+            await OpensAtItAsync();
+            await page.GotoAsync(Base + "/metodika");
+            await page.RouteAsync("**/api/v1/me", async route =>
+            {
+                await Task.Delay(1500);
+                await route.ContinueAsync();
+            });
+            await page.GotoAsync(Base + "/paskyra#mp-link");
+            await Assertions.Expect(linked).ToHaveCountAsync(0);
+            await OpensAtItAsync();
+
+            // A reader who has scrolled meanwhile stays where they are.
+            await page.GotoAsync(Base + "/metodika");
+            await page.GotoAsync(Base + "/paskyra#mp-link");
+            await page.Mouse.WheelAsync(0, 40);
+            await Assertions.Expect(linked).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
+            (await page.EvaluateAsync<double>("() => scrollY")).ShouldBeLessThan(60);
+            await page.UnrouteAsync("**/api/v1/me");
             await Assertions.Expect(linked).ToContainTextAsync($"Tvarkote Seimo nario profilį: {Name}.", new() { Timeout = E2ESteps.Slow });
             await Assertions.Expect(page.Locator("#mp-passkey-step")).ToHaveCountAsync(0);
             await page.GotoAsync(Base + "/paskyra/saugumas");

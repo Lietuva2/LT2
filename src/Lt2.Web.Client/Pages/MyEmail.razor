@@ -119,9 +119,9 @@
     private string _code = "";
     private string? _sentTo;
 
-    /// <summary>The account's address changed: the page reads what that ended (its sessions) again.</summary>
+    /// <summary>The account's address changed to the one given: the page reads what that ended (its sessions) again.</summary>
     [Parameter]
-    public EventCallback Changed { get; set; }
+    public EventCallback<string> Changed { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -224,7 +224,7 @@
         _me = _me! with { Email = confirmed.Value!.Email };
         _step = Step.Closed;
         Info = L["EmailPart.Changed"];
-        await Changed.InvokeAsync();
+        await Changed.InvokeAsync(_me.Email);
     });
 
     /// <summary>The staff passkey once more in this session (design 6.2's ten-minute rule); false, with the message set, otherwise.</summary>

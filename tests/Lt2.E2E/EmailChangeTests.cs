@@ -24,7 +24,10 @@ public sealed partial class EmailChangeTests : E2ETest
         try
         {
             // 1. Registered and signed in by a code; the part shows the address in use, read in the browser.
+            // Without a display name, so the header shows the address (design 8.21).
             email = await PasskeyTests.RegisterAsync(page, "Rūta Mockutė");
+            await E2ESteps.SqlAsync($"update identity.profile set display_name = null where user_id = (select id from identity.\"user\" where email = '{email}')");
+            await page.ReloadAsync();
             var part = page.Locator("#email-address");
             await Assertions.Expect(part.Locator("#email-current")).ToHaveTextAsync(email, new() { Timeout = E2ESteps.Slow });
             var open = part.GetByRole(AriaRole.Button, new() { Name = "Keisti adresą" });
@@ -46,6 +49,8 @@ public sealed partial class EmailChangeTests : E2ETest
             await part.Locator("#email-confirm-submit").ClickAsync();
             await Assertions.Expect(part.Locator("#email-current")).ToHaveTextAsync(next, new() { Timeout = E2ESteps.Slow });
             await Assertions.Expect(part.GetByText("Adresas pakeistas.")).ToBeVisibleAsync();
+            await Assertions.Expect(page.Locator("#hello-title")).ToHaveTextAsync($"Sveiki, {next}!");
+            await Assertions.Expect(page.Locator("[data-account-name]")).ToHaveTextAsync([next, next]);
             (await PasskeyTests.MeAsync(page)).GetProperty("email").GetString().ShouldBe(next, "this session goes on");
 
             // 4. The old address is told, with the new one in part and the link back (its code after the "#").

@@ -124,7 +124,8 @@ back to); the staff screens `#nav-queues` … `#nav-jobs`. An MP's list is the h
 `InventedDataNotice` is; beside it the middleware reads the organisations the person represents (`IOrganisations.MineAsync`, not the closed ones), links
 under "Organizacijos" (`[data-own-organisation]`). `js/lt2-account.js` closes them (Escape, a press outside, focus leaving). The button is the person's own name (`[data-account-name]`: the display
 name, or the address while there is none), cut by CSS at 10rem; under 60rem it is `<Icon Name="person">` and the name is `#account-name` in the
-panel. `Hello` puts a saved name there through `IPageAccount.ShowNameAsync` (`lt2Account.named`). **No other member's name or address is in it**, and
+panel. `Hello` puts a saved name there, and `AccountSecurity` a changed address, through `IPageAccount.ShowNameAsync` (`lt2Account.named`); after a staff role's
+activation `AccountSecurity` reads the page again in place (`Navigation.Refresh()`), which brings `#staff-menu`. **No other member's name or address is in it**, and
 the rest of the header is the same for every member without a role apart from the antiforgery token (`NavigationTests`). A new staff screen goes on `StaffMenu`'s list. The footer, on
 every page (token pages from emails included), holds "Naršyti" (the menu's sections in its order, `MenuSections.Browse`, ids `foot-tab-…`, `foot-mps`, `foot-statistics`,
 nothing marked current; owner, 2026-11-19: no scrolling back to the top; the heading awaits a native read), "Apie"
@@ -151,7 +152,8 @@ the invented demonstration members get the consent like their others (`--demo-ap
 `js/lt2-passkey.js` (every page, a few lines) then fetches `js/passkeys.js` and calls its `offer`: a WebAuthn request with
 `mediation: "conditional"`, without the options' `timeout`, which 1Password is reported to obey. `SignInFlow PasskeyOnly` takes the picked one with
 `Passkeys.OfferedAsync` (`offered`), signs in, and on `passkey.invalid` asks again once with new options (the button's way).
-`create` and `get` end a waiting offer first (`stopOffer`); a password manager may ignore that or answer with nothing, and both are
+The page's form stands for one visit in that module: who waits is settled with null when it is left (`stopOffer`), and a picked passkey goes only to
+the taker of the same form. `create` and `get` end a waiting offer first; a password manager may ignore that or answer with nothing, and both are
 handled there. The script and the island must import the one unfingerprinted `/js/passkeys.js`, or they would not share its state.
 The options have their own limit (`RateLimitPolicies.PasskeyOptions`). Tests: `SignInComponentTests`, `RateLimitTests`, `PasskeyTests` (E2E: the
 virtual authenticator answers the offer at once, so `SignInWithPasskeyAsync` presses nothing; `PasskeyBrowser.AnswerAsync(false)` leaves it waiting).
@@ -975,7 +977,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   `BillReading`: the address of the version read (null while none is known) and its `BillDocument`s (`BillDocumentKinds`: explanatory note, bill text; `pasted` for the form's text); on a "not enough" answer,
   or a valid one with `DraftAnswer.WantsComparison` (the line "Lyginamasis variantas: reikia", or a statement naming that version),
   `DescriptionDrafting.AskAsync` (the job's and the draft's one way to ask) reads `ReadComparisonAsync` for that address (the comparison version, `MarkedText`)
-  and asks once more (`AiDraftRules.WithComparison`, which drops the note before the bill's text; an answer naming it gets the bill's text's address, `SourceAddress`);
+  and asks once more (`AiDraftRules.WithComparison`, from all that was read, not only what the first request sent; it drops the note before the bill's text; an answer naming it gets the bill's text's address, `SourceAddress`);
+  `DraftStatements.Publishable` takes claims that a document was missing out of either answer's statement;
   `AiDraftRules.Sendable` keeps them whole within 200 000 characters together (`ReadMaxLength`; pasted text 20 000,
   `SourceMaxLength`); `ClaudeDraftMapping.UserMessage` numbers them in `<document>` elements; `DraftAnswers.Read(answer, documents)` wants the title, the description, `Šaltinis: N` and
   `Paaiškinimas:` with the statement, or it is a failure. The draft (`DescriptionDraftResponse.Statement`,

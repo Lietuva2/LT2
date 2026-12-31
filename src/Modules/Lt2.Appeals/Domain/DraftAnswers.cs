@@ -83,8 +83,8 @@ internal static partial class DraftAnswers
 
         // The line that asks for the comparison version is for the server, never part of the public statement. A statement that
         // speaks of the comparison version asks for it too: an assistant that was sent none can only be saying that it lacked it.
-        var asksComparison = ComparisonLine().Match(rest);
-        var statement = AppealRules.NormaliseText((asksComparison.Success ? rest[..asksComparison.Index] : rest)[StatementLabel.Length..]);
+        var shown = ComparisonLine().Replace(rest, "");
+        var statement = AppealRules.NormaliseText(shown[StatementLabel.Length..]);
         if (statement.Length == 0 || StatementRules.Check(statement, required: true) is not null)
         {
             return DraftAnswer.Invalid("statement: " + statement.Length.ToString(CultureInfo.InvariantCulture));
@@ -92,14 +92,14 @@ internal static partial class DraftAnswers
 
         var description = AppealRules.NormaliseText(string.Join('\n', lines.Skip(empty + 1).Take(sourceLine - empty - 1)));
         return AppealRules.CheckDescription(description) is null
-            ? DraftAnswer.Valid(title, description, source, statement, asksComparison.Success || ComparisonNamed().IsMatch(statement))
+            ? DraftAnswer.Valid(title, description, source, statement, shown.Length < rest.Length || ComparisonNamed().IsMatch(statement))
             : DraftAnswer.Invalid("description: " + description.Length.ToString(CultureInfo.InvariantCulture));
     }
 
     [GeneratedRegex(@"^Šaltinis:\s*(\d{1,2})\.?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex SourceLine();
 
-    [GeneratedRegex(@"\n\s*Lyginamasis variantas:\s*reikia\.?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\n[^\S\n]*Lyginamasis variantas:[^\S\n]*reikia\.?[^\S\n]*(?=\n|$)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex ComparisonLine();
 
     [GeneratedRegex(@"lyginam\w*\s+variant", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

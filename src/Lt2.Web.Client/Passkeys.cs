@@ -17,15 +17,17 @@ internal sealed class Passkeys(IJSRuntime js) : IAsyncDisposable
 
     /// <summary>
     /// The passkey the person picks in the sign-in page's offer (design 6.2, <c>js/lt2-passkey.js</c>), whenever that is, before
-    /// this call or after it. Until then the call waits; it may never end.
+    /// this call or after it. Until then the call waits; <c>null</c> once the page has been left (<paramref name="cancellationToken"/>).
     /// </summary>
-    public async Task<string?> OfferedAsync()
+    public async Task<string?> OfferedAsync(CancellationToken cancellationToken)
     {
         try
         {
-            return await (await ModuleAsync()).InvokeAsync<string?>("offered");
+            var module = await ModuleAsync();
+            cancellationToken.ThrowIfCancellationRequested();
+            return await module.InvokeAsync<string?>("offered", cancellationToken);
         }
-        catch (JSException)
+        catch (Exception ex) when (ex is JSException or OperationCanceledException)
         {
             return null;
         }

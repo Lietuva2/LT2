@@ -25,6 +25,13 @@ public sealed class DraftAnswerTests
         (read.Kind, read.WantsComparison, read.Statement).ShouldBe((DraftAnswerKind.Valid, true, Statement));
     }
 
+    [Fact]
+    public void The_line_that_asks_for_the_comparison_version_is_not_shown_when_more_of_the_statement_follows_it()
+    {
+        var read = DraftAnswers.Read(Title + "\n\n" + Description + Tail(statement: Statement + "\nLyginamasis variantas: reikia\nPraleista: priedai."), 1);
+        (read.Kind, read.WantsComparison, read.Statement).ShouldBe((DraftAnswerKind.Valid, true, Statement + "\nPraleista: priedai."));
+    }
+
     [Theory]
     [InlineData("Perskaitytas projekto tekstas. Lyginamojo varianto nebuvo, todėl neatskirta, kurie žodžiai nauji.", true)]
     [InlineData("Aiškinamasis raštas ir lyginamasis variantas nepateikti.", true)]

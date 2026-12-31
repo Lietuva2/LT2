@@ -404,9 +404,9 @@ internal static class AiDraftRules
 
     /// <summary>
     /// The documents of the second try, after the first was "not enough" or lacked the comparison version (design 8.13): the
-    /// comparison version with the first try's documents before it. When they would pass <see cref="ReadMaxLength"/> together,
-    /// the bill's text is kept before the explanatory note, which alone was not enough. Null without
-    /// a comparison version that can be sent: there is nothing more to show the assistant.
+    /// comparison version with the bill's other <paramref name="documents"/> before it, all that were read, also one the first try had
+    /// no room for. When they would pass <see cref="ReadMaxLength"/> together, the bill's text is kept before the explanatory note,
+    /// which alone was not enough. Null without a comparison version that can be sent: there is nothing more to show the assistant.
     /// </summary>
     public static IReadOnlyList<BillDocument>? WithComparison(IReadOnlyList<BillDocument> documents, BillDocument? comparison) =>
         comparison is not null && Sendable([comparison, .. documents.OrderBy(d => d.Kind == BillDocumentKinds.BillText ? 0 : 1)]) is { Count: > 0 } sent
