@@ -56,6 +56,30 @@ public sealed class FollowerLineTests : BunitContext
         button.WaitForAssertion(() => button.Find("#followers-count").TextContent.ShouldBe("Sekėjai: 2"));
     }
 
+    /// <summary>Design 8.34.3 (owner, 2026-12-31): the page offers to install the site right after "Sekti" on a bill, not after "Nebesekti" or another thing's.</summary>
+    [Theory]
+    [InlineData("bill", "FollowBillAsync", false, 1)]
+    [InlineData("bill", "UnfollowBillAsync", true, 0)]
+    [InlineData("organisation", "FollowOrganisationAsync", false, 0)]
+    public void Following_a_bill_offers_to_install_the_site(string kind, string call, bool following, int offers)
+    {
+        Services.AddLt2ClientComponents();
+        var follows = DispatchProxy.Create<IFollowsApi, ApiFake>();
+        ((ApiFake)(object)follows).On("GetFollowingAsync", ApiResult<FollowingResponse>.Ok(new FollowingResponse(following)));
+        ((ApiFake)(object)follows).On(call, ApiResult.Ok());
+        Services.AddSingleton(follows);
+        Services.AddSingleton(DispatchProxy.Create<IProfilesApi, ApiFake>());
+        AddBillState();
+        AddAuthorization().SetAuthorized("ruta.mockute@pavyzdys.test");
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
+        JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var button = Render<FollowButton>(p => p.Add(c => c.Kind, kind).Add(c => c.Key, "raktas"));
+        button.Find($"#follow-toggle-{kind}").Click();
+        button.WaitForAssertion(() => button.Find($"#follow-toggle-{kind}").GetAttribute("aria-pressed").ShouldBe(following ? "false" : "true"));
+        button.WaitForAssertion(() => JSInterop.Invocations.Count(i => i.Identifier == "lt2Install.followed").ShouldBe(offers));
+    }
+
     /// <summary>
     /// Owner, 2026-11-17: one compact line: "Sekti", "Sekėjai: n" and one hint, "Kas yra sekimas?", which says what the emails
     /// are about for the kind, that nobody sees who follows and what the number is; the sentence no longer stands beside the

@@ -103,6 +103,9 @@
                     <ShareButton Path="@($"/seimas/{Uri.EscapeDataString(b.Number)}")" Title="@($"{b.Number} · {preview.Title}")" />
                 </div>
             </div>
+            <AuthorizeView>
+                <Lt2.Web.Components.Layout.InstallOffer />
+            </AuthorizeView>
         </div>
 
         <div class="@(HasVoting ? "bill-grid" : "stack stack--loose")">

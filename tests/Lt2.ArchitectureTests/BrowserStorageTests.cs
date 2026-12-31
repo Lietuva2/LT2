@@ -8,7 +8,7 @@ namespace Lt2.ArchitectureTests;
 /// <summary>
 /// Design 8.22.1: nothing that is not strictly necessary is kept in the browser, and the privacy notice lists it all. The
 /// end-to-end storage test reads the browser; this one reads the code, so a script that starts storing something fails before
-/// any browser runs: only the theme's two scripts touch local storage (with <see cref="BrowserKeys.Theme"/>), only the script that
+/// any browser runs: only the theme's two scripts (with <see cref="BrowserKeys.Theme"/>) and the offer to install the site (<see cref="BrowserKeys.InstallOffer"/>) touch local storage, only the script that
 /// takes what a link carries after the <c>#</c>, the sign-in steps, which read and remove it, and the page confirming one's identity was started from (<see cref="IdentityOrigin"/>) touch session storage (with
 /// <see cref="BrowserKeys.Landing"/> and <see cref="BrowserKeys.InvitationCode"/>), and no script writes a cookie.
 /// </summary>
@@ -27,10 +27,10 @@ public sealed partial class BrowserStorageTests
                 && !f.FullName.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
 
     [Fact]
-    public void Only_the_theme_scripts_the_invitation_script_and_the_pages_that_lead_back_use_the_browsers_storage()
+    public void Only_the_theme_scripts_the_install_offer_the_invitation_script_and_the_pages_that_lead_back_use_the_browsers_storage()
     {
         var users = Sources().Where(f => Storage().IsMatch(StripComments(File.ReadAllText(f.FullName)))).Select(f => f.Name).Order(StringComparer.Ordinal).ToList();
-        users.ShouldBe(["IdentityOrigin.cs", "SignInFlow.razor", "lt2-invitation.js", "lt2-theme-blazor.js", "lt2-theme.js"]);
+        users.ShouldBe(["IdentityOrigin.cs", "SignInFlow.razor", "lt2-install.js", "lt2-invitation.js", "lt2-theme-blazor.js", "lt2-theme.js"]);
     }
 
     /// <summary>
@@ -55,6 +55,17 @@ public sealed partial class BrowserStorageTests
             Regex.Matches(script, @"'(lt2[^']*)'").Select(m => m.Groups[1].Value).Distinct().ShouldBe([BrowserKeys.Theme], name);
             script.ShouldNotContain("sessionStorage");
         }
+    }
+
+    /// <summary>Design 8.34.3: that the offer was closed, and nothing else; the script asks the site and others nothing.</summary>
+    [Fact]
+    public void The_install_script_keeps_only_that_its_offer_was_closed()
+    {
+        var script = StripComments(File.ReadAllText(Path.Combine(Root.FullName, "src", "Lt2.Web", "wwwroot", "js", "lt2-install.js")));
+        Regex.Match(script, @"KEY = '([^']*)'").Groups[1].Value.ShouldBe(BrowserKeys.InstallOffer);
+        Regex.Matches(script, @"(localStorage|sessionStorage)\.\w+\([^)]*\)").Select(m => m.Value)
+            .ShouldBe(["localStorage.getItem(KEY)", "localStorage.setItem(KEY, 'closed')"]);
+        Regex.IsMatch(script, @"\b(fetch|XMLHttpRequest|WebSocket|sendBeacon|import)\b").ShouldBeFalse();
     }
 
     [Fact]

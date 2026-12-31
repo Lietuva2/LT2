@@ -33,6 +33,7 @@ internal static class BrowserStorage
         (AntiforgeryCookieName, Cookie, "Antiforgery"),
         (IdentityModule.DeviceCookieName, Cookie, "Device"),
         (BrowserKeys.Theme, Local, "Theme"),
+        (BrowserKeys.InstallOffer, Local, "InstallOffer"),
         (BrowserKeys.FrameworkResourceHash, Local, "Framework"),
         (BrowserKeys.Landing, Session, "Landing"),
         (BrowserKeys.InvitationCode, Session, "InvitationCode"),

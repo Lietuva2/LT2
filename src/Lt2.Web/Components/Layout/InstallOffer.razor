@@ -1,0 +1,17 @@
+@inject IStringLocalizer<PageText> T
+@inject IStringLocalizer<Lt2.Web.Client.UiText> U
+@inject Lt2.Web.Services.PhoneNoticeOffer Notices
+
+@* Design 8.34.3 (owner, 2026-12-31): one line under a bill's title, right after the person pressed "Sekti" on a phone or a tablet
+   where the site is not installed. Served hidden to every member; js/lt2-install.js shows it, and never again in this browser
+   once it was closed or its button pressed. An iPhone shows notifications only of a site on its home screen, so its line says that where the
+   site has them. *@
+<div class="live" role="status">
+    <div class="note note--quiet install-offer" id="install-offer" data-install-offer hidden>
+        <p data-install-for="apple" hidden>@T[Notices.On ? "Install.Offer.Apple.Notices" : "Install.Offer.Apple"]</p>
+        <p data-install-for="android" hidden>@T["Install.Offer.Android"]</p>
+        <button type="button" class="toast__close" data-install-close aria-label="@U["Messages.Close"]" title="@U["Messages.Close"]"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+        <button type="button" class="btn btn--plain btn--compact" data-install data-install-for="apple" hidden>@T["Install.Button.Apple"]</button>
+        <button type="button" class="btn btn--plain btn--compact" data-install data-install-for="android" hidden>@T["Install.Button.Android"]</button>
+    </div>
+</div>

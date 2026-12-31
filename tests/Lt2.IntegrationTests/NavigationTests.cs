@@ -106,7 +106,9 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
         LinksOf(headers[0], "account-menu").ShouldBe(AccountLinks);
         headers[0].ShouldNotContain("staff-menu");
         headers[0].ShouldNotContain("moderavimas");
-        headers[0].ShouldNotContain(" hidden>", customMessage: "the menu opens whole: nothing in it waits for the browser");
+        // Only a phone's browser can tell whether the site can be installed there (design 8.34.3): that item shows as the page starts.
+        headers[0].Replace("<li data-install-item hidden>", "", StringComparison.Ordinal)
+            .ShouldNotContain(" hidden>", customMessage: "the menu opens whole: nothing in it waits for the browser");
     }
 
     /// <summary>Owner, 2026-12-31 (design 8.21): "Moderavimas" is a menu item of its own, in the page as served, only in a staff session.</summary>
@@ -188,6 +190,26 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
 
         await Database.ExecuteAsync("UPDATE appeals.organisation SET status = 'closed', closed_at = now() WHERE slug = @s", ("s", slug));
         (await HeaderAsync(representative, "/metodika")).ShouldNotContain("data-own-organisation");
+    }
+
+    /// <summary>
+    /// Design 8.34.3 (owner, 2026-12-31): the way to install the site is served to a member only, hidden until js/lt2-install.js finds a
+    /// phone where it can be installed: the item in their menu and the steps on every page, the line on a bill's.
+    /// </summary>
+    [Fact]
+    public async Task The_way_to_install_the_site_is_served_hidden_and_to_members_only()
+    {
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        using var visitor = NewBrowser();
+        foreach (var path in new[] { "/seimas/XVP-0412", "/metodika" })
+        {
+            var html = await member.Client.GetStringAsync(path);
+            html.ShouldContain("<li data-install-item hidden>");
+            html.ShouldContain("<dialog class=\"dialog\" id=\"install-steps\"");
+            html.Contains("id=\"install-offer\" data-install-offer hidden>", StringComparison.Ordinal).ShouldBe(path != "/metodika", path);
+            (await visitor.Client.GetStringAsync(path)).ShouldNotContain("data-install", customMessage: path);
+        }
     }
 
     /// <summary>Owner, 2026-12-31 (design 8.21, 8.5.7): an MP's own list is an item of the header, for nobody else; in a staff session, which has "Moderavimas" there, it is in the account item.</summary>
@@ -459,6 +481,7 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
             ("__Host-lt2.af", "cookie"),
             ("__Host-lt2.device", "cookie"),
             ("lt2-theme", "local"),
+            ("lt2-install", "local"),
             ("blazor-resource-hash:Lt2.Web.Client", "local"),
             ("lt2.return-path", "session"),
             ("lt2.invitation-code", "session"),

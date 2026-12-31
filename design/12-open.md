@@ -255,7 +255,7 @@ for the lawyer).
 7. What became of a supported proposal is told without the proposal's title, so a locked screen does not name what the person supports.
    If no: with the title, as the email has it.
 
-To check before it is relied on: a real iPhone (added to the home screen), from the trial. On a real Android phone installing
+To check before it is relied on: a real iPhone (added to the home screen, by the steps of 8.34.3), and the phone's own install window opened by "Įdiegti" on a real Android phone, from the trial. On a real Android phone installing
 the site and the first notification work (owner, 2026-12-27).
 
 **8.25 Public profiles.**
@@ -337,7 +337,7 @@ the site and the first notification work (owner, 2026-12-27).
   the settings (`AppealUi` `Admin.*identity*`) and the privacy notice (`LegalText` `Privacy.Identity*`, `Privacy.Data.1`).
 - 8.34: phone notifications: the sheet (`AppealUi` `Phone.*`), the list of what to be told (`AppealUi` `Follows.Emails`, `Follows.Notices.*`), the notifications (`EmailTemplates` `Push.*`), the refusals (`ProblemText`
   `push.*`), and the privacy notice (`LegalText` `Privacy.Data.Fact13.*`, `Privacy.Others.4`, `Privacy.Retention.Fact12.*`,
-  `Privacy.Rights.Fact5.Value`, `Storage.PushWorker.*`, `Storage.Kind.worker`).
+  `Privacy.Rights.Fact5.Value`, `Storage.PushWorker.*`, `Storage.Kind.worker`), and installing the site (`PageText` `Install.*`, `LegalText` `Storage.InstallOffer.*`).
 - 8.3: an argument waiting for a moderator, as its author sees it: "Laukia moderatoriaus." and "Argumentas bus ištrintas." (`AppealUi`
   `Reasons.Waiting`, `Reasons.WithdrawWaiting`).
 - 8.14.14: an organisation's invitation: "Kad galėtumėte priimti kvietimą, prisijunkite arba registruokitės." and, beside the link one

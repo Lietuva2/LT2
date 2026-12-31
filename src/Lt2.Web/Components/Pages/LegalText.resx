@@ -206,6 +206,8 @@
   <data name="Storage.Device.Lifetime" xml:space="preserve"><value>Metus nuo paskutinio prisijungimo; lieka ir atsijungus. Pamiršti naršyklę galite paskyros puslapyje.</value></data>
   <data name="Storage.Theme.Purpose" xml:space="preserve"><value>Pasirinkta tema (šviesi ar tamsi), tik kai ją pasirenkate.</value></data>
   <data name="Storage.Theme.Lifetime" xml:space="preserve"><value>Kol vėl pasirenkate automatinę temą arba išvalote naršyklės duomenis.</value></data>
+  <data name="Storage.InstallOffer.Purpose" xml:space="preserve"><value>Kad siūlymo įdiegti svetainę telefone neberodytume, kai jį uždarote ar paspaudžiate.</value></data>
+  <data name="Storage.InstallOffer.Lifetime" xml:space="preserve"><value>Kol išvalote naršyklės duomenis.</value></data>
   <data name="Storage.Framework.Purpose" xml:space="preserve"><value>Svetainės programos versija (jos failų santrauka), kad kitas puslapis žinotų, ar programa jau įkelta. Ją įrašo pati programa, kai puslapyje yra interaktyvių dalių; apie jus nieko nesako.</value></data>
   <data name="Storage.Framework.Lifetime" xml:space="preserve"><value>Kol išvalote naršyklės duomenis; pasikeitus programai pakeičiama.</value></data>
   <data name="Storage.Landing.Purpose" xml:space="preserve"><value>Puslapis, į kurį grįšite prisijungę, užsiregistravę ar patvirtinę tapatybę.</value></data>

@@ -48,6 +48,8 @@
                    passkey comes back to this one. *@
                 <li><a href="@Lt2.Api.Contracts.Me.StaffSessionPage.Link("/" + Navigation.ToBaseRelativePath(Navigation.Uri))" id="nav-staff-key">@T["Nav.StaffKey"]</a></li>
             }
+            @* Design 8.34.3 (owner, 2026-12-31): shown by js/lt2-install.js on a phone or a tablet where the site is not installed. *@
+            <li data-install-item hidden><button type="button" id="nav-install" data-install>@T["Install.Menu"]</button></li>
             <li><SignOutForm /></li>
         </ul>
     </div>

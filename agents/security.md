@@ -122,7 +122,7 @@ code review.
 - **Nothing non-essential in the browser (design 8.22.1), so no cookie banner.** No third-party analytics, no third-party script, font or
   embed, no advertising or measurement cookie. What the site keeps is one list, `Security/BrowserStorage.Inventory` (the
   session, the passkey step, the request-forgery and the known-browser cookies; `lt2-theme` in local storage once a theme is
-  chosen; the framework's `blazor-resource-hash:Lt2.Web.Client` in local storage (`BrowserKeys.FrameworkResourceHash`);
+  chosen; `lt2-install` there once the offer to install the site was answered (design 8.34.3); the framework's `blazor-resource-hash:Lt2.Web.Client` in local storage (`BrowserKeys.FrameworkResourceHash`);
   `lt2.return-path` and `lt2.invitation-code` in session storage, `Lt2.Web.Client/BrowserKeys`; both are written
   by `js/lt2-invitation.js`, which takes a link's `#kodas=` and `#tikslas=` on any page, design 8.11.5, and read and removed by `SignInFlow`; `IdentityOrigin` alone
   writes and reads a marked `lt2.return-path` while a person is at the identity provider, design 6.2). The privacy notice's

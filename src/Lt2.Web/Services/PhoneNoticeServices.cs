@@ -29,6 +29,12 @@ internal sealed class PhoneNoticeReads(IPushNotices push, IHttpContextAccessor a
     }
 }
 
+/// <summary>Whether the site offers phone notifications at all (design 8.34.4), for a server-rendered text that would name them.</summary>
+public sealed class PhoneNoticeOffer(IPushNotices push)
+{
+    public bool On => push.PublicKey is not null;
+}
+
 /// <summary>Server-side <see cref="IPhoneNoticesApi"/> (design 8.34) for the prerendered island, as the signed-in person of the request.</summary>
 internal sealed class ServerPhoneNoticesApi(PhoneNoticeReads reads, ErrorMapper errors) : IPhoneNoticesApi
 {

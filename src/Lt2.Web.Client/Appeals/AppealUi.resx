@@ -1184,7 +1184,7 @@
   <data name="Phone.Blocked" xml:space="preserve"><value>Šioje naršyklėje „Lietuva 2.0“ pranešimai užblokuoti. Leiskite juos naršyklės ar telefono nustatymuose ir vėl atverkite šį puslapį.</value></data>
   <data name="Phone.Unsupported" xml:space="preserve"><value>Ši naršyklė pranešimų rodyti negali. Atverkite šį puslapį telefone, „Chrome“, „Firefox“ ar „Safari“ naršyklėje.</value></data>
   <data name="Phone.HomeScreen" xml:space="preserve"><value>„iPhone“ ir „iPad“ rodo tik tų svetainių pranešimus, kurios pridėtos į pradžios ekraną:</value></data>
-  <data name="Phone.HomeScreen.1" xml:space="preserve"><value>Naršyklėje paspauskite „Share“ (kvadratas su rodykle aukštyn) ir pasirinkite „Add to Home Screen“ (pridėti į pradžios ekraną).</value></data>
+  <data name="Phone.HomeScreen.1" xml:space="preserve"><value>Naršyklėje paspauskite „Share“ (kvadratas su rodykle aukštyn) ir pasirinkite „Add to Home Screen“ (pridėti į pradžios ekraną). Jei „Share“ nematote, jis yra naršyklės meniu.</value></data>
   <data name="Phone.HomeScreen.2" xml:space="preserve"><value>Atverkite „Lietuva 2.0“ iš pradžios ekrano ir prisijunkite.</value></data>
   <data name="Phone.HomeScreen.3" xml:space="preserve"><value>Paskyroje, dalyje „Sekimas ir laiškai“, įjunkite pranešimus.</value></data>
   <data name="Phone.Others" xml:space="preserve"><value>Kiti jūsų įrenginiai</value></data>
