@@ -100,8 +100,7 @@ internal sealed class DescriptionSummaries(
             }
 
             var reading = await texts.ReadAsync(bill.Number, cancellationToken);
-            reading = reading with { Documents = AiDraftRules.Sendable(reading.Documents) };
-            if (reading.Documents.Count == 0)
+            if (AiDraftRules.Sendable(reading.Documents).Count == 0)
             {
                 // Over-long text is not cut (design 8.11.4); like a missing one, it waits seven days. A bill whose address nobody
                 // knows yet waits one: the address may come with the next agenda.

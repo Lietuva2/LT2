@@ -5,6 +5,7 @@
 @inject IAuthApi Auth
 @inject PhoneBrowser Phone
 @inject Passkeys PasskeyBrowser
+@inject IPageAccount Header
 
 @* "Saugumas ir duomenys" (design 8.21): the email address (design 6.2, #email-address), passkeys, a granted staff role's
    activation (design 6.2), sessions, known browsers
@@ -23,7 +24,7 @@ else
         <h2 class="visually-hidden" id="security-title">@L["Parts.Security"]</h2>
 
         @* Design 6.2: the address in use (read in the browser only) and "Keisti adresą"; a change ends the other sessions. *@
-        <MyEmail Changed="ReloadSessionsAsync" />
+        <MyEmail Changed="EmailChangedAsync" />
 
         @* Design 6.2: confirming one's identity; nothing where the site does not offer it. *@
         <MyIdentity Changed="ReloadMeAsync" />
@@ -272,13 +273,25 @@ else
 
         _activationCode = "";
         Info = L["Activation.Done"];
-        await ReloadMeAsync();
+        await ReloadSessionsAsync();
+
+        // The role removed the other passkeys with their sessions, and the header has the staff menu from now on: the server's part
+        // of the page is read again in place, this island and its message stay.
+        Navigation.Refresh();
     });
 
     private async Task ReloadSessionsAsync()
     {
         Sessions = await LoadSessionsAsync();
         await ReloadMeAsync();
+    }
+
+    /// <summary>The other sessions ended, and without a display name the greeting and the header's account item show the address (design 8.21).</summary>
+    private async Task EmailChangedAsync(string email)
+    {
+        Me = Me! with { Email = email };
+        await ReloadSessionsAsync();
+        await Header.ShowNameAsync(Me.DisplayName ?? Me.Email);
     }
 
     private Task EndSessionAsync(Guid id) => RunAsync(async () =>

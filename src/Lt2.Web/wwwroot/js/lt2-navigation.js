@@ -16,7 +16,8 @@
  *   - on a link whose fragment the patched page does not show yet, goes there when it does: a signed-in member's islands
  *     bring an argument or a comment further down the list, or open its discussion, only after the page is patched
  *     (design 8.33.7), when Blazor has already looked for it. A reader who scrolls or presses something meanwhile wins. So too
- *     when an island leads to another page itself (back from confirming one's identity, design 6.2);
+ *     when an island leads to another page itself (back from confirming one's identity, design 6.2), and when the page was loaded
+ *     in full by a link that names such a part (an email's, or the end of taking over an MP's profile), not by Back or a reload;
  *   - on Back or Forward to the page still in the document, pressed before the next one has come, asks Blazor for that page
  *     again when its address has a fragment: Blazor takes the step for one within the page, does nothing, and the next
  *     page then came in under this one's address (owner, 2026-12-27);
@@ -36,8 +37,9 @@
 
   var showTimer = 0;
   var giveUpTimer = 0;
-  // How long an island may take to show what the link leads to.
+  // How long an island may take to show what the link leads to; longer on the visit's first page, where WebAssembly itself is fetched first.
   var ARRIVES = 5000;
+  var FIRST_ARRIVES = 30000;
 
   var toTop = false;
   var toFragment = false;
@@ -87,7 +89,12 @@
 
   // The part of the page the address names; a link's parameters may stand after it: until lt2-invitation.js has taken them, or as long as the visit (confirming one's identity).
   function part() {
-    return decodeURIComponent(window.location.hash.slice(1).split('&')[0]);
+    var name = window.location.hash.slice(1).split('&')[0];
+    try {
+      return decodeURIComponent(name);
+    } catch (e) {
+      return name; // not written as an address is: no part of a page has that name
+    }
   }
 
   function place() {
@@ -107,14 +114,26 @@
       return;
     }
 
+    awaitFragment(ARRIVES, false);
+  }
+
+  // The page as it was loaded: the browser has been at the part if the page has it, so only one still to come is waited for.
+  function waitOnArrival() {
+    var entry = window.performance.getEntriesByType('navigation')[0];
+    if (window.location.hash.length <= 1 || !entry || entry.type !== 'navigate' || window.scrollY > 1 || fragment()) return;
+    awaitFragment(FIRST_ARRIVES, true);
+  }
+
+  // fromTop: the reader stands at the top until then; one who has moved in any way (the scrollbar too) is left where they are.
+  function awaitFragment(time, fromTop) {
     var awaited = place();
     var observer = new MutationObserver(function () {
       var el = place() === awaited ? fragment() : null;
       if (!el && place() === awaited) return;
       stopWaiting();
-      if (el) el.scrollIntoView();
+      if (el && !(fromTop && window.scrollY > 1)) el.scrollIntoView();
     });
-    var timer = window.setTimeout(function () { stopWaiting(); }, ARRIVES);
+    var timer = window.setTimeout(function () { stopWaiting(); }, time);
     var acts = ['wheel', 'touchmove', 'keydown', 'pointerdown'];
     stopWaiting = function () {
       stopWaiting = null;
@@ -180,7 +199,10 @@
     return Array.from(document.querySelectorAll('body script[src]'), function (script) { return script.src; });
   }
 
-  document.addEventListener('DOMContentLoaded', function () { ran = new Set(pageScripts()); });
+  document.addEventListener('DOMContentLoaded', function () {
+    ran = new Set(pageScripts());
+    waitOnArrival();
+  });
 
   function fromAnotherVersion() {
     return ran !== null && pageScripts().some(function (src) { return !ran.has(src); });

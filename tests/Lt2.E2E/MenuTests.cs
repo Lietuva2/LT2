@@ -113,6 +113,52 @@ public sealed class MenuTests : E2ETest
         visitor.ConsoleErrors.ShouldBeEmpty();
     }
 
+    /// <summary>Design 8.21: one's organisations are told apart by their whole names; the menu never scrolls sideways.</summary>
+    [E2EFact]
+    public async Task Long_names_of_organisations_wrap_in_the_account_menu()
+    {
+        await using var member = await PasskeyBrowser.StartAsync("native", 1280, 900);
+        var page = member.Page;
+        await PasskeyTests.RegisterAsync(page, "Meniu Narė");
+        foreach (var width in new[] { 864, 1280 })
+        {
+            await page.SetViewportSizeAsync(width, 900);
+            await page.GotoAsync(E2ESteps.Base + "/metodika");
+
+            // As AccountMenu.razor writes them: two names of 120 characters that differ only at their ends.
+            var problem = await page.EvaluateAsync<string?>(
+                """
+                () => {
+                  const menu = document.querySelector('#account-menu');
+                  menu.open = true;
+                  const after = menu.querySelector('a[href="/paskyra/organizacijos"]').closest('li');
+                  const start = 'Lietuvos savivaldybių viešųjų paslaugų naudotojų ir bendruomenių asociacijų sąjungos ';
+                  for (const end of ['Kauno skyrius', 'Alytaus skyrius']) {
+                    const item = document.createElement('li');
+                    item.className = 'account__sub';
+                    const link = item.appendChild(document.createElement('a'));
+                    link.href = '/o/' + end.length;
+                    link.dataset.ownOrganisation = '';
+                    link.textContent = (start + 'x'.repeat(120)).slice(0, 119 - end.length) + ' ' + end;
+                    after.after(item);
+                  }
+                  const panel = menu.querySelector('.account__panel');
+                  if (panel.scrollWidth > panel.clientWidth) return 'the menu scrolls sideways';
+                  const right = panel.getBoundingClientRect().right;
+                  for (const link of panel.querySelectorAll('[data-own-organisation]')) {
+                    const range = document.createRange();
+                    range.selectNodeContents(link);
+                    if (range.getBoundingClientRect().right > right) return 'a name is cut';
+                    link.focus();
+                    if (document.activeElement !== link || !menu.open) return 'a link cannot be reached';
+                  }
+                  return null;
+                }
+                """);
+            problem.ShouldBeNull($"at {width} px");
+        }
+    }
+
     [E2EFact]
     public async Task For_a_member_the_menu_and_the_phones_bar_fit_in_both_themes()
     {

@@ -14,26 +14,31 @@ export function isSupported() {
 
 // One request at a time: a browser refuses a second one while the sign-in page's offer waits, so every other request ends it first.
 export async function create(optionsJson) {
-  stopOffer();
+  endRequest();
   const publicKey = PublicKeyCredential.parseCreationOptionsFromJSON(JSON.parse(optionsJson));
   return serialize(await navigator.credentials.create({ publicKey }));
 }
 
 export async function get(optionsJson) {
-  stopOffer();
+  endRequest();
   const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(JSON.parse(optionsJson));
   return serialize(await navigator.credentials.get({ publicKey }));
 }
 
 // The sign-in page's offer (design 6.2; js/lt2-passkey.js): a request that waits, showing nothing itself, until the person picks a
 // saved passkey in the address field's suggestions or in the password manager's window.
+// The page's form (data-passkey-offer) stands for one visit of the sign-in page: this module outlives the page under enhanced
+// navigation, so a picked passkey goes only to the one who waits on the same visit.
 let waiting = null; // the offer's AbortController while it waits
-let answer = null; // a picked passkey nobody has taken yet
-let taker = null; // who waits for one: offered()'s resolve
+let answer = null; // a picked passkey nobody has taken yet: { form, json }
+let taker = null; // who waits for one: { form, resolve }, from offered()
+
+const formNow = () => document.querySelector("form[data-passkey-offer]");
 
 // ask(signal) resolves to the options' JSON, or to null when there are none to be had: then nothing is offered.
 export async function offer(ask) {
   stopOffer();
+  const form = formNow();
   const own = new AbortController();
   waiting = own;
   try {
@@ -51,11 +56,11 @@ export async function offer(ask) {
     // A password manager may answer a request that has been ended, or answer with nothing when its window is closed.
     if (!credential || own.signal.aborted) return;
     const json = serialize(credential);
-    if (taker) {
-      taker(json);
+    if (taker?.form === form) {
+      taker.resolve(json);
       taker = null;
     } else {
-      answer = json;
+      answer = { form, json };
     }
   } catch {
     // Ended, refused or offline: the address and the passkey button are still there.
@@ -64,23 +69,36 @@ export async function offer(ask) {
   }
 }
 
+// Ends the offer and, when its page has been left, whoever waited there (with null). One who already waits on the page that is
+// there now keeps waiting: an island may start before its page's offer does.
 export function stopOffer() {
+  endRequest();
+  if (taker && taker.form !== formNow()) {
+    taker.resolve(null);
+    taker = null;
+  }
+}
+
+function endRequest() {
   waiting?.abort();
   waiting = null;
   answer = null;
 }
 
-// The passkey picked in the offer, now or when it is; the newest caller gets it, an earlier one gets null.
+// The passkey picked in this page's offer, now or when it is; the newest caller gets it, an earlier one gets null, and so does one
+// whose page is left.
 export function offered() {
-  taker?.(null);
+  taker?.resolve(null);
   taker = null;
-  if (answer) {
-    const json = answer;
+  const form = formNow();
+  if (!form) return null;
+  if (answer?.form === form) {
+    const { json } = answer;
     answer = null;
     return json;
   }
 
-  return new Promise((resolve) => { taker = resolve; });
+  return new Promise((resolve) => { taker = { form, resolve }; });
 }
 
 function serialize(credential) {

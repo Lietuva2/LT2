@@ -594,6 +594,106 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
         }
     }
 
+    /// <summary>
+    /// Design 8.13: the public note never says that the comparison version was missing, whichever answer is stored: the first one, when the
+    /// second is not a description, or a second one that denies what it was sent. A note that names what was read stays as written.
+    /// </summary>
+    [Fact]
+    public async Task The_public_note_never_says_that_a_document_was_missing()
+    {
+        await FreshAsync();
+        using var admin = await StaffMembers.SharedAsync(Summaries, Database, "administrator");
+        await admin.Browser.SetSettingAsync("Ai:SummariesPerDay", 5);
+        const string Claim = "Perskaitytas projekto tekstas. Lyginamojo varianto nebuvo, todėl neatskirta, kurie žodžiai nauji.";
+        const string Read = "Perskaitytas lyginamasis variantas. Praleista: Vyriausybės argumentai.";
+        static string Answer(string bill, string statement) => SummaryAssistant.Title(bill) + "\n\n" + SummaryAssistant.Summary(bill) + "\n\nŠaltinis: 1\nPaaiškinimas: " + statement;
+        try
+        {
+            foreach (var bill in Bills)
+            {
+                Summaries.Texts[bill] = [FakeBillTexts.Note(bill), FakeBillTexts.Text(bill)];
+                Summaries.TextSource.Comparisons[bill] = FakeBillTexts.Comparison(bill);
+                Summaries.Assistant.Answers[bill] = Answer(bill, Claim) + "\nLyginamasis variantas: reikia";
+            }
+
+            Summaries.Assistant.AnswersWithComparison[AppealSteps.TaxBill] = "Netinkamas atsakymas";
+            Summaries.Assistant.AnswersWithComparison[AppealSteps.SecondBill] = Answer(AppealSteps.SecondBill, "Lyginamasis variantas nepateiktas. Praleista: Vyriausybės argumentai.");
+            Summaries.Assistant.AnswersWithComparison[AppealSteps.ThirdBill] = Answer(AppealSteps.ThirdBill, Read);
+
+            (await RunAsync(Summaries)).ShouldBe(new SummaryRun("done", 3, 3), "a bill counts once in the daily number");
+
+            (await StatementAsync(AppealSteps.TaxBill)).ShouldBe("Perskaitytas projekto tekstas.");
+            (await StatementAsync(AppealSteps.SecondBill)).ShouldBe(
+                "Perskaityta: aiškinamasis raštas, projekto tekstas, lyginamasis variantas. Praleista: Vyriausybės argumentai.");
+            (await StatementAsync(AppealSteps.ThirdBill)).ShouldBe(Read);
+
+            // A moderator's draft goes the same way.
+            using var drafted = await admin.Browser.PostAsync(AppealRoutes.DescriptionDraftOf(AppealSteps.TaxBill), new DescriptionDraftRequest { SourceText = "" });
+            (await drafted.ReadAsync<DescriptionDraftResponse>()).Statement.ShouldBe("Perskaitytas projekto tekstas.");
+        }
+        finally
+        {
+            await admin.Browser.SetSettingAsync("Ai:SummariesPerDay", 30);
+            Summaries.Texts.Clear();
+            Summaries.TextSource.Comparisons.Clear();
+            Summaries.Assistant.Answers.Clear();
+            Summaries.Assistant.AnswersWithComparison.Clear();
+            await FreshAsync();
+        }
+
+        Task<string?> StatementAsync(string bill) => Database.ScalarAsync<string?>(
+            "SELECT r.new_value FROM appeals.revision r JOIN appeals.bill_record b ON b.id = r.entity_id WHERE b.bill_number = @b AND r.field = 'statement'", ("b", bill));
+    }
+
+    /// <summary>
+    /// Design 8.13: the bill's text that did not fit beside a long explanatory note is sent with the comparison version, in the note's place;
+    /// each answer's number names a document of its own request.
+    /// </summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task The_second_try_has_the_bill_s_text_the_first_had_no_room_for(bool answers)
+    {
+        var bill = AppealSteps.ThirdBill;
+        await FreshAsync();
+        using var moderator = await StaffMembers.SharedAsync(Summaries, Database, "moderator");
+        static string Answer(string bill, int source) => SummaryAssistant.Title(bill) + "\n\n" + SummaryAssistant.Summary(bill) + SummaryAssistant.Tail(bill, source);
+        try
+        {
+            Summaries.Texts[bill] =
+            [
+                FakeBillTexts.Note(bill) with { Text = new string('a', 140_000) },
+                FakeBillTexts.Text(bill) with { Text = new string('b', 90_000) },
+            ];
+            Summaries.TextSource.Comparisons[bill] = FakeBillTexts.Comparison(bill) with { Text = new string('l', 50_000) };
+            Summaries.Assistant.Answers[bill] = Answer(bill, 1) + "\nLyginamasis variantas: reikia";
+            Summaries.Assistant.AnswersWithComparison[bill] = answers ? Answer(bill, 1) : "Netinkamas atsakymas";
+            var address = answers ? FakeBillTexts.Text(bill).Address : FakeBillTexts.Note(bill).Address;
+
+            var asked = Summaries.Assistant.Asked.Count;
+            using (var drafted = await moderator.Browser.PostAsync(AppealRoutes.DescriptionDraftOf(bill), new DescriptionDraftRequest { SourceText = "" }))
+            {
+                (await drafted.ReadAsync<DescriptionDraftResponse>()).DescriptionUrl.ShouldBe(address);
+            }
+
+            (await RunAsync(Summaries)).Made.ShouldBe(1);
+            (await moderator.Browser.RecordAsync(bill)).DescriptionUrl.ShouldBe(address);
+
+            string[][] twice = [[BillDocumentKinds.ExplanatoryNote], [BillDocumentKinds.BillText, BillDocumentKinds.Comparison]];
+            var requests = Summaries.Assistant.Asked.Skip(asked).Where(a => a.BillNumber == bill).ToList();
+            requests.Select(a => a.Documents.Select(d => d.Kind).ToArray()).ShouldBe([.. twice, .. twice], "the draft's two requests and the job's");
+            requests.ShouldAllBe(a => a.Documents.Sum(d => d.Text.Length) <= 200_000);
+        }
+        finally
+        {
+            Summaries.Texts.Clear();
+            Summaries.TextSource.Comparisons.Clear();
+            Summaries.Assistant.Answers.Clear();
+            Summaries.Assistant.AnswersWithComparison.Clear();
+            await FreshAsync();
+        }
+    }
+
     [Fact]
     public async Task A_bill_without_an_address_is_tried_again_the_next_day_and_described_once_it_has_one()
     {

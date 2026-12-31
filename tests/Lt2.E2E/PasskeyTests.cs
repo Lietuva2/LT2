@@ -96,6 +96,87 @@ public sealed partial class PasskeyTests : E2ETest
         answers.ShouldBe([400, 200]);
     }
 
+    /// <summary>
+    /// Design 6.2: the sign-in page left by a link and opened again, in one document: the passkey picked on the second visit signs in there,
+    /// once.
+    /// </summary>
+    [E2EFact]
+    public async Task A_passkey_picked_on_a_second_visit_signs_in_once()
+    {
+        await using var session = await PasskeyBrowser.StartAsync("native");
+        var page = session.Page;
+        await RegisterAsync(page);
+        await AddPasskeyAsync(page);
+        await E2ESteps.SignOutOnAccountAsync(page);
+        await page.WaitForURLAsync(new Regex("/$"));
+        await session.AnswerAsync(false);
+        await OpenWithTheOfferWaitingAsync(page);
+        await page.Locator(".top__brand").ClickAsync();
+        await page.WaitForURLAsync(new Regex(@"^https?://[^/]+/$"));
+        await Assertions.Expect(page.Locator("#sign-in-form")).ToHaveCountAsync(0);
+        await session.AnswerAsync(true);
+        var signIns = 0;
+        page.Request += (_, request) => signIns += request.Url.EndsWith("/api/v1/auth/passkeys/sign-in", StringComparison.Ordinal) ? 1 : 0;
+
+        await page.Locator("#nav-sign-in").ClickAsync();
+
+        await Assertions.Expect(page.Locator("#account-menu")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
+        signIns.ShouldBe(1);
+        session.ConsoleErrors.ShouldBeEmpty();
+    }
+
+    /// <summary>
+    /// <c>js/passkeys.js</c> on its own, with an invented credential, in the orders no page can be held to: who waited on a visit that is over
+    /// gets nothing, and the passkey picked on the next one goes to that visit's own taker, whether it asks before the offer or after the answer.
+    /// </summary>
+    [E2ETheory]
+    [InlineData("before-the-offer")]
+    [InlineData("after-the-answer")]
+    public async Task A_picked_passkey_goes_only_to_the_visit_it_was_picked_on(string asks)
+    {
+        await using var session = await PasskeyBrowser.StartAsync("native");
+        var page = session.Page;
+        await page.GotoAsync(E2ESteps.Base + "/metodika");
+
+        var got = await page.EvaluateAsync<string[]>(
+            """
+            async (asks) => {
+              const passkeys = await import("/js/passkeys.js");
+              let pick;
+              navigator.credentials.get = () => new Promise((resolve) => { pick = () => resolve({ id: "x", toJSON: () => ({ id: "picked", response: {} }) }); });
+              const options = async () => JSON.stringify({ challenge: "AAAA" });
+              const visit = () => {
+                document.querySelector("form[data-passkey-offer]")?.remove();
+                const form = document.body.appendChild(document.createElement("form"));
+                form.dataset.passkeyOffer = "";
+              };
+              const said = (promise) => Promise.race([promise, new Promise((done) => setTimeout(() => done("waits"), 300))])
+                .then((json) => json && json !== "waits" ? JSON.parse(json).id : String(json));
+
+              visit();
+              const first = passkeys.offered();
+              passkeys.offer(options);
+
+              visit();
+              const early = asks === "before-the-offer" ? passkeys.offered() : null;
+              const offering = passkeys.offer(options);
+              while (!pick) await new Promise((done) => setTimeout(done, 10));
+              await new Promise((done) => setTimeout(done, 50));
+              pick();
+              await offering;
+              const answers = [await said(first), await said(early ?? passkeys.offered())];
+
+              // Left with nobody back on it: whoever waits is told so.
+              const last = passkeys.offered();
+              document.querySelector("form[data-passkey-offer]").remove();
+              passkeys.stopOffer();
+              return [...answers, await said(last)];
+            }
+            """, asks);
+
+        got.ShouldBe(["null", "picked", "null"]);
+    }
+
     private static async Task OpenWithTheOfferWaitingAsync(IPage page)
     {
         await page.RunAndWaitForResponseAsync(
@@ -156,6 +237,23 @@ public sealed partial class PasskeyTests : E2ETest
         await SignInWithPasskeyAsync(page);
         (await MeAsync(page)).GetProperty("activeStaffRoles").GetArrayLength().ShouldBe(0);
 
+        // Another browser with a passkey of its own and a session made with it: activation removes both (design 6.2).
+        await using var elsewhere = await PasskeyBrowser.StartAsync("native");
+        await elsewhere.Page.GotoAsync(E2ESteps.Base + "/prisijungti");
+        await SignUpTests.WaitForInteractivityAsync(elsewhere.Page);
+        var codes = await Mailpit.IdsAsync(Mailpit.CodeQuery(email));
+        await elsewhere.Page.GetByLabel("El. paštas").FillAsync(email);
+        await elsewhere.Page.GetByRole(AriaRole.Button, new() { Name = "Tęsti", Exact = true }).ClickAsync();
+        await elsewhere.Page.GetByLabel("Šešių skaitmenų kodas").FillAsync(await Mailpit.NewCodeAsync(email, codes));
+        await elsewhere.Page.GetByRole(AriaRole.Button, new() { Name = "Prisijungti", Exact = true }).ClickAsync();
+        await Assertions.Expect(elsewhere.Page.Locator("#account-menu")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
+        await elsewhere.Page.GotoAsync(E2ESteps.Base + "/paskyra/saugumas");
+        await E2ESteps.ChooseAsync(elsewhere.Page.GetByRole(AriaRole.Button, new() { Name = "Sukurti prieigos raktą" }));
+        await Assertions.Expect(elsewhere.Page.GetByText("Sukurta prieigos raktų: 2")).ToBeVisibleAsync();
+        await E2ESteps.SignOutOnAccountAsync(elsewhere.Page);
+        await elsewhere.Page.WaitForURLAsync(new Regex("/$"));
+        await SignInWithPasskeyAsync(elsewhere.Page);
+
         // The server grants the role and prints the code once; the administrator passes it on in person.
         var output = await Compose.RunAsync("run", "--rm", "--no-deps", "migrator", "--grant-role", "moderator", email);
         var code = ActivationCode().Match(output).Value;
@@ -165,11 +263,21 @@ public sealed partial class PasskeyTests : E2ETest
         await page.GotoAsync(E2ESteps.Base + "/paskyra/saugumas");
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Darbuotojo vaidmens aktyvinimas" })).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
         await SignUpTests.WaitForInteractivityAsync(page);
+        var sessions = page.Locator("section[aria-labelledby=sessions-title] .rows li");
+        await Assertions.Expect(sessions).ToHaveCountAsync(2);
+        await Assertions.Expect(page.Locator("#staff-menu")).ToHaveCountAsync(0);
         await page.GetByLabel("Aktyvinimo kodas").FillAsync(code.ToLowerInvariant());
         await page.GetByRole(AriaRole.Button, new() { Name = "Aktyvinti" }).ClickAsync();
 
         await Assertions.Expect(page.GetByText("Vaidmuo aktyvintas.")).ToBeVisibleAsync();
         await Assertions.Expect(page.GetByLabel("Aktyvinimo kodas")).ToHaveCountAsync(0);
+
+        // On the page as it stands: the staff menu has come, without the administrator's part, the ended session is gone, the message stays.
+        await Assertions.Expect(page.Locator("#staff-menu")).ToHaveCountAsync(1);
+        await Assertions.Expect(page.Locator("#staff-menu")).Not.ToContainTextAsync("Administravimas");
+        await Assertions.Expect(sessions).ToHaveCountAsync(1);
+        await Assertions.Expect(sessions).ToContainTextAsync("Ši sesija");
+        await Assertions.Expect(page.GetByText("Vaidmuo aktyvintas.")).ToBeVisibleAsync();
         var me = await MeAsync(page);
         me.GetProperty("activeStaffRoles").EnumerateArray().Select(r => r.GetString()).ShouldBe(["moderator"]);
         me.GetProperty("passkeyCount").GetInt32().ShouldBe(1);

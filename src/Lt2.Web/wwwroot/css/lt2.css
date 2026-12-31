@@ -1964,7 +1964,7 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 :is(.top__nav .account__links a, .account__links .top__signout button):focus-visible { outline-offset: -3px; }
 .account__links .top__signout { display: block; }
 /* The organisations one represents, by name, under "Organizacijos" (owner, 2026-12-31). */
-.top__nav .account__links .account__sub a { padding-inline-start: calc(var(--sp-4) + var(--sp-4) - 3px); padding-block: var(--sp-1) var(--sp-2); font-weight: 400; overflow-wrap: anywhere; }
+.top__nav .account__links .account__sub a { padding-inline-start: calc(var(--sp-4) + var(--sp-4) - 3px); padding-block: var(--sp-1) var(--sp-2); font-weight: 400; white-space: normal; overflow-wrap: anywhere; }
 .top__nav .account__links .account__sub a[aria-current] { font-weight: 700; }
 
 /* Design 8.28.4: "Kur ką rasti" on the methodology page, the menu's own list with the same lines. */
