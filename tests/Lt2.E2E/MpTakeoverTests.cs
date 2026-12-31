@@ -37,8 +37,8 @@ public sealed class MpTakeoverTests : E2ETest
             var link = await E2ESteps.RegisterWithOfficialAddressHereAsync(page, Official, Name);
 
             // 2. Until the profile is taken over, the account's pages say so, with one button (design 8.5.1, 8.21: the MP part
-            // is on "Dalyvavimas").
-            await page.GotoAsync(Base + "/paskyra/dalyvavimas");
+            // is on "Profilis").
+            await page.GotoAsync(Base + "/paskyra");
             var offer = page.Locator("#mp-offer");
             await Assertions.Expect(offer).ToContainTextAsync($"Prisijungėte oficialiu Seimo nario adresu. Seimo narys: {Name}.", new() { Timeout = E2ESteps.Slow });
             await E2ESteps.ShootBothAsync(page, Shots, "offer", offer);
@@ -61,10 +61,10 @@ public sealed class MpTakeoverTests : E2ETest
             var submit = page.Locator("#takeover-submit");
             await Assertions.Expect(submit).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
             await submit.ClickAsync();
-            await page.WaitForURLAsync(new Regex("/paskyra/dalyvavimas$"), new() { Timeout = E2ESteps.Slow });
+            await page.WaitForURLAsync(new Regex("/paskyra#mp-link$"), new() { Timeout = E2ESteps.Slow });
 
             // 4. Linked, in a passkey session, with one passkey.
-            await page.GotoAsync(Base + "/paskyra/dalyvavimas");
+            await page.GotoAsync(Base + "/paskyra");
             var linked = page.Locator("#mp-link");
             await Assertions.Expect(linked).ToContainTextAsync($"Tvarkote Seimo nario profilį: {Name}.", new() { Timeout = E2ESteps.Slow });
             await Assertions.Expect(page.Locator("#mp-passkey-step")).ToHaveCountAsync(0);
@@ -89,7 +89,7 @@ public sealed class MpTakeoverTests : E2ETest
             await E2ESteps.ShootBothAsync(page, Shots, "profile");
 
             // 6. An office member: a one-time link, opened by a member in a passkey session.
-            await page.GotoAsync(Base + "/paskyra/dalyvavimas");
+            await page.GotoAsync(Base + "/paskyra");
             var invite = page.Locator("#mp-office-invite");
             await Assertions.Expect(invite).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
             await invite.ClickAsync();

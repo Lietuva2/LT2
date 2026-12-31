@@ -209,7 +209,7 @@ public sealed class MpMailTemplateTests
         var email = Templates().Digest(model);
         email.Subject.ShouldBe("Lietuva 2.0 suvestinės kopija, 2026-11-16");
         email.TextBody.ShouldContain("Tai Seimo nario suvestinės kopija, siunčiama jums kaip jo biuro nariui. Seimo narys: Laima Uosytė.");
-        email.TextBody.ShouldContain("pasirenkate savo paskyroje: https://lt2.test/paskyra/dalyvavimas");
+        email.TextBody.ShouldContain("pasirenkate savo paskyroje: https://lt2.test/paskyra#mp-link");
         email.TextBody.ShouldContain("Nebegauti kopijų: https://lt2.test/suvestines/kopijos/" + Token);
         email.TextBody.ShouldNotContain("/suvestines/nustatymai/", Case.Sensitive, "never the MP's own link");
         email.Headers!["List-Unsubscribe"].ShouldBe("<https://lt2.test/api/v1/mp-mail/" + Token + "/stop>");

@@ -8,7 +8,8 @@
    party"): what others may see of the person and what they say of themself. Its one form (design 8.28.5): the display name
    (design 6.2), "Apie mane" with "Viešas profilis" (design 8.25), party support (design 5.2, private) with "Rodyti viešame
    profilyje" (design 8.25.9), one "Išsaugoti". Beside "Vardas" stand the level and
-   roles (owner, 2026-12-31), under it for an MP's official address one line about the MP (design 8.5.1, owner 2026-11-17). The other screens are reached from the row under the
+   roles (owner, 2026-12-31), under it the invitation to confirm one's identity. After the form
+   the MP part (design 8.5) and the personal invitation code (design 6.2). The other screens are reached from the row under the
    title. *@
 @if (Me is null)
 {
@@ -41,11 +42,14 @@ else
                         <a class="btn btn--plain" href="@IdentityRoutes.ConfirmLink(AccountScreens.Profile)" id="identity-invite-link">@L["Identity.InviteLink"]</a>
                     </div>
                 }
-
-                @* Design 8.5.1, 8.5.4 (owner, 2026-11-17): the MP whose official address this is, filled in the browser only. *@
-                <MyMpLine />
             </Standing>
         </MyProfile>
+
+        @* Design 8.5.1 to 8.5.4: the offer to take over an MP's profile, or the link; filled in the browser only. *@
+        <MyMp />
+
+        @* Design 6.2: the personal invitation code (#my-invitation). *@
+        <MyInvitationCode />
     </section>
 }
 

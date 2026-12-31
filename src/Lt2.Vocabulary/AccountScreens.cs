@@ -6,16 +6,16 @@ namespace Lt2.Vocabulary;
 /// </summary>
 public static class AccountScreens
 {
-    /// <summary>"Profilis": the display name, "Apie mane", "Viešas profilis", party support.</summary>
+    /// <summary>"Profilis": the display name, "Apie mane", "Viešas profilis", party support, the MP part, the invitation code.</summary>
     public const string Profile = "/paskyra";
 
     /// <summary>"Sekimas ir laiškai": what the person follows and the email switches.</summary>
     public const string Follows = "/paskyra/sekimas";
 
-    /// <summary>"Dalyvavimas": the MP part, organisations, the invitation code, the staff part.</summary>
-    public const string Taking = "/paskyra/dalyvavimas";
+    /// <summary>"Organizacijos": the organisations the person represents and registering one.</summary>
+    public const string Organisations = "/paskyra/organizacijos";
 
-    /// <summary>"Saugumas ir duomenys": passkeys, sessions, known browsers, the positions consent, export and deletion.</summary>
+    /// <summary>"Saugumas ir duomenys": passkeys, a granted staff role's activation, sessions, known browsers, the positions consent, export and deletion.</summary>
     public const string Security = "/paskyra/saugumas";
 
     /// <summary>The follows and their switches; every follow email links here (design 8.11.2).</summary>
@@ -55,13 +55,13 @@ public static class AccountScreens
     public const string MyData = Security + "#my-data";
 
     /// <summary>The personal invitation code (design 6.2).</summary>
-    public const string MyInvitation = Taking + "#my-invitation";
+    public const string MyInvitation = Profile + "#my-invitation";
 
     /// <summary>The offer to take over an MP's profile (design 8.5.1); the notice on every page links here (owner, 2026-11-17).</summary>
-    public const string MpOffer = Taking + "#mp-offer";
+    public const string MpOffer = Profile + "#mp-offer";
 
     /// <summary>The MP part of a linked account (design 8.5.4).</summary>
-    public const string MpLink = Taking + "#mp-link";
+    public const string MpLink = Profile + "#mp-link";
 
     /// <summary>
     /// "Profilis" on the visit that follows a registration just completed (design 8.28.5): the mark after <c>#</c> makes the
@@ -77,5 +77,5 @@ public static class AccountScreens
     public const string ProfileSavedHome = "/#profilis-issaugotas";
 
     /// <summary>The four screens in their order.</summary>
-    public static readonly IReadOnlyList<string> All = [Profile, Follows, Taking, Security];
+    public static readonly IReadOnlyList<string> All = [Profile, Follows, Organisations, Security];
 }

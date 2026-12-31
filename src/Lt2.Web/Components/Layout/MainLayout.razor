@@ -47,8 +47,8 @@
         @* Design 8.5.1 (owner, 2026-11-17): an account whose address is an MP's official address, profile not taken over, is
            told on every page, with the way to take it over. The served markup is the same for every member and hidden;
            js/lt2-account.js reads the account's own GET /api/v1/me once per page load and shows it, with the MP's name, only
-           when the answer has mpOffer, never on the take-over page nor on the screen that holds the offer itself. *@
-        <div class="page" id="mp-offer-notice" data-mp-offer-notice data-skip="@($"{Lt2.Api.Contracts.Mps.MpRoutes.TakeoverPage} {Lt2.Vocabulary.AccountScreens.Taking}")" hidden>
+           when the answer has mpOffer, never on the take-over page. *@
+        <div class="page" id="mp-offer-notice" data-mp-offer-notice data-skip="@Lt2.Api.Contracts.Mps.MpRoutes.TakeoverPage" hidden>
             <p class="note" role="note"><span data-mp-offer-text data-format="@T["Notice.MpOffer"]"></span>@(" ")<a href="@Lt2.Vocabulary.AccountScreens.MpOffer" id="mp-offer-notice-link">@T["Notice.MpOfferLink"]</a></p>
         </div>
         @* Design 8.19.2 (owner, 2026-11-17): a staff account (by its role, in any session) is told on every page while a summary to

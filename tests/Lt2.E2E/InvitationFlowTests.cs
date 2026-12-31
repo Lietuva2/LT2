@@ -18,7 +18,7 @@ public sealed class InvitationFlowTests(AdministratorFixture administrator) : E2
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 800);
         var a = member.Page;
         await PasskeyTests.RegisterAsync(a, "Kviečianti Narė");
-        await a.GotoAsync($"{Base}/paskyra/dalyvavimas");
+        await a.GotoAsync($"{Base}/paskyra");
         var link = a.Locator("#invite-link");
         await Assertions.Expect(link).ToBeVisibleAsync(new() { Timeout = 30_000 });
         await Assertions.Expect(a.Locator("#invite-count")).ToHaveTextAsync("Su jūsų kodu užsiregistravo: 0.");
@@ -58,7 +58,7 @@ public sealed class InvitationFlowTests(AdministratorFixture administrator) : E2
         await using var context = await browser.NewContextAsync(new() { JavaScriptEnabled = false, IgnoreHTTPSErrors = true, Locale = "lt-LT" });
         await context.AddCookiesAsync(cookies.Select(c => new Cookie { Name = c.Name, Value = c.Value, Domain = c.Domain, Path = c.Path, Secure = c.Secure, HttpOnly = c.HttpOnly, SameSite = c.SameSite, Expires = c.Expires }));
         var page = await context.NewPageAsync();
-        await page.GotoAsync($"{Base}/paskyra/dalyvavimas");
+        await page.GotoAsync($"{Base}/paskyra");
         await Assertions.Expect(page.Locator("#invite-code")).ToHaveTextAsync(new Regex("^[2-9A-HJKMNP-TV-Z]{4}-[2-9A-HJKMNP-TV-Z]{4}$"));
         await Assertions.Expect(page.Locator("#invite-count")).ToHaveTextAsync("Su jūsų kodu užsiregistravo: 0.");
     }
@@ -69,7 +69,7 @@ public sealed class InvitationFlowTests(AdministratorFixture administrator) : E2
         await using var member = await PasskeyBrowser.StartAsync("native", 1280, 800);
         var a = member.Page;
         await PasskeyTests.RegisterAsync(a, "Kviečianti Narė");
-        await a.GotoAsync($"{Base}/paskyra/dalyvavimas");
+        await a.GotoAsync($"{Base}/paskyra");
         await Assertions.Expect(a.Locator("#invite-link")).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
         var url = await a.Locator("#invite-link").InnerTextAsync();
         var before = await administrator.ChangeSettingAsync("Registration:RequireInvitation", "ne");

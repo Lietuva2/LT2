@@ -103,8 +103,8 @@ public sealed partial class PasskeyTests : E2ETest
         var code = ActivationCode().Match(output).Value;
         code.ShouldNotBeNullOrEmpty("the migrator prints the activation code");
 
-        // Design 8.21: a granted role is activated on "Dalyvavimas".
-        await page.GotoAsync(E2ESteps.Base + "/paskyra/dalyvavimas");
+        // Design 8.21: a granted role is activated on "Saugumas ir duomenys".
+        await page.GotoAsync(E2ESteps.Base + "/paskyra/saugumas");
         await Assertions.Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Darbuotojo vaidmens aktyvinimas" })).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
         await SignUpTests.WaitForInteractivityAsync(page);
         await page.GetByLabel("Aktyvinimo kodas").FillAsync(code.ToLowerInvariant());

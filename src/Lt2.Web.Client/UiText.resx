@@ -173,8 +173,6 @@
 <data name="Mp.Managing" xml:space="preserve"><value>Tvarkote Seimo nario profilį: {0}.</value></data>
 <data name="Mp.OfficeOf" xml:space="preserve"><value>Esate Seimo nario biuro narys. Seimo narys: {0}.</value></data>
 <data name="Mp.ToProfile" xml:space="preserve"><value>Profilis</value></data>
-  <data name="MpLine.Offer" xml:space="preserve"><value>Seimo narys: {0}.</value></data>
-  <data name="MpLine.Manage" xml:space="preserve"><value>Tvarkyti</value></data>
 <data name="Mp.Bills" xml:space="preserve"><value>Projektai, dėl kurių į jus kreipiamasi</value></data>
 <data name="Mp.Office.Title" xml:space="preserve"><value>Biuras</value></data>
 <data name="Mp.Office.Lead" xml:space="preserve"><value>Biuro nariai rašo Seimo nario vardu. Jų vardai viešai neskelbiami.</value></data>
@@ -302,9 +300,8 @@
   <data name="Parts.Label" xml:space="preserve"><value>Paskyros dalys</value></data>
   <data name="Parts.Profile" xml:space="preserve"><value>Profilis</value></data>
   <data name="Parts.Follows" xml:space="preserve"><value>Sekimas ir laiškai</value></data>
-  <data name="Parts.Taking" xml:space="preserve"><value>Dalyvavimas</value></data>
+  <data name="Parts.Organisations" xml:space="preserve"><value>Organizacijos</value></data>
   <data name="Parts.Security" xml:space="preserve"><value>Saugumas ir duomenys</value></data>
-  <data name="Staff.KeyText" xml:space="preserve"><value>Kad šioje sesijoje galėtumėte naudotis darbuotojo teisėmis, patvirtinkite tapatybę darbuotojo prieigos raktu.</value></data>
   <data name="Account.PageTitle" xml:space="preserve"><value>{0} · Lietuva 2.0</value></data>
   <data name="PublicProfile.Title" xml:space="preserve"><value>Viešas profilis ir „Apie mane“</value></data>
   <data name="PublicProfile.IsPublic" xml:space="preserve"><value>Jūsų viešas profilis įjungtas:</value></data>

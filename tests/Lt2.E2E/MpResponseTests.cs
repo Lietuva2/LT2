@@ -56,7 +56,7 @@ public sealed partial class MpResponseTests : E2ETest
             // official mailbox, which holds earlier runs' and other tests' mail, and the passkey.
             await page.GotoAsync(Base + "/prisijungti");
             await E2ESteps.RegisterWithOfficialAddressHereAsync(page, Official, Name);
-            await page.GotoAsync(Base + "/paskyra/dalyvavimas");
+            await page.GotoAsync(Base + "/paskyra");
             var claim = page.Locator("#mp-claim");
             await Assertions.Expect(claim).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
             var claimQuery = $"to:\"{Official}\" subject:\"Seimo nario profilio perėmimas\"";
@@ -68,8 +68,8 @@ public sealed partial class MpResponseTests : E2ETest
             var submit = page.Locator("#takeover-submit");
             await Assertions.Expect(submit).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
             await submit.ClickAsync();
-            await page.WaitForURLAsync(new Regex("/paskyra/dalyvavimas$"), new() { Timeout = E2ESteps.Slow });
-            await page.GotoAsync(Base + "/paskyra/dalyvavimas");
+            await page.WaitForURLAsync(new Regex("/paskyra#mp-link$"), new() { Timeout = E2ESteps.Slow });
+            await page.GotoAsync(Base + "/paskyra");
             await Assertions.Expect(page.Locator("#mp-link")).ToContainTextAsync($"Tvarkote Seimo nario profilį: {Name}.", new() { Timeout = E2ESteps.Slow });
 
             // 2. The page of design 8.5.7, reached from the account page.

@@ -502,7 +502,7 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.21: "Kreipimaisi" in the header, an MP's own list "Projektai, dėl kurių į jus kreipiamasi" (`PageText` `Nav.MpBills`);
   on that page the lead, "Laukia atsakymo", "Jūsų atsakymai", "Keisti" and "Oficialus pavadinimas: …" (`AppealUi` `MpBills.*`).
 - 8.21: the menu's "Moderavimas": "Laukia peržiūros" and "Administravimas" (`PageText` `Nav.Queues`, `Nav.Administration`), and the
-  account tabs' short words on a phone, "Sekimas" and "Saugumas".
+  account tabs' short words on a phone, "Sekimas" and "Saugumas"; the tab "Organizacijos" (`UiText` `Parts.Organisations`).
 - 8.21: the footer heading "Naršyti" (`PageText` `Footer.Browse`). If no: "Puslapiai", "Skyriai" or "Lietuva 2.0".
 - 8.22.5, 8.11.5: the link-preview and share-link texts, "Dalintis", "Nuoroda nukopijuota." and "Nepavyko nukopijuoti. Nuoroda:"
   (`PageText` `Share.*`) among them.

@@ -149,7 +149,7 @@ public sealed class HostTests(DatabaseFixture database) : ApiTest(database)
     [Theory]
     [InlineData("/paskyra", "%2Fpaskyra")]
     [InlineData("/paskyra/sekimas", "%2Fpaskyra%2Fsekimas")]
-    [InlineData("/paskyra/dalyvavimas", "%2Fpaskyra%2Fdalyvavimas")]
+    [InlineData("/paskyra/organizacijos", "%2Fpaskyra%2Forganizacijos")]
     [InlineData("/paskyra/saugumas", "%2Fpaskyra%2Fsaugumas")]
     public async Task A_visitor_sent_to_sign_in_from_an_account_screen_comes_back_to_it(string screen, string escaped)
     {
@@ -173,7 +173,7 @@ public sealed class HostTests(DatabaseFixture database) : ApiTest(database)
     {
         var (member, _) = await Factory.MemberAsync();
         using var _m = member;
-        foreach (var path in new[] { "/darbotvarke", "/paskyra", "/paskyra/sekimas", "/paskyra/dalyvavimas", "/paskyra/saugumas" })
+        foreach (var path in new[] { "/darbotvarke", "/paskyra", "/paskyra/sekimas", "/paskyra/organizacijos", "/paskyra/saugumas" })
         {
             using var page = await member.Client.GetAsync(path);
             page.StatusCode.ShouldBe(HttpStatusCode.OK, path);

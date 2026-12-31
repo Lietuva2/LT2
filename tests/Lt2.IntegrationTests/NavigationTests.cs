@@ -62,7 +62,7 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
 
     private static readonly (string, string)[] AccountLinks =
     [
-        ("/paskyra", "Profilis"), ("/paskyra/sekimas", "Sekimas ir laiškai"), ("/paskyra/dalyvavimas", "Dalyvavimas"), ("/paskyra/saugumas", "Saugumas ir duomenys"),
+        ("/paskyra", "Profilis"), ("/paskyra/sekimas", "Sekimas ir laiškai"), ("/paskyra/organizacijos", "Organizacijos"), ("/paskyra/saugumas", "Saugumas ir duomenys"),
     ];
 
     private static readonly (string, string)[] ModerationLinks =
@@ -167,6 +167,27 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
         await Database.ExecuteAsync("DELETE FROM identity.consent WHERE kind = 'terms' AND user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)", ("e", email));
         LinksOf(HeaderOf(await member.Client.GetStringAsync("/metodika")), "account-menu")
             .ShouldBe([("/taisykles/sutikimas", "Sutikti su naudojimo taisyklėmis"), .. AccountLinks]);
+    }
+
+    /// <summary>Owner, 2026-12-31 (design 8.21): the organisation one represents is in one's own menu by name, under "Organizacijos", until it is closed; nobody else's menu names it.</summary>
+    [Fact]
+    public async Task The_organisation_one_represents_is_a_link_in_ones_own_menu()
+    {
+        var (representative, email) = await Factory.MemberAsync();
+        using var _ = representative;
+        var (other, _) = await Factory.MemberAsync();
+        using var _o = other;
+        var name = OrganisationSteps.NewName("Pavyzdinė asociacija (meniu)");
+        var slug = (await representative.RegisterOrganisationAsync(name)).Slug;
+
+        string Item(string current) => $"<a href=\"/o/{slug}\" data-own-organisation{current}>{name}</a>";
+        async Task<string> HeaderAsync(TestBrowser browser, string path) => WebUtility.HtmlDecode(HeaderOf(await browser.Client.GetStringAsync(path)));
+        (await HeaderAsync(representative, "/metodika")).ShouldContain(Item(""));
+        (await HeaderAsync(representative, "/o/" + slug)).ShouldContain(Item(" aria-current=\"page\""));
+        (await HeaderAsync(other, "/metodika")).ShouldNotContain("data-own-organisation");
+
+        await Database.ExecuteAsync("UPDATE appeals.organisation SET status = 'closed', closed_at = now() WHERE slug = @s", ("s", slug));
+        (await HeaderAsync(representative, "/metodika")).ShouldNotContain("data-own-organisation");
     }
 
     /// <summary>Owner, 2026-12-31 (design 8.21, 8.5.7): an MP's own list is an item of the header, for nobody else; in a staff session, which has "Moderavimas" there, it is in the account item.</summary>

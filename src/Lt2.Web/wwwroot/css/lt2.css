@@ -1954,6 +1954,9 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 .top__nav .account__links a:hover, .account__links .top__signout button:hover { background: var(--slate-tint); }
 :is(.top__nav .account__links a, .account__links .top__signout button):focus-visible { outline-offset: -3px; }
 .account__links .top__signout { display: block; }
+/* The organisations one represents, by name, under "Organizacijos" (owner, 2026-12-31). */
+.top__nav .account__links .account__sub a { padding-inline-start: calc(var(--sp-4) + var(--sp-4) - 3px); padding-block: var(--sp-1) var(--sp-2); font-weight: 400; overflow-wrap: anywhere; }
+.top__nav .account__links .account__sub a[aria-current] { font-weight: 700; }
 
 /* Design 8.28.4: "Kur ką rasti" on the methodology page, the menu's own list with the same lines. */
 .where { display: grid; grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr); gap: var(--sp-2) var(--sp-5); margin: 0; }
@@ -2030,7 +2033,7 @@ main > .page-head + .list-tabs { margin-block-start: calc(var(--sp-5) - var(--sp
 main > .account-views { margin-block-start: calc(var(--sp-5) - var(--sp-7)); }
 main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
 .stack--parts { --between: clamp(var(--sp-5), 4vw, var(--sp-6)); gap: var(--between); }
-.part ~ .part { border-block-start: 1px solid var(--rule); padding-block-start: var(--between); }
+.part ~ .part, #profile-part ~ .part { border-block-start: 1px solid var(--rule); padding-block-start: var(--between); }
 /* A list that ends a part has no line of its own under it: the part's line follows. */
 .part > .rows:last-child, .part > .rows:last-child > li:last-child { border-block-end: 0; padding-block-end: 0; }
 /* The greeting is the address while the person gave no name: one long word. */
@@ -2061,6 +2064,7 @@ main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
   .list-tabs > .part-box { display: none; }
   .views { gap: 2px; }
   .views > * { flex: 1 1 auto; text-align: center; padding-inline: var(--sp-1); }
+  .account-views > * { padding-inline: clamp(0.125rem, 4vw - 0.6875rem, var(--sp-1)); }
   .part-line {
     display: flex; padding: clamp(1.125rem, 3vw, 2rem) clamp(1.125rem, 3vw, 2rem) 0; background: var(--sheet); font-size: var(--fs-1); font-weight: 600;
   }
