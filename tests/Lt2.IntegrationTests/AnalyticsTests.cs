@@ -370,10 +370,11 @@ public sealed class AnalyticsTests(DatabaseFixture database) : ApiTest(database)
                 (mp.Matched, mp.Common, mp.Share).ShouldBe((choice == "Against" ? 1 : 0, 1, (decimal?)null), $"{mp.Slug} voted {choice}, the member asked against");
             }
 
-            // One common vote is a small sample for everyone: listed by last name, then first name, as every list of MPs.
+            // One common vote is a small sample for everyone: those who matched first, then by last name and first name.
             var byName = StringComparer.Create(CultureInfo.GetCultureInfo("lt-LT"), ignoreCase: true);
             var names = await MpNamesAsync(mine.Mps.Select(m => m.Slug));
-            mine.Mps.Select(m => m.Slug).ShouldBe(mine.Mps.Select(m => m.Slug).OrderBy(s => names[s].Last, byName).ThenBy(s => names[s].First, byName));
+            mine.Mps.Select(m => m.Slug).ShouldBe(
+                mine.Mps.OrderByDescending(m => m.Matched).ThenBy(m => names[m.Slug].Last, byName).ThenBy(m => names[m.Slug].First, byName).Select(m => m.Slug));
 
             // Factions: matched when the faction's position (two thirds) is the member's side; a free vote is apart.
             var positions = await FactionPositionsAsync(FinalVote);

@@ -712,7 +712,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   the member's own comparison; showing how many MPs took over their profile and setting factions side by side are
   allowed (8.26.1, 2026-11-16).
 - "Kas Seime balsuoja taip, kaip prašote jūs" lists MPs in order of agreement for the member who asks, seen by nobody
-  else: the one exception to "no ranking or comparison of MPs by any number" (7.3, 8.26.4, 2026-11-16).
+  else: the one exception to "no ranking or comparison of MPs by any number" (7.3, 8.26.4, 2026-11-16). Under 20 common
+  votes the order is by agreement too, after those with 20 or more (8.26.4, 2026-12-31).
 - The Seimas's majority is the majority of those who voted; a consensus counts as "for" (8.26.2, 2026-11-16).
 - One fixed sample of 20 for every number on the page, not a setting; below it counts, "maža imtis" and no share, faction
   unity included (8.26.2, 2026-11-16).
