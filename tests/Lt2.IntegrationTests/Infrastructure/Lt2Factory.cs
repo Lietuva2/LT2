@@ -44,6 +44,8 @@ public class Lt2Factory(DatabaseFixture database, int codeRequestLimit = 100_000
         builder.UseSetting("RateLimits:SignIn:WindowSeconds", "600");
         builder.UseSetting("RateLimits:BotChallenge:PermitLimit", "100000");
         builder.UseSetting("RateLimits:BotChallenge:WindowSeconds", "600");
+        builder.UseSetting("RateLimits:PasskeyOptions:PermitLimit", "100000");
+        builder.UseSetting("RateLimits:PasskeyOptions:WindowSeconds", "600");
 
         // Design 8.19: the key of MP mail's hashes and links, and the MP link's limits high enough for a whole run from one
         // address (RateLimitTests checks them low on a factory of its own).

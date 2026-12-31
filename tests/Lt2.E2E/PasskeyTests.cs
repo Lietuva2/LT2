@@ -45,6 +45,66 @@ public sealed partial class PasskeyTests : E2ETest
     }
 
     [E2EFact]
+    public async Task The_passkey_button_works_while_the_page_still_offers_the_passkey()
+    {
+        await using var session = await PasskeyBrowser.StartAsync("native");
+        var page = session.Page;
+        await RegisterAsync(page);
+        await AddPasskeyAsync(page);
+        await E2ESteps.SignOutOnAccountAsync(page);
+        await page.WaitForURLAsync(new Regex("/$"));
+
+        // Nobody picks the offered passkey: the request waits, and the button's own takes its place.
+        await session.AnswerAsync(false);
+        await OpenWithTheOfferWaitingAsync(page);
+        await page.GetByRole(AriaRole.Button, new() { Name = "Prisijungti prieigos raktu" }).ClickAsync();
+        await Assertions.Expect(page.Locator("#passkey-button")).ToBeDisabledAsync();
+        await session.AnswerAsync(true);
+
+        await page.WaitForURLAsync(new Regex(@"^https?://[^/]+/$"), new() { Timeout = E2ESteps.Slow });
+        session.ConsoleErrors.ShouldBeEmpty();
+    }
+
+    [E2EFact]
+    public async Task A_passkey_picked_after_the_offers_challenge_has_ended_still_signs_in()
+    {
+        await using var session = await PasskeyBrowser.StartAsync("native");
+        var page = session.Page;
+        await RegisterAsync(page);
+        await AddPasskeyAsync(page);
+        await E2ESteps.SignOutOnAccountAsync(page);
+        await page.WaitForURLAsync(new Regex("/$"));
+
+        // As after five minutes on the page: the offer's challenge is gone when the passkey is picked. The next one holds.
+        await page.RouteAsync("**/api/v1/auth/passkeys/request-options", async route =>
+        {
+            var answer = await route.FetchAsync();
+            await page.Context.ClearCookiesAsync(new() { Name = "__Host-lt2.passkey" });
+            await route.FulfillAsync(new() { Status = answer.Status, ContentType = "application/json", Body = await answer.TextAsync() });
+        }, new() { Times = 1 });
+        var answers = new List<int>();
+        page.Response += (_, response) =>
+        {
+            if (response.Url.EndsWith("/api/v1/auth/passkeys/sign-in", StringComparison.Ordinal))
+            {
+                answers.Add(response.Status);
+            }
+        };
+
+        await SignInWithPasskeyAsync(page);
+
+        answers.ShouldBe([400, 200]);
+    }
+
+    private static async Task OpenWithTheOfferWaitingAsync(IPage page)
+    {
+        await page.RunAndWaitForResponseAsync(
+            () => page.GotoAsync(E2ESteps.Base + "/prisijungti"),
+            r => r.Url.EndsWith("/api/v1/auth/passkeys/request-options", StringComparison.Ordinal) && r.Status == 200);
+        await SignUpTests.WaitForInteractivityAsync(page);
+    }
+
+    [E2EFact]
     public async Task Signing_in_with_a_passkey_this_site_never_stored_says_it_did_not_work()
     {
         // Like a passkey a password manager saved although the server refused it: the browser offers it, the server
@@ -53,10 +113,8 @@ public sealed partial class PasskeyTests : E2ETest
         await session.AddUnknownPasskeyAsync("lt2.localhost");
         var page = session.Page;
         await page.GotoAsync(SignUpTests.BaseUrl!.TrimEnd('/') + "/prisijungti");
-        await SignUpTests.WaitForInteractivityAsync(page);
 
-        await page.GetByRole(AriaRole.Button, new() { Name = "Prisijungti prieigos raktu" }).ClickAsync();
-
+        // The authenticator picks it as the page opens.
         await Assertions.Expect(page.Locator(".note[role=alert]")).ToHaveTextAsync("Prieigos rakto patikrinti nepavyko.");
         page.Url.ShouldEndWith("/prisijungti");
     }
@@ -141,11 +199,13 @@ public sealed partial class PasskeyTests : E2ETest
         await Assertions.Expect(page.GetByText("Sukurta prieigos raktų: 1")).ToBeVisibleAsync();
     }
 
+    /// <summary>
+    /// The sign-in page asks for a saved passkey as it opens (design 6.2) and the virtual authenticator answers at once, as a person
+    /// picking it does: nothing on the page is pressed.
+    /// </summary>
     internal static async Task SignInWithPasskeyAsync(IPage page)
     {
-        await page.GotoAsync(SignUpTests.BaseUrl!.TrimEnd('/') + "/prisijungti");
-        await SignUpTests.WaitForInteractivityAsync(page);
-        await page.GetByRole(AriaRole.Button, new() { Name = "Prisijungti prieigos raktu" }).ClickAsync();
+        await page.GotoAsync(SignUpTests.BaseUrl!.TrimEnd('/') + "/prisijungti", new() { WaitUntil = WaitUntilState.Commit });
         await page.WaitForURLAsync(new Regex(@"^https?://[^/]+/$"));
         await TestAccounts.SessionOfAsync(page.Context);
     }
@@ -218,6 +278,14 @@ internal sealed class PasskeyBrowser : IAsyncDisposable
             },
         });
     }
+
+    /// <summary>Whether the authenticator answers a request at once, as a person who picks the passkey, or leaves it waiting.</summary>
+    public async Task AnswerAsync(bool answers) =>
+        await Cdp!.SendAsync("WebAuthn.setAutomaticPresenceSimulation", new Dictionary<string, object>
+        {
+            ["authenticatorId"] = AuthenticatorId,
+            ["enabled"] = answers,
+        });
 
     public List<string> ConsoleErrors { get; } = [];
 

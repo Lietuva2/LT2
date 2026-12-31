@@ -308,6 +308,7 @@ MP mail (design 8.19) adds:
 | `LT2_MAIL_FROM_MP` | `Email:Mp:FromAddress`: the sender of MP mail, an address of the sending domain. |
 | `LT2_MP_SMTP_HOST`, `LT2_MP_SMTP_PORT`, `LT2_MP_SMTP_SECURITY`, `LT2_MP_SMTP_USERNAME` | `Email:Mp:Smtp`: MP mail's own SMTP account (port 587 and `StartTls` by default); with the host empty MP mail uses the common account (`LT2_SMTP_*`). Its password is the secret `mp_smtp_password`. |
 | `LT2_RATE_MP_MAIL` | Requests per client address to an MP's link pages and token routes in 15 minutes (default 60); only the local `.env` raises it. |
+| `LT2_RATE_PASSKEY_OPTIONS` | Passkey requests' options per client address in 15 minutes (design 6.4; default 150: the sign-in page asks for them each time it opens); only the local `.env` raises it. |
 | `LT2_RATE_BOT_CHALLENGES` | Proof-of-work challenges per client address in 15 minutes (design 6.4; default 150); only the local `.env` raises it. |
 
 and four secrets, `mail_hash_key` (web and worker: the suppression list's keyed hashes, the MPs' link tokens and the members' stop links of design 8.24.1; changing

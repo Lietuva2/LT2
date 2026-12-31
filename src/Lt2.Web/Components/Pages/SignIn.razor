@@ -11,7 +11,8 @@
 @* Design 6.2: one form for signing in and registering. It is the server's own form, so it works before WebAssembly has come: the
    address posts back to this page, a code is emailed, and the answer shows the code's step (SignInFlow), whose runtime comes while
    the person reads the email. js/lt2-pledge.js solves the bot check before the form goes; js/lt2-invitation.js keeps what a link
-   brought after "#" (an invitation code, the page to come back to) and puts the code into the form's hidden field. *@
+   brought after "#" (an invitation code, the page to come back to) and puts the code into the form's hidden field.
+   js/lt2-passkey.js offers a saved passkey as soon as the page opens; the island signs in with the one picked. *@
 <PageTitle>@T["SignIn.PageTitle"]</PageTitle>
 
 <div class="welcome">
@@ -33,7 +34,7 @@
                 <section class="sheet sheet--cut stack" aria-labelledby="form-title">
                     <h2 id="form-title">@T["SignIn.Title"]</h2>
                     <p>@T["SignIn.Intro"]</p>
-                    <EditForm Model="Form" FormName="sign-in" OnSubmit="RequestAsync" action="@InvitationLink.Page" class="stack" id="sign-in-form" novalidate data-botcheck="@ApiRoutes.BotCheck.Challenge">
+                    <EditForm Model="Form" FormName="sign-in" OnSubmit="RequestAsync" action="@InvitationLink.Page" class="stack" id="sign-in-form" novalidate data-botcheck="@ApiRoutes.BotCheck.Challenge" data-passkey-offer="@ApiRoutes.Auth.PasskeyRequestOptions">
                         <div class="field @(EmailRefused ? "field--error" : "")">
                             <label for="email">@T["Email.Label"]</label>
                             <InputText id="email" class="input" type="email" autocomplete="email webauthn" inputmode="email" placeholder="@T["Email.Placeholder"]"

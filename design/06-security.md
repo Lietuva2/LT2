@@ -70,7 +70,9 @@ floor; 8.4).
   Many people can share one IPv4 address (a mobile operator's customers, an office, a school), so the limits of signing up
   leave room for a hundred of them within an hour: 50 requests for a code (signing in, registering and asking again are one
   request, 6.2, and the page's form and the API share the count), 100 sign-ins and 150 bot-check challenges in 15 minutes.
-  Reading a page counts towards none; a form refused by a limit is answered with a short page saying so. What stops guessing a code or flooding a mailbox is counted per email
+  A passkey request's options have a count of their own, 150 in 15 minutes (`RateLimits:PasskeyOptions`), since the sign-in page
+  asks for them each time it opens (6.2); beyond it signing in goes by the emailed code.
+  Reading a page counts towards none of the others; a form refused by a limit is answered with a short page saying so. What stops guessing a code or flooding a mailbox is counted per email
   address (6.2), and every code request costs the sender a proof of work.
   **Not built.** A second layer per IP in Caddy.
 - **Bot check on code requests** (6.2), to sign in or to register: a self-hosted proof of work in the ALTCHA protocol, written here and
