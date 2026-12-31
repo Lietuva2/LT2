@@ -1,26 +1,21 @@
-// The page's small disclosures: the account item, "Daugiau" in the phone's bar (design 8.21) and a list's "Rikiuoti" (design
-// 8.12.5), the last two marked data-nav-menu. All are <details>, so they open without this script. With it: when the person opens the account item, the name and
-// the links their account has (the acceptance of changed terms, staff screens or the staff passkey, an MP's projects) are
-// read from GET /api/v1/me and shown (the answer this page already read, if any); the page as served holds nothing about the person. Each closes on Escape (focus back to
-// its toggle), on a press outside it and when focus leaves it.
+// The page's small disclosures, marked data-nav-menu: "Paskyra" and "Moderavimas" in the header, "Daugiau" in the phone's bar
+// (design 8.21) and a list's "Rikiuoti" (design 8.12.5). All are <details> whose contents the server rendered, so they open whole
+// and without this script. With it each closes on Escape (focus back to its toggle), on a press outside it and when focus
+// leaves it.
 // Design 8.5.1 (owner, 2026-11-17): on a member's page the account's own GET /api/v1/me is read once per page load and, when
 // it offers to take over an MP's profile (mpOffer), the hidden notice under the header is shown with the MP's name; the answer
 // is kept in this page's memory only and applied again after Blazor's enhanced navigation. Nothing is stored. The same answer
 // shows a staff account the box of a prepared summary to MPs (digestReview, design 8.19.2).
 // Listeners sit on the document, so it keeps working when Blazor's enhanced navigation replaces the header.
 (() => {
-  const ACCOUNT = "details[data-account-menu]";
-  const MENU = "details[data-account-menu], details[data-nav-menu]";
+  const MENU = "details[data-nav-menu]";
 
   const fetchMe = async () => {
     const response = await fetch("/api/v1/me", { credentials: "same-origin", cache: "no-store", headers: { Accept: "application/json" } });
     return response.ok ? response.json() : null;
   };
 
-  // This page's answer: the notices and every opening of the account item share one GET /api/v1/me until Blazor's enhanced
-  // navigation shows another page (or the same page again), which reads afresh when the item is next opened. The actions that
-  // change what the item shows (a passkey or staff session, the terms, signing in) load the page anew. A refusal or a failure
-  // is not kept, so the next opening asks again.
+  // This page's answer, asked for once by the notices below and taken by the islands (take). A refusal or a failure is not kept.
   let mine;
   const readMe = () => {
     if (!mine) {
@@ -46,47 +41,6 @@
   const close = (details, focusToggle) => {
     details.open = false;
     if (focusToggle) details.querySelector("summary")?.focus();
-  };
-
-  const show = (details, name, on) => {
-    const item = details.querySelector(`[data-account-link="${name}"]`);
-    if (item) item.hidden = !on;
-  };
-
-  const fill = async (details) => {
-    try {
-      const me = await readMe();
-      if (!me || !details.isConnected) return;
-      const name = details.querySelector("[data-account-name]");
-      const text = me.displayName || me.email;
-      if (name && text) {
-        name.textContent = text;
-        name.hidden = false;
-      }
-
-      const staff = Array.isArray(me.activeStaffRoles) ? me.activeStaffRoles : [];
-      const administrator = staff.includes("administrator");
-      show(details, "terms", me.termsRequired === true);
-      show(details, "moderation", administrator || staff.includes("moderator"));
-      show(details, "feedback", administrator || staff.includes("moderator"));
-      show(details, "settings", administrator);
-      show(details, "invitations", administrator);
-      show(details, "accounts", administrator);
-      show(details, "usage", administrator);
-      show(details, "jobs", administrator);
-      show(details, "mp", me.mp !== null && me.mp !== undefined);
-
-      // Design 6.2, 8.21: a staff account whose session cannot act as staff (signed in by code, or with another passkey) is
-      // offered its staff passkey instead, coming back to this page afterwards (StaffSessionPage: "grizti" after the "#").
-      const staffKey = me.staffAccount === true && staff.length === 0;
-      show(details, "staff-key", staffKey);
-      const keyLink = details.querySelector('[data-account-link="staff-key"] a');
-      if (staffKey && keyLink) {
-        keyLink.href = "/prisijungti/raktas#grizti=" + encodeURIComponent(location.pathname + location.search);
-      }
-    } catch (e) {
-      /* Offline or refused: the item keeps "Mano paskyra" and "Atsijungti". */
-    }
   };
 
   // The MP's name of the account's offer, once read; undefined until then, null when there is none.
@@ -160,12 +114,6 @@
       return offer === undefined ? readNotices() : (applyOffer(), applyReview());
     });
   }
-
-  // "toggle" does not bubble: listen in the capture phase.
-  document.addEventListener("toggle", (event) => {
-    const details = event.target;
-    if (details instanceof HTMLDetailsElement && details.matches(ACCOUNT) && details.open) fill(details);
-  }, true);
 
   // Design 8.34: signing out in a browser that shows the account's notifications ends them there first (lt2-push.js), for a
   // second at most; then the form goes as it would have. Without notifications the form is left alone.

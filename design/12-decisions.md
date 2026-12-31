@@ -394,7 +394,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   being short, and each list keeps the first order that suits it (8.12.5, 8.33.4, 2026-12-29).
 - "Mano" is a member's third choice in the switch over the bills, the proposals, the agenda and the votes, "Aktualūs · Mano · Visi", not a
   box under "Filtrai" (8.12.5, 2026-12-22). It combines (`mano=taip`) with the search, filters and order in the same rows,
-  and is rendered by the server for the member: the one exception to the same served page for every member
+  and is rendered by the server for the member: with the menu (8.21) the one exception to the same served page for every member
   (8.12.5, 8.16.1, 2026-12-04), with the number beside "Mano", which shows in every part (2026-12-30); the lists of votes have "Komitetas" too (8.18), the MPs' and the organisations'
   lists have a box "Tik mano" (7, 8.14.14), and the statistics' closed bills "Komitetas" (8.26). Applying a list's filters keeps the
   reader's place, and the filters beyond the search fold under "Filtrai", closed until one is set (8.12.5, 8.18, 2026-12-04).
@@ -611,6 +611,9 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   gone, with no redirect (2026-11-16).
 - The menu has one level: "Projektai" (its views "Artimiausi", "Svarstomi", "Pasiūlymai", "Baigti"), "Balsavimai", "Seimo nariai",
   "Suvestinės", "Statistika"; on a phone the first three and "Daugiau" stand in a bar at the bottom of the screen, all of "Daugiau" in one look (8.21, 2026-12-28).
+- "Paskyra" in the menu holds the four account screens, which are also tabs in one row on their pages, by their first words on a
+  phone; the staff screens are an item of their own, "Moderavimas", shown only in a staff session. The server renders both whole, so
+  the page says whether a session is staff's or an MP's, never whose it is (8.21, 2026-12-31).
 - What is proposed to change a bill is "pasiūlymas" everywhere: the view "Pasiūlymai", the bill's page, the votes ("Balsuota dėl
   pasiūlymo"); "pataisa" stays only in an official title and in the Seimas's own wording of a vote (8.33, 2026-12-28).
 - Not done, both looked into on 2026-12-28: an official title shortened by a rule in the lists (of 190 bills without a readable

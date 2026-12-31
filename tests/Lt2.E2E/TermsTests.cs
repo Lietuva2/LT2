@@ -200,7 +200,7 @@ public sealed class TermsTests : E2ETest
             }
 
             await page.Locator("#account-toggle").ClickAsync();
-            await Assertions.Expect(page.Locator("[data-account-name]")).ToHaveTextAsync("Atminties Narė");
+            await Assertions.Expect(page.Locator("#nav-profile")).ToBeVisibleAsync();
             outside.AddRange(await OutsideAsync(page, inventory, "member with the account item open"));
             foreach (var cookie in await page.Context.CookiesAsync([E2ESteps.Base]))
             {

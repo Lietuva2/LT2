@@ -9,10 +9,16 @@
   <data name="Nav.More" xml:space="preserve"><value>Daugiau</value></data>
   <data name="Page.What" xml:space="preserve"><value>Kas šiame puslapyje?</value></data>
   <data name="Nav.SignIn" xml:space="preserve"><value>Prisijungti</value></data>
-  <data name="Nav.Account" xml:space="preserve"><value>Mano paskyra</value></data>
   <data name="Nav.SignOut" xml:space="preserve"><value>Atsijungti</value></data>
   <data name="Nav.AcceptTerms" xml:space="preserve"><value>Sutikti su naudojimo taisyklėmis</value></data>
   <data name="Nav.Moderation" xml:space="preserve"><value>Moderavimas</value></data>
+  <data name="Nav.Administration" xml:space="preserve"><value>Administravimas</value></data>
+  <data name="Nav.Queues" xml:space="preserve"><value>Laukia peržiūros</value></data>
+  <data name="Nav.Digests" xml:space="preserve"><value>Suvestinės</value></data>
+  <data name="Nav.AgendaEntry" xml:space="preserve"><value>Seimo darbotvarkė</value></data>
+  <data name="Nav.CommitteeEntry" xml:space="preserve"><value>Komitetai</value></data>
+  <data name="Nav.Alerts" xml:space="preserve"><value>Įspėjimai</value></data>
+  <data name="Nav.Pledges" xml:space="preserve"><value>Paramos kampanija</value></data>
   <data name="Nav.Feedback" xml:space="preserve"><value>Atsiliepimai</value></data>
   <data name="Nav.Settings" xml:space="preserve"><value>Nustatymai</value></data>
   <data name="Nav.Invitations" xml:space="preserve"><value>Kvietimai</value></data>

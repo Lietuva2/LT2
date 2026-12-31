@@ -22,6 +22,8 @@ internal sealed record SessionKeys(Guid Id, byte[]? PasskeyId, DateTimeOffset? P
 /// <param name="PersonConfirmed">The account's person is confirmed (design 6.2).</param>
 /// <param name="HasPasskey">The account has a passkey, whichever this session was signed in with.</param>
 /// <param name="ActivatedRoles">Roles granted to the account whose activation code was used (whatever the staff passkey).</param>
+/// <param name="Registered">The account is a member's, its registration completed.</param>
+/// <param name="TermsVersion">The newest version of the terms of use the account accepted, or null (design 8.22.2).</param>
 internal sealed record SessionFacts(
     Guid UserId,
     bool HasProfile,
@@ -32,7 +34,9 @@ internal sealed record SessionFacts(
     PoliticianLink? Link,
     bool PersonConfirmed,
     bool HasPasskey,
-    IReadOnlyList<string> ActivatedRoles);
+    IReadOnlyList<string> ActivatedRoles,
+    bool Registered,
+    string? TermsVersion);
 
 /// <summary>
 /// Reads <see cref="SessionFacts"/> from the database, once per request: the
@@ -60,6 +64,7 @@ internal sealed class SessionFactsReader(IDbContextFactory<IdentityDb> contexts,
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var now = clock.GetUtcNow();
         var sessions = db.Sessions.Where(s => sessionId != null && s.Id == sessionId && s.UserId == userId && s.ExpiresAt > now);
+        var terms = Consents.TermsHandlers.AcceptedVersion(db.Consents, userId);
         var row = await db.Profiles.AsNoTracking()
             .Where(p => p.UserId == userId)
             .Select(p => new
@@ -78,10 +83,12 @@ internal sealed class SessionFactsReader(IDbContextFactory<IdentityDb> contexts,
                          where ur.UserId == userId
                              && db.RoleActivations.Any(a => a.UserId == userId && a.UsedAt != null && a.Role == r.Name)
                          select r.Name!).ToList(),
+                Registered = p.RegisteredAt != null,
+                TermsVersion = terms.FirstOrDefault(),
             })
             .FirstOrDefaultAsync(cancellationToken);
         return row is null
-            ? new SessionFacts(userId, false, null, null, false, false, null, false, false, [])
+            ? new SessionFacts(userId, false, null, null, false, false, null, false, false, [], false, null)
             : new SessionFacts(
                 userId,
                 true,
@@ -92,6 +99,8 @@ internal sealed class SessionFactsReader(IDbContextFactory<IdentityDb> contexts,
                 row.Link,
                 row.Confirmed,
                 row.HasPasskey,
-                row.Roles);
+                row.Roles,
+                row.Registered,
+                row.TermsVersion);
     }
 }

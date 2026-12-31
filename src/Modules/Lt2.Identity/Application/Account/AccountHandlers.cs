@@ -93,6 +93,23 @@ internal sealed class AccountHandlers(
                 && await Confirmation.PersonConfirmationHandlers.IsPossibleAsync(personKeys, settings, cancellationToken));
     }
 
+    /// <summary>What the menu offers this session (design 8.21): the staff and MP rules applied to the request's one read of them.</summary>
+    public async Task<SessionMenu> MenuAsync(ClaimsPrincipal principal, CancellationToken cancellationToken)
+    {
+        if (await sessionFacts.ForAsync(principal, cancellationToken) is not { HasProfile: true } facts)
+        {
+            return SessionMenu.Plain;
+        }
+
+        var staff = StaffAccess.From(facts, clock.GetUtcNow());
+        var roles = staff.ToSession().ActiveRoles;
+        return new SessionMenu(
+            roles,
+            staff.AccountHasActiveStaffRole && roles.Count == 0,
+            facts.Registered && facts.Link is not null,
+            Consents.TermsHandlers.Required(facts.Registered, facts.TermsVersion));
+    }
+
     private sealed record AccountRow(
         string Email,
         bool EmailProven,
