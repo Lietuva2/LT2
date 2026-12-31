@@ -71,7 +71,7 @@ internal sealed class GatheredTemplates(IStringLocalizer<EmailTemplates> l, IOpt
                 + "\n  " + l.Format("Follow.BillLink", SiteLinks.Absolute(site.Value.Address, b.BillPath)))));
             if (arguments.More)
             {
-                paragraphs.Add(l.Format("Gathered.Arguments.More", SiteLinks.Absolute(site.Value.Address, AccountScreens.FollowsList)));
+                paragraphs.Add(l.Format("Gathered.Arguments.More", SiteLinks.Absolute(site.Value.Address, AccountScreens.Follows)));
             }
         }
 

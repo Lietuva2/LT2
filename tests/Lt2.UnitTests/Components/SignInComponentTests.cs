@@ -850,7 +850,7 @@ public sealed class SignInComponentTests : BunitContext
     }
 
     /// <summary>
-    /// Design 8.21 (owner, 2026-11-16: "split into several forms"): four account screens, each its own page, joined by one row of
+    /// Design 8.21 (owner, 2026-11-16: "split into several forms"; 2026-12-31: what one follows is a page of its own): four account screens, each its own page, joined by one row of
     /// plain links with the current screen marked; each holds its own forms and the anchors emails and texts link to.
     /// </summary>
     [Fact]
@@ -860,7 +860,7 @@ public sealed class SignInComponentTests : BunitContext
         var screens = new (Func<IRenderedComponent<IComponent>> Render, string Path, string Part, string[] Holds, string[] NotHere)[]
         {
             (() => Render<Hello>(), "/paskyra", "profile", ["#name", "#public-profile", "#about-text", "#profile-public-switch", "#my-invitation"], ["#followed-items", "#email-frequency", "#my-data", "#my-organisations"]),
-            (() => Render<AccountFollows>(), "/paskyra/sekimas", "following-and-emails", ["#followed-items", "#follow-notices", "#email-frequency", "#rhythm-choices"], ["#name", "#my-data", "#my-invitation"]),
+            (() => Render<AccountNotices>(), "/paskyra/pranesimai", "account-notices", ["#phone-notices + #follow-notices", "#email-frequency", "#rhythm-choices"], ["#followed-items", "#name", "#my-data", "#my-invitation"]),
             (() => Render<AccountOrganisations>(), "/paskyra/organizacijos", "account-organisations", ["#my-organisations"], ["#name", "#my-invitation", "#followed-items", "#email-frequency", "#my-data"]),
             (() => Render<AccountSecurity>(), "/paskyra/saugumas", "security-and-data", ["#known-browsers", "#my-data", "#export"], ["#name", "#followed-items", "#email-frequency", "#my-invitation"]),
         };
@@ -868,12 +868,12 @@ public sealed class SignInComponentTests : BunitContext
         foreach (var (render, path, part, holds, notHere) in screens)
         {
             var page = render();
-            string[] paths = ["/paskyra", "/paskyra/sekimas", "/paskyra/organizacijos", "/paskyra/saugumas"];
-            string[] names = [Text("Parts.Profile"), Text("Parts.Follows"), Text("Parts.Organisations"), Text("Parts.Security")];
+            string[] paths = ["/paskyra", "/paskyra/pranesimai", "/paskyra/organizacijos", "/paskyra/saugumas"];
+            string[] names = [Text("Parts.Profile"), Text("Parts.Notices"), Text("Parts.Organisations"), Text("Parts.Security")];
             page.FindAll("#account-parts a").Select(a => a.GetAttribute("href")).ShouldBe(paths.Where(p => p != path), path);
             page.FindAll("#account-parts > *").Select(a => a.TextContent).ShouldBe(names);
             page.FindAll("#account-parts > [aria-current=page]").ShouldHaveSingleItem(path).TextContent.ShouldBe(names[Array.IndexOf(paths, path)]);
-            page.FindAll("#account-parts .account-views__rest").Select(r => r.TextContent).ShouldBe([" ir laiškai", " ir duomenys"], "left out on a phone, so the four fit one row");
+            page.FindAll("#account-parts .account-views__rest").Select(r => r.TextContent).ShouldBe([" ir duomenys"], "left out on a phone, so they fit one row");
             page.FindAll(".sheet").ShouldHaveSingleItem("owner, 2026-12-31: a screen is one sheet, its parts set apart by lines").Matches("#account-parts + section").ShouldBeTrue("the tabs stand on it");
             page.FindAll(".part").ShouldNotBeEmpty();
             page.Find("#hello-title").TextContent.ShouldBe("Sveiki, Rūta M.!");
@@ -957,8 +957,11 @@ public sealed class SignInComponentTests : BunitContext
     [Fact]
     public void The_anchors_emails_and_texts_link_to_live_on_their_screens()
     {
-        AccountScreens.FollowsList.ShouldBe("/paskyra/sekimas#followed-items");
-        AccountScreens.EmailRhythm.ShouldBe("/paskyra/sekimas#email-frequency", "the footer of every email of the rhythm (design 8.24.1)");
+        AccountScreens.Follows.ShouldBe("/sekimas", "a page of its own (owner, 2026-12-31)");
+        AccountScreens.FinishedFollows.ShouldBe("/sekimas#follows-finished");
+        AccountScreens.EmailRhythm.ShouldBe("/paskyra/pranesimai#email-frequency", "the footer of every email of the rhythm (design 8.24.1)");
+        AccountScreens.NoticeChoices.ShouldBe("/paskyra/pranesimai#follow-notices", "the page of an email's stop link (design 8.24.1)");
+        AccountScreens.PhoneNotices.ShouldBe("/paskyra/pranesimai#phone-notices", "the first notification (design 8.34.2)");
         AccountScreens.KnownBrowsers.ShouldBe("/paskyra/saugumas#known-browsers");
         AccountScreens.MyData.ShouldBe("/paskyra/saugumas#my-data");
         AccountScreens.MyInvitation.ShouldBe("/paskyra#my-invitation");

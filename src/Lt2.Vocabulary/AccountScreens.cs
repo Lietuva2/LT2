@@ -1,7 +1,7 @@
 namespace Lt2.Vocabulary;
 
 /// <summary>
-/// The account screens (design 8.21; the owner, 2026-11-16: "split into several forms"): four pages joined by a row of plain
+/// The account screens (design 8.21; the owner, 2026-11-16: "split into several forms"): pages joined by a row of plain
 /// links, and the anchors emails, legal texts and hints link to. Every link to an account screen is built from here.
 /// </summary>
 public static class AccountScreens
@@ -9,8 +9,8 @@ public static class AccountScreens
     /// <summary>"Profilis": the display name, "Apie mane", "Viešas profilis", party support, the MP part, the invitation code.</summary>
     public const string Profile = "/paskyra";
 
-    /// <summary>"Sekimas ir laiškai": what the person follows and the email switches.</summary>
-    public const string Follows = "/paskyra/sekimas";
+    /// <summary>"Pranešimai": what the person is told, by email and on a phone, and how often the emails come.</summary>
+    public const string Notices = "/paskyra/pranesimai";
 
     /// <summary>"Organizacijos": the organisations the person represents and registering one.</summary>
     public const string Organisations = "/paskyra/organizacijos";
@@ -18,8 +18,11 @@ public static class AccountScreens
     /// <summary>"Saugumas ir duomenys": passkeys, a granted staff role's activation, sessions, known browsers, the positions consent, export and deletion.</summary>
     public const string Security = "/paskyra/saugumas";
 
-    /// <summary>The follows and their switches; every follow email links here (design 8.11.2).</summary>
-    public const string FollowsList = Follows + "#followed-items";
+    /// <summary>
+    /// "Sekimas": what the person follows (design 8.11.2), a page of its own in the account item, not one of the screens (owner,
+    /// 2026-12-31). "Jūsų projektai" and the emails that count new arguments link here.
+    /// </summary>
+    public const string Follows = "/sekimas";
 
     /// <summary>
     /// The followed bills the Seimas has finished, with "Nebesekti visų baigtų" (design 8.11.2): the start page's "Jūsų projektai"
@@ -31,20 +34,20 @@ public static class AccountScreens
     /// How often the emails come (design 8.24): "Keisti periodiškumą" in the footer of every email of the member's rhythm links
     /// here (design 8.24.1, owner 2026-11-17).
     /// </summary>
-    public const string EmailRhythm = Follows + "#email-frequency";
+    public const string EmailRhythm = Notices + "#email-frequency";
 
     /// <summary>"Pranešimai telefone": turning phone notifications on and off (design 8.34); the first notification opens it.</summary>
-    public const string PhoneNotices = Follows + "#phone-notices";
+    public const string PhoneNotices = Notices + "#phone-notices";
 
-    /// <summary>The list "Apie ką pranešti" (design 8.34.1).</summary>
-    public const string NoticeChoices = Follows + "#follow-notices";
+    /// <summary>The list "Apie ką pranešti" (design 8.34.1); the page of an email's stop link leads here (design 8.24.1).</summary>
+    public const string NoticeChoices = Notices + "#follow-notices";
 
     /// <summary>"El. pašto adresas": the address in use and changing it (design 6.2).</summary>
     public const string Email = Security + "#email-address";
 
     /// <summary>
     /// The page the old address's link opens to put it back (design 6.2), its one-time code after the <c>#</c>. It needs no session;
-    /// it is not one of the four screens.
+    /// it is not one of the screens.
     /// </summary>
     public const string EmailRestore = "/paskyra/el-pastas/grazinti";
 
@@ -79,6 +82,6 @@ public static class AccountScreens
     /// </summary>
     public const string ProfileSavedHome = "/#profilis-issaugotas";
 
-    /// <summary>The four screens in their order.</summary>
-    public static readonly IReadOnlyList<string> All = [Profile, Follows, Organisations, Security];
+    /// <summary>The screens in their order.</summary>
+    public static readonly IReadOnlyList<string> All = [Profile, Notices, Organisations, Security];
 }

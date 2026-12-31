@@ -306,7 +306,8 @@ public sealed class LandingPathTests
     /// <summary>Design 8.21, 8.25.2: an account screen (a visitor sent to sign in comes back to it) and a member's public page.</summary>
     [Theory]
     [InlineData("/paskyra")]
-    [InlineData("/paskyra/sekimas")]
+    [InlineData("/paskyra/pranesimai")]
+    [InlineData("/sekimas")]
     [InlineData("/paskyra/saugumas")]
     [InlineData("/nariai/abcdefgh23")]
     [InlineData("/nariai/ruta-mockute-abcdefgh23")]

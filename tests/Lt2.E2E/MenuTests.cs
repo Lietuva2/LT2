@@ -217,10 +217,10 @@ public sealed class MenuTests : E2ETest
         await page.Keyboard.PressAsync("Enter");
         await Assertions.Expect(item).ToHaveAttributeAsync("open", "");
         await Assertions.Expect(page.Locator("#account-name")).ToHaveTextAsync(Name);
-        await Assertions.Expect(item.Locator("a:visible")).ToHaveTextAsync(["Profilis", "Sekimas ir laiškai", "Organizacijos", "Saugumas ir duomenys"]);
+        await Assertions.Expect(item.Locator("a:visible")).ToHaveTextAsync(["Sekimas", "Profilis", "Pranešimai", "Organizacijos", "Saugumas ir duomenys"]);
         Directory.CreateDirectory(Shots);
         await page.ScreenshotAsync(new() { Path = Path.Combine(Shots, "account-open-390.png") });
-        foreach (var link in new[] { "#nav-profile", "#nav-follows", "#nav-organisations", "#nav-security", "#nav-sign-out button" })
+        foreach (var link in new[] { "#nav-follows", "#nav-profile", "#nav-notices", "#nav-organisations", "#nav-security", "#nav-sign-out button" })
         {
             await page.Keyboard.PressAsync("Tab");
             await Assertions.Expect(page.Locator(link)).ToBeFocusedAsync();
@@ -234,7 +234,7 @@ public sealed class MenuTests : E2ETest
         // Space opens it again; leaving it with Tab closes it.
         await page.Keyboard.PressAsync(" ");
         await Assertions.Expect(item).ToHaveAttributeAsync("open", "");
-        for (var i = 0; i < 6; i++)
+        for (var i = 0; i < 7; i++)
         {
             await page.Keyboard.PressAsync("Tab");
         }
@@ -255,12 +255,12 @@ public sealed class MenuTests : E2ETest
         // Design 8.21 (owner, 2026-11-16): the account is four screens; the tabs lead from one to another and mark the
         // screen they stand on; on a phone they are one row, each by its first word (owner, 2026-12-31).
         await Assertions.Expect(item).Not.ToHaveAttributeAsync("open", "");
-        var follows = page.Locator("#account-parts").GetByRole(AriaRole.Link, new() { Name = "Sekimas", Exact = true });
-        await Assertions.Expect(follows).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
-        await follows.ClickAsync();
-        await page.WaitForURLAsync(new Regex("/paskyra/sekimas$"), new() { Timeout = E2ESteps.Slow });
-        await Assertions.Expect(page.Locator("#following-title")).ToBeVisibleAsync();
-        await Assertions.Expect(page.Locator("#part-follows")).ToHaveAttributeAsync("aria-current", "page");
+        var notices = page.Locator("#account-parts").GetByRole(AriaRole.Link, new() { Name = "Pranešimai", Exact = true });
+        await Assertions.Expect(notices).ToBeVisibleAsync(new() { Timeout = E2ESteps.Slow });
+        await notices.ClickAsync();
+        await page.WaitForURLAsync(new Regex("/paskyra/pranesimai$"), new() { Timeout = E2ESteps.Slow });
+        await Assertions.Expect(page.Locator("#account-notices-title")).ToBeVisibleAsync();
+        await Assertions.Expect(page.Locator("#part-notices")).ToHaveAttributeAsync("aria-current", "page");
         await Assertions.Expect(page.Locator("#account-parts")).ToBeVisibleAsync();
         member.ConsoleErrors.ShouldBeEmpty();
     }

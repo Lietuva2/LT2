@@ -82,7 +82,7 @@ public sealed class FollowTemplateTests
             new StringLocalizer<EmailTemplates>(new ResourceManagerStringLocalizerFactory(Options.Create(new LocalizationOptions()), NullLoggerFactory.Instance)),
             Options.Create(new SiteOptions { Address = "https://lt2.pavyzdys.test" }));
         const string Source = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/bandymas";
-        var model = new FollowClosedEmail("ruta@pavyzdys.test", "XVP-0618", "Pataisa", reason, new DateOnly(2026, 11, 17), Source, "/seimas/XVP-0618", "/paskyra/sekimas#email-frequency");
+        var model = new FollowClosedEmail("ruta@pavyzdys.test", "XVP-0618", "Pataisa", reason, new DateOnly(2026, 11, 17), Source, "/seimas/XVP-0618", "/paskyra/pranesimai#email-frequency");
         var email = templates.Closed(model);
         email.Subject.ShouldBe(subject);
         email.TextBody.ShouldContain(body);
@@ -99,8 +99,8 @@ public sealed class FollowTemplateTests
         part.ShouldContain("Šaltinis: " + Source);
 
         // Design 8.11.2: a finished bill's email shows where to stop following finished bills, a plain link (no token).
-        email.TextBody.ShouldContain("Jį ir kitus baigtus projektus galite nebesekti iš karto: https://lt2.pavyzdys.test/paskyra/sekimas#follows-finished");
-        part.ShouldEndWith("Baigtus projektus galite nebesekti iš karto: https://lt2.pavyzdys.test/paskyra/sekimas#follows-finished");
+        email.TextBody.ShouldContain("Jį ir kitus baigtus projektus galite nebesekti iš karto: https://lt2.pavyzdys.test/sekimas#follows-finished");
+        part.ShouldEndWith("Baigtus projektus galite nebesekti iš karto: https://lt2.pavyzdys.test/sekimas#follows-finished");
     }
 
     /// <summary>
@@ -115,8 +115,8 @@ public sealed class FollowTemplateTests
             Options.Create(new SiteOptions { Address = "https://lt2.pavyzdys.test" }));
         var final = new FollowVotedEmail(
             "ruta@pavyzdys.test", "XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa", "adoption", new DateOnly(2026, 5, 26), false, 74, 44, 10,
-            null, "/seimas/balsavimai/99100906", [], "/paskyra/sekimas#email-frequency");
-        const string Link = "https://lt2.pavyzdys.test/paskyra/sekimas#follows-finished";
+            null, "/seimas/balsavimai/99100906", [], "/paskyra/pranesimai#email-frequency");
+        const string Link = "https://lt2.pavyzdys.test/sekimas#follows-finished";
         var email = templates.Voted(final);
         email.TextBody.ShouldContain("Seimas šio projekto nebesvarsto. Jį ir kitus baigtus projektus galite nebesekti iš karto: " + Link);
         email.HtmlBody!.ShouldContain(Link);
@@ -204,7 +204,7 @@ public sealed class FollowTemplateTests
     public void The_new_proposals_email_says_how_many_came_and_when_the_latest_was_registered(int count, string subject, string body, string day)
     {
         var email = Templates().NewProposals(new FollowProposalsEmail("ruta@pavyzdys.test", "XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa", count, new DateOnly(2026, 11, 17),
-            "/seimas/XVP-0412?pasiulymai=5#proposals-list", "/paskyra/sekimas#email-frequency"));
+            "/seimas/XVP-0412?pasiulymai=5#proposals-list", "/paskyra/pranesimai#email-frequency"));
         email.Subject.ShouldBe(subject);
         email.TextBody.ShouldContain(body);
         email.TextBody.ShouldContain(day);
@@ -216,7 +216,7 @@ public sealed class FollowTemplateTests
 
     private static string Proposal(bool notKnown, params ProposalNewsLine[] lines) =>
         Templates().Proposal(new ProposalNewsEmail("ruta@pavyzdys.test", "XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa", "Mažesnis tarifas parduodant šeimos verslą", true,
-            lines, notKnown, "/seimas/XVP-0412?pasiulymai=5#proposals-list", "/paskyra/sekimas#email-frequency")).TextBody;
+            lines, notKnown, "/seimas/XVP-0412?pasiulymai=5#proposals-list", "/paskyra/pranesimai#email-frequency")).TextBody;
 
     /// <summary>Design 8.33.8: support of a proposal is a political opinion, so neither the subject nor a line nor the footer says that the person gave it.</summary>
     [Fact]
@@ -224,7 +224,7 @@ public sealed class FollowTemplateTests
     {
         var email = Templates().Proposal(new ProposalNewsEmail(
             "ruta@pavyzdys.test", "XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa", "Mažesnis tarifas parduodant šeimos verslą", true,
-            [new ProposalNewsLine("decided", new DateOnly(2026, 11, 17), "rejected", MayReturn: true)], false, "/seimas/XVP-0412?pasiulymai=5#proposals-list", "/paskyra/sekimas#email-frequency"));
+            [new ProposalNewsLine("decided", new DateOnly(2026, 11, 17), "rejected", MayReturn: true)], false, "/seimas/XVP-0412?pasiulymai=5#proposals-list", "/paskyra/pranesimai#email-frequency"));
         email.Subject.ShouldBe("Lietuva 2.0: pasiūlymas, kaip keisti XVP-0412");
         email.TextBody.ShouldContain("pasiūlymą „Mažesnis tarifas parduodant šeimos verslą“, kaip keisti projektą XVP-0412 · Gyventojų pajamų mokesčio įstatymo pataisa:");
         email.TextBody.ShouldContain("– 2026-11-17 svarstydamas projektą Seimas pasiūlymui nepritarė. Pasiūlymą dar galima pateikti iš naujo");

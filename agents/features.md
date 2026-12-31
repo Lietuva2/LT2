@@ -117,7 +117,7 @@ height, 0 on a wide screen: whatever is fixed at the bottom of the window stands
 `Layout/PageHeading` (their own name and the "i" `#page-what`) with the views and the switch in `div.list-tabs` on the list's sheet, or the search and filters in `div.stack.list-top`; "Projektai" has the views
 "Artimiausi", "Svarstomi", "Pasiūlymai", "Baigti" (`<ProjectViews>`). The
 account item (`Layout/AccountMenu`, `#account-menu`) and, in a staff session, `Layout/StaffMenu` (`#staff-menu`) are `<details
-data-nav-menu>` the server renders whole: the four account screens (`AccountTabs.Screens`, `#nav-profile` …), "Atsijungti" (the
+data-nav-menu>` the server renders whole: "Sekimas" (`#nav-follows`), the four account screens (`AccountTabs.Screens`, `#nav-profile` …), "Atsijungti" (the
 server-rendered sign-out form), `#nav-terms`, `#nav-staff-key` (`StaffSessionPage.Link` with the page to come
 back to); the staff screens `#nav-queues` … `#nav-jobs`. An MP's list is the header link `#nav-mp-bills` ("Kreipimaisi"; in a staff session it is in the account item, `MenuOffer.MpItem`). What a session is offered is `IIdentityModule.GetSessionMenuAsync`
 (`SessionMenu`, from the request's one `SessionFacts` read), read by the middleware `Services/SessionMenuRead` (`MenuOffer`) before the page renders, as
@@ -343,12 +343,12 @@ list ("Užrakintos paskyros": `Reasons.Anonymous` for a person without a name, `
 **The account screens (design 8.21; the owner, 2026-11-16: "split into several forms", replacing the one page in four
 parts; under `/paskyra`, the owner, 2026-11-16: "the url sveiki reads strange, change it"; `/sveiki` is gone, no redirect).** Four screens, each its own page with its own forms, joined by `<AccountTabs>` (`Lt2.Web.Client/Components`, the
 `#account-parts` tabs in the look of `ProjectViews`, plain links on the screen's one `.sheet`, whose parts are `.part`, the words after the first in `.account-views__rest`, hidden on a phone), with the same title and the terms note:
-"Profilis" `/paskyra` (one form, `MyProfile`, below; `Hello` gives it the level and staff roles beside "Vardas" and what stands under them, and after the form `MyMp` and `MyInvitationCode` `#my-invitation`), "Sekimas ir laiškai" `/paskyra/sekimas` (`FollowList`, `#followed-items`; `EmailRhythm`, `#email-frequency`), "Organizacijos" `/paskyra/organizacijos`
+"Profilis" `/paskyra` (one form, `MyProfile`, below; `Hello` gives it the level and staff roles beside "Vardas" and what stands under them, and after the form `MyMp` and `MyInvitationCode` `#my-invitation`), "Pranešimai" `/paskyra/pranesimai` (`AccountNotices`: `PhoneNotices`, `#phone-notices`, and `NoticeChoices`, `#follow-notices`, in one part; `EmailRhythm`, `#email-frequency`), "Organizacijos" `/paskyra/organizacijos`
 (`MyOrganisations`), "Saugumas ir duomenys" `/paskyra/saugumas`
 (the email address `MyEmail` `#email-address`, passkeys, a staff role's activation, sessions, known browsers `#known-browsers`, the positions consent
-`#positions-consent` for any consent not withdrawn, export and deletion `#my-data`, signing out).
+`#positions-consent` for any consent not withdrawn, export and deletion `#my-data`, signing out). What the person follows is a page of its own, "Sekimas" `/sekimas` (`MyFollows` with `FollowList`, `#followed-items`; `#nav-follows` in the account item).
 The addresses are `AccountScreens` (`Lt2.Vocabulary/AccountScreens.cs`): links in emails, legal texts and pages are built from it, never
-written by hand. A visitor sent to sign in from one comes back to it (`LandingPath` accepts `/paskyra…`). Without a page to
+written by hand. A visitor sent to sign in from one comes back to it (`LandingPath` accepts `/paskyra…` and `/sekimas`). Without a page to
 return to, signing in, a staff session and accepting the terms land on the front page `/` (owner, 2026-11-17); a
 registration just completed lands on "Profilis" with the mark of that visit (`AccountScreens.AfterRegistration`,
 `/paskyra#po-registracijos`, only when `SignInFlow` falls back to it; one begun from a bill's page ends on the bill), the MP's
@@ -1442,7 +1442,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   answer (key: `FollowRules.ResponseKey`, the person number and the moment), with the three-day rule of votes.
 - **How often emails come (design 8.24, the designer's proposals in section 12 await the owner).** A member chooses "Iš karto"
   (the default), "Kartą per dieną" or "Kartą per savaitę ir artėjant balsavimui" (`notice_setting.frequency`,
-  `GET|PUT /me/notices/frequency`, the island `EmailRhythm` on the follows screen `/paskyra/sekimas`, its own part
+  `GET|PUT /me/notices/frequency`, the island `EmailRhythm` on the screen `/paskyra/pranesimai`, its own part
   `#email-frequency` after the switches; audited `notices.frequency-changed` without the choice). One place decides and sends:
   `Rhythm/NoticeDelivery` (Notifications) makes, each run, the run's emails, the "planned" dates that cannot wait, the daily
   email from `Follows:ResponsesAt` ("Rytinių laiškų laikas", 08:00) and Monday's, and gathers everything for one person into
@@ -1464,10 +1464,10 @@ The line of what the approval changed, on the agenda page and the front page (de
   `PushNotes` (the texts, `Push.*` in `EmailTemplates.resx`), `PushService` (devices), `PushDispatcher` (sending, run by
   `PushDispatchLoop` in the worker, not Hangfire). `NoticeDelivery` makes them in the follow job as `Pass.Phone`; an event is marked
   `bill_event.pushed_at`, and a kind joins by naming its phone switch (`FollowNoticeKind.Switch`, a `NoticeSwitch` with the email's choice and the phone's; every
-  kind does, and needs words in `PushNotes`; `notice_setting.phone_*`, `NoticeSettingsRequest.Phone`, the table in `FollowList.razor`, `#phone-notice-*`, there while `PhoneNotices` tells the page a device is on (`OnSomewhere`); a request names only what changes, null stays, `IFollows.ChangeNoticesAsync`); one that puts several events into
+  kind does, and needs words in `PushNotes`; `notice_setting.phone_*`, `NoticeSettingsRequest.Phone`, the table in `NoticeChoices.razor`, `#phone-notice-*`, there while `PhoneNotices` tells the page a device is on (`OnSomewhere`); a request names only what changes, null stays, `IFollows.ChangeNoticesAsync`); one that puts several events into
   one notice makes it per device (`NoticePass.ReadersOf`, `DueNotice.DeviceId`). `push_message.kinds` and `about_members` let `ForgetKindAsync` and `ForgetAboutMemberAsync` take a waiting one back. `PushDispatcher.TryAsync` looks at the device, the account and
   the hour before each send. `GET /me/phone-notices`,
-  `PUT|DELETE /me/phone-notices/devices` (`IPhoneNoticesApi`), the island `PhoneNotices` on the follows screen, the browser's
+  `PUT|DELETE /me/phone-notices/devices` (`IPhoneNoticesApi`), `PhoneNotices` on "Pranešimai", the browser's
   side in `PhoneBrowser` and `js/lt2-push.js`; `wwwroot/push-worker.js`, `manifest.webmanifest`. A browser's new address comes from the worker's
   `pushsubscriptionchange` (`PhoneDeviceRequest.Replaces`, the old device's id; not the person's any more: nothing changes; it stays in `PushDevice.EarlierIds`, by which `RemoveAsync` finds the device too);
   adding, renewing, removing and the account's deletion take the person's lock (`PushService.PersonLock`), and renewing then the delivery lock (`OutboxWriter.DeliveryLockSql`), as whatever takes waiting ones back does; its three own API paths are pinned by `PushScriptTests`. Every way of signing out in the
@@ -1481,7 +1481,7 @@ The line of what the approval changed, on the agenda page and the front page (de
 - **The stop link (design 8.24.1, owner 2026-11-17; what one press stops is the designer's proposal awaiting the owner).**
   Every email of the rhythm carries `List-Unsubscribe` (`/api/v1/notices/{token}/stop`) with `List-Unsubscribe-Post`
   (`EmailLayout.StopHeaders`) and, in the footer (owner, 2026-11-17), "Keisti laiškų dažnį" to `AccountScreens.EmailRhythm`
-  (`/paskyra/sekimas#email-frequency`, the payloads' `AccountPath`) "arba atsisakyti laiškų" to `/laiskai/nebegauti/{token}`
+  (`/paskyra/pranesimai#email-frequency`, the payloads' `AccountPath`) "arba atsisakyti laiškų" to `/laiskai/nebegauti/{token}`
   (`EmailLayout.BuildNotice`); paths in `MemberMailLinks` (SharedKernel) and `NoticeStopRoutes` (contracts). The token is one
   per account, `MailKeys.MemberStopToken` (the mail key, account id, generation 0), its hash in `notify.member_mail_token`
   (withheld, deleted with the account, not exported), made by `NoticeDelivery` with the first email; the clear token travels
@@ -1788,7 +1788,7 @@ under responses), the caller's answer `CommentState` (browser only), reports tar
 `CommentModerationView`/`CommentQueueItem`, actions also on the bill's page. The author's notice is one kind of the rhythm,
 `CommentNotices` (Notifications; each line links to the first new comment it reports with `BillTextLinks.ToComment`;
 outbox kind `email.comment-notice` alone, its own part of the gathered email; switch
-`comments`, the last on the follows screen). A person's name links to their public profile when they have one (8.25.4).
+`comments`, the last on "Pranešimai"). A person's name links to their public profile when they have one (8.25.4).
 A link to a comment or an argument (design 8.23.6, the designer's proposal of 2026-11-17) is made only by `BillTextLinks`
 (`ToComment`, `ToReason`; in Lt2.Vocabulary): `?komentaras={id}#comment-{id}` or
 `?argumentas={id}#reason-{id}`. `BillPage` resolves the comment once (`GET /comments/{id}/place`, public, one 404

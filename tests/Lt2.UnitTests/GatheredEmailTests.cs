@@ -43,13 +43,13 @@ public sealed class GatheredEmailTests
     private static GatheredNoticesEmail Everything(string rhythm) => new(To, rhythm,
     [
         Item(MessageKinds.FollowResponsesEmail, new FollowResponsesEmail(To, Bill, Title, new DateOnly(2026, 11, 15),
-            [new FollowedResponse("Jonas Petraitis", "Reformų partija", "against")], "/seimas/XVP-0412#responses", "/paskyra/sekimas#email-frequency")),
+            [new FollowedResponse("Jonas Petraitis", "Reformų partija", "against")], "/seimas/XVP-0412#responses", "/paskyra/pranesimai#email-frequency")),
         Item(MessageKinds.FollowStatementEmail, new FollowStatementEmail(To, "Pavyzdžių asociacija", "domain", "pavyzdys.test", Bill, Title, "for",
-            "/seimas/XVP-0412", "/paskyra/sekimas#email-frequency", new DateOnly(2026, 11, 14))),
+            "/seimas/XVP-0412", "/paskyra/pranesimai#email-frequency", new DateOnly(2026, 11, 14))),
         Item(MessageKinds.FollowVotedEmail, new FollowVotedEmail(To, Bill, Title, "consideration", new DateOnly(2026, 11, 13), false, 74, 44, 10, null,
-            "/seimas/balsavimai/99100006", [new FollowedMpChoice("Ona Jonaitienė", "for")], "/paskyra/sekimas#email-frequency")),
-        Item(MessageKinds.FollowPlannedEmail, new FollowPlannedEmail(To, Bill, Title, "adoption", new DateOnly(2026, 11, 19), "/seimas/XVP-0412", "/paskyra/sekimas#email-frequency")),
-    ], "/paskyra/sekimas#email-frequency");
+            "/seimas/balsavimai/99100006", [new FollowedMpChoice("Ona Jonaitienė", "for")], "/paskyra/pranesimai#email-frequency")),
+        Item(MessageKinds.FollowPlannedEmail, new FollowPlannedEmail(To, Bill, Title, "adoption", new DateOnly(2026, 11, 19), "/seimas/XVP-0412", "/paskyra/pranesimai#email-frequency")),
+    ], "/paskyra/pranesimai#email-frequency");
 
     [Fact]
     public void Each_kind_has_its_part_in_the_switches_order_whatever_order_things_were_found_in()
@@ -83,9 +83,9 @@ public sealed class GatheredEmailTests
     {
         var email = new GatheredNoticesEmail(To, "daily",
         [
-            Item(MessageKinds.FollowPlannedEmail, new FollowPlannedEmail(To, "XVP-0413", "Akcizų įstatymo pataisa", "consideration", new DateOnly(2026, 12, 3), "/seimas/XVP-0413", "/paskyra/sekimas#email-frequency", MovedFrom: new DateOnly(2026, 12, 1))),
-            Item(MessageKinds.FollowPlannedEmail, new FollowPlannedEmail(To, Bill, Title, "adoption", new DateOnly(2026, 12, 1), "/seimas/XVP-0412", "/paskyra/sekimas#email-frequency")),
-        ], "/paskyra/sekimas#email-frequency");
+            Item(MessageKinds.FollowPlannedEmail, new FollowPlannedEmail(To, "XVP-0413", "Akcizų įstatymo pataisa", "consideration", new DateOnly(2026, 12, 3), "/seimas/XVP-0413", "/paskyra/pranesimai#email-frequency", MovedFrom: new DateOnly(2026, 12, 1))),
+            Item(MessageKinds.FollowPlannedEmail, new FollowPlannedEmail(To, Bill, Title, "adoption", new DateOnly(2026, 12, 1), "/seimas/XVP-0412", "/paskyra/pranesimai#email-frequency")),
+        ], "/paskyra/pranesimai#email-frequency");
         var text = Templates().Render(email).TextBody;
         text.ShouldContain("Įtraukta į Seimo darbotvarkę:\n– XVP-0412 · " + Title + ". Planuojama 2026-12-01, etapas: priėmimas.\n  Projektas: https://lietuva2.test/seimas/XVP-0412");
         text.ShouldContain("Perkelta Seimo darbotvarkėje:\n– XVP-0413 · Akcizų įstatymo pataisa. Planuojama 2026-12-03, etapas: svarstymas (anksčiau planuota 2026-12-01).\n  Projektas: https://lietuva2.test/seimas/XVP-0413");
@@ -98,9 +98,9 @@ public sealed class GatheredEmailTests
     {
         var email = new GatheredNoticesEmail(To, "weekly",
         [
-            Item(MessageKinds.FollowPlannedEmail, new FollowPlannedEmail(To, Bill, Title, null, new DateOnly(2026, 12, 3), "/seimas/XVP-0412", "/paskyra/sekimas#email-frequency", MovedFrom: new DateOnly(2026, 12, 1))),
-            Item(MessageKinds.FollowVotedEmail, new FollowVotedEmail(To, Bill, Title, "consideration", new DateOnly(2026, 11, 13), true, null, null, null, null, "/seimas/balsavimai/99100006", [], "/paskyra/sekimas#email-frequency")),
-        ], "/paskyra/sekimas#email-frequency");
+            Item(MessageKinds.FollowPlannedEmail, new FollowPlannedEmail(To, Bill, Title, null, new DateOnly(2026, 12, 3), "/seimas/XVP-0412", "/paskyra/pranesimai#email-frequency", MovedFrom: new DateOnly(2026, 12, 1))),
+            Item(MessageKinds.FollowVotedEmail, new FollowVotedEmail(To, Bill, Title, "consideration", new DateOnly(2026, 11, 13), true, null, null, null, null, "/seimas/balsavimai/99100006", [], "/paskyra/pranesimai#email-frequency")),
+        ], "/paskyra/pranesimai#email-frequency");
         var text = Templates().Render(email).TextBody;
         text.ShouldNotContain("Įtraukta į Seimo darbotvarkę:");
         text.ShouldContain("– XVP-0412 · " + Title + ". Planuojama 2026-12-03 (anksčiau planuota 2026-12-01).");
@@ -112,9 +112,9 @@ public sealed class GatheredEmailTests
         var email = Templates().Render(Everything("daily"));
         email.TextBody.ShouldEndWith(
             "Šį laišką gavote pagal savo paskyroje pasirinktus laiškų nustatymus.\n"
-            + "Keisti laiškų dažnį: https://lietuva2.test/paskyra/sekimas#email-frequency\n"
+            + "Keisti laiškų dažnį: https://lietuva2.test/paskyra/pranesimai#email-frequency\n"
             + "Kaip tvarkome duomenis, rašoma privatumo pranešime: https://lietuva2.test/privatumas\n");
-        email.HtmlBody!.ShouldContain("<a href=\"https://lietuva2.test/paskyra/sekimas#email-frequency\" style=\"color:#64748b;text-decoration:underline\">Keisti laiškų dažnį</a>");
+        email.HtmlBody!.ShouldContain("<a href=\"https://lietuva2.test/paskyra/pranesimai#email-frequency\" style=\"color:#64748b;text-decoration:underline\">Keisti laiškų dažnį</a>");
         email.HtmlBody!.ShouldNotContain("<img", Case.Insensitive, "no tracking");
     }
 
@@ -138,8 +138,8 @@ public sealed class GatheredEmailTests
     [Fact]
     public void A_kind_without_a_part_is_refused_rather_than_left_out_silently() =>
         Should.Throw<InvalidOperationException>(() => Templates().Render(new GatheredNoticesEmail(To, "immediate",
-            [Item("email.unknown", new { to = To }), Item(MessageKinds.FollowPlannedEmail, new FollowPlannedEmail(To, Bill, Title, null, new DateOnly(2026, 11, 19), "/seimas/XVP-0412", "/paskyra/sekimas#email-frequency"))],
-            "/paskyra/sekimas#email-frequency")));
+            [Item("email.unknown", new { to = To }), Item(MessageKinds.FollowPlannedEmail, new FollowPlannedEmail(To, Bill, Title, null, new DateOnly(2026, 11, 19), "/seimas/XVP-0412", "/paskyra/pranesimai#email-frequency"))],
+            "/paskyra/pranesimai#email-frequency")));
 
     /// <summary>
     /// The kinds that joined from the profiles and the comments (design 8.25.5, 8.23.9): their parts come after the four follow
@@ -154,10 +154,10 @@ public sealed class GatheredEmailTests
         {
             Notices =
             [
-                Item(MessageKinds.CommentNoticeEmail, new CommentNoticeEmail(To, [new CommentedArgumentLine(Bill, Title, "/seimas/XVP-0412#reason-a")], "/paskyra/sekimas#email-frequency")),
+                Item(MessageKinds.CommentNoticeEmail, new CommentNoticeEmail(To, [new CommentedArgumentLine(Bill, Title, "/seimas/XVP-0412#reason-a")], "/paskyra/pranesimai#email-frequency")),
                 .. everything.Notices,
-                Item(MessageKinds.FollowMemberEmail, new FollowMemberEmail(To, "Rūta Mockutė", Bill, Title, "/seimas/XVP-0412#reason-b", "/nariai/abcd1234", "/paskyra/sekimas#email-frequency")),
-                Item(MessageKinds.CommentNoticeEmail, new CommentNoticeEmail(To, [new CommentedArgumentLine("XVP-0533", "Kita pataisa", "/seimas/XVP-0533#reason-c")], "/paskyra/sekimas#email-frequency")),
+                Item(MessageKinds.FollowMemberEmail, new FollowMemberEmail(To, "Rūta Mockutė", Bill, Title, "/seimas/XVP-0412#reason-b", "/nariai/abcd1234", "/paskyra/pranesimai#email-frequency")),
+                Item(MessageKinds.CommentNoticeEmail, new CommentNoticeEmail(To, [new CommentedArgumentLine("XVP-0533", "Kita pataisa", "/seimas/XVP-0533#reason-c")], "/paskyra/pranesimai#email-frequency")),
             ],
         };
         var text = Templates().Render(email).TextBody;
@@ -178,7 +178,7 @@ public sealed class GatheredEmailTests
     public void What_became_of_proposals_has_its_part_last_and_never_says_that_the_person_supports_them()
     {
         ProposalNewsEmail News(string title, bool byAi, params ProposalNewsLine[] lines) =>
-            new(To, Bill, Title, title, byAi, lines, false, "/seimas/XVP-0412?pasiulymai=5#proposals-list", "/paskyra/sekimas#email-frequency");
+            new(To, Bill, Title, title, byAi, lines, false, "/seimas/XVP-0412?pasiulymai=5#proposals-list", "/paskyra/pranesimai#email-frequency");
         var everything = Everything("daily");
         var text = Templates().Render(everything with
         {
@@ -201,7 +201,7 @@ public sealed class GatheredEmailTests
     public void New_proposals_have_a_line_a_bill_between_the_votes_and_the_statements()
     {
         GatheredNotice New(string number, int count) => Item(MessageKinds.FollowProposalsEmail, new FollowProposalsEmail(
-            To, number, Title, count, new DateOnly(2026, 11, 16), $"/seimas/{number}?pasiulymai=5#proposals-list", "/paskyra/sekimas#email-frequency"));
+            To, number, Title, count, new DateOnly(2026, 11, 16), $"/seimas/{number}?pasiulymai=5#proposals-list", "/paskyra/pranesimai#email-frequency"));
         var everything = Everything("daily");
         var text = Templates().Render(everything with { Notices = [New(Bill, 3), New("XVP-0533", 1), New("XVP-0534", 11), .. everything.Notices] }).TextBody;
         text.ShouldContain("Nauji pasiūlymai, kaip keisti projektus:\n– XVP-0412 · " + Title
@@ -229,6 +229,6 @@ public sealed class GatheredEmailTests
         var one = Templates().Render(everything with { Rhythm = "immediate", Notices = [voted], Arguments = arguments with { More = true } });
         one.Subject.ShouldBe("Lietuva 2.0: Seimas balsavo dėl XVP-0412");
         one.TextBody.ShouldContain("Rezultatas: už 74, prieš 44, susilaikė 10.");
-        one.TextBody.ShouldContain("Naujų argumentų yra ir dėl kitų jūsų sekamų projektų: https://lietuva2.test/paskyra/sekimas#followed-items");
+        one.TextBody.ShouldContain("Naujų argumentų yra ir dėl kitų jūsų sekamų projektų: https://lietuva2.test/sekimas");
     }
 }

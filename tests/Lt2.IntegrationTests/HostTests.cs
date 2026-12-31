@@ -148,7 +148,8 @@ public sealed class HostTests(DatabaseFixture database) : ApiTest(database)
     /// <summary>Design 8.21: a visitor sent to sign in from an account screen comes back to it (the page after the "#").</summary>
     [Theory]
     [InlineData("/paskyra", "%2Fpaskyra")]
-    [InlineData("/paskyra/sekimas", "%2Fpaskyra%2Fsekimas")]
+    [InlineData("/sekimas", "%2Fsekimas")]
+    [InlineData("/paskyra/pranesimai", "%2Fpaskyra%2Fpranesimai")]
     [InlineData("/paskyra/organizacijos", "%2Fpaskyra%2Forganizacijos")]
     [InlineData("/paskyra/saugumas", "%2Fpaskyra%2Fsaugumas")]
     public async Task A_visitor_sent_to_sign_in_from_an_account_screen_comes_back_to_it(string screen, string escaped)
@@ -173,7 +174,7 @@ public sealed class HostTests(DatabaseFixture database) : ApiTest(database)
     {
         var (member, _) = await Factory.MemberAsync();
         using var _m = member;
-        foreach (var path in new[] { "/darbotvarke", "/paskyra", "/paskyra/sekimas", "/paskyra/organizacijos", "/paskyra/saugumas" })
+        foreach (var path in new[] { "/darbotvarke", "/paskyra", "/sekimas", "/paskyra/pranesimai", "/paskyra/organizacijos", "/paskyra/saugumas" })
         {
             using var page = await member.Client.GetAsync(path);
             page.StatusCode.ShouldBe(HttpStatusCode.OK, path);

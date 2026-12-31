@@ -198,18 +198,19 @@ public sealed class OrganisationInvitationFlowTests(AdministratorFixture adminis
             await follow.ClickAsync();
             await Assertions.Expect(follow).ToHaveTextAsync("Nebesekti");
 
-            // The account page lists it with the three switches.
-            await m.GotoAsync($"{Base}/paskyra/sekimas#followed-items");
+            // "Sekimas" lists it, and "Pranešimai" has the switches.
+            await m.GotoAsync($"{Base}/sekimas");
             await Assertions.Expect(m.Locator("#follows-organisations")).ToContainTextAsync(name, new() { Timeout = E2ESteps.Slow });
-            await Assertions.Expect(m.Locator("#notice-statements")).ToBeCheckedAsync();
+            await m.GotoAsync($"{Base}/paskyra/pranesimai#follow-notices");
+            await Assertions.Expect(m.Locator("#notice-statements")).ToBeCheckedAsync(new() { Timeout = E2ESteps.Slow });
             await Assertions.Expect(m.Locator("#notice-planned")).ToBeCheckedAsync();
             await Assertions.Expect(m.Locator("#notice-voted")).ToBeCheckedAsync();
 
             // The switches are enabled once the island runs: before that its start replaces the prerendered markup, and an
             // element taken for scrolling would no longer be in the page.
             await Assertions.Expect(m.Locator("#notice-statements")).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
-            await m.Locator("#followed-items").ScrollIntoViewIfNeededAsync();
-            await E2ESteps.ShootBothAsync(m, Shots, "account-follows", m.Locator("#followed-items"));
+            await m.Locator("#follow-notices").ScrollIntoViewIfNeededAsync();
+            await E2ESteps.ShootBothAsync(m, Shots, "account-notices", m.Locator("#follow-notices"));
 
             // 6. The administrators' invitations page lists the organisation's code by its name.
             var admin = await administrator.PageAsync();

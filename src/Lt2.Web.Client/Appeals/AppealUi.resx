@@ -593,7 +593,6 @@
 <data name="Follow.What.bill" xml:space="preserve"><value>Gausite pranešimą, kai projektas bus įtrauktas į darbotvarkę, kai bus užregistruota pasiūlymų, kaip jį keisti, ir kai Seimas dėl jo balsuos.</value></data>
 <data name="Follow.What.mp" xml:space="preserve"><value>Laiškuose apie jūsų sekamus projektus matysite, kaip balsavo šis Seimo narys.</value></data>
 <data name="Follows.Title" xml:space="preserve"><value>Ką sekate</value></data>
-  <data name="Follows.Lead" xml:space="preserve"><value>Ką sekate, matote tik jūs.</value></data>
 <data name="Follows.None" xml:space="preserve"><value>Kol kas nieko nesekate. Projektą, Seimo narį ar organizaciją galite sekti jų puslapyje.</value></data>
 <data name="Follows.ToAgenda" xml:space="preserve"><value>Seimo darbotvarkė →</value></data>
 <data name="Follows.Bills" xml:space="preserve"><value>Projektai</value></data>
@@ -613,7 +612,7 @@
 <data name="Follows.Notices.What" xml:space="preserve"><value>Naujiena</value></data>
 <data name="Follows.Notices.email" xml:space="preserve"><value>Laiškai</value></data>
 <data name="Follows.Notices.phone" xml:space="preserve"><value>Telefonas</value></data>
-<data name="Follows.Notices.PhoneWhere" xml:space="preserve"><value>Telefone pranešame tik įrenginiuose, kuriuose pranešimus įjungėte:</value></data>
+<data name="Follows.Notices.PhoneWhere" xml:space="preserve"><value>Telefone pranešame tik įrenginiuose, kuriuose pranešimus įjungėte.</value></data>
 <data name="Follows.Email.planned" xml:space="preserve"><value>Kai sekamas projektas įtraukiamas į darbotvarkę</value></data>
 <data name="Follows.Email.voted" xml:space="preserve"><value>Kai Seimas balsuoja dėl sekamo projekto</value></data>
 <data name="Follows.Saved" xml:space="preserve"><value>Išsaugota.</value></data>
@@ -1171,7 +1170,6 @@
   <data name="Rhythm.Saved" xml:space="preserve"><value>Išsaugota.</value></data>
   <data name="Phone.Title" xml:space="preserve"><value>Pranešimai telefone</value></data>
   <data name="Phone.Lead" xml:space="preserve"><value>Naujienas, apie kurias rašome laiškais, galime rodyti ir telefone. Paspaudus pranešimą atsiveria su juo susijęs puslapis. Pranešimus siunčiame nuo 8 iki 22 val., kad ir kaip dažnai gaunate laiškus.</value></data>
-  <data name="Phone.Choose" xml:space="preserve"><value>Kurias naujienas rodyti, pasirenkate stulpelyje „Telefonas“ sąraše</value></data>
   <data name="Phone.Unread" xml:space="preserve"><value>Nepavyko sužinoti, kuriuose įrenginiuose pranešimai įjungti.</value></data>
   <data name="Phone.Again" xml:space="preserve"><value>Bandyti dar kartą</value></data>
   <data name="Phone.Enable" xml:space="preserve"><value>Įjungti šiame įrenginyje</value></data>
@@ -1187,7 +1185,7 @@
   <data name="Phone.HomeScreen" xml:space="preserve"><value>„iPhone“ ir „iPad“ rodo tik tų svetainių pranešimus, kurios pridėtos į pradžios ekraną:</value></data>
   <data name="Phone.HomeScreen.1" xml:space="preserve"><value>Naršyklėje paspauskite „Share“ (kvadratas su rodykle aukštyn) ir pasirinkite „Add to Home Screen“ (pridėti į pradžios ekraną). Jei „Share“ nematote, jis yra naršyklės meniu.</value></data>
   <data name="Phone.HomeScreen.2" xml:space="preserve"><value>Atverkite „Lietuva 2.0“ iš pradžios ekrano ir prisijunkite.</value></data>
-  <data name="Phone.HomeScreen.3" xml:space="preserve"><value>Paskyroje, dalyje „Sekimas ir laiškai“, įjunkite pranešimus.</value></data>
+  <data name="Phone.HomeScreen.3" xml:space="preserve"><value>Paskyroje, dalyje „Pranešimai“, įjunkite pranešimus.</value></data>
   <data name="Phone.Others" xml:space="preserve"><value>Kiti jūsų įrenginiai</value></data>
   <data name="Phone.Service.apple" xml:space="preserve"><value>„Safari“ („iPhone“, „iPad“ ar „Mac“)</value></data>
   <data name="Phone.Service.google" xml:space="preserve"><value>„Chrome“ ar panaši naršyklė</value></data>

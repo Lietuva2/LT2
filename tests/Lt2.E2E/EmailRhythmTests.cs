@@ -4,8 +4,8 @@ using Microsoft.Playwright;
 namespace Lt2.E2E;
 
 /// <summary>
-/// Design 8.24 against the running stack: a member changes how often emails come on the account page, in "Sekimas ir
-/// laiškai" beside the switches; the choice is saved, survives a reload, and the API answers it. Screenshots at 1280 and 390 px
+/// Design 8.24 against the running stack: a member changes how often emails come on the account page, on
+/// "Pranešimai" under the switches; the choice is saved, survives a reload, and the API answers it. Screenshots at 1280 and 390 px
 /// go to <c>LT2_E2E_RHYTHM_SHOTS</c> (or <c>output/email-rhythm/shots</c>). The member is deleted after the test (<see cref="E2ETest"/>).
 /// </summary>
 public sealed class EmailRhythmTests : E2ETest
@@ -21,8 +21,8 @@ public sealed class EmailRhythmTests : E2ETest
         var page = member.Page;
         await PasskeyTests.RegisterAsync(page, "Laiškų Skaitytoja");
 
-        // Design 8.21, 8.24: on the follows screen, its own part after the switches.
-        await page.GotoAsync($"{Base}/paskyra/sekimas#email-frequency");
+        // Design 8.21, 8.24: on "Pranešimai", its own part after the switches.
+        await page.GotoAsync($"{Base}/paskyra/pranesimai#email-frequency");
         var immediate = page.Locator("#rhythm-immediate");
         var daily = page.Locator("#rhythm-daily");
         await Assertions.Expect(immediate).ToBeCheckedAsync(new() { Timeout = E2ESteps.Slow });

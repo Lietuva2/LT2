@@ -86,14 +86,14 @@ public sealed class OrganisationFollowTests(DatabaseFixture database) : ApiTest(
         (await member.SendAsync(HttpMethod.Put, FollowRoutes.Notices, new NoticeSettingsRequest { Planned = true, Voted = true, Statements = false })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await member.GetJsonAsync<NoticeSettingsResponse>(FollowRoutes.Notices)).ShouldBe(new NoticeSettingsResponse(true, true, false));
 
-        // The profile offers "Sekti" (an island); the account page lists the organisation and has the third switch.
+        // The profile offers "Sekti" (an island); the account page lists the organisation, and "Pranešimai" has the switch.
         var profile = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/o/" + created.Slug));
         profile.ShouldContain("id=\"follow-organisation\"");
         await FollowAsync(member, created.Slug);
-        var account = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/paskyra/sekimas"));
+        var account = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/sekimas"));
         account.ShouldContain("id=\"follows-organisations\"");
         account.ShouldContain(created.Slug);
-        account.ShouldContain("id=\"notice-statements\"");
+        (await member.Client.GetStringAsync("/paskyra/pranesimai")).ShouldContain("id=\"notice-statements\"");
     }
 
     [Fact]
@@ -114,7 +114,7 @@ public sealed class OrganisationFollowTests(DatabaseFixture database) : ApiTest(
             root.GetProperty("billNumber").GetString().ShouldBe(AppealSteps.SecondBill);
             root.GetProperty("stance").GetString().ShouldBe("against");
             root.GetProperty("billPath").GetString().ShouldBe("/seimas/" + AppealSteps.SecondBill);
-            root.GetProperty("accountPath").GetString().ShouldBe("/paskyra/sekimas#email-frequency");
+            root.GetProperty("accountPath").GetString().ShouldBe("/paskyra/pranesimai#email-frequency");
             root.GetProperty("confirmedBy").ValueKind.ShouldBe(JsonValueKind.Null);
 
             // Exactly these fields: no text, no goal, no count, no side, nobody else. (A substring check failed by chance:

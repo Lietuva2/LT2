@@ -38,7 +38,7 @@
   <data name="Install.Apple.2" xml:space="preserve"><value>Slinkite žemyn ir pasirinkite „Add to Home Screen“ (pridėti į pradžios ekraną).</value></data>
   <data name="Install.Apple.3" xml:space="preserve"><value>Jei yra jungiklis „Open as Web App“ (atverti kaip programėlę), palikite jį įjungtą ir paspauskite „Add“.</value></data>
   <data name="Install.Apple.4" xml:space="preserve"><value>Atverkite „Lietuva 2.0“ iš pradžios ekrano ir prisijunkite.</value></data>
-  <data name="Install.Apple.Notices" xml:space="preserve"><value>Pranešimus įjungsite paskyroje, dalyje „Sekimas ir laiškai“.</value></data>
+  <data name="Install.Apple.Notices" xml:space="preserve"><value>Pranešimus įjungsite paskyroje, dalyje „Pranešimai“.</value></data>
   <data name="Install.Android.1" xml:space="preserve"><value>Atverkite naršyklės meniu (⋮ arba ☰).</value></data>
   <data name="Install.Android.2" xml:space="preserve"><value>Pasirinkite „Pridėti prie pagrindinio ekrano“ arba „Įdiegti“ (angliškai „Add to Home screen“ arba „Install“).</value></data>
   <data name="Install.Android.3" xml:space="preserve"><value>Patvirtinkite, ir „Lietuva 2.0“ atsiras tarp telefono programėlių.</value></data>

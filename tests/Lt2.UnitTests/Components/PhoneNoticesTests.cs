@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Lt2.UnitTests.Components;
 
 /// <summary>
-/// Design 8.34: the account page's part "Pranešimai telefone". What it offers follows from what the browser can do; turning on
+/// Design 8.34: the part "Pranešimai telefone" of the account screen "Pranešimai". What it offers follows from what the browser can do; turning on
 /// asks the browser first and tells the site only then; "this device" is the one whose id the browser itself knows.
 /// </summary>
 public sealed class PhoneNoticesTests : BunitContext
@@ -147,18 +147,15 @@ public sealed class PhoneNoticesTests : BunitContext
         }));
         told.Distinct().ShouldBe([true], "another device of the account is on");
         cut.Render(p => p.Add(c => c.OnSomewhere, on));
-        cut.Find("#phone-choose a").GetAttribute("href").ShouldBe("/paskyra/sekimas#follow-notices");
 
         Answers("key");
         cut.Find("#phone-devices button").Click();
-        cut.WaitForAssertion(() => cut.FindAll("#phone-choose").ShouldBeEmpty());
-        told.Last().ShouldBeFalse();
+        cut.WaitForAssertion(() => told.Last().ShouldBeFalse());
         cut.Render(p => p.Add(c => c.OnSomewhere, on));
 
         Answers("key", Mine);
         cut.Find("#phone-enable").Click();
-        cut.WaitForAssertion(() => cut.Find("#phone-choose"));
-        told.Last().ShouldBeTrue();
+        cut.WaitForAssertion(() => told.Last().ShouldBeTrue());
     }
 
     [Fact]

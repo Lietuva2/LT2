@@ -3,12 +3,11 @@
 @inherits InteractiveBase<AppealUi>
 @inject IFollowsApi Follows
 
-@* The account page's follows (design 8.11.2, 8.14.14): the followed bills with their planned date or last stage result,
-   the followed MPs and organisations, "Nebesekti", and the email switches (MPs' responses, design 8.20.1; new proposals, 8.33.9; followed members, 8.25.5; comments under one's arguments, 8.23.9). The person's own data only; every follow
-   email links here. *@
-<section class="part stack" aria-labelledby="follows-title" id="followed-items">
-    <h3 id="follows-title">@L["Follows.Title"]</h3>
-    <p>@L["Follows.Lead"]</p>
+@* The list on "Sekimas" (design 8.11.2, 8.14.14): the followed bills with their planned date or last stage result,
+   the followed MPs, organisations and members, each with "Nebesekti". The person's own data only; what is told about them is
+   chosen on "Pranešimai" (NoticeChoices). *@
+<section class="sheet stack" aria-labelledby="follows-title" id="followed-items">
+    <h2 class="visually-hidden" id="follows-title">@L["Follows.Title"]</h2>
     @if (Mine is { } mine)
     {
         @if (mine.Bills.Count == 0 && mine.Mps.Count == 0 && mine.Organisations.Count == 0 && (mine.Members ?? []).Count == 0)
@@ -17,7 +16,7 @@
         }
         @if (Current(mine) is { Count: > 0 } current)
         {
-            <h4>@L["Follows.Bills"]</h4>
+            <h3>@L["Follows.Bills"]</h3>
             <ul class="rows" id="follows-bills">
                 @foreach (var b in current)
                 {
@@ -30,7 +29,7 @@
             @* Design 8.11.2, "Seimas baigė svarstyti": the followed bills the Seimas has finished, apart, with one button for all
                of them; the start page and the emails about a final vote or a closed bill link here. *@
             <div class="row follows-finished__head">
-                <h4 id="follows-finished">@L["Follows.Finished"]</h4>
+                <h3 id="follows-finished">@L["Follows.Finished"]</h3>
                 <button type="button" class="btn btn--plain btn--compact" id="follows-unfollow-finished" disabled="@Locked" @onclick="UnfollowFinishedAsync">@L.Format("Follows.UnfollowFinished", Display.Number(finished.Count))</button>
             </div>
             <p class="small">@L["Follows.FinishedLead"]</p>
@@ -43,7 +42,7 @@
         }
         @if (mine.Mps.Count > 0)
         {
-            <h4>@L["Follows.Mps"]</h4>
+            <h3>@L["Follows.Mps"]</h3>
             <ul class="rows" id="follows-mps">
                 @foreach (var m in mine.Mps)
                 {
@@ -58,7 +57,7 @@
         }
         @if (mine.Organisations.Count > 0)
         {
-            <h4>@L["Follows.Organisations"]</h4>
+            <h3>@L["Follows.Organisations"]</h3>
             <ul class="rows" id="follows-organisations">
                 @foreach (var o in mine.Organisations)
                 {
@@ -77,7 +76,7 @@
         @if (mine.Members is { Count: > 0 } members)
         {
             @* Design 8.25.5: members with a public profile; one switched off is gone from this list, without a reason. *@
-            <h4>@L["Follows.Members"]</h4>
+            <h3>@L["Follows.Members"]</h3>
             <ul class="rows" id="follows-members">
                 @foreach (var m in members)
                 {
@@ -91,64 +90,13 @@
             </ul>
         }
     }
-    @if (Notices is { } notices)
-    {
-        var phone = PhonesOn ? notices.Phone : null;
-        <fieldset class="stack stack--tight" id="follow-notices" @key="_noticesShown">
-            <legend class="label">@L["Follows.Emails"]</legend>
-            @* Design 8.34.1: a tick for emails and one for phones for each kind; the phone's only while the
-               account has notifications on in some device. *@
-            <table class="table notice-table">
-                <thead>
-                    <tr>
-                        <th scope="col"><span class="visually-hidden">@L["Follows.Notices.What"]</span></th>
-                        <th scope="col">@L["Follows.Notices.email"]</th>
-                        @if (phone is not null)
-                        {
-                            <th scope="col">@L["Follows.Notices.phone"]</th>
-                        }
-                    </tr>
-                </thead>
-                <tbody>
-                    @NoticeRow("planned", L["Follows.Email.planned"], notices.Planned, on => new() { Planned = on }, phone?.Planned, on => new(Planned: on))
-                    @NoticeRow("voted", L["Follows.Email.voted"], notices.Voted, on => new() { Voted = on }, phone?.Voted, on => new(Voted: on))
-                    @NoticeRow("new-proposals", L["Follows.Email.new-proposals"], notices.NewProposals, on => new() { NewProposals = on }, phone?.NewProposals, on => new(NewProposals: on))
-                    @NoticeRow("responses", L["Follows.Email.responses"], notices.Responses, on => new() { Responses = on }, phone?.Responses, on => new(Responses: on))
-                    @NoticeRow("statements", L["Follows.Email.statements"], notices.Statements, on => new() { Statements = on }, phone?.Statements, on => new(Statements: on))
-                    @NoticeRow("members", L["Follows.Email.members"], notices.Members, on => new() { Members = on }, phone?.Members, on => new(Members: on))
-                    @* Design 8.23.9: the last two, about the person's own arguments and proposals rather than what they follow. *@
-                    @NoticeRow("comments", L["Follows.Email.comments"], notices.Comments, on => new() { Comments = on }, phone?.Comments, on => new(Comments: on))
-                    @NoticeRow("proposals", L["Follows.Email.proposals"], notices.Proposals, on => new() { Proposals = on }, phone?.Proposals, on => new(Proposals: on))
-                </tbody>
-            </table>
-            @if (phone is not null)
-            {
-                <p class="small" id="notice-phones">@L["Follows.Notices.PhoneWhere"] <a href="@AccountScreens.PhoneNotices">@L["Phone.Title"]</a>.</p>
-            }
-            @* Design 8.24.2: new arguments never cause an email, so they have no switch. *@
-            <p class="small" id="notice-arguments">@L["Follows.Email.ArgumentCounts"]</p>
-        </fieldset>
-    }
     <Messages Message="@Message" Info="@Info" />
 </section>
 
 @code {
-    private int _noticesShown;
-
-    /// <summary>Whether the account has phone notifications on in any device (design 8.34.1): only then the list has the phone's ticks.</summary>
-    [Parameter] public bool PhonesOn { get; set; }
-
     [PersistentState(AllowUpdates = true)] public MyFollowsResponse? Mine { get; set; }
 
-    [PersistentState(AllowUpdates = true)] public NoticeSettingsResponse? Notices { get; set; }
-
-    protected override async Task OnInitializedAsync()
-    {
-        Mine ??= (await StartReadAsync(() => Follows.GetMineAsync())).Value;
-        Notices ??= (await StartReadAsync(() => Follows.GetNoticesAsync())).Value;
-    }
-
-    
+    protected override async Task OnInitializedAsync() => Mine ??= (await StartReadAsync(() => Follows.GetMineAsync())).Value;
 
     /// <summary>The followed bills the Seimas has not finished, in the answer's order.</summary>
     private static IReadOnlyList<FollowedBillResponse> Current(MyFollowsResponse mine) => mine.Bills.Where(b => b.Finished is null).ToList();
@@ -236,41 +184,9 @@
         await AfterAsync(result);
     });
 
-
     private Task UnfollowMemberAsync(string profileId) => RunAsync(async () =>
     {
         var result = await Follows.UnfollowMemberAsync(profileId);
         await AfterAsync(result);
-    });
-
-    /// <summary>One kind: its tick for emails, and its tick for phones where the list has those (<paramref name="phone"/> not null).</summary>
-    private RenderFragment NoticeRow(
-        string kind, string what, bool email, Func<bool, NoticeSettingsRequest> setEmail, bool? phone, Func<bool, PhoneNoticesChange> setPhone) => __builder =>
-    {
-        <tr>
-            <th scope="row">@what</th>
-            <td><label class="notice-table__tick"><input type="checkbox" id="notice-@kind" aria-label="@(L["Follows.Notices.email"] + ": " + what)" checked="@email" disabled="@Locked" @onchange="e => SetAsync(setEmail(e.Value is true))" /></label></td>
-            @if (phone is { } shown)
-            {
-                <td><label class="notice-table__tick"><input type="checkbox" id="phone-notice-@kind" aria-label="@(L["Follows.Notices.phone"] + ": " + what)" checked="@shown" disabled="@Locked" @onchange="e => SetAsync(new NoticeSettingsRequest { Phone = setPhone(e.Value is true) })" /></label></td>
-            }
-        </tr>
-    };
-
-    /// <summary>One tick pressed: that alone is sent, and the list then shows what holds now, also what was changed elsewhere since the page opened.</summary>
-    private Task SetAsync(NoticeSettingsRequest change) => RunAsync(async () =>
-    {
-        var result = await Follows.SetNoticesAsync(change);
-        if (!result.IsSuccess)
-        {
-            // The box the person clicked shows the saved state again: rebuilt, since the values themselves did not change.
-            _noticesShown++;
-            Show(result.Problem);
-            return;
-        }
-
-        // Without an answer now, at least what was saved.
-        Notices = (await Follows.GetNoticesAsync()).Value ?? Notices?.With(change);
-        Info = L["Follows.Saved"];
     });
 }

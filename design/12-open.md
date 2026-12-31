@@ -241,7 +241,7 @@ for the lawyer).
 12. A switch is read when each email is made: a "planned" date not sent early because its switch was off is not told
     in the gathered email either. If no: the early pass marks the date per person.
 13. The follow job's records are kept 30 days, a planned date only until it is past. If no: another number of days.
-14. 8.24.1: one press of a stop link turns off every notice switch of "Sekimas ir laiškai"; the follows stay.
+14. 8.24.1: one press of a stop link turns off every notice switch of "Pranešimai"; the follows stay.
 
 **8.34 Phone notifications.** Built as proposed; "no" names what changes:
 1. The comments under one argument ring at most once a day; what comes later that day is told the next. If no: at each run, as by email.
@@ -504,7 +504,8 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.21: "Kreipimaisi" in the header, an MP's own list "Projektai, dėl kurių į jus kreipiamasi" (`PageText` `Nav.MpBills`);
   on that page the lead, "Laukia atsakymo", "Jūsų atsakymai", "Keisti" and "Oficialus pavadinimas: …" (`AppealUi` `MpBills.*`).
 - 8.21: the menu's "Moderavimas": "Laukia peržiūros" and "Administravimas" (`PageText` `Nav.Queues`, `Nav.Administration`), and the
-  account tabs' short words on a phone, "Sekimas" and "Saugumas"; the tab "Organizacijos" (`UiText` `Parts.Organisations`).
+  account tabs' short word on a phone, "Saugumas"; the tabs "Organizacijos" and "Pranešimai" (`UiText` `Parts.Organisations`, `Parts.Notices`);
+  the page "Sekimas" (`UiText` `Menu.Follows*`, `MyFollows.*`).
 - 8.21: the footer heading "Naršyti" (`PageText` `Footer.Browse`). If no: "Puslapiai", "Skyriai" or "Lietuva 2.0".
 - 8.22.5, 8.11.5: the link-preview and share-link texts, "Dalintis", "Nuoroda nukopijuota." and "Nepavyko nukopijuoti. Nuoroda:"
   (`PageText` `Share.*`) among them.

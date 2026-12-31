@@ -22,17 +22,16 @@ public sealed class FollowNoticesTests : BunitContext
         Services.AddLt2ClientComponents();
         var follows = System.Reflection.DispatchProxy.Create<IFollowsApi, ApiFake>();
         _api = (ApiFake)(object)follows;
-        _api.On("GetMineAsync", ApiResult<MyFollowsResponse>.Ok(new MyFollowsResponse([], [], [], [])));
         _api.On("SetNoticesAsync", ApiResult.Ok());
         Services.AddSingleton(follows);
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
         JSInterop.Mode = JSRuntimeMode.Loose;
     }
 
-    private IRenderedComponent<FollowList> List(PhoneNoticeKinds? phone, bool on = true)
+    private IRenderedComponent<NoticeChoices> List(PhoneNoticeKinds? phone, bool on = true)
     {
         Holds(new NoticeSettingsResponse(true, true, Phone: phone));
-        return Render<FollowList>(p => p.Add(l => l.PhonesOn, on));
+        return Render<NoticeChoices>(p => p.Add(l => l.PhonesOn, on));
     }
 
     /// <summary>What the server holds from now on.</summary>
@@ -52,7 +51,7 @@ public sealed class FollowNoticesTests : BunitContext
             [("phone-notice-planned", true), ("phone-notice-voted", false), ("phone-notice-new-proposals", true), ("phone-notice-responses", true),
              ("phone-notice-statements", true), ("phone-notice-members", true), ("phone-notice-comments", true), ("phone-notice-proposals", true)]);
         list.Find("#phone-notice-voted").GetAttribute("aria-label").ShouldBe("Telefonas: Kai Seimas balsuoja dėl sekamo projekto");
-        list.Find("#notice-phones a").GetAttribute("href").ShouldBe("/paskyra/sekimas#phone-notices");
+        list.FindAll("#notice-phones").ShouldHaveSingleItem("which devices show them");
     }
 
     /// <summary>The tick pressed is all that is sent, and the list then shows what the server holds, also what changed elsewhere meanwhile.</summary>
