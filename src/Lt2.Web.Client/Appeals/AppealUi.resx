@@ -150,14 +150,17 @@
   <data name="RespMod.Restore.Sentence" xml:space="preserve"><value>Atsakymas vėl bus rodomas, o jūsų paaiškinimas bus išsiųstas Seimo nariui.</value></data>
   <data name="MpBills.PageTitle" xml:space="preserve"><value>Projektai, dėl kurių į jus kreipiamasi · Lietuva 2.0</value></data>
   <data name="MpBills.Title" xml:space="preserve"><value>Projektai, dėl kurių į jus kreipiamasi</value></data>
-  <data name="MpBills.Account" xml:space="preserve"><value>Paskyra</value></data>
-  <data name="MpBills.Lead" xml:space="preserve"><value>Pirmiausia rodomi projektai, kurie pasiekė dalyvių skaičiaus ribą ir dėl kurių Seimas dar galutinai nebalsavo. Jie išrikiuoti suvestinės tvarka. Toliau rasite kitus projektus, dėl kurių pateikėte atsakymą.</value></data>
+  <data name="MpBills.Lead" xml:space="preserve"><value>Pirmiausia rodomi jūsų atsakymo laukiantys projektai: jie pasiekė dalyvių skaičiaus ribą, o Seimas dėl jų dar galutinai nebalsavo. Jie išrikiuoti suvestinės tvarka. Toliau rasite projektus, dėl kurių atsakymą jau pateikėte.</value></data>
   <data name="MpBills.NotLinked" xml:space="preserve"><value>Šis puslapis skirtas Seimo nario arba jo biuro paskyrai.</value></data>
   <data name="MpBills.Mp" xml:space="preserve"><value>Seimo narys: {0}.</value></data>
   <data name="MpBills.None" xml:space="preserve"><value>Suvestinėje kol kas nėra projektų. Atsakymų taip pat dar nepateikėte.</value></data>
+  <data name="MpBills.Official" xml:space="preserve"><value>Oficialus pavadinimas: {0}</value></data>
   <data name="MpBills.Planned" xml:space="preserve"><value>Planuojama {0}</value></data>
   <data name="MpBills.ForSide" xml:space="preserve"><value>Už</value></data>
   <data name="MpBills.AgainstSide" xml:space="preserve"><value>Prieš</value></data>
+  <data name="MpBills.WaitingTitle" xml:space="preserve"><value>Laukia atsakymo</value></data>
+  <data name="MpBills.AnsweredTitle" xml:space="preserve"><value>Jūsų atsakymai</value></data>
+  <data name="MpBills.Change" xml:space="preserve"><value>Keisti</value></data>
   <data name="MpBills.Answered" xml:space="preserve"><value>Atsakyta: {0}</value></data>
   <data name="MpBills.Hidden" xml:space="preserve"><value>Atsakymą paslėpė moderatoriai</value></data>
   <data name="MpBills.Withdrawn" xml:space="preserve"><value>Atsakymas atsiimtas</value></data>

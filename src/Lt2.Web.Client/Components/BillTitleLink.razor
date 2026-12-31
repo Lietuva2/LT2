@@ -1,7 +1,7 @@
 @* Design 8.13.1: the title of a bill as a list row leads with it. The link is the bill's readable title when its record has one,
    else the official title. A readable title stands alone (owner, 2026-12-28 and 2026-12-30): the official one is on the bill's
    page, one press away. The row's tags keep their line above. Every list row with a bill's title uses this one component, in
-   server-rendered pages and islands alike. The title is plain text, encoded on output. *@
+   server-rendered pages and islands alike, except the MP's own list (MpBills), which has the official title under it. The title is plain text, encoded on output. *@
 <a class="@(string.IsNullOrEmpty(Class) ? null : Class)" href="@Href" id="@Id">@(PlainTitle ?? Title)</a>
 
 @code {

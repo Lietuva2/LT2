@@ -23,8 +23,9 @@
             {
                 <li><a href="@Lt2.Api.Contracts.Me.TermsText.AcceptancePage" id="nav-terms">@T["Nav.AcceptTerms"]</a></li>
             }
-            @if (Offer.SpeaksForMp)
+            @if (Offer is { SpeaksForMp: true, MpItem: false })
             {
+                @* In a staff session "Moderavimas" has the header's room. *@
                 <li><a href="@Lt2.Api.Contracts.Mps.MpResponseRoutes.BillsPage" id="nav-mp-bills" aria-current="@Mark(Lt2.Api.Contracts.Mps.MpResponseRoutes.BillsPage)">@T["Nav.MpBills"]</a></li>
             }
             @foreach (var screen in AccountTabs.Screens)
@@ -53,7 +54,7 @@
     /// <summary>What this session is offered (<see cref="Lt2.Web.Services.SessionMenuRead"/>).</summary>
     [Parameter, EditorRequired] public Lt2.Web.Services.MenuOffer Offer { get; set; } = Lt2.Web.Services.MenuOffer.Plain;
 
-    private bool InSection => AccountScreens.All.Any(screen => Mark(screen) is not null) || Mark(Lt2.Api.Contracts.Mps.MpResponseRoutes.BillsPage) is not null;
+    private bool InSection => AccountScreens.All.Any(screen => Mark(screen) is not null) || (!Offer.MpItem && Mark(Lt2.Api.Contracts.Mps.MpResponseRoutes.BillsPage) is not null);
 
     private string? Mark(string path) => "/" + Path == path ? "page" : null;
 }

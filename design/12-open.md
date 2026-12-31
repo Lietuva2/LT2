@@ -499,6 +499,8 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.16.2: the version histories' texts.
 - 8.18: the vote's majority words "Dauguma už", "Dauguma prieš", "Nėra daugumos" and the hint "Kas yra balsavusiųjų
   dauguma?" (`ParliamentText`, `AnalyticsText`).
+- 8.21: "Kreipimaisi" in the header, an MP's own list "Projektai, dėl kurių į jus kreipiamasi" (`PageText` `Nav.MpBills`);
+  on that page the lead, "Laukia atsakymo", "Jūsų atsakymai", "Keisti" and "Oficialus pavadinimas: …" (`AppealUi` `MpBills.*`).
 - 8.21: the menu's "Moderavimas": "Laukia peržiūros" and "Administravimas" (`PageText` `Nav.Queues`, `Nav.Administration`), and the
   account tabs' short words on a phone, "Sekimas" and "Saugumas".
 - 8.21: the footer heading "Naršyti" (`PageText` `Footer.Browse`). If no: "Puslapiai", "Skyriai" or "Lietuva 2.0".

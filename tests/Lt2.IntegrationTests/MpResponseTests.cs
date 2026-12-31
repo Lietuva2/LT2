@@ -609,6 +609,7 @@ public sealed class MpResponseTests(DatabaseFixture database) : ApiTest(database
 
             await other.Browser.RespondOkAsync(Answered, "against", "Kito Seimo nario atsakymas be suvestinės.");
             await mp.Browser.RespondOkAsync(Answered, "for", "Mano atsakymas be suvestinės.");
+            await DescribeAsync(Answered, "Trumpas atsakyto projekto pavadinimas");
 
             // The writer's account follows the bill; the other MP's account follows its own, and neither learns of the other.
             (await mp.Browser.GetJsonAsync<MyFollowsResponse>(FollowRoutes.Mine)).Bills.ShouldContain(b => b.Number == Answered);
@@ -618,7 +619,9 @@ public sealed class MpResponseTests(DatabaseFixture database) : ApiTest(database
             var bills = await mp.Browser.GetJsonAsync<MpBillsResponse>(MpResponseRoutes.MyBills);
             var row = bills.Items.Single(i => i.Number == Answered);
             (row.For, row.Against, row.Open).ShouldBe(((int?)null, (int?)null, true));
-            row.Response!.Stance.ShouldBe("for");
+            row.PlainTitle.ShouldBe("Trumpas atsakyto projekto pavadinimas");
+            row.Title.ShouldNotBe(row.PlainTitle, "the official title stands under the readable one (design 8.13.1)");
+            (row.Response!.Stance, row.Waiting).ShouldBe(("for", false));
             bills.Items[^1].Number.ShouldBe(Answered);
             var json = await mp.Browser.Client.GetStringAsync(MpResponseRoutes.MyBills);
             json.ShouldNotContain("Kito Seimo nario atsakymas be suvestinės.");
@@ -643,9 +646,11 @@ public sealed class MpResponseTests(DatabaseFixture database) : ApiTest(database
     public async Task The_page_of_bills_in_summaries_lists_them_live_with_the_mps_own_response_and_nothing_of_other_mps()
     {
         const string Summarised = AppealSteps.SecondBill;
+        const string Another = AppealSteps.ThirdBill;
         var (moderator, administrator) = await StaffAsync();
         await administrator.Browser.SetSettingAsync("Digest:ThresholdMinimum", 1);
         await Database.FreeBillAsync(Summarised);
+        await Database.FreeBillAsync(Another);
         using var mp = await Factory.MpAccountAsync(MpSteps.Gluosnis);
         using var other = await Factory.MpAccountAsync(MpSteps.Eglaite);
         var (participant, _) = await Factory.MemberAsync();
@@ -664,12 +669,20 @@ public sealed class MpResponseTests(DatabaseFixture database) : ApiTest(database
             var row = bills.Items.Single(i => i.Number == Summarised);
             (row.For, row.Against, row.Response).ShouldBe((1, 0, (MpResponseResponse?)null));
 
+            // Design 8.13.1 (owner, 2026-12-31): the readable title, as the summaries have it, beside the official one.
+            row.PlainTitle.ShouldBeNull();
+            await DescribeAsync(Summarised, "Trumpas suvestinės projekto pavadinimas");
+            var described = (await mp.Browser.GetJsonAsync<MpBillsResponse>(MpResponseRoutes.MyBills)).Items.Single(i => i.Number == Summarised);
+            (described.PlainTitle, described.Title).ShouldBe(("Trumpas suvestinės projekto pavadinimas", row.Title));
+
             // In the summaries' order, by their own rules.
             await using (var scope = Factory.Services.CreateAsyncScope())
             {
                 var listed = DigestLists.InSummariesNow(await scope.ServiceProvider.GetRequiredService<IDigestSource>().CandidatesAsync(CancellationToken.None));
                 bills.Items.Select(i => i.Number).ShouldBe(listed.Select(c => c.BillNumber));
             }
+
+            (row.Waiting, bills.Items.All(i => i.Waiting)).ShouldBe((true, true), "nothing is answered yet");
 
             // Live: the MP's own response, never another MP's.
             await other.Browser.RespondOkAsync(Summarised, "against", "Kito Seimo nario atsakymas.");
@@ -679,6 +692,23 @@ public sealed class MpResponseTests(DatabaseFixture database) : ApiTest(database
             json.ShouldNotContain("Kito Seimo nario atsakymas.");
             json.ShouldNotContain(other.Slug);
             (await mp.Browser.GetJsonAsync<MpBillsResponse>(MpResponseRoutes.MyBills)).Items.Single(i => i.Number == Summarised).Response!.Stance.ShouldBe("for");
+
+            // Owner, 2026-12-31: a second bill in summaries; the answered one stands after it, whichever the summaries put first,
+            // and waits again, in the summaries' order, once the answer is withdrawn.
+            var second = await moderator.Browser.RecordIdAsync(Another);
+            (await moderator.Browser.SendAsync(HttpMethod.Put, AppealRoutes.With(AppealRoutes.RecordThreshold, second), new ModeratorThresholdRequest { Threshold = 1, Statement = "Bandymas." })).Dispose();
+            (await participant.TakeSideAsync(Another, "for")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            async Task<List<(string Number, bool Waiting)>> OrderAsync() =>
+                (await mp.Browser.GetJsonAsync<MpBillsResponse>(MpResponseRoutes.MyBills)).Items.Select(i => (i.Number, i.Waiting)).ToList();
+            var one = await OrderAsync();
+            one.ShouldContain((Another, true));
+            one[^1].ShouldBe((Summarised, false));
+            (await mp.Browser.WithdrawResponseAsync(Summarised)).Dispose();
+            var unanswered = await OrderAsync();
+            unanswered.ShouldAllBe(i => i.Waiting);
+            await mp.Browser.RespondOkAsync(Another, "for", "Mano kitas atsakymas.");
+            (await OrderAsync()).ShouldBe([.. unanswered.Where(i => i.Number != Another), (Another, false)]);
+            await mp.Browser.RespondOkAsync(Summarised, "for", "Mano atsakymas.");
 
             // A code session reads it; an account without a link does not.
             using (var code = await Factory.CodeSessionAsync(mp.Email))
@@ -699,7 +729,17 @@ public sealed class MpResponseTests(DatabaseFixture database) : ApiTest(database
             await EndAsync(mp);
             await EndAsync(other);
             await Database.FreeBillAsync(Summarised);
+            await Database.FreeBillAsync(Another);
         }
+    }
+
+    /// <summary>A moderator describes the bill, with its readable title.</summary>
+    private async Task DescribeAsync(string bill, string plainTitle)
+    {
+        var (moderator, _) = await StaffAsync();
+        using var written = await moderator.Browser.SendAsync(
+            HttpMethod.Put, AppealRoutes.BillDescriptionOf(bill), new ModeratorDescriptionRequest { Description = "Aprašymas.", Statement = "Bandymas.", PlainTitle = plainTitle });
+        written.StatusCode.ShouldBe(HttpStatusCode.NoContent, await written.Content.ReadAsStringAsync());
     }
 
     /// <summary>

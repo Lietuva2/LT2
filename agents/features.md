@@ -118,8 +118,8 @@ height, 0 on a wide screen: whatever is fixed at the bottom of the window stands
 "Artimiausi", "Svarstomi", "Pasiūlymai", "Baigti" (`<ProjectViews>`). The
 account item (`Layout/AccountMenu`, `#account-menu`) and, in a staff session, `Layout/StaffMenu` (`#staff-menu`) are `<details
 data-nav-menu>` the server renders whole: the four account screens (`AccountTabs.Screens`, `#nav-profile` …), "Atsijungti" (the
-server-rendered sign-out form), `#nav-terms`, `#nav-mp-bills`, `#nav-staff-key` (`StaffSessionPage.Link` with the page to come
-back to); the staff screens `#nav-queues` … `#nav-jobs`. What a session is offered is `IIdentityModule.GetSessionMenuAsync`
+server-rendered sign-out form), `#nav-terms`, `#nav-staff-key` (`StaffSessionPage.Link` with the page to come
+back to); the staff screens `#nav-queues` … `#nav-jobs`. An MP's list is the header link `#nav-mp-bills` ("Kreipimaisi"; in a staff session it is in the account item, `MenuOffer.MpItem`). What a session is offered is `IIdentityModule.GetSessionMenuAsync`
 (`SessionMenu`, from the request's one `SessionFacts` read), read by the middleware `Services/SessionMenuRead` (`MenuOffer`) before the page renders, as
 `InventedDataNotice` is. `js/lt2-account.js` closes them (Escape, a press outside, focus leaving). The button is the person's own name (`[data-account-name]`: the display
 name, or the address while there is none), cut by CSS at 10rem; under 60rem it is `<Icon Name="person">` and the name is `#account-name` in the
@@ -799,12 +799,14 @@ The line of what the approval changed, on the agenda page and the front page (de
   on `#response-{n}` (`ResponsePaging`). Each item is `MpResponseItem` with the one mark "Seimo narys arba jo biuras". The
   linked account's form is the island `MyMpResponse`, filled in the browser only (on an open bill nobody answered yet it
   stands alone with `Section`, bringing the part's sheet and heading for a linked account); reports are `ReportResponse` islands.
-- `/seimo-narys/projektai` (8.5.7, `MpBills`, linked from `MyMp`; `GET /me/mp/bills`): the bills in summaries now in the
-  summaries' order (`Lt2.Notifications.DigestLists.InSummariesNow`), with both sides' numbers, one each
+- `/seimo-narys/projektai` (8.5.7, `MpBills`, linked from the header and `MyMp`; `GET /me/mp/bills`): the bills in summaries now in the
+  summaries' order (`Lt2.Notifications.DigestLists.InSummariesNow`), each named by its readable title with the official one small under it (`MpBillResponse.PlainTitle`
+  through `IReadableTitles`, `#mp-bill-official-{number}`; owner, 2026-12-31), with both sides' numbers, one each
   (`#mp-bill-counts-{number}`; no count for accounts older than 30 days and no `#not-a-poll`, owner 2026-11-21; the API
-  still returns them), and the MP's own response or "Atsakyti"; then (owner,
-  2026-11-17) every other bill the MP answered, any state, newest first, without the counts ("Dabar suvestinėje nėra",
-  "Atsakyti" only while open); a code session may read it; nothing about other MPs. The sheet's `h2#h-mp-bills` stays
+  still returns them), those waiting for an answer first (`MpBillResponse.Waiting`:
+  none, or withdrawn; `#mp-bills-list`, a filled "Atsakyti"), the answered after them (`#mp-bills-answered`, the tag "Atsakyta: …", a
+  compact "Keisti"; owner, 2026-12-31); then in the same part (owner, 2026-11-17) every other bill the MP answered, any state, newest first, without the counts ("Dabar suvestinėje nėra",
+  a button only while open); a code session may read it; nothing about other MPs. The sheet's `h2#h-mp-bills` stays
   visually hidden; the page's h1 is its sticky `div.page-head#page-head` (design 8.16.5). A first response follows the bill for
   the account that wrote it (`MpResponseReads.SaveAsync`, as `TakingSides` for a first side; never refused or undone by the
   follow; editing or withdrawing adds nothing).
@@ -999,7 +1001,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   `DescriptionRevisionResponse.TextChanged`/`TitleChanged`). The moderator's form (`ModerationActions`, "describe") has the
   field `describe-title-{Key}` above the description (parameter `CurrentPlainTitle`; the draft fills it) and sends
   `ModeratorDescriptionRequest.PlainTitle`. A list row is `BillTitleLink` (`Lt2.Web.Client/Components`): the readable title as
-  the link, alone (the official one is only on the bill's and a vote's page), the row's tags above; used by `TimelineItem` (front page,
+  the link, alone (the official one is only on the bill's and a vote's page, and in the MP's own list), the row's tags above; used by `TimelineItem` (front page,
   agenda, `/projektai`), `VotedItemMain` (front page and `/seimas/balsavimai` through `VoteTimeline`), `VoteRow` (MP votes,
   MP profile, faction and committee pages), `MyBillRow` (`Mano projektai`, the front page's own bills) and the statistics
   list. The titles come from the Appeals module once per answer (open and closed records only): with each row's state where the
@@ -1010,7 +1012,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   `PlainTitlesAsync` for the rest); the Appeals lists carry `BillRefResponse.PlainTitle`. Inside the module every list's row
   (active, closed tab, `BillStatesAsync`) is composed by one `AppealReads.RowStatesAsync` (counts, threshold, arguments). On the
   summaries (email, `DigestPage`, `DigestModeration`) it leads with the official one small under it: `DigestCandidate.PlainTitle` from
-  `IReadableTitles`, kept in `digest_item.plain_title`. Not on MP responses, the moderation queues' bill lines or emails to MPs. Members' emails take it through
+  `IReadableTitles`, kept in `digest_item.plain_title`. The MP's own list (`MpBills`) does the same, live. Not on MP responses, the moderation queues' bill lines or emails to MPs. Members' emails take it through
   `IReadableTitles` (SharedKernel, implemented by Appeals' `ReadableTitles`; none while a report about the description is
   open): the follow notices with `IBillCatalogue.FindManyAsync(titles, …)`, Appeals' notices with `AppealReads.MailBillAsync`. The bill's page (`BillPage`): the
   readable title is the `<h1>` and the `<PageTitle>`, then `OfficialTitle.razor` (`details#official-title`, last in `.follow-line__what`; owner, 2026-12-28 and 2026-12-30), with no

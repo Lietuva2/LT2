@@ -94,7 +94,7 @@
                                 <h3><a href="/seimas/@Uri.EscapeDataString(item.BillNumber)">@(item.PlainTitle ?? item.BillTitle)</a></h3>
                                 @if (item.PlainTitle is not null)
                                 {
-                                    @* Design 8.4, 8.13.1 (owner, 2026-12-30): only here the official title stands under the readable one, as in the email. *@
+                                    @* Design 8.4, 8.13.1 (owner, 2026-12-30): the official title stands under the readable one, as in the email and the MP's own list. *@
                                     <p class="fine">@T.Format("Digests.OfficialTitle", item.BillTitle)</p>
                                 }
                             </div>
