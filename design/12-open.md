@@ -435,8 +435,8 @@ the site and the first notification work (owner, 2026-12-27).
   galiojantį tekstą", "Sutikimas su galiojančiu tekstu išsaugotas." (`UiText` `PositionConsent.Outdated`, `.Read`,
   `.Accepted`) and the form's "Galiojantis sutikimo tekstas" and "Sutinku" (`AppealUi` `Consent.Title.account`,
   `Consent.Submit.account`).
-- 8.2: the notes "Bus skaičiuojama, kai prašysite balsuoti už." and "Neskaičiuojama: jūs prašote balsuoti prieš."; the
-  writing box's hint "Sąrašą rašykite eilutėmis, pradėtomis „-“ arba „1.“." (also for the owner).
+- 8.2: the notes "Jūsų palaikymas bus skaičiuojamas, kai prašysite balsuoti už." and "Jūsų palaikymas neskaičiuojamas:
+  prašote balsuoti prieš."; the writing box's hint "Sąrašą rašykite eilutėmis, pradėtomis „-“ arba „1.“." (also for the owner).
 - 8.1, 8.3, 8.6, 8.12.1: closing a rejected or withdrawn bill: the actions "Uždaryti: projektas atmestas ar atsiimtas" and
   "Atšaukti uždarymą", the form's "Kas nutiko", "Seimas projektą atmetė", "Iniciatoriai projektą atsiėmė", "Sprendimo
   data", "Šaltinis lrs.lt" and its hint, the sentences and confirmations (`AppealUi` `Mod.Action.close|reopen`,
