@@ -88,7 +88,6 @@
   <data name="Level.person" xml:space="preserve"><value>Tapatybė patvirtinta</value></data>
   <data name="Level.PersonAndName" xml:space="preserve"><value>Tapatybė ir vardas patvirtinti</value></data>
   <data name="Level.none" xml:space="preserve"><value>El. paštas dar nepatvirtintas</value></data>
-  <data name="Role.member" xml:space="preserve"><value>Dalyvis</value></data>
   <data name="Role.moderator" xml:space="preserve"><value>Moderatorius</value></data>
   <data name="Role.administrator" xml:space="preserve"><value>Administratorius</value></data>
   <data name="Lock.Text" xml:space="preserve"><value>Atstovaujate organizacijai, todėl prieigos raktus keisti galite tik prisijungę prieigos raktu.</value></data>
