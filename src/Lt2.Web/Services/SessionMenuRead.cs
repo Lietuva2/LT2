@@ -13,6 +13,9 @@ namespace Lt2.Web.Services;
 /// <param name="Name">The person's own name, or their address while there is none, on the button of their menu.</param>
 public sealed record MenuOffer(bool Staff, bool Administrator, bool StaffKeyNeeded, bool SpeaksForMp, bool TermsRequired, string? Name)
 {
+    /// <summary>The MP's list is a header item of its own; in a staff session, where "Moderavimas" has that room, it stands in the account item.</summary>
+    public bool MpItem => SpeaksForMp && !Staff;
+
     public static readonly MenuOffer Plain = new(false, false, false, false, false, null);
 }
 

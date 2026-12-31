@@ -72,13 +72,11 @@ public sealed class MpTakeoverTests : E2ETest
             await Assertions.Expect(page.Locator(".rows li").Filter(new() { HasText = "Ši sesija" })).ToContainTextAsync("prisijungta prieigos raktu");
             await Assertions.Expect(page.GetByText("Sukurta prieigos raktų: 1")).ToBeVisibleAsync();
 
-            // Design 8.21: the account item of an MP's account offers its projects.
-            await page.Locator("#account-toggle").ClickAsync();
+            // Design 8.21: an MP's account has its list as an item of the header.
             var mpBills = page.Locator("#nav-mp-bills");
             await Assertions.Expect(mpBills).ToBeVisibleAsync();
-            await Assertions.Expect(mpBills).ToHaveTextAsync("Projektai, dėl kurių į jus kreipiamasi");
+            await Assertions.Expect(mpBills).ToHaveTextAsync("Kreipimaisi");
             await Assertions.Expect(page.Locator("#staff-menu")).ToHaveCountAsync(0);
-            await page.Keyboard.PressAsync("Escape");
 
             // 5. The line on the profile, for everyone.
             using (var http = new HttpClient(new HttpClientHandler { ServerCertificateCustomValidationCallback = (_, _, _, _) => true }))

@@ -19,6 +19,11 @@
         }
         <AuthorizeView>
             <Authorized>
+                @if (Offer.MpItem)
+                {
+                    @* Owner, 2026-12-31: an MP's and their office's own list (design 8.5.7) is an item of its own, on a phone too. *@
+                    <a href="@Lt2.Api.Contracts.Mps.MpResponseRoutes.BillsPage" id="nav-mp-bills" aria-current="@("/" + Path == Lt2.Api.Contracts.Mps.MpResponseRoutes.BillsPage ? "page" : null)">@T["Nav.MpBills"]</a>
+                }
                 @if (Offer.Staff)
                 {
                     <StaffMenu Path="@Path" Administrator="@Offer.Administrator" />

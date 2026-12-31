@@ -158,19 +158,43 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
         LinksOf(header, "account-menu").ShouldBe([.. AccountLinks, ("/prisijungti/raktas#grizti=%2Fprojektai%3Fq%3Dmokes", "Prisijungti darbuotojo prieigos raktu")]);
     }
 
-    /// <summary>Design 8.22.2, 8.5.7: what waits for the person stands first: the terms to accept, an MP's bills.</summary>
+    /// <summary>Design 8.22.2: what waits for the person stands first in their own menu: the terms to accept.</summary>
     [Fact]
-    public async Task The_account_item_offers_the_terms_to_accept_and_an_mps_bills()
+    public async Task The_account_item_offers_the_terms_to_accept()
     {
         var (member, email) = await Factory.MemberAsync();
         using var _ = member;
         await Database.ExecuteAsync("DELETE FROM identity.consent WHERE kind = 'terms' AND user_id = (SELECT id FROM identity.\"user\" WHERE email = @e)", ("e", email));
         LinksOf(HeaderOf(await member.Client.GetStringAsync("/metodika")), "account-menu")
             .ShouldBe([("/taisykles/sutikimas", "Sutikti su naudojimo taisyklėmis"), .. AccountLinks]);
+    }
 
+    /// <summary>Owner, 2026-12-31 (design 8.21, 8.5.7): an MP's own list is an item of the header, for nobody else; in a staff session, which has "Moderavimas" there, it is in the account item.</summary>
+    [Fact]
+    public async Task Kreipimaisi_is_an_mps_own_item_in_the_header()
+    {
+        const string Page = "/seimo-narys/projektai";
         using var mp = await Factory.MpAccountAsync(MpSteps.Gluosnis);
-        LinksOf(HeaderOf(await mp.Browser.Client.GetStringAsync("/metodika")), "account-menu")
-            .ShouldBe([("/seimo-narys/projektai", "Projektai, dėl kurių į jus kreipiamasi"), .. AccountLinks]);
+        var elsewhere = HeaderOf(await mp.Browser.Client.GetStringAsync("/metodika"));
+        elsewhere.ShouldContain($"<a href=\"{Page}\" id=\"nav-mp-bills\">Kreipimaisi</a>");
+        LinksOf(elsewhere, "account-menu").ShouldBe(AccountLinks);
+        elsewhere.ShouldNotContain("staff-menu");
+        var own = HeaderOf(await mp.Browser.Client.GetStringAsync(Page));
+        own.ShouldContain($"<a href=\"{Page}\" id=\"nav-mp-bills\" aria-current=\"page\">Kreipimaisi</a>");
+        Regex.Count(own, "aria-current").ShouldBe(1, "the account item is not marked on it");
+
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        HeaderOf(await member.Client.GetStringAsync("/metodika")).ShouldNotContain(Page);
+
+        using var staff = await StaffMembers.ActiveAsync(Factory, Database, "moderator");
+        await Database.ExecuteAsync(
+            "INSERT INTO identity.politician_link (id, user_id, seimas_person_id, part, verified_by, created_at) SELECT gen_random_uuid(), u.id, l.seimas_person_id, 'office', l.verified_by, now() "
+            + "FROM identity.\"user\" u, identity.politician_link l WHERE u.email = @e AND l.part = 'mp' AND l.ended_at IS NULL LIMIT 1",
+            ("e", staff.Email));
+        var both = HeaderOf(await staff.Browser.Client.GetStringAsync("/metodika"));
+        LinksOf(both, "staff-menu").ShouldBe(ModerationLinks);
+        LinksOf(both, "account-menu").ShouldBe([(Page, "Kreipimaisi"), .. AccountLinks]);
     }
 
     /// <summary>Owner, 2026-12-28 (design 8.21): one level, five sections and signing in; a page under a section marks it "true", its own page "page".</summary>

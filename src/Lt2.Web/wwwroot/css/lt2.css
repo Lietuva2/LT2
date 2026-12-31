@@ -487,6 +487,9 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
 /* A vote's majority beside its numbers (design 8.18, "The majority"): neutral, never green or red. The word says it; a
    majority against is the outlined chip and no majority the dashed one, so they differ at a glance without colour. */
 .tag--outline { background: transparent; box-shadow: inset 0 0 0 1px currentColor; }
+/* A drawn sign before a tag's words (an MP's answered bill, design 8.5.7). */
+.tag--icon { display: inline-flex; align-items: center; gap: var(--sp-1); }
+.tag--icon .icon { flex: none; inline-size: 1rem; block-size: 1rem; }
 .tag--dashed { box-shadow: none; outline: 1px dashed currentColor; outline-offset: -1px; }
 
 /* The label sits on the text baseline, so it lines up with the words and numbers beside it. The square's bottom sits on
@@ -540,6 +543,7 @@ a.tag:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
 .rows__main { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
 .rows__main a { font-weight: 700; color: var(--ink); }
 .rows__side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-1); text-align: right; }
+.rows__side > * + .btn--compact { margin-top: var(--sp-2); }
 .rows__ask { grid-column: 1 / -1; }
 
 /* The list of MPs (design 7.3): a letter's names in two columns where there is room, read down each. The link's ::after
@@ -1911,8 +1915,12 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
   border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
 .account[open] > .account__toggle::after { margin-block-start: 0.2em; transform: rotate(-135deg); }
-.account__toggle:hover, .account[open] > .account__toggle { border-bottom-color: var(--slate); }
-.account__toggle[aria-current], .account[open] > .account__toggle[aria-current] { border-bottom-color: var(--link); }
+.account[open] > .account__toggle { border-bottom-color: var(--slate); }
+/* Not on a touch screen, where :hover stays on the item last tapped. */
+@media (hover: hover) and (pointer: fine) { .account__toggle:hover { border-bottom-color: var(--slate); } }
+/* Only "Moderavimas" has the green line of a section one is in; the person's own item has none, their panel marks the screen
+   (owner, 2026-12-31). */
+.account__toggle--staff[aria-current], .account[open] > .account__toggle--staff[aria-current] { border-bottom-color: var(--link); }
 /* In a narrow window (under 60rem) a drawn person stands for the name, which is then the panel's first line; a long name is cut on the
    button. "Moderavimas" keeps its word on a phone and is a shield between the two, where the five links leave it no room. */
 .account__toggle .icon { display: none; inline-size: 1.375rem; block-size: 1.375rem; }

@@ -35,7 +35,7 @@ internal static class MpResponseMapping
 /// </summary>
 internal sealed class MpResponseReads(
     IMpResponses responses, IMpResponseModeration moderation, IPoliticians politicians, IMpDirectory mps, IParliamentQueries queries, IDigestSource digests,
-    IPlannedAgenda agenda, IFollows follows, IHttpContextAccessor accessor, ILogger<MpResponseReads> logger)
+    IPlannedAgenda agenda, IReadableTitles titles, IFollows follows, IHttpContextAccessor accessor, ILogger<MpResponseReads> logger)
 {
     public static readonly Error NotLinked = Error.NotFound("mp.not-linked");
     public static readonly Error MandateEnded = Error.Conflict("response.mandate-ended");
@@ -142,9 +142,10 @@ internal sealed class MpResponseReads(
 
     /// <summary>
     /// Design 8.5.7: the summaries' list on a page, live: the open bills that reached the threshold and are not held, in the
-    /// summaries' order, with the MP's own response; then (owner, 2026-11-17: "I don't see the project in my projects list even
+    /// summaries' order, those waiting for this MP's answer before those answered (owner, 2026-12-31); then (owner, 2026-11-17: "I don't see the project in my projects list even
     /// though I've written my response") every other bill this MP has a response on, in any state the MP's own view shows,
-    /// newest change first, without the summaries' counts. A code session may read it. Nothing about other MPs.
+    /// newest change first, without the summaries' counts. Every bill has the readable title by the summaries' rule (design
+    /// 8.13.1, <see cref="IReadableTitles"/>). A code session may read it. Nothing about other MPs.
     /// </summary>
     public async Task<Result<MpBillsResponse>> MyBillsAsync(CancellationToken ct)
     {
@@ -163,16 +164,22 @@ internal sealed class MpResponseReads(
         var inSummaries = listed.Select(c => c.BillNumber).ToHashSet(StringComparer.Ordinal);
         var answered = (await responses.OfPersonAsync(speaker.SeimasPersonId, ct)).Where(a => !inSummaries.Contains(a.Bill.Number)).ToList();
         var planned = answered.Count == 0 ? new Dictionary<string, PlannedDate>() : await agenda.ForBillsAsync(answered.Select(a => a.Bill.Number).ToList(), ct);
+        var plain = answered.Count == 0 ? new Dictionary<string, string>() : await titles.ShareableAsync(answered.Select(a => a.Bill.Number).ToList(), ct);
         return new MpBillsResponse(
             link,
-            listed.Select(c => new MpBillResponse(
-                    c.BillNumber, c.BillTitle, AppealMapping.Map(c.Planned), c.For, c.ForOlderThan30Days, c.Against, c.AgainstOlderThan30Days,
-                    own.TryGetValue(c.BillNumber, out var r) ? MpResponseMapping.Map(r) : null))
+            listed.Select(c => (Bill: c, Response: own.GetValueOrDefault(c.BillNumber)))
+                .OrderBy(x => IsWaiting(x.Response) ? 0 : 1) // stable: each part keeps the summaries' order
+                .Select(x => new MpBillResponse(
+                    x.Bill.BillNumber, x.Bill.BillTitle, AppealMapping.Map(x.Bill.Planned), x.Bill.For, x.Bill.ForOlderThan30Days, x.Bill.Against, x.Bill.AgainstOlderThan30Days,
+                    x.Response is { } r ? MpResponseMapping.Map(r) : null, PlainTitle: x.Bill.PlainTitle, Waiting: IsWaiting(x.Response)))
                 .Concat(answered.Select(a => new MpBillResponse(
                     a.Bill.Number, a.Bill.Title, a.BillOpen ? AppealMapping.Map(planned.GetValueOrDefault(a.Bill.Number)) : null, null, null, null, null,
-                    MpResponseMapping.Map(a.Response), a.BillOpen)))
+                    MpResponseMapping.Map(a.Response), a.BillOpen, plain.GetValueOrDefault(a.Bill.Number))))
                 .ToList());
     }
+
+    /// <summary>No answer of the MP stands on the bill: none was written, or it was withdrawn.</summary>
+    private static bool IsWaiting(ResponseView? response) => response is null or { Status: ResponseStatuses.Withdrawn };
 
     public async Task<Result<MpResponseModerationResponse>> ModerationAsync(CancellationToken ct)
     {
