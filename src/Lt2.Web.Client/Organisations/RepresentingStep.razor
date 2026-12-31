@@ -3,15 +3,16 @@
 @inject MyAccountState Account
 @inject IAuthApi Auth
 @inject Passkeys PasskeyBrowser
+@inject NavigationManager Navigation
 
 @* Design 6.2, "Speaking for an organisation": what stands where the action in the organisation's name would, while the session lacks what it
-   needs. First the identity (confirmed on "Saugumas ir duomenys"), then the passkey: signed in with here and now (PasskeyStep), or
+   needs. First the identity (confirmed on "Saugumas ir duomenys", from where the person comes back here), then the passkey: signed in with here and now (PasskeyStep), or
    made first by an account that has none. After it the island reads its state again (Confirmed). *@
 @if (Refusal == RepresentativeCodes.IdentityRequired)
 {
     <div class="note note--quiet note--act" id="@(IdPrefix)representing-identity">
         <p>@L["Representing.Identity"]</p>
-        <a class="btn" href="@IdentityRoutes.AccountPart">@L["Representing.ToIdentity"]</a>
+        <a class="btn" href="@IdentityRoutes.ConfirmLink(LandingPath.PathOf(Navigation.Uri, Navigation.BaseUri))">@L["Representing.ToIdentity"]</a>
     </div>
 }
 else if (Refusal == RepresentativeCodes.PasskeyRequired && _hasPasskey is { } hasPasskey)

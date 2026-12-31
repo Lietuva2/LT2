@@ -82,17 +82,69 @@ public sealed class MyIdentityTests : BunitContext
         _identity.Arguments.SelectMany(a => a).OfType<IdentityStartRequest>().Single().ShowName.ShouldBe(ticked);
     }
 
-    [Theory]
-    [InlineData(true, "Patvirtintą vardą rodysime prie jūsų argumentų ir komentarų. Jis bus matomas ir viešame profilyje, jei jį įjungėte. Į profilį")]
-    [InlineData(false, "Patvirtinto vardo gauti nepavyko. Jūsų vardas svetainėje nepasikeitė. Į profilį")]
-    [InlineData(null, null)]
-    public void The_return_page_says_what_became_of_the_name_when_it_was_asked_for(bool? taken, string? text)
+    /// <summary>The page the provider returns to, with its answer; the tab kept <paramref name="from"/> as the page confirming was started from.</summary>
+    private IRenderedComponent<IdentityReturn> Returned(string? from, string answer = "?code=kodas&state=busena")
     {
-        Services.GetRequiredService<NavigationManager>().NavigateTo(IdentityRoutes.ReturnPage + "?code=kodas&state=busena");
-        _identity.On("CompleteAsync", ApiResult<IdentityCompleteResponse>.Ok(new IdentityCompleteResponse("confirm", taken)));
-        _identity.On("GetAsync", ApiResult<IdentityConfirmationResponse>.Ok(new IdentityConfirmationResponse(true, ConfirmedAt, false)));
+        JSInterop.Setup<string?>("sessionStorage.getItem", BrowserKeys.Landing).SetResult(from);
+        Services.GetRequiredService<NavigationManager>().NavigateTo(IdentityRoutes.ReturnPage + answer);
+        return Render<IdentityReturn>();
+    }
 
-        Render<IdentityReturn>().FindAll("#identity-name").SingleOrDefault()?.TextContent.ShouldBe(text);
+    private string Address => new Uri(Services.GetRequiredService<NavigationManager>().Uri).PathAndQuery + new Uri(Services.GetRequiredService<NavigationManager>().Uri).Fragment;
+
+    private int Forgotten => JSInterop.Invocations.Count(i => i.Identifier == "sessionStorage.removeItem" && Equals(i.Arguments[0], BrowserKeys.Landing));
+
+    /// <summary>
+    /// Design 6.2 (owner, 2026-12-31): who confirmed goes straight back to where they started, on a bill's page to the line that says it is
+    /// done; "Saugumas ir duomenys" only when they started there. An address off the site is not followed.
+    /// </summary>
+    [Theory]
+    [InlineData("/seimas/XVP-0412", "/seimas/XVP-0412#side-confirmed")]
+    [InlineData("/paskyra", "/paskyra")]
+    [InlineData("/o/pavyzdine-asociacija", "/o/pavyzdine-asociacija")]
+    [InlineData("/organizacijos/nauja", "/organizacijos/nauja")]
+    [InlineData(null, "/paskyra/saugumas#identity")]
+    [InlineData("https://piktas.example/seimas/XVP-0412", "/paskyra/saugumas#identity")]
+    public void Who_confirmed_goes_back_to_where_they_started(string? from, string to)
+    {
+        foreach (var named in new bool?[] { null, true })
+        {
+            _identity.On("CompleteAsync", ApiResult<IdentityCompleteResponse>.Ok(new IdentityCompleteResponse("confirm", named)));
+            Returned(from).FindAll("#identity-failed, #identity-done").ShouldBeEmpty();
+            Address.ShouldBe(to);
+        }
+
+        Services.GetRequiredService<BunitNavigationManager>().History.First().Options.ReplaceHistoryEntry.ShouldBeTrue("Back does not bring the used answer");
+        Forgotten.ShouldBe(2, "kept until used");
+    }
+
+    [Fact]
+    public void A_name_that_could_not_be_taken_is_said_before_going_back()
+    {
+        _identity.On("CompleteAsync", ApiResult<IdentityCompleteResponse>.Ok(new IdentityCompleteResponse("confirm", false)));
+
+        var page = Returned("/seimas/XVP-0412");
+
+        page.Find("#identity-done").TextContent.ShouldBe("Tapatybė patvirtinta.");
+        page.Find("#identity-name").TextContent.ShouldBe("Patvirtinto vardo gauti nepavyko. Jūsų vardas svetainėje nepasikeitė. Į profilį");
+        page.Find("#identity-back").GetAttribute("href").ShouldBe("/seimas/XVP-0412");
+    }
+
+    /// <summary>What did not work is read here; trying again from the account's part still ends where it was started.</summary>
+    [Theory]
+    [InlineData("/seimas/XVP-0412", "/paskyra/saugumas#identity&tikslas=%2Fseimas%2FXVP-0412")]
+    [InlineData(null, "/paskyra/saugumas#identity")]
+    public void Who_was_not_confirmed_is_told_so_and_may_go_back_or_try_again(string? from, string again)
+    {
+        var page = Returned(from, "?error=user_cancel&state=busena");
+
+        page.Find("#identity-failed").TextContent.ShouldContain("Tapatybė nepatvirtinta.");
+        page.FindAll("#identity-back").Select(a => a.GetAttribute("href")).ShouldBe(from is null ? [] : [from]);
+        page.Find("#identity-to-account").GetAttribute("href").ShouldBe(again);
+        Address.ShouldStartWith(IdentityRoutes.ReturnPage);
+
+        _identity.On("CompleteAsync", ApiResult<IdentityCompleteResponse>.Fail(new ApiProblem { Code = "identity.underage", Detail = "Per jaunas." }));
+        Returned(from).Find("#identity-failed").TextContent.ShouldBe("Per jaunas.");
     }
 
     /// <summary>The name stays public after the confirmation is removed: said also while the site marks no confirmed name.</summary>
@@ -162,21 +214,16 @@ public sealed class MyIdentityTests : BunitContext
         part.FindAll("#identity-remove").Count.ShouldBe(1);
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void The_return_page_takes_the_answer_out_of_the_address_and_sends_it_on(bool counting)
+    [Fact]
+    public void The_return_page_takes_the_answer_out_of_the_address_and_sends_it_on()
     {
         Services.GetRequiredService<NavigationManager>().NavigateTo(IdentityRoutes.ReturnPage + "?code=kodas&state=busena");
         _identity.On("CompleteAsync", ApiResult<IdentityCompleteResponse>.Ok(new IdentityCompleteResponse("confirm")));
-        _identity.On("GetAsync", ApiResult<IdentityConfirmationResponse>.Ok(new IdentityConfirmationResponse(counting, ConfirmedAt, false) { Counting = counting }));
 
-        var page = Render<IdentityReturn>();
+        Render<IdentityReturn>();
 
-        page.Find("#identity-done").TextContent.ShouldBe("Tapatybė patvirtinta.");
         JSInterop.Invocations.ShouldContain(i => i.Identifier == "history.replaceState" && i.Arguments.Contains(IdentityRoutes.ReturnPage));
-        page.FindAll("#identity-counting").Count.ShouldBe(counting ? 1 : 0, "said only while confirmed persons are counted");
-        _identity.Calls.Count.ShouldBe(2, "the answer sent on once, and whether confirmed persons are counted");
+        _identity.Calls.Count.ShouldBe(1, "the answer sent on once");
     }
 
     [Fact]
@@ -239,6 +286,7 @@ public sealed class MyIdentityTests : BunitContext
         _authorization.SetNotAuthorized();
         Services.GetRequiredService<NavigationManager>().NavigateTo(IdentityRoutes.ReturnPage + "?code=kodas&state=busena");
         Render<IdentityReturn>().Find("#identity-signed-out").TextContent.ShouldContain("Prisijunkite");
+        Forgotten.ShouldBe(0, "signing in then brings them back to where they started");
         _identity.Calls.ShouldBeEmpty();
     }
 }

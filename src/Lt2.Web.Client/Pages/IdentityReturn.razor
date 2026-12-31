@@ -7,7 +7,9 @@
 
 @* Design 6.2, "Confirming identity": where the provider returns the person. Its one-time code comes in the address (OpenID Connect; the exception of
    design 6.8): the browser takes it out of the address at once, before anything else, and sends it on in a request body. Not
-   [Authorize]: the way to the sign-in page would carry the address, with the code, along. *@
+   [Authorize]: the way to the sign-in page would carry the address, with the code, along. Who confirmed goes straight back to the page
+   they started from (owner, 2026-12-31), which this tab kept; the page stays only for what they have to read here: that it did not
+   work, or that the name could not be taken. *@
 <PageTitle>@L["Identity.Title"]</PageTitle>
 
 <div class="stack">
@@ -18,17 +20,10 @@
         case Step.Checking:
             <p role="status" id="identity-checking">@L["Identity.Checking"]</p>
             break;
-        case Step.Confirmed:
+        case Step.NameNotTaken:
             <p class="note note--quiet" role="status" id="identity-done"><span>@L["Identity.Done"]</span></p>
-            @if (_named is { } named)
-            {
-                <p id="identity-name">@L[named ? "Identity.NameTaken" : "Identity.NameNotTaken"] <a href="/paskyra#name" id="identity-to-profile">@L["Identity.ToProfile"]</a></p>
-            }
-            @if (_counting)
-            {
-                <p class="small" id="identity-counting">@L["Identity.CountedAtNight"]</p>
-            }
-            <p><a href="@IdentityRoutes.AccountPart" id="identity-to-account">@L["Identity.ToAccount"]</a></p>
+            <p id="identity-name">@L["Identity.NameNotTaken"] <a href="/paskyra#name" id="identity-to-profile">@L["Identity.ToProfile"]</a></p>
+            @Onward
             break;
         case Step.MayReplacePasskey:
             <p class="note note--quiet" role="status" id="identity-shown"><span>@L["Identity.Shown"]</span></p>
@@ -40,21 +35,27 @@
             break;
         default:
             <p class="note" role="alert" id="identity-failed"><span>@(Message ?? L["Identity.NotConfirmed"])</span></p>
-            <p><a href="@IdentityRoutes.AccountPart" id="identity-to-account">@L["Identity.ToAccount"]</a></p>
+            @Onward
             break;
     }
 </div>
 
 @code {
-    private enum Step { Checking, Confirmed, MayReplacePasskey, SignedOut, Failed }
+    private enum Step { Checking, NameNotTaken, MayReplacePasskey, SignedOut, Failed }
 
     private Step _step = Step.Checking;
 
-    /// <summary>Confirmed persons are counted at night: not when confirming was switched off while the person was at the provider (design 6.6).</summary>
-    private bool _counting;
+    /// <summary>The page confirming was started from (<see cref="IdentityRoutes.ConfirmLink"/>); null when that was "Saugumas ir duomenys" itself, or the tab kept none.</summary>
+    private string? _from;
 
-    /// <summary>Whether the confirmed name became the display name; null when it was not asked for.</summary>
-    private bool? _named;
+    /// <summary>Back to where it was started, and to the account's part, from where it can be tried again and still ends there.</summary>
+    private RenderFragment Onward => @<text>
+        @if (_from is not null)
+        {
+            <p><a class="btn" href="@_from" id="identity-back">@L["Identity.Back"]</a></p>
+        }
+        <p><a href="@IdentityRoutes.ConfirmLink(_from)" id="identity-to-account">@L["Identity.ToAccount"]</a></p>
+    </text>;
 
     protected override async Task OnInitializedAsync()
     {
@@ -80,7 +81,8 @@
             return;
         }
 
-        _step = Step.Failed;
+        _from = await TakeStartAsync();
+        var left = false;
         if (answer is { } given)
         {
             await RunAsync(async () =>
@@ -88,11 +90,42 @@
                 var completed = await Identity.CompleteAsync(new IdentityCompleteRequest { State = given.State, Code = given.Code });
                 if (Succeeded(completed))
                 {
-                    _counting = completed.Value!.Purpose == Lt2.Vocabulary.IdentityPurposes.Confirm && (await Identity.GetAsync()).Value is { Counting: true };
-                    _named = completed.Value!.NameConfirmed;
-                    _step = completed.Value!.Purpose == Lt2.Vocabulary.IdentityPurposes.Passkey ? Step.MayReplacePasskey : Step.Confirmed;
+                    if (completed.Value is { Purpose: Lt2.Vocabulary.IdentityPurposes.Passkey })
+                    {
+                        _step = Step.MayReplacePasskey;
+                    }
+                    else if (completed.Value is { NameConfirmed: false })
+                    {
+                        _step = Step.NameNotTaken;
+                    }
+                    else
+                    {
+                        // In place of this page in the history: Back does not bring an answer already used.
+                        left = true;
+                        Navigation.NavigateTo(IdentityRoutes.AfterConfirming(_from), new NavigationOptions { ReplaceHistoryEntry = true });
+                    }
                 }
             });
+        }
+
+        if (_step == Step.Checking && !left)
+        {
+            _step = Step.Failed;
+        }
+    }
+
+    /// <summary>The page this tab kept when the person followed a link to confirming (js/lt2-invitation.js), taken out once read; null when storage is refused.</summary>
+    private async Task<string?> TakeStartAsync()
+    {
+        try
+        {
+            var kept = await JS.InvokeAsync<string?>("sessionStorage.getItem", BrowserKeys.Landing);
+            await JS.InvokeVoidAsync("sessionStorage.removeItem", BrowserKeys.Landing);
+            return LandingPath.Accept(kept);
+        }
+        catch (JSException)
+        {
+            return null;
         }
     }
 }

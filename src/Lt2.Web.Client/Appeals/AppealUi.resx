@@ -1663,6 +1663,7 @@
   <data name="Side.Invite.Copied" xml:space="preserve"><value>Nuoroda nukopijuota.</value></data>
   <data name="Side.Identity" xml:space="preserve"><value>Patvirtinus tapatybę, jūsų pasirinkimą įskaičiuosime ir į šios pusės patvirtintų asmenų skaičių.</value></data>
   <data name="Side.IdentityLink" xml:space="preserve"><value>Patvirtinti tapatybę</value></data>
+  <data name="Side.IdentityConfirmed" xml:space="preserve"><value>Tapatybė patvirtinta. Prie patvirtintų asmenų jūsų pasirinkimą įskaičiuosime naktį.</value></data>
   <data name="Side.Early" xml:space="preserve"><value>Palaukite, puslapis dar kraunamas.</value></data>
   <data name="Sides.Ask" xml:space="preserve"><value>Ko prašote Seimo narių?</value></data>
   <data name="Sides.Ask.Short" xml:space="preserve"><value>Ko prašote?</value></data>

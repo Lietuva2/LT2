@@ -26,7 +26,7 @@
         }
         @if (m.RequiredFrom is { } from && Status != OrganisationStatuses.Closed)
         {
-            <p class="note note--quiet" id="manage-required-from">@L.Format("Org.Manage.RequiredFrom", Display.Day(from)) <a href="@Lt2.Api.Contracts.Me.IdentityRoutes.AccountPart">@L["Org.Manage.RequiredLink"]</a></p>
+            <p class="note note--quiet" id="manage-required-from">@L.Format("Org.Manage.RequiredFrom", Display.Day(from)) <a href="@Lt2.Api.Contracts.Me.IdentityRoutes.ConfirmLink($"/o/{Slug}")">@L["Org.Manage.RequiredLink"]</a></p>
         }
         @* Design 8.14.9: kept out of summaries to MPs, told to its representatives only, with the moderators' statement. *@
         @if (m.KeptOutOfSummariesAt is not null)

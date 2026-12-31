@@ -692,6 +692,7 @@ body > .page { width: 100%; }
 .ask-again__full { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ask-again .pair.sides { gap: var(--sp-2); }
 .ask-again > .ask-again__counts, .ask-again > .side-picker > :is(.side-next, .share, .side-identity) { display: none; }
+#side-confirmed { scroll-margin-block-start: 40vh; } /* the sides above it stay in sight */
 .stack > .sheet.ask-again ~ *, .stack > .sheet.ask-again ~ * * { scroll-margin-block-start: 6rem; }
 /* On a wide screen it has the numbers too, its buttons as wide as the voting sheet's. What follows a side is its second line: the links
    under the buttons, the sentence on confirming one's identity at the left, in the room under the question and the numbers. */

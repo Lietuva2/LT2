@@ -12,7 +12,8 @@
    record. A visitor gets links to sign in, which also work without JavaScript. The side shown is only ever the visitor's
    own. Once a side is taken two quiet links offer what can follow (owner, 2026-12-28): writing an argument, whose form the
    arguments' island opens, and inviting others, which opens the phone's share sheet or, elsewhere, copies the link (8.11.5). Right after the press, until the page is left, one
-   line under them invites whoever can confirm their identity and has not (6.2; owner, 2026-12-29). It stands twice on the page, in the
+   line under them invites whoever can confirm their identity and has not (6.2; owner, 2026-12-29); who comes back from confirming
+   finds in its place that it is done. It stands twice on the page, in the
    voting sheet and again by the arguments (Short, without the lines), told apart by IdPrefix. The MP's own account takes no
    side (design 8.5.4, owner 2026-11-17): once the island runs it shows one line pointing to the MP's response instead. *@
 <div class="stack stack--tight side-picker" id="@(IdPrefix)side-picker">
@@ -52,7 +53,11 @@
             }
             @if (_inviteIdentity)
             {
-                <p class="small side-identity" id="@(IdPrefix)side-identity">@L["Side.Identity"] <a href="@IdentityRoutes.AccountPart">@L["Side.IdentityLink"]</a></p>
+                <p class="small side-identity" id="@(IdPrefix)side-identity">@L["Side.Identity"] <a href="@IdentityRoutes.ConfirmLink(BillPath)">@L["Side.IdentityLink"]</a></p>
+            }
+            else if (_identityConfirmed)
+            {
+                <p class="small side-identity" role="status" id="@IdentityRoutes.ConfirmedPart">@L["Side.IdentityConfirmed"]</p>
             }
         }
         else if (!Short)
@@ -79,6 +84,9 @@
 
     /// <summary>A side was just taken on the page by someone who can confirm their identity and has not: never on a later visit, so it is said once a press.</summary>
     private bool _inviteIdentity;
+
+    /// <summary>The person came back here from confirming their identity (<see cref="IdentityRoutes.AfterConfirming"/>).</summary>
+    private bool _identityConfirmed;
 
     /// <summary>Until the island knows the person's own answer and whether this is an MP's own account, which takes no side.</summary>
     private bool _reading = true;
@@ -109,6 +117,7 @@
         }
 
         _mpAccount = _signedIn && await Account.IsMpAccountAsync(RendererInfo.IsInteractive);
+        _identityConfirmed = _signedIn && !Short && RendererInfo.IsInteractive && await CameConfirmedAsync();
         _reading = !RendererInfo.IsInteractive;
     }
 
@@ -205,6 +214,11 @@
         Mine = await State.MineAsync(Number) ?? Mine;
         _inviteIdentity = Mine?.Side is not null && await IdentityInvitedAsync();
     }
+
+    /// <summary>The address says it, and the account too: a link with the same words shows nothing to whoever has not confirmed.</summary>
+    private async Task<bool> CameConfirmedAsync() =>
+        (await PageAddress.CurrentAsync(JS, Navigation)).EndsWith("#" + IdentityRoutes.ConfirmedPart, StringComparison.Ordinal)
+        && (await Account.MeAsync())?.VerificationLevel == Lt2.Vocabulary.VerificationLevels.Person;
 
     private async Task<bool> IdentityInvitedAsync() => (await Account.MeAsync())?.IdentityInvited == true;
 }
