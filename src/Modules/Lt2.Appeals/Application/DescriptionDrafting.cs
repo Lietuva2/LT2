@@ -9,7 +9,9 @@ internal sealed record DescriptionAnswer(Result<string> Raw, DraftAnswer Read, I
 /// <summary>
 /// Asking the assistant for a bill's description from the documents the server read (design 8.11.4, 8.13), the same for the
 /// summary job and a moderator's draft: from the explanatory note and the bill's text; and once more with the comparison version
-/// (lyginamasis variantas) of the same version of the bill when the assistant answers that those are not enough and the bill has one (owner, 2026-12-30).
+/// (lyginamasis variantas) of the same version of the bill, when it has one and the assistant answers that those are not enough,
+/// or describes the bill but says that it lacked that version (owner, 2026-12-30 and 2026-12-31). A description already given
+/// stands when the second answer is not one.
 /// </summary>
 internal static class DescriptionDrafting
 {
@@ -18,11 +20,15 @@ internal static class DescriptionDrafting
     {
         var documents = reading.Documents;
         var first = await OnceAsync(assistant, bill, documents, purpose, cancellationToken);
-        return first.Read.Kind == DraftAnswerKind.NotEnough
-            && documents.All(d => d.Kind != BillDocumentKinds.Pasted) // a moderator who pastes a text chose what is read
-            && AiDraftRules.WithComparison(documents, await texts.ReadComparisonAsync(bill.Number, reading.Address, cancellationToken)) is { } more
-                ? await OnceAsync(assistant, bill, more, purpose, cancellationToken)
-                : first;
+        if ((first.Read.Kind != DraftAnswerKind.NotEnough && !first.Read.WantsComparison)
+            || documents.Any(d => d.Kind == BillDocumentKinds.Pasted) // a moderator who pastes a text chose what is read
+            || AiDraftRules.WithComparison(documents, await texts.ReadComparisonAsync(bill.Number, reading.Address, cancellationToken)) is not { } more)
+        {
+            return first;
+        }
+
+        var second = await OnceAsync(assistant, bill, more, purpose, cancellationToken);
+        return second.Read.Kind == DraftAnswerKind.Valid || first.Read.Kind == DraftAnswerKind.NotEnough ? second : first;
     }
 
     private static async Task<DescriptionAnswer> OnceAsync(

@@ -551,6 +551,50 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
     }
 
     [Fact]
+    public async Task A_description_that_lacked_the_comparison_version_is_made_again_with_it_and_stands_when_that_gives_none()
+    {
+        await FreshAsync();
+        using var admin = await StaffMembers.SharedAsync(Summaries, Database, "administrator");
+        await admin.Browser.SetSettingAsync("Ai:SummariesPerDay", 5);
+        static string Answer(string bill, string description) => SummaryAssistant.Title(bill) + "\n\n" + description + SummaryAssistant.Tail(bill);
+        static string First(string bill) => $"Projektas {bill} pakeistų vieną nuostatą.";
+        try
+        {
+            foreach (var bill in Bills)
+            {
+                Summaries.Texts[bill] = [FakeBillTexts.Note(bill), FakeBillTexts.Text(bill)];
+                Summaries.Assistant.Answers[bill] = Answer(bill, First(bill)) + "\nLyginamasis variantas: reikia";
+            }
+
+            // The first bill has a comparison version, the second's gives no usable answer, the third has none.
+            Summaries.TextSource.Comparisons[AppealSteps.TaxBill] = FakeBillTexts.Comparison(AppealSteps.TaxBill);
+            Summaries.TextSource.Comparisons[AppealSteps.SecondBill] = FakeBillTexts.Comparison(AppealSteps.SecondBill);
+            Summaries.Assistant.AnswersWithComparison[AppealSteps.TaxBill] = Answer(AppealSteps.TaxBill, SummaryAssistant.Summary(AppealSteps.TaxBill));
+            Summaries.Assistant.AnswersWithComparison[AppealSteps.SecondBill] = "Netinkamas atsakymas";
+
+            var asked = Summaries.Assistant.Asked.Count;
+            (await RunAsync(Summaries)).ShouldBe(new SummaryRun("done", 3, 3), "a bill counts once in the daily number");
+            Summaries.Assistant.Asked.Skip(asked).Count(a => a.BillNumber == AppealSteps.TaxBill).ShouldBe(2);
+            Summaries.Assistant.Asked.Skip(asked).Count(a => a.BillNumber == AppealSteps.SecondBill).ShouldBe(2);
+            Summaries.Assistant.Asked.Skip(asked).Count(a => a.BillNumber == AppealSteps.ThirdBill).ShouldBe(1);
+
+            using var visitor = Summaries.NewBrowser();
+            (await visitor.RecordAsync(AppealSteps.TaxBill)).Description.ShouldBe(SummaryAssistant.Summary(AppealSteps.TaxBill));
+            (await visitor.RecordAsync(AppealSteps.SecondBill)).Description.ShouldBe(First(AppealSteps.SecondBill));
+            (await visitor.RecordAsync(AppealSteps.ThirdBill)).Description.ShouldBe(First(AppealSteps.ThirdBill));
+        }
+        finally
+        {
+            await admin.Browser.SetSettingAsync("Ai:SummariesPerDay", 30);
+            Summaries.Texts.Clear();
+            Summaries.TextSource.Comparisons.Clear();
+            Summaries.Assistant.Answers.Clear();
+            Summaries.Assistant.AnswersWithComparison.Clear();
+            await FreshAsync();
+        }
+    }
+
+    [Fact]
     public async Task A_bill_without_an_address_is_tried_again_the_next_day_and_described_once_it_has_one()
     {
         await FreshAsync();
