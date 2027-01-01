@@ -2,7 +2,7 @@
 
 @* "Apie pasiūlymą: „…“ (Ona Jonaitienė ir dar 3)" under an argument or a comment that mentions proposals to the bill (design
    8.33.7): links to the proposals' rows on the bill's page, each with who made it. Nothing for a text that mentions none, as most
-   do not. *@
+   do not. "Paminėta: Jonas Petraitis" likewise for the MPs it mentions (design 8.36), each a link to the profile. *@
 @if (Proposals.Count > 0)
 {
     <p class="small" id="@Id">@L[Proposals.Count == 1 ? "Named.About" : "Named.AboutMany"]
@@ -14,11 +14,22 @@
         }
     </p>
 }
+@if (Mps.Count > 0)
+{
+    <p class="small" id="@(Id + "-mps")">@L["Named.Mps"]
+        @for (var i = 0; i < Mps.Count; i++)
+        {
+            @(i > 0 ? ", " : " ")<a href="@($"{MenuSections.Mps}/{Mps[i].Slug}")">@Mps[i].Name</a>
+        }
+    </p>
+}
 
 @code {
     [Parameter, EditorRequired] public string Number { get; set; } = "";
 
     [Parameter, EditorRequired] public IReadOnlyList<NamedProposalResponse> Proposals { get; set; } = [];
+
+    [Parameter, EditorRequired] public IReadOnlyList<MentionedMpResponse> Mps { get; set; } = [];
 
     [Parameter, EditorRequired] public string Id { get; set; } = "";
 }

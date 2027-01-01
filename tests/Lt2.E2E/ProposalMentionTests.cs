@@ -38,11 +38,11 @@ public sealed class ProposalMentionTests : E2ETest
 
             var second = await ChooseAsync("ArrowDown", "Enter");
             await Assertions.Expect(text).ToHaveValueAsync($"Bandymas (E2E): „{second.Title}“");
-            await page.Locator($"#reason-proposal-remove-{second.Id}").ClickAsync();
+            await page.Locator($"#reason-mention-remove-{second.Id}").ClickAsync();
             // Up from the first goes round to the last of the two.
             (await ChooseAsync("ArrowUp", "Tab")).ShouldBe(second);
             await Assertions.Expect(text).ToHaveValueAsync($"Bandymas (E2E): „{second.Title}“");
-            await Assertions.Expect(page.Locator("#reason-proposal-chosen li")).ToHaveCountAsync(1);
+            await Assertions.Expect(page.Locator("#reason-mention-chosen li")).ToHaveCountAsync(1);
 
             var sent = await page.RunAndWaitForRequestAsync(
                 () => page.GetByRole(AriaRole.Button, new() { Name = "Paskelbti", Exact = true }).ClickAsync(),
@@ -53,7 +53,7 @@ public sealed class ProposalMentionTests : E2ETest
             {
                 await text.FillAsync("");
                 await text.PressSequentiallyAsync($"Bandymas (E2E): @{Words}");
-                var options = page.Locator("#reason-proposal-list [role=option]");
+                var options = page.Locator("#reason-mention-list [role=option]");
                 await Assertions.Expect(options).ToHaveCountAsync(2);
                 var wanted = await options.Nth(1).GetAttributeAsync("id");
                 await Assertions.Expect(text).ToHaveAttributeAsync("aria-activedescendant", (await options.Nth(0).GetAttributeAsync("id"))!);
@@ -65,7 +65,7 @@ public sealed class ProposalMentionTests : E2ETest
                 var title = await options.Nth(1).Locator("span").First.InnerTextAsync();
                 await page.Keyboard.PressAsync(choose);
                 await Assertions.Expect(options).ToHaveCountAsync(0);
-                return (Guid.Parse(wanted!["reason-proposal-option-".Length..]), title);
+                return (Guid.Parse(wanted!["reason-mention-option-".Length..]), title);
             }
         }
         finally

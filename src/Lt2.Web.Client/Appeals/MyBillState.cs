@@ -105,7 +105,7 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
 
     /// <summary>
     /// The bill's proposals as the page shows them (design 8.33.7): whether any has a description, so that a text about the bill may
-    /// name one. Told by their island, asked by the writing boxes (<c>ProposalPick</c>), so nothing is read for it.
+    /// name one. Told by their island, asked by the writing boxes (<c>MentionPick</c>), so nothing is read for it.
     /// </summary>
     public void OfferProposals(string number, bool any)
     {

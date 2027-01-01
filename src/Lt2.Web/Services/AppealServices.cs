@@ -21,11 +21,15 @@ internal static class AppealMapping
 
     public static BillRefResponse Map(BillFacts b) => new(b.Number, b.Title);
 
-    public static ReasonResponse Map(ReasonInfo r) => new(r.Id, r.Side, r.Text, r.AuthorName, r.Endorsements, r.Status, r.CreatedAt, r.AuthorProfileId) { Comments = r.Comments, NameConfirmed = r.NameConfirmed, Proposals = Map(r.Proposals) };
+    public static ReasonResponse Map(ReasonInfo r) => new(r.Id, r.Side, r.Text, r.AuthorName, r.Endorsements, r.Status, r.CreatedAt, r.AuthorProfileId) { Comments = r.Comments, NameConfirmed = r.NameConfirmed, Proposals = Map(r.Proposals), Mps = Map(r.Mps) };
 
     /// <summary>The proposals a text is about (design 8.33.7).</summary>
     public static IReadOnlyList<NamedProposalResponse> Map(IReadOnlyList<ProposalTitle> named) =>
         named.Select(p => new NamedProposalResponse(p.Id, p.Title, p.Makers.Names, p.Makers.Institution)).ToList();
+
+    /// <summary>The MPs a text mentions (design 8.36).</summary>
+    public static IReadOnlyList<MentionedMpResponse> Map(IReadOnlyList<MpFacts> mentioned) =>
+        mentioned.Select(m => new MentionedMpResponse(m.Slug, $"{m.FirstName} {m.LastName}")).ToList();
 
     public static BillRecordResponse Map(BillRecordInfo a) => new(
         a.Id, Map(a.Bill), a.Status, a.Description, a.DescriptionSource, Map(a.Counts), Map(a.Threshold),
@@ -76,7 +80,7 @@ internal static class AppealMapping
 
     public static QueueReasonResponse Map(QueueReason r) => new(
         r.Id, r.RecordId, Map(r.Bill), r.Side, r.Text, r.AuthorName, r.Status, r.Seen, r.Flags, r.Reports.Select(Map).ToList(),
-        r.MergeCandidates.Select(Map).ToList(), r.CreatedAt, r.RecordStatus) { Comments = r.Comments, Proposals = Map(r.Proposals) };
+        r.MergeCandidates.Select(Map).ToList(), r.CreatedAt, r.RecordStatus) { Comments = r.Comments, Proposals = Map(r.Proposals), Mps = Map(r.Mps) };
 
     public static ModerationQueueResponse Map(ModerationItems q) => new(
         q.Records.Select(a => new QueueRecordResponse(
@@ -107,7 +111,7 @@ internal static class AppealMapping
         h.Reasons.Select(r => new HiddenReasonResponse(
             r.Id, Map(r.Bill), r.Side, r.Text, r.AuthorName, r.HiddenAt, r.HiddenBy, r.Statement, r.Restorable)).ToList());
 
-    public static NewReason ToModule(ReasonRequest r) => new(r.Side, r.Text, r.ProposalIds);
+    public static NewReason ToModule(ReasonRequest r) => new(r.Side, r.Text, r.ProposalIds, r.MpSlugs);
 
     public static NewReport ToModule(ReportRequest r) => new(r.TargetKind, r.TargetId, r.Ground, r.Text);
 

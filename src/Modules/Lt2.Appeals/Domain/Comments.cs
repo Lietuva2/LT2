@@ -8,7 +8,7 @@ namespace Lt2.Appeals.Domain;
 /// or for a comment in an organisation's or an MP's name the account that wrote it: never public, emptied with the account.
 /// Withheld from the read-only role.
 /// </summary>
-internal sealed class Comment
+internal sealed class Comment : IMentioningText
 {
     public Guid Id { get; set; }
 
@@ -36,6 +36,9 @@ internal sealed class Comment
 
     /// <summary>The proposals to the same bill it is about (design 8.33.7), in the order its author chose them; the Parliament module's ids.</summary>
     public Guid[] ProposalIds { get; set; } = [];
+
+    /// <summary>The MPs it mentions (design 8.36), by the Seimas person number, in the order its author chose them.</summary>
+    public long[] MpIds { get; set; } = [];
 
     /// <summary>See <see cref="CommentStatuses"/>.</summary>
     public string Status { get; set; } = CommentStatuses.Published;

@@ -135,6 +135,9 @@ public sealed record CommentResponse(Guid Id, CommentAuthorResponse Author, stri
 {
     /// <summary>The proposals to the bill it is about (design 8.33.7), those its author named that can be shown.</summary>
     public IReadOnlyList<NamedProposalResponse> Proposals { get; init; } = [];
+
+    /// <summary>The MPs it mentions (design 8.36).</summary>
+    public IReadOnlyList<MentionedMpResponse> Mps { get; init; } = [];
 }
 
 /// <summary>
@@ -184,6 +187,9 @@ public sealed record CommentRequest
 
     /// <summary>The proposals to the bill it is about (design 8.33.7), up to <see cref="ProposalMentionLimits.PerText"/>; none takes away those an edited comment had.</summary>
     public IReadOnlyList<Guid> ProposalIds { get; init; } = [];
+
+    /// <summary>The MPs it mentions (design 8.36), by their profiles' slugs, up to <see cref="MpMentionLimits.PerText"/>; none takes away those an edited text had.</summary>
+    public IReadOnlyList<string> MpSlugs { get; init; } = [];
 }
 
 public sealed record CommentCreatedResponse(Guid Id);
@@ -205,6 +211,9 @@ public sealed record QueueCommentResponse(
 {
     /// <summary>The proposals to the bill it is about (design 8.33.7), those its author named that can be shown.</summary>
     public IReadOnlyList<NamedProposalResponse> Proposals { get; init; } = [];
+
+    /// <summary>The MPs it mentions (design 8.36).</summary>
+    public IReadOnlyList<MentionedMpResponse> Mps { get; init; } = [];
 }
 
 public sealed record CommentModerationResponse(
@@ -218,6 +227,7 @@ public sealed class CommentRequestValidator : AbstractValidator<CommentRequest>
             .Must(t => !string.IsNullOrWhiteSpace(t)).WithMessage(l["Comment.Required"])
             .Must(t => t.Trim().Length <= MemberTextLimits.Ceiling).WithMessage(l["Comment.TooLong", MemberTextLimits.Number(MemberTextLimits.Ceiling)]); // the setting Texts:MaxLength: where it is written
         RuleFor(x => x.ProposalIds).Must(ids => ids is not null && ids.Count <= ProposalMentionLimits.PerText).WithMessage(l["Proposals.TooMany", ProposalMentionLimits.PerText]);
+        RuleFor(x => x.MpSlugs).Must(slugs => slugs is not null && slugs.Count <= MpMentionLimits.PerText).WithMessage(l["MpMentions.TooMany", MpMentionLimits.PerText]);
     }
 }
 

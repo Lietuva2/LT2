@@ -491,7 +491,7 @@ public sealed class TextActionsTests : BunitContext
         row.FindAll("[id^=comments-none]").ShouldBeEmpty();
 
         // The person's own presses move the cursor: to "Komentuoti" when the box closes, into the box when it opens, to what was written.
-        row.Find("form button[type=button]").Click();
+        row.Find("form button[type=button].btn--plain").Click();
         row.WaitForAssertion(() => JSInterop.VerifyFocusAsyncInvoke());
         row.Find("[id^=comments-write]").Click();
         row.WaitForAssertion(() => JSInterop.VerifyFocusAsyncInvoke(2));

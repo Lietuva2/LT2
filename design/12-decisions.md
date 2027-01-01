@@ -836,6 +836,12 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - It is a feed where one acts in place: marks an argument, agrees with a comment, comments and takes a side without leaving it (8.35.3, 2027-01-01).
 - An MP's news are also about their proposals and the bills they initiated, not only their answers (8.35.1, 2027-01-01).
 
+## 8.36 Mentioning MPs
+
+- An argument or a comment can mention MPs, the bill's initiators first in the list, then the others; the mentioned MP finds the text in
+  their own news (2027-01-01). The designer's choices as built, for the owner to review: one list with the proposals, the MPs first; five MPs a text at most;
+  only sitting MPs; "@" writes the name as plain words, "Paminėta: …" standing under the text; no email or phone notification for a mention.
+
 ## 9. Hosting
 
 - A signed-out visitor's public page may be answered from a copy kept 10 seconds in the web process, evicted by the

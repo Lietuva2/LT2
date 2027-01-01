@@ -22,6 +22,13 @@ public static class ProposalMentionLimits
     public const int PerText = 5;
 }
 
+/// <summary>Mentioning MPs in an argument or a comment (design 8.36).</summary>
+public static class MpMentionLimits
+{
+    /// <summary>How many MPs one text may mention: enough for a bill's initiators and a faction's speaker, too few to call the whole Seimas.</summary>
+    public const int PerText = 5;
+}
+
 /// <summary>
 /// What the Seimas decided on a proposal, or on a part of it, in a vote of its own (design 8.33.2), <c>outcome</c> of a
 /// proposal's <c>decisions</c>; and, said of its <c>opinion</c>, what the main committee thought of it, which decides nothing.

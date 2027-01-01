@@ -60,6 +60,9 @@ public sealed record QueueReasonResponse(
 
     /// <summary>The proposals to the bill it is about (design 8.33.7), those its author named that can be shown.</summary>
     public IReadOnlyList<NamedProposalResponse> Proposals { get; init; } = [];
+
+    /// <summary>The MPs it mentions (design 8.36).</summary>
+    public IReadOnlyList<MentionedMpResponse> Mps { get; init; } = [];
 }
 
 /// <summary>

@@ -60,6 +60,7 @@ public sealed class ReasonRequestValidator : AbstractValidator<ReasonRequest>
         RuleFor(x => x.Side).Side(l);
         RuleFor(x => x.Text).ReasonText(l);
         RuleFor(x => x.ProposalIds).Must(ids => ids is not null && ids.Count <= ProposalMentionLimits.PerText).WithMessage(l["Proposals.TooMany", ProposalMentionLimits.PerText]);
+        RuleFor(x => x.MpSlugs).Must(slugs => slugs is not null && slugs.Count <= MpMentionLimits.PerText).WithMessage(l["MpMentions.TooMany", MpMentionLimits.PerText]);
     }
 }
 
