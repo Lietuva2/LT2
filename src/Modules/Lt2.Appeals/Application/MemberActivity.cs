@@ -55,12 +55,19 @@ internal sealed class MemberActivity(IDbContextFactory<AppealsDb> contexts, Appe
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         if (Of(NewsTargets.Reason) is { Count: > 0 } reasons)
         {
-            foreach (var r in await (from r in db.Reasons.AsNoTracking()
-                                     join a in db.BillRecords.AsNoTracking().Shown() on r.RecordId equals a.Id
-                                     where reasons.Contains(r.Id) && r.Status == ReasonStatuses.Published
-                                     select new { r.Id, r.Text, r.Side }).ToListAsync(cancellationToken))
+            var shown = await (from r in db.Reasons.AsNoTracking()
+                               join a in db.BillRecords.AsNoTracking().Shown() on r.RecordId equals a.Id
+                               where reasons.Contains(r.Id) && r.Status == ReasonStatuses.Published
+                               select new { r.Id, r.Text, r.Side, r.AuthorUserId }).ToListAsync(cancellationToken);
+            var names = await reads.ShownNamesAsync(shown.Select(r => r.AuthorUserId), cancellationToken);
+            var people = await reads.ProfilesAsync(shown.Select(r => r.AuthorUserId), cancellationToken);
+            foreach (var r in shown)
             {
-                found[r.Id] = new NewsText(r.Id, r.Text, r.Side, null, CommentKinds.Reason, r.Id);
+                var name = names.GetValueOrDefault(r.AuthorUserId);
+                found[r.Id] = new NewsText(
+                    r.Id, r.Text, r.Side,
+                    new CommentAuthor(CommentVoices.Person, name?.Name, null, null, null, null) { NameConfirmed = name?.Confirmed == true, ProfileId = people.GetValueOrDefault(r.AuthorUserId)?.ProfileId },
+                    CommentKinds.Reason, r.Id);
             }
         }
 
@@ -122,7 +129,7 @@ internal sealed class MemberActivity(IDbContextFactory<AppealsDb> contexts, Appe
     private async Task<IReadOnlyDictionary<Guid, NewsText>> WithMarksAsync(AppealsDb db, Guid reader, Dictionary<Guid, NewsText> texts, CancellationToken ct)
     {
         var arguments = texts.Values.Where(IsArgument).Select(t => t.Id).ToList();
-        var comments = texts.Values.Where(t => t.Author is not null).Select(t => t.Id).ToList();
+        var comments = texts.Values.Where(t => t.OnId != t.Id).Select(t => t.Id).ToList();
         var under = await CommentCountsAsync(db, texts.Values.Select(t => t.OnId).Distinct().ToList(), ct);
         var counted = await AppealReads.EndorsementCountsAsync(db, arguments, ct);
         var agreed = await AgreementCountsAsync(db, comments, ct);
@@ -152,7 +159,7 @@ internal sealed class MemberActivity(IDbContextFactory<AppealsDb> contexts, Appe
         if (open.Count > 0 && comments.Count > 0)
         {
             var targets = await CommentTargets.ReadManyAsync(
-                db, texts.Values.Where(t => t.Author is not null).Select(t => (t.On, t.OnId)).Distinct(), ct);
+                db, texts.Values.Where(t => t.OnId != t.Id).Select(t => (t.On, t.OnId)).Distinct(), ct);
             var writable = targets.Where(t => t.Value.Writable).Select(t => t.Key.Id).ToList();
             foreach (var m in await (from c in db.Comments.AsNoTracking()
                                      where comments.Contains(c.Id) && writable.Contains(c.TargetId) && open.Contains(c.BillNumber) && c.AuthorUserId != reader
@@ -179,7 +186,7 @@ internal sealed class MemberActivity(IDbContextFactory<AppealsDb> contexts, Appe
         .Union(db.Comments.AsNoTracking().Where(c => comments.Contains(c.Id)).Select(c => c.BillNumber))
         .ToListAsync(ct);
 
-    private static bool IsArgument(NewsText text) => text.Author is null && text.On == CommentKinds.Reason;
+    private static bool IsArgument(NewsText text) => text.On == CommentKinds.Reason && text.OnId == text.Id;
 
     /// <summary>The shown comments under each of the given texts.</summary>
     private static async Task<Dictionary<Guid, int>> CommentCountsAsync(AppealsDb db, List<Guid> targets, CancellationToken ct) =>

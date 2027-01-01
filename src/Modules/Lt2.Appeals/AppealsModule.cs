@@ -101,6 +101,7 @@ public static class AppealsModule
 
         // Design 8.35: "Veikla", what a member did here, and the texts its news is about.
         services.AddScoped<IMemberActivity, MemberActivity>();
+        services.AddScoped<IMpTextFeed, MpTextFeed>();
 
         // Design 8.11.8: what is new to a member on the bills they follow, since the moments Notifications keeps on the follows.
         services.AddScoped<IBillNews, BillNewsReads>();

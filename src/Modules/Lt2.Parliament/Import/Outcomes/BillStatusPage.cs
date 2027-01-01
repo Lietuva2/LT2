@@ -25,6 +25,12 @@ internal static partial class BillStatusPage
     [GeneratedRegex(@"(?i)<td\b[^>]*>\s*Būsena:\s*</td>\s*<td\b[^>]*>(?<status>[^<]*)", RegexOptions.CultureInvariant)]
     private static partial Regex StatusCell();
 
+    [GeneratedRegex(@"(?is)<td\b[^>]*>\s*Parengė:\s*</td>\s*<td\b[^>]*>(?<names>.*?)</td>", RegexOptions.CultureInvariant)]
+    private static partial Regex PreparedCell();
+
+    [GeneratedRegex(@"<[^>]*>", RegexOptions.CultureInvariant)]
+    private static partial Regex Tag();
+
     [GeneratedRegex(@"(?is)<div\b[^>]*\bid=""mainForm:chronologyOverlay""[^>]*>(?<lines>.*?)</div>\s*</div>", RegexOptions.CultureInvariant)]
     private static partial Regex ChronologyBox();
 
@@ -57,6 +63,13 @@ internal static partial class BillStatusPage
         {
             RegisteredOn = BillOutcomeRules.RegisteredOn(chronology),
         };
+    }
+
+    /// <summary>Who prepared the text, as "Parengė:" names them with commas between; null for a page without the line.</summary>
+    public static string? PreparedBy(string html)
+    {
+        ArgumentNullException.ThrowIfNull(html);
+        return PreparedCell().Match(html) is { Success: true } cell ? WebUtility.HtmlDecode(Tag().Replace(cell.Groups["names"].Value, " ")).Trim() : null;
     }
 
     private static List<ChronologyEntry> Chronology(string html) =>

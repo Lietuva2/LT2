@@ -31,6 +31,7 @@ public static class ParliamentModule
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IParliamentQueries, ParliamentQueries>();
         services.AddScoped<IBillCatalogue, BillCatalogue>();
+        services.AddScoped<IBillInitiators, BillInitiatorReads>();
         services.AddScoped<IPlannedAgenda, PlannedAgenda>();
         services.AddScoped<ICommitteeAgenda, CommitteeAgenda>();
         services.AddScoped<IBillCheckpoints, BillCheckpointReads>();

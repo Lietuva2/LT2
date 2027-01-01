@@ -18,6 +18,10 @@
                     {
                         <BroadInterestTag />
                     }
+                    @if (bill.Initiated)
+                    {
+                        <span class="tag">@T["Initiated"]</span>
+                    }
                 </span>
                 <BillTitleLink Href="@Path(bill)" Title="@bill.Title" />
             </div>

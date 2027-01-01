@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Lt2.Appeals.Domain;
 using Lt2.Appeals.Infrastructure;
 using Lt2.SharedKernel;
@@ -36,14 +37,26 @@ internal sealed class OrganisationDirectory(IDbContextFactory<AppealsDb> context
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        return await (from s in db.OrganisationStatements.AsNoTracking()
-                      join o in db.Organisations.AsNoTracking() on s.OrganisationId equals o.Id
-                      where organisationIds.Contains(s.OrganisationId) && o.Status == OrganisationStatuses.Active
-                          && s.Status == StatementStatuses.Published && s.FirstPublicAt != null && s.FirstPublicAt >= since
-                      orderby s.FirstPublicAt
-                      select new PublicStatementFacts(s.Id, s.OrganisationId, s.BillNumber, s.Stance, s.FirstPublicAt!.Value))
-            .ToListAsync(cancellationToken);
+        return await Public(db, since, s => organisationIds.Contains(s.OrganisationId)).ToListAsync(cancellationToken);
     }
+
+    public async Task<IReadOnlyList<PublicStatementFacts>> PublicStatementsOnAsync(IReadOnlyCollection<string> billNumbers, DateTimeOffset since, CancellationToken cancellationToken)
+    {
+        if (billNumbers.Count == 0)
+        {
+            return [];
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await Public(db, since, s => billNumbers.Contains(s.BillNumber)).ToListAsync(cancellationToken);
+    }
+
+    private static IQueryable<PublicStatementFacts> Public(AppealsDb db, DateTimeOffset since, Expression<Func<OrganisationStatement, bool>> which) =>
+        from s in db.OrganisationStatements.AsNoTracking().Where(which)
+        join o in db.Organisations.AsNoTracking() on s.OrganisationId equals o.Id
+        where o.Status == OrganisationStatuses.Active && s.Status == StatementStatuses.Published && s.FirstPublicAt != null && s.FirstPublicAt >= since
+        orderby s.FirstPublicAt
+        select new PublicStatementFacts(s.Id, s.OrganisationId, s.BillNumber, s.Stance, s.FirstPublicAt!.Value);
 
     private static OrganisationFacts Facts(Organisation o)
     {

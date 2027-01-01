@@ -47,6 +47,20 @@ public sealed class FeedRuleTests
     }
 
     [Fact]
+    public void A_comment_under_an_MPs_answer_that_names_their_proposal_is_told_once_with_the_proposal()
+    {
+        var comment = NewsTarget.Of(NewsTargets.Comment, Guid.NewGuid());
+        var argument = NewsTarget.Of(NewsTargets.Reason, Guid.NewGuid());
+        NamedProposal[] proposals = [new(Guid.NewGuid(), "", false)];
+        NewsItem[] news =
+        [
+            new(NewsKinds.ProposalNamed, Now, "XVP-0412", comment) { Proposals = proposals }, new(NewsKinds.AnswerCommented, Now, "XVP-0412", comment), new(NewsKinds.Comment, Now, "XVP-0412", comment),
+            new(NewsKinds.Argument, Now, "XVP-0412", argument), new(NewsKinds.ProposalNamed, Now, "XVP-0412", argument) { Proposals = proposals },
+        ];
+        FeedRules.Once(news).Select(n => (n.Kind, n.Target, Named: n.Proposals.Count)).ShouldBe([("answer-commented", comment, 1), ("proposal-named", argument, 1)]);
+    }
+
+    [Fact]
     public void A_text_is_named_by_its_id_and_a_bill_by_its_number()
     {
         var id = Guid.NewGuid();

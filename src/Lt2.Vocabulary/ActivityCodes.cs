@@ -36,6 +36,15 @@ public static class NewsKinds
 
     /// <summary>Someone commented under the member's own argument.</summary>
     public const string Commented = "commented";
+
+    /// <summary>Someone commented under the answer of the MP the member speaks for.</summary>
+    public const string AnswerCommented = "answer-commented";
+
+    /// <summary>Something became of a proposal made by the MP the member speaks for.</summary>
+    public const string OwnProposal = "own-proposal";
+
+    /// <summary>An argument or a comment names a proposal made by the MP the member speaks for.</summary>
+    public const string ProposalNamed = "proposal-named";
 }
 
 /// <summary>

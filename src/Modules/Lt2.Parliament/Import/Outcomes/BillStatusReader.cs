@@ -17,7 +17,8 @@ namespace Lt2.Parliament.Import.Outcomes;
 /// it (<see cref="BillOutcomeRules.IsDue"/>), the newest votes first, and stores the outcome its status names. The hourly open
 /// data tells of adoptions; the page is where a rejection shows. A page it cannot read is noted for
 /// <c>/seimo-duomenys</c> and changes nothing. The same page names the day the bill was registered, which
-/// <see cref="RegistrationsAsync"/> reads for the bills it is not known for.
+/// <see cref="RegistrationsAsync"/> reads for the bills it is not known for; that of a bill's first text names its initiators
+/// (<see cref="InitiatorsAsync"/>).
 /// </summary>
 internal sealed class BillStatusReader(
     IHttpClientFactory http,
@@ -108,6 +109,94 @@ internal sealed class BillStatusReader(
         if (wanted.Count > 0)
         {
             logger.LogInformation("Days of registration found: {Found} of {Bills} bills", found, wanted.Count);
+        }
+
+        return found;
+    }
+
+    public async Task<int> InitiatorsAsync(CancellationToken cancellationToken)
+    {
+        if (options.Value.BaseAddress is not { } baseAddress)
+        {
+            return 0;
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var again = clock.GetUtcNow() - BillInitiatorRules.Again;
+        var wanted = await db.Bills
+            .Where(b => b.InitiatorsReadAt == null && b.ESeimasUrl != null && (b.InitiatorsSoughtAt == null || b.InitiatorsSoughtAt < again))
+            .OrderByDescending(b => b.RegisteredOn ?? DateOnly.MinValue)
+            .ThenByDescending(b => b.Number)
+            .Take(BillInitiatorRules.PerRun)
+            .ToListAsync(cancellationToken);
+        if (wanted.Count == 0)
+        {
+            return 0;
+        }
+
+        var (settled, failures) = (0, 0);
+        var mps = await BillInitiatorRules.MpsAsync(db, cancellationToken);
+        var first = await FirstDocumentsAsync(db, wanted, cancellationToken);
+        foreach (var bill in wanted)
+        {
+            // Stamped whatever comes of it, so a page that cannot be read does not stand before the others in every run.
+            bill.InitiatorsSoughtAt = clock.GetUtcNow();
+            if ((first.GetValueOrDefault(bill.Number) ?? BillTextPages.BillDocumentId(bill.ESeimasUrl)) is { } document)
+            {
+                var (html, failure) = await PageAsync(baseAddress, document, cancellationToken);
+                failures = failure is null ? 0 : failures + 1;
+                if (html is not null && BillStatusPage.PreparedBy(html) is { } prepared)
+                {
+                    BillInitiatorRules.Note(db, bill, BillInitiatorRules.Of(prepared, mps), clock.GetUtcNow());
+                    settled++;
+                }
+            }
+
+            await db.SaveChangesAsync(cancellationToken);
+            if (failures >= FailuresToStop)
+            {
+                break;
+            }
+        }
+
+        logger.LogInformation("Initiators read: {Settled} of {Bills} bills", settled, wanted.Count);
+        return settled;
+    }
+
+    /// <summary>
+    /// The e-seimas document each bill was first on a sitting's agenda with, from the agendas as received: a later revision's page names
+    /// the committee that prepared it. A bill no agenda listed with a document is missing; its own address is its first text then.
+    /// </summary>
+    private static async Task<Dictionary<string, string>> FirstDocumentsAsync(ParliamentDb db, List<Bill> bills, CancellationToken cancellationToken)
+    {
+        var ids = bills.Select(b => b.Id).ToList();
+        var listed = await (from i in db.AgendaItems.AsNoTracking()
+                            join s in db.Sittings.AsNoTracking() on i.SittingId equals s.Id
+                            where i.Listed && i.BillId != null && ids.Contains(i.BillId.Value)
+                            select new { BillId = i.BillId!.Value, SittingId = s.Id, At = s.StartsAt ?? s.PlannedStartsAt })
+            .ToListAsync(cancellationToken);
+        var sittings = listed.GroupBy(l => l.BillId).ToDictionary(g => g.Key, g => g.OrderBy(l => l.At ?? DateTimeOffset.MaxValue).ThenBy(l => l.SittingId).First().SittingId);
+        var found = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var sitting in sittings.GroupBy(s => s.Value, s => s.Key))
+        {
+            var request = SeimasRequest.Agenda(sitting.Key).RelativeUri;
+            var body = await (from f in db.FetchStates.AsNoTracking()
+                              join r in db.RawDocuments.AsNoTracking() on f.RawDocumentId equals r.Id
+                              where f.Request == request && f.ParsedAt != null
+                              select r.Body).FirstOrDefaultAsync(cancellationToken);
+            if (body is null)
+            {
+                continue;
+            }
+
+            var wanted = bills.Where(b => sitting.Contains(b.Id)).Select(b => b.Number).ToHashSet(StringComparer.Ordinal);
+            foreach (var item in SeimasParsers.Agenda(ParliamentImporter.Decompress(body)))
+            {
+                if (item.BillNumber is { } number && wanted.Contains(number) && BillTextPages.BillDocumentId(item.BillUrl) is { } document)
+                {
+                    found.TryAdd(number, document);
+                }
+            }
         }
 
         return found;

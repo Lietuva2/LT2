@@ -70,6 +70,8 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
 
     public DbSet<BillProposalAuthor> BillProposalAuthors => Set<BillProposalAuthor>();
 
+    public DbSet<BillInitiator> BillInitiators => Set<BillInitiator>();
+
     public DbSet<ProposalDescription> ProposalDescriptions => Set<ProposalDescription>();
 
     public DbSet<ProposalAttempt> ProposalAttempts => Set<ProposalAttempt>();
@@ -245,6 +247,15 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
             e.HasOne<Bill>().WithMany().HasForeignKey(x => x.BillId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => new { x.BillId, x.RegisteredOn });
             e.HasIndex(x => x.SourceId);
+        });
+
+        modelBuilder.Entity<BillInitiator>(e =>
+        {
+            e.ToTable("bill_initiator");
+            e.HasKey(x => new { x.BillId, x.Position });
+            e.HasOne<Bill>().WithMany().HasForeignKey(x => x.BillId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Person>().WithMany().HasForeignKey(x => x.PersonId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.PersonId);
         });
 
         modelBuilder.Entity<BillProposalAuthor>(e =>
