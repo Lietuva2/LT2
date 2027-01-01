@@ -152,6 +152,12 @@
     show();
   });
 
+  // The browser may keep the page as it stands and give it back on a return (the back/forward cache): left all the same.
+  window.addEventListener('pagehide', function () {
+    offered = null;
+    show();
+  });
+
   // Opened in a tab while already installed: Chrome on Android says so (the manifest names itself in related_applications).
   if (typeof navigator.getInstalledRelatedApps === 'function') {
     navigator.getInstalledRelatedApps().then(function (apps) { installed = installed || apps.length > 0; }, function () { }).then(show);

@@ -83,7 +83,7 @@ internal sealed class CommentReads(IComments comments, ICommentModeration modera
 
         var m = mine.Value!;
         return new MyCommentsResponse(
-            m.AgreedBefore, m.Restricted, m.MpAccount, m.Deletable, m.Written, m.Agreed,
+            m.Restricted, m.MpAccount, m.Deletable, m.Written, m.Agreed,
             m.Voices.Select(v => new CommentTargetVoiceResponse(v.Kind, v.TargetId, v.Voice, v.Refusal)).ToList(),
             m.PerTargetLimit, m.WrittenPerTarget) {
             Editable = m.Editable,

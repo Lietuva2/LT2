@@ -7,10 +7,10 @@ namespace Lt2.Web.Client.Comments;
 /// The caller's own answer about a bill's comments (design 8.23.6), asked once per page in the browser and shared by every
 /// thread on it, as <c>MyBillState</c> is for sides; and the moderators' answer for the bill. Never asked while the server
 /// prerenders, so the page's HTML is the same for every reader. <see cref="Changed"/> tells the other threads after a member's
-/// action (the first "Sutinku" anywhere changes how every "Sutinku" asks). A failed answer (refused, or lost on the network or
-/// timed out: null, <see cref="Components.SharedRead"/>) is not kept, so the next thread asks again.
-/// Whether the caller's name stands beside any "Sutinku" (<see cref="MyCommentsResponse.AgreedBefore"/>) is the account's, not the bill's,
-/// and decides whether the next press asks first: after any of the caller's actions the answers about every bill are forgotten.
+/// action. A failed answer (refused, or lost on the network or timed out: null, <see cref="Components.SharedRead"/>) is not kept, so
+/// the next thread asks again.
+/// One discussion may stand in several rows of "Mano veikla" (design 8.35.3): what any of them learns of it is told here to all,
+/// in the order it was asked for.
 /// </summary>
 public sealed class CommentState(ICommentsApi comments, ICommentModerationApi moderation, Components.PageScope page)
 {
@@ -21,10 +21,19 @@ public sealed class CommentState(ICommentsApi comments, ICommentModerationApi mo
     /// <summary>How many times the caller's answers were forgotten after an action.</summary>
     private int forgotten;
 
+    /// <summary>The caller's "Sutinku" being taken back now.</summary>
+    private Task withdrawing = Task.CompletedTask;
+
+    /// <summary>Numbers the readings of discussions in the order they were asked for, and what is known without one.</summary>
+    private int asked;
+
+    /// <summary>The latest number told of each discussion.</summary>
+    private readonly Dictionary<Guid, int> told = [];
+
     /// <summary>Raised after the caller wrote, deleted, agreed or took an agreement back, with the bill's number.</summary>
     public event Action<string>? Changed;
 
-    /// <summary>Raised when a discussion was read again after the caller's action in it, for the other places that show something of it.</summary>
+    /// <summary>Raised with each discussion as it is now known to be, for every place that shows something of it.</summary>
     public event Action<CommentsReread>? Reread;
 
     /// <summary>The caller's answer about the bill; one asked before an action of theirs and answered after it is asked again.</summary>
@@ -33,9 +42,9 @@ public sealed class CommentState(ICommentsApi comments, ICommentModerationApi mo
         while (true)
         {
             ForgetEarlierPage();
-            var asked = forgotten;
+            var before = forgotten;
             var answer = await mine.GetAsync(number, async () => (await comments.GetMineAsync(number)).Value);
-            if (asked == forgotten)
+            if (before == forgotten)
             {
                 return answer;
             }
@@ -43,19 +52,28 @@ public sealed class CommentState(ICommentsApi comments, ICommentModerationApi mo
     }
 
     /// <summary>
-    /// Takes the caller's "Sutinku" back. It may be their only one: what was known of any bill counts no longer from the moment it is
-    /// sent, so a press elsewhere while it is on its way asks the server.
+    /// "Sutinku" (design 8.23.10). The server refuses a person's first (<see cref="Vocabulary.AgreementCodes.NameUnconfirmed"/>) until
+    /// <paramref name="nameShown"/> says they know that their name will be seen. One being taken back elsewhere on the page may be their
+    /// only one, so this is sent after it.
     /// </summary>
+    public async Task<ApiResult> AgreeAsync(Guid commentId, bool nameShown)
+    {
+        await withdrawing;
+        return await comments.AgreeAsync(commentId, new AgreementRequest { NameShown = nameShown });
+    }
+
+    /// <summary>Takes the caller's "Sutinku" back.</summary>
     public async Task<ApiResult> RemoveAgreementAsync(Guid commentId)
     {
-        ForgetMine();
+        var done = new TaskCompletionSource();
+        withdrawing = Task.WhenAll(withdrawing, done.Task);
         try
         {
             return await comments.RemoveAgreementAsync(commentId);
         }
         finally
         {
-            ForgetMine();
+            done.SetResult();
         }
     }
 
@@ -69,25 +87,45 @@ public sealed class CommentState(ICommentsApi comments, ICommentModerationApi mo
     /// <summary>Forgets the caller's answers after their action on the bill and tells its other threads.</summary>
     public void Forget(string number)
     {
-        ForgetMine();
+        forgotten++;
+        mine.Remove(number);
         moderated.Remove(number);
         Changed?.Invoke(number);
     }
 
+    /// <summary>A discussion is about to be read: its place in the order, for <see cref="Tell"/>.</summary>
+    public int Ask() => ++asked;
+
+    /// <summary>Something later than <paramref name="number"/> is known of the discussion already: that answer is out of date.</summary>
+    public bool Late(Guid targetId, int number) => told.GetValueOrDefault(targetId) > number;
+
     /// <summary>
-    /// Tells the other rows of the page what a discussion is now. Comments stand oldest first and as many are read as were shown, so one
-    /// that was shown and is not there now has been deleted or hidden.
+    /// A discussion was read: told to every row, unless the answer came after that of a later question. False then, and nobody is told.
     /// </summary>
-    public void Tell(CommentThreadResponse? before, CommentThreadResponse now)
+    /// <param name="number">From <see cref="Ask"/>, before the request.</param>
+    /// <param name="before">What the reader of it showed.</param>
+    public bool Tell(int number, CommentThreadResponse? before, CommentThreadResponse now)
     {
         ArgumentNullException.ThrowIfNull(now);
-        Reread?.Invoke(new CommentsReread(now, (before?.Items ?? []).Select(c => c.Id).Except(now.Items.Select(c => c.Id)).ToHashSet()));
+        if (Late(now.TargetId, number))
+        {
+            return false;
+        }
+
+        told[now.TargetId] = number;
+        Reread?.Invoke(new CommentsReread(now, CommentsReread.Missing(before, now)));
+        return true;
     }
 
-    private void ForgetMine()
+    /// <summary>
+    /// What the server confirmed of a discussion, known without reading it again: a comment edited, or <paramref name="gone"/>, deleted or
+    /// hidden. An answer asked for before this is out of date.
+    /// </summary>
+    public void Know(CommentThreadResponse now, Guid? gone = null)
     {
-        forgotten++;
-        mine.Clear();
+        ArgumentNullException.ThrowIfNull(now);
+        told[now.TargetId] = Ask();
+        Reread?.Invoke(new CommentsReread(now, gone is { } id ? new HashSet<Guid> { id } : []));
     }
 
     /// <summary>The answers were read for an earlier page of the tab (<see cref="Components.PageScope"/>): forgotten.</summary>
@@ -104,6 +142,43 @@ public sealed class CommentState(ICommentsApi comments, ICommentModerationApi mo
     }
 }
 
-/// <param name="Thread">The discussion as it is now.</param>
-/// <param name="Gone">The comments shown before that are not in it any more.</param>
-public sealed record CommentsReread(CommentThreadResponse Thread, IReadOnlySet<Guid> Gone);
+/// <param name="Thread">The discussion as it is now, as far as it was read.</param>
+/// <param name="Gone">The comments known to be in it no more.</param>
+public sealed record CommentsReread(CommentThreadResponse Thread, IReadOnlySet<Guid> Gone)
+{
+    /// <summary>
+    /// The comments shown before that were deleted or hidden since. Comments stand oldest first, and a restored one may push others onto
+    /// the next page: one is gone only when the part that was read reaches past its place.
+    /// </summary>
+    public static IReadOnlySet<Guid> Missing(CommentThreadResponse? before, CommentThreadResponse now)
+    {
+        ArgumentNullException.ThrowIfNull(now);
+        var there = now.Items.Select(c => c.Id).ToHashSet();
+        var whole = now.Items.Count >= now.Count;
+        return (before?.Items ?? [])
+            .Where(c => !there.Contains(c.Id) && (whole || c.CreatedAt < now.Items[^1].CreatedAt))
+            .Select(c => c.Id).ToHashSet();
+    }
+
+    /// <summary>
+    /// The same discussion open in another row, with what is known now and as many comments as that row showed (all, when it showed all);
+    /// where less is known than it shows, its own comments stay, without those gone.
+    /// </summary>
+    public CommentThreadResponse Over(CommentThreadResponse shown)
+    {
+        ArgumentNullException.ThrowIfNull(shown);
+        var all = shown.Items.Count >= shown.Count;
+        if (Thread.Items.Count >= Thread.Count || Thread.Items.Count >= shown.Items.Count)
+        {
+            return Thread with { Items = all ? Thread.Items : Thread.Items.Take(shown.Items.Count).ToList(), NextCursor = null };
+        }
+
+        var now = Thread.Items.ToDictionary(c => c.Id);
+        return Thread with
+        {
+            Items = shown.Items.Where(c => !Gone.Contains(c.Id)).Select(c => now.GetValueOrDefault(c.Id, c)).ToList(),
+            Cards = (shown.Cards ?? []).Concat(Thread.Cards ?? []).DistinctBy(c => c.ProfileId).ToList(),
+            NextCursor = null,
+        };
+    }
+}

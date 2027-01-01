@@ -1772,7 +1772,7 @@ never a date, year span, sum, law number or a link's digits; an `https://`
 address is a link (`CommentLinks`, `rel="nofollow ugc noopener noreferrer"`). `Comments:OnReasons|OnStatements|OnResponses`
 (off: no new comments, the written ones readable), `Comments:PerPersonPerTarget` (0), `RateLimits:WriteComment` (20 an hour).
 "Sutinku" is public with names, needs no positions consent, is not blocked by a writing restriction, and the first one asks
-inline; it is a toggle like "Man svarbu", the word the same in both states and its icon (`Icon` `agree`) filled while agreed;
+inline, when the server refuses it (`CommentRules.CheckNameShown`, `AgreementRequest.NameShown`, `AgreementCodes.NameUnconfirmed`); it is a toggle like "Man svarbu", the word the same in both states and its icon (`Icon` `agree`) filled while agreed;
 the names read "Sutinka: A, B ir dar 5", "ir dar 5" a `details.more` opening the full list (owner, 2026-11-17), on one small
 line with the time (`#comment-…-meta`); only display names are listed, members without one are counted (`AgreedLine`, unit tests in
 `CommentRuleTests`; "Sutinkančių: n" with none named, hidden by the stylesheet beside the button), and the button reads "Sutinku · n"
@@ -1938,8 +1938,10 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   the prefix that keeps its ids apart from another thread's of the same page, makes it read on the first opening, and leaves out the comment of the row
   (`Marked`). `MyAgendaSide` is the sides' column, given the reader's side (`Mine`) on this page alone; `LiveFigures` the numbers of a row without buttons.
   All of them follow `MyAgendaState.Changed` and `CommentState.Changed`, so rows of one bill agree. A comment's text in its own row is the island
-  `CommentBubble`: `CommentState.Reread` tells it, and the unopened discussions' counts, what an edit, a deletion or a moderator's hiding in another
-  row did (`.feed__gone` takes the row away). Never `Navigation.Refresh()` here: when the list has moved, it recreates the islands and loses what is half written. The islands are keyed by the row's id: "Rodyti daugiau" keeps a half-written comment.
+  `CommentBubble`. What any row learns of a discussion goes through `CommentState` to all (`Reread`): `Ask` numbers each reading and `Tell` drops an
+  answer that comes after a later one's (`CommentThread.ReadAsync` then asks again), `Know` tells what the server confirmed without a reading (an edit,
+  a deletion, a hiding). `CommentsReread.Missing` says which comments are gone, never those pushed onto the next page. In `lt2.css`: `.feed__gone`
+  takes the row away, `.feed__held` (something half written) keeps it, and a day goes without `[data-stays]` (`ActivityRow.MayGo`), `.feed__there` or `.feed__held`. Never `Navigation.Refresh()` here: when the list has moved, it recreates the islands and loses what is half written. The islands are keyed by the row's id: "Rodyti daugiau" keeps a half-written comment.
 - Codes: `ActivityCodes.cs` (`NewsKinds`, `NewsTargets`, `OwnActivityKinds`). A new kind of news needs its source in `NewsFeed`, its `Head.{kind}` text and
   its facts in `NewsEntryView`.
 - Tests: `FeedRuleTests`, `TextActionsTests` (unit), `ActivityTests` (integration).

@@ -50,12 +50,10 @@ public sealed record CommentTargetVoice(string Kind, Guid TargetId, string? Voic
 
 /// <summary>
 /// The caller's own answer about the comments on one bill (design 8.23.6, 8.23.10, never cached): which comments they may
-/// delete, which they wrote (no "Sutinku" there), which they agreed with, whether they ever agreed anywhere (the first
-/// "Sutinku" asks), their voice where it is not a person's, whether a writing restriction holds, whether this is an MP's own
+/// delete, which they wrote (no "Sutinku" there), which they agreed with, their voice where it is not a person's, whether a writing restriction holds, whether this is an MP's own
 /// account (no part as a person), and the ceiling per text with what is left per target when it is switched on.
 /// </summary>
 public sealed record MyComments(
-    bool AgreedBefore,
     bool Restricted,
     bool MpAccount,
     IReadOnlyList<Guid> Deletable,
@@ -157,8 +155,11 @@ public interface IComments
     /// </summary>
     Task<Result<Unit>> EditAsync(Guid userId, Guid commentId, CommentDraft request, CommentSpeaker? speaker, string? organisationRefusal, CancellationToken cancellationToken);
 
-    /// <summary>"Sutinku" on a comment; the answer is the number of the bill the comment is on.</summary>
-    Task<Result<string>> AgreeAsync(Guid userId, Guid commentId, CancellationToken cancellationToken);
+    /// <summary>
+    /// "Sutinku" on a comment; the answer is the number of the bill the comment is on. Without <paramref name="nameShown"/> (the person
+    /// confirmed that their name will be seen) a person who has no "Sutinku" anywhere is refused: <c>agreement.name-unconfirmed</c>.
+    /// </summary>
+    Task<Result<string>> AgreeAsync(Guid userId, Guid commentId, bool nameShown, CancellationToken cancellationToken);
 
     /// <summary>Takes back one's "Sutinku"; the answer is the number of the bill the comment is on.</summary>
     Task<Result<string>> RemoveAgreementAsync(Guid userId, Guid commentId, CancellationToken cancellationToken);

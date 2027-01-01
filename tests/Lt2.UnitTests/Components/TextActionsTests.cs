@@ -60,8 +60,8 @@ public sealed class TextActionsTests : BunitContext
     private static ApiResult<MyBillRecordResponse> Mine(string? side, bool marked, bool counted) => ApiResult<MyBillRecordResponse>.Ok(
         new MyBillRecordResponse(side, marked ? [Argument] : [], null, [], null, true) { Uncounted = marked && !counted ? [Argument] : [] });
 
-    private static ApiResult<MyCommentsResponse> MyComments(bool agreedBefore, bool agreed) => ApiResult<MyCommentsResponse>.Ok(
-        new MyCommentsResponse(agreedBefore, false, false, [], [], agreed ? [Comment] : [], [], 0, new Dictionary<Guid, int>()));
+    private static ApiResult<MyCommentsResponse> MyComments(bool agreed) => ApiResult<MyCommentsResponse>.Ok(
+        new MyCommentsResponse(false, false, [], [], agreed ? [Comment] : [], [], 0, new Dictionary<Guid, int>()));
 
     /// <summary>The comment of a comment's row, and another one that the given people agreed with.</summary>
     private static ApiResult<CommentThreadResponse> Thread(params string[] names) => ApiResult<CommentThreadResponse>.Ok(new CommentThreadResponse(
@@ -182,100 +182,76 @@ public sealed class TextActionsTests : BunitContext
     [Fact]
     public void The_first_Sutinku_says_that_the_name_will_be_seen()
     {
-        _comments.OnEach("GetMineAsync", MyComments(false, false), MyComments(true, true));
+        _comments.On("GetMineAsync", MyComments(true));
+        _comments.OnEach("AgreeAsync", NameUnconfirmed, ApiResult.Ok());
         var row = OnComment(0, new(false, false, null));
         Words(row).ShouldBe("Sutinku");
 
         row.Find($"#{Place}-mark").Click();
-        _comments.Calls.ShouldNotContain("AgreeAsync");
+        Pressed(row).ShouldBe("false");
         row.Find($"#{Place}-confirm").TextContent.ShouldContain("Jūsų vardas bus matomas prie šio komentaro.");
         row.Find($"#{Place}-confirm-yes").Click();
         row.WaitForAssertion(() => Words(row).ShouldBe("Sutinku · 1"));
         Pressed(row).ShouldBe("true");
         row.FindAll($"#{Place}-confirm").ShouldBeEmpty();
-    }
-
-    /// <summary>Whether the name would become public for the first time is not known: nothing is sent.</summary>
-    [Fact]
-    public void Without_the_members_own_answer_Sutinku_says_so_and_publishes_nothing()
-    {
-        _comments.On("GetMineAsync", ApiResult<MyCommentsResponse>.Fail(new ApiProblem { Status = 503, Code = "x" }));
-        var row = OnComment(0, new(false, false, null));
-        row.Find($"#{Place}-mark").Click();
-        _comments.Calls.ShouldNotContain("AgreeAsync");
-        Pressed(row).ShouldBe("false");
-        row.Markup.ShouldContain("Nepavyko susisiekti");
+        NamesShown().ShouldBe([false, true]);
     }
 
     private const string OtherBill = "XVP-0618";
 
-    /// <summary>
-    /// Whether the name is public beside a "Sutinku" already is one answer for the account, whichever bill it was asked about: here the
-    /// server's is true until <paramref name="left"/> "Sutinku" are taken back.
-    /// </summary>
-    private void AgreedElsewhere(int left)
-    {
-        _comments.OnCall("GetMineAsync", _ => MyComments(_comments.Calls.CountOf("RemoveAgreementAsync") < left, false));
-        _comments.On("GetThreadAsync", Thread());
-    }
+    private static ApiResult NameUnconfirmed => ApiResult.Fail(new ApiProblem { Status = 409, Code = "agreement.name-unconfirmed" });
+
+    private bool[] NamesShown() => _comments.Arguments.Select(a => a.OfType<AgreementRequest>().SingleOrDefault()).OfType<AgreementRequest>().Select(r => r.NameShown).ToArray();
 
     private IRenderedComponent<TextActions> OnOtherBill() => Render<TextActions>(p => p
         .Add(c => c.Place, "news-comment-2").Add(c => c.Number, OtherBill).Add(c => c.Kind, "reason").Add(c => c.TargetId, Argument).Add(c => c.Count, 2)
         .Add(c => c.MarkOn, Comment).Add(c => c.OnComment, true).Add(c => c.Marks, 0).Add(c => c.Own, new(false, false, null)));
 
+    /// <summary>
+    /// The one being taken back may be the person's only one: a press elsewhere, on the row's button or in its discussion, is sent after it,
+    /// and the server's refusal asks about the name.
+    /// </summary>
     [Theory]
-    [InlineData(1, true)]
-    [InlineData(2, false)]
-    public async Task The_only_Sutinku_taken_back_on_one_bill_is_asked_about_again_on_another(int given, bool asks)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_press_while_Sutinku_is_taken_back_on_another_bill_waits_for_it_and_then_asks(bool inDiscussion)
     {
-        AgreedElsewhere(given);
-        await Services.GetRequiredService<CommentState>().MineAsync(OtherBill);
+        var withdrawal = new TaskCompletionSource<ApiResult>();
+        _comments.OnTask("RemoveAgreementAsync", withdrawal.Task);
+        _comments.On("AgreeAsync", NameUnconfirmed);
+        _comments.On("GetMineAsync", MyComments(false));
+        _comments.On("GetThreadAsync", Thread());
         var one = OnComment(1, new(true, true, null));
         var other = OnOtherBill();
-
-        one.Find($"#{Place}-mark").Click();
-        one.WaitForAssertion(() => Pressed(one).ShouldBe("false"));
-        other.Find("#news-comment-2-mark").Click();
-        other.WaitForAssertion(() => other.FindAll("#news-comment-2-confirm").Count.ShouldBe(asks ? 1 : 0));
-        _comments.Calls.CountOf("AgreeAsync").ShouldBe(asks ? 0 : 1, "nothing is published before the confirmation; with another one left a press is enough");
-        if (asks)
+        var (button, confirm) = ("#news-comment-2-mark", "#news-comment-2-confirm");
+        if (inDiscussion)
         {
-            other.FindAll("#news-comment-2-confirm button")[1].Click();
-            other.FindAll("#news-comment-2-confirm").ShouldBeEmpty();
-            _comments.Calls.ShouldNotContain("AgreeAsync", "cancelled: nothing is published");
+            other.Find("details.discuss").TriggerEvent("ontoggle", new EventArgs());
+            (button, confirm) = ($"#news-comment-2-comment-{Another:N}-agree", $"#news-comment-2-comment-{Another:N}-confirm");
+            other.WaitForAssertion(() => other.FindAll(button).Count.ShouldBe(1));
         }
-    }
-
-    [Theory]
-    [InlineData(1, true)]
-    [InlineData(2, false)]
-    public void So_it_is_in_a_discussion_opened_before(int given, bool asks)
-    {
-        AgreedElsewhere(given);
-        var one = OnComment(1, new(true, true, null));
-        var other = OnOtherBill();
-        other.Find("details.discuss").TriggerEvent("ontoggle", new EventArgs());
-        var agree = $"#news-comment-2-comment-{Another:N}-agree";
-        other.WaitForAssertion(() => other.FindAll(agree).Count.ShouldBe(1));
 
         one.Find($"#{Place}-mark").Click();
-        one.WaitForAssertion(() => Pressed(one).ShouldBe("false"));
-        other.Find(agree).Click();
-        other.WaitForAssertion(() => other.FindAll($"#news-comment-2-comment-{Another:N}-confirm").Count.ShouldBe(asks ? 1 : 0));
-        _comments.Calls.CountOf("AgreeAsync").ShouldBe(asks ? 0 : 1);
+        other.Find(button).Click();
+        _comments.Calls.ShouldNotContain("AgreeAsync", "nothing is sent before the other is taken back");
+
+        withdrawal.SetResult(ApiResult.Ok());
+        other.WaitForAssertion(() => other.FindAll(confirm).Count.ShouldBe(1));
+        other.FindAll(confirm + " button")[1].Click();
+        other.FindAll(confirm).ShouldBeEmpty();
+        NamesShown().ShouldBe([false], "cancelled: the only request was the one the server refused");
     }
 
-    /// <summary>A press while the other is still on its way does not use what was known before it.</summary>
     [Fact]
-    public async Task An_answer_asked_before_Sutinku_was_taken_back_is_asked_again()
+    public async Task An_answer_asked_before_an_action_and_given_after_it_is_asked_again()
     {
         var late = new TaskCompletionSource<ApiResult<MyCommentsResponse>>();
-        _comments.OnEachTask("GetMineAsync", late.Task, Task.FromResult(MyComments(false, false)));
+        _comments.OnEachTask("GetMineAsync", late.Task, Task.FromResult(MyComments(false)));
         var state = Services.GetRequiredService<CommentState>();
         var asked = state.MineAsync(OtherBill);
-        await state.RemoveAgreementAsync(Comment);
-        late.SetResult(MyComments(true, false));
-        (await asked)!.AgreedBefore.ShouldBeFalse();
+        state.Forget(OtherBill);
+        late.SetResult(MyComments(true));
+        (await asked)!.Agreed.ShouldBeEmpty();
     }
 
     /// <summary>"Rodyti daugiau komentarų" counts what the discussion shows: the comment above it is not one of those.</summary>
@@ -285,7 +261,7 @@ public sealed class TextActionsTests : BunitContext
     public void The_comment_above_its_discussion_is_not_counted_among_those_to_show(int count)
     {
         CommentResponse Nth(int n) => Said(n == 11 ? Comment : Guid.Parse($"0193a1b2-0000-7000-8000-0000000002{n:D2}"));
-        _comments.On("GetMineAsync", MyComments(true, false));
+        _comments.On("GetMineAsync", MyComments(false));
         _comments.OnEach("GetThreadAsync",
             ApiResult<CommentThreadResponse>.Ok(new("reason", Argument, Bill, count, true, true, Enumerable.Range(1, 10).Select(Nth).ToList(), null, "10")),
             ApiResult<CommentThreadResponse>.Ok(new("reason", Argument, Bill, count, true, true, Enumerable.Range(11, count - 10).Select(Nth).ToList())));
@@ -312,7 +288,7 @@ public sealed class TextActionsTests : BunitContext
     [Fact]
     public void A_comment_edited_and_then_deleted_in_one_row_is_so_in_its_own_row_and_counted_out_in_the_others()
     {
-        var mine = new MyCommentsResponse(true, false, false, [Another], [Another], [], [], 0, new Dictionary<Guid, int>()) { Editable = [Another] };
+        var mine = new MyCommentsResponse(false, false, [Another], [Another], [], [], 0, new Dictionary<Guid, int>()) { Editable = [Another] };
         _comments.On("GetMineAsync", ApiResult<MyCommentsResponse>.Ok(mine));
         _comments.On("DeleteAsync", ApiResult.Ok());
         _comments.On("EditAsync", ApiResult.Ok());
@@ -342,10 +318,156 @@ public sealed class TextActionsTests : BunitContext
         above.Markup.ShouldContain("O kaip bus?");
     }
 
+    private static ApiResult<CommentThreadResponse> Of(int count, params CommentResponse[] items) =>
+        ApiResult<CommentThreadResponse>.Ok(new("reason", Argument, Bill, count, true, true, items));
+
+    private IRenderedComponent<CommentBubble> Bubble(Guid id) =>
+        Render<CommentBubble>(p => p.Add(c => c.CommentId, id).Add(c => c.Text, "O kaip bus?").Add(c => c.Id, $"row-{id:N}-more"));
+
+    /// <summary>The caller may edit and delete <see cref="Another"/>.</summary>
+    private void OwnAnother() => _comments.On("GetMineAsync", ApiResult<MyCommentsResponse>.Ok(
+        new MyCommentsResponse(false, false, [Another], [Another], [], [], 0, new Dictionary<Guid, int>()) { Editable = [Another] }));
+
+    private static void OpenDiscussion(IRenderedComponent<TextActions> row)
+    {
+        row.Find("details.discuss").TriggerEvent("ontoggle", new EventArgs());
+        row.WaitForAssertion(() => row.FindAll("li.comment").Count.ShouldBeGreaterThan(0));
+    }
+
+    private static void Delete(IRenderedComponent<TextActions> row, string place)
+    {
+        row.Find($"#{place}-comment-{Another:N}-delete").Click();
+        row.Find($"#{place}-comment-{Another:N}-delete-yes").Click();
+    }
+
+    private IRenderedComponent<TextActions> RowOf(string place, Guid? comment) => Render<TextActions>(p => p
+        .Add(c => c.Place, place).Add(c => c.Number, Bill).Add(c => c.Kind, "reason").Add(c => c.TargetId, Argument).Add(c => c.Count, 2)
+        .Add(c => c.MarkOn, comment ?? Argument).Add(c => c.OnComment, comment is not null).Add(c => c.Marks, 0));
+
+    /// <summary>The deletion is known from its own answer; the reading after it may fail, and the next one counts nothing twice.</summary>
+    [Fact]
+    public void A_deleted_comment_goes_from_every_row_at_once_though_the_discussion_cannot_be_read_again()
+    {
+        OwnAnother();
+        _comments.On("DeleteAsync", ApiResult.Ok());
+        _comments.On("GetThreadAsync", Thread());
+        var bubble = Bubble(Another);
+        var (row, open, unopened) = (RowOf("row-a", null), RowOf("row-b", null), RowOf("row-c", null));
+        OpenDiscussion(row);
+        OpenDiscussion(open);
+        open.Find("[id^=comments-write]").Click();
+        open.Find("[id^=comment-text]").Input("Pusė minties");
+
+        _comments.OnTask("GetThreadAsync", ApiFake.Unreachable<CommentThreadResponse>());
+        Delete(row, "row-a");
+        bubble.WaitForAssertion(() => bubble.FindAll(".feed__gone").Count.ShouldBe(1));
+        foreach (var one in new[] { row, open, unopened })
+        {
+            one.WaitForAssertion(() => one.Find(".discuss > summary").TextContent.ShouldBe("Komentarai (1)"));
+            one.FindAll($"[id$='comment-{Another:N}']").ShouldBeEmpty();
+        }
+
+        _comments.On("GetThreadAsync", Of(1, Said(Comment)));
+        row.InvokeAsync(() => Services.GetRequiredService<CommentState>().Forget(Bill));
+        open.WaitForAssertion(() => open.Find(".discuss > summary").TextContent.ShouldBe("Komentarai (1)", "counted out once"));
+        open.Find("[id^=comment-text]").GetAttribute("value").ShouldBe("Pusė minties");
+    }
+
+    /// <summary>The row of a comment gone meanwhile stays while something is half written under it, without the comment's text.</summary>
+    [Theory]
+    [InlineData("Pusė minties", true)]
+    [InlineData("", false)]
+    public void A_half_written_comment_keeps_the_row_of_a_comment_deleted_in_another(string draft, bool stays)
+    {
+        OwnAnother();
+        _comments.On("DeleteAsync", ApiResult.Ok());
+        _comments.On("WriteAsync", ApiResult<CommentCreatedResponse>.Ok(new(Guid.CreateVersion7())));
+        _comments.OnCall("GetThreadAsync", _ => _comments.Calls.Contains("DeleteAsync") ? Of(1, Said(Comment)) : Thread());
+        var host = RowOf("row-b", Another);
+        var row = RowOf("row-a", null);
+        OpenDiscussion(row);
+        OpenDiscussion(host);
+        host.Find("[id^=comments-write]").Click();
+        host.Find("[id^=comment-text]").Input(draft);
+
+        Delete(row, "row-a");
+        host.WaitForAssertion(() => host.FindAll(".feed__held").Count.ShouldBe(stays ? 1 : 0, "the stylesheet keeps the row by it"));
+        host.FindAll("#row-b-mark").ShouldBeEmpty("nothing to agree with");
+        host.Find(".discuss > summary").TextContent.ShouldBe("Komentarai (1)", "the one that is left");
+        if (stays)
+        {
+            host.Find("[id^=comment-text]").GetAttribute("value").ShouldBe(draft);
+            host.Find("[id^=comment-form]").Submit();
+            _comments.Calls.CountOf("WriteAsync").ShouldBe(1);
+        }
+    }
+
+    /// <summary>Two edits from two rows, whose readings are answered in the other order: every copy keeps the second.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void An_answer_late_after_a_later_edit_changes_no_row_back(bool firstRowsRefreshFails)
+    {
+        OwnAnother();
+        _comments.On("EditAsync", ApiResult.Ok());
+        _comments.On("GetThreadAsync", Thread());
+        var bubble = Bubble(Another);
+        var (first, second, unopened) = (RowOf("row-a", null), RowOf("row-b", null), RowOf("row-c", null));
+        OpenDiscussion(first);
+        OpenDiscussion(second);
+        void Edit(IRenderedComponent<TextActions> row, string place, string text)
+        {
+            row.Find($"#{place}-comment-{Another:N}-edit").Click();
+            row.Find($"#{place}-comment-{Another:N}-edit-text").Input(text);
+            row.Find($"#{place}-comment-{Another:N}-edit-form").Submit();
+        }
+
+        var late = new TaskCompletionSource<ApiResult<CommentThreadResponse>>();
+        _comments.OnTask("GetThreadAsync", late.Task);
+        Edit(first, "row-a", "Pirmas taisymas.");
+        bubble.WaitForAssertion(() => bubble.Markup.ShouldContain("Pirmas taisymas."));
+
+        var edited = Of(3, Said(Comment), Said(Another) with { Text = "Antras taisymas." }, Said(Guid.CreateVersion7()));
+        // The second edit has the first row read again, then its own.
+        _comments.OnEachTask("GetThreadAsync", firstRowsRefreshFails ? ApiFake.Unreachable<CommentThreadResponse>() : Task.FromResult(edited), Task.FromResult(edited));
+        Edit(second, "row-b", "Antras taisymas.");
+        second.WaitForAssertion(() => second.Markup.ShouldContain("Antras taisymas."));
+        late.SetResult(Of(2, Said(Comment), Said(Another) with { Text = "Pirmas taisymas." }));
+
+        first.WaitForAssertion(() => first.FindAll("li.comment").Count.ShouldBe(3));
+        foreach (var markup in new[] { bubble.Markup, first.Markup, second.Markup })
+        {
+            markup.ShouldContain("Antras taisymas.");
+            markup.ShouldNotContain("Pirmas taisymas.");
+        }
+
+        unopened.Find(".discuss > summary").TextContent.ShouldBe("Komentarai (3)");
+    }
+
+    /// <summary>A restored older comment takes a place on the first page: the one pushed onto the next page was not deleted.</summary>
+    [Fact]
+    public void A_comment_pushed_onto_the_next_page_is_not_gone_and_a_restored_one_comes_back()
+    {
+        static CommentResponse Nth(int n) => Said(Guid.Parse($"0193a1b2-0000-7000-8000-0000000003{n:D2}")) with { CreatedAt = DateTimeOffset.UnixEpoch.AddHours(n) };
+        static CommentThreadResponse Page(int count, IEnumerable<int> items) => new("reason", Argument, Bill, count, true, true, items.Select(Nth).ToList());
+        var ten = Page(10, Enumerable.Range(2, 10));
+        CommentsReread.Missing(ten, Page(11, Enumerable.Range(1, 10))).ShouldBeEmpty("the eleventh stands on the next page");
+        CommentsReread.Missing(ten, Page(10, [1, 2, 4, 5, 6, 7, 8, 9, 10, 11])).ToArray().ShouldBe([Nth(3).Id]);
+        CommentsReread.Missing(ten, Page(9, Enumerable.Range(2, 9))).ToArray().ShouldBe([Nth(11).Id], "all were read: the last one is gone");
+
+        var (pushed, hidden) = (Bubble(Nth(11).Id), Bubble(Nth(3).Id));
+        var state = Services.GetRequiredService<CommentState>();
+        state.Tell(state.Ask(), ten, Page(20, [1, 2, 4, 5, 6, 7, 8, 9, 10]));
+        pushed.FindAll(".feed__gone").ShouldBeEmpty();
+        hidden.WaitForAssertion(() => hidden.FindAll(".feed__gone").Count.ShouldBe(1));
+        state.Tell(state.Ask(), null, Page(11, Enumerable.Range(1, 11)));
+        hidden.WaitForAssertion(() => hidden.FindAll(".feed__gone").ShouldBeEmpty("restored meanwhile"));
+    }
+
     [Fact]
     public void Under_a_comments_row_the_discussion_holds_the_others_and_follows_what_is_done_elsewhere()
     {
-        _comments.On("GetMineAsync", MyComments(true, false));
+        _comments.On("GetMineAsync", MyComments(false));
         _comments.OnEach("GetThreadAsync", Thread(), Thread("Rūta Mockutė"));
         var row = OnComment(4, new(false, false, null));
         row.Find(".discuss > summary").TextContent.ShouldBe("Komentarai (1)", "without the one above it");
@@ -361,7 +483,7 @@ public sealed class TextActionsTests : BunitContext
     [Fact]
     public void Where_nobody_commented_the_box_opens_at_once()
     {
-        _comments.On("GetMineAsync", MyComments(true, false));
+        _comments.On("GetMineAsync", MyComments(false));
         _comments.On("GetThreadAsync", ApiResult<CommentThreadResponse>.Ok(new CommentThreadResponse("reason", Argument, Bill, 0, true, true, [])));
         var row = OnArgument(0, new(false, false, null));
         row.Find("details.discuss").TriggerEvent("ontoggle", new EventArgs());
@@ -378,7 +500,7 @@ public sealed class TextActionsTests : BunitContext
     [Fact]
     public void Who_may_not_write_reads_that_there_are_no_comments()
     {
-        _comments.On("GetMineAsync", ApiResult<MyCommentsResponse>.Ok(new MyCommentsResponse(false, false, true, [], [], [], [], 0, new Dictionary<Guid, int>())));
+        _comments.On("GetMineAsync", ApiResult<MyCommentsResponse>.Ok(new MyCommentsResponse(false, true, [], [], [], [], 0, new Dictionary<Guid, int>())));
         _comments.On("GetThreadAsync", ApiResult<CommentThreadResponse>.Ok(new CommentThreadResponse("reason", Argument, Bill, 0, true, true, [])));
         var row = OnArgument(0, null);
         row.Find("details.discuss").TriggerEvent("ontoggle", new EventArgs());

@@ -30,8 +30,9 @@ public static class CommentSteps
     public static Task<MyCommentsResponse> MyCommentsAsync(this TestBrowser browser, string bill) =>
         browser.GetJsonAsync<MyCommentsResponse>(CommentRoutes.MineOf(bill));
 
-    public static Task<HttpResponseMessage> AgreeAsync(this TestBrowser browser, Guid commentId) =>
-        browser.SendAsync(HttpMethod.Put, CommentRoutes.AgreementOf(commentId));
+    /// <param name="nameShown">The person confirmed that their name will be seen, which their first "Sutinku" needs (design 8.23.10).</param>
+    public static Task<HttpResponseMessage> AgreeAsync(this TestBrowser browser, Guid commentId, bool nameShown = true) =>
+        browser.SendAsync(HttpMethod.Put, CommentRoutes.AgreementOf(commentId), new AgreementRequest { NameShown = nameShown });
 
     public static Task<HttpResponseMessage> DisagreeAsync(this TestBrowser browser, Guid commentId) =>
         browser.SendAsync(HttpMethod.Delete, CommentRoutes.AgreementOf(commentId));

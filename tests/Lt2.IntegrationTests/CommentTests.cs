@@ -205,6 +205,39 @@ public sealed class CommentTests(DatabaseFixture database) : ApiTest(database)
         }
     }
 
+    /// <summary>Checked where it is written, so no page, tab or device publishes a name whose owner was not asked.</summary>
+    [Fact]
+    public async Task A_persons_only_Sutinku_needs_their_word_that_the_name_will_be_seen_each_time()
+    {
+        var moderator = await ModeratorAsync();
+        var bill = await Factory.PrepareCommentedBillAsync(Database, moderator.Browser, Bill);
+        var (writer, _) = await Factory.MemberAsync("Rašanti Narė");
+        var (member, _) = await Factory.MemberAsync("Pirmas Sutinkantis");
+        using var visitor = NewBrowser();
+        try
+        {
+            var one = await writer.CommentOkAsync("reason", bill.ReasonId, "Reikėtų pereinamojo laikotarpio.");
+            var two = await writer.CommentOkAsync("statement", bill.StatementId, "O kaip savivaldybės?");
+            await (await member.AgreeAsync(one, nameShown: false)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "agreement.name-unconfirmed");
+            (await visitor.ThreadAsync("reason", bill.ReasonId)).Items.Single().AgreedBy.ShouldBeEmpty("nothing is published");
+
+            (await member.AgreeAsync(one)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await member.AgreeAsync(two, nameShown: false)).StatusCode.ShouldBe(HttpStatusCode.NoContent, "the name stands beside another already");
+            (await member.DisagreeAsync(one)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await member.AgreeAsync(one, nameShown: false)).StatusCode.ShouldBe(HttpStatusCode.NoContent, "one is left");
+
+            // None is left: asked again, whichever bill or text it was on.
+            (await member.DisagreeAsync(one)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await member.DisagreeAsync(two)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            await (await member.AgreeAsync(two, nameShown: false)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "agreement.name-unconfirmed");
+            (await visitor.ThreadAsync("statement", bill.StatementId)).Items.Single().AgreedBy.ShouldBeEmpty();
+        }
+        finally
+        {
+            await Database.FreeBillAsync(Bill);
+        }
+    }
+
     [Fact]
     public async Task Sutinku_is_public_with_names_once_per_person_never_on_ones_own_and_taken_back_while_the_bill_is_open()
     {
@@ -217,13 +250,11 @@ public sealed class CommentTests(DatabaseFixture database) : ApiTest(database)
         try
         {
             var comment = await writer.CommentOkAsync("reason", bill.ReasonId, "Reikėtų pereinamojo laikotarpio.");
-            (await first.MyCommentsAsync(Bill)).AgreedBefore.ShouldBeFalse("nobody agreed yet: the first press asks first");
             (await first.AgreeAsync(comment)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             (await first.AgreeAsync(comment)).StatusCode.ShouldBe(HttpStatusCode.NoContent, "again changes nothing");
             (await second.AgreeAsync(comment)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             (await visitor.ThreadAsync("reason", bill.ReasonId)).Items.Single().AgreedBy.Select(a => a.Name).ShouldBe(["Pirmas Sutinkantis", null]);
-            var mine = await first.MyCommentsAsync(Bill);
-            (mine.AgreedBefore, mine.Agreed.Contains(comment)).ShouldBe((true, true));
+            (await first.MyCommentsAsync(Bill)).Agreed.ShouldContain(comment);
 
             await (await writer.AgreeAsync(comment)).ShouldBeProblemAsync(HttpStatusCode.Conflict, "agreement.own-comment");
             (await first.DisagreeAsync(comment)).StatusCode.ShouldBe(HttpStatusCode.NoContent);

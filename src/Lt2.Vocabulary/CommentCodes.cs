@@ -35,3 +35,10 @@ public static class MemberTextKinds
 
     public const string Comment = "comment";
 }
+
+/// <summary>Why a "Sutinku" was not taken (design 8.23.10), where the page does something about it.</summary>
+public static class AgreementCodes
+{
+    /// <summary>It would be the person's first anywhere, and they have not confirmed that their name will be seen.</summary>
+    public const string NameUnconfirmed = "agreement.name-unconfirmed";
+}

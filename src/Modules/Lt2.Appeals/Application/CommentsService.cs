@@ -185,7 +185,6 @@ internal sealed class CommentsService(
                 speaker?.PasskeySession == true))
             .Select(c => c.Id).ToList();
         var agreed = await db.CommentAgreements.AsNoTracking().Where(a => a.UserId == userId && ids.Contains(a.CommentId)).Select(a => a.CommentId).ToListAsync(cancellationToken);
-        var agreedBefore = agreed.Count > 0 || await db.CommentAgreements.AsNoTracking().AnyAsync(a => a.UserId == userId, cancellationToken);
 
         // The voice where it is not a person's (design 8.23.2): the statements of organisations the caller represents, and the
         // responses of the MP the caller speaks for.
@@ -208,7 +207,6 @@ internal sealed class CommentsService(
         var written = onBill.Where(c => c.AuthorUserId == userId).ToList();
         var restricted = await WritingRestrictionReads.IsRestrictedAsync(db, userId, clock.GetUtcNow(), cancellationToken);
         return new MyComments(
-            agreedBefore,
             restricted,
             participant?.IsMpAccount == true,
             deletable,
@@ -593,10 +591,13 @@ internal sealed class CommentsService(
         return Result.Ok();
     }
 
-    public async Task<Result<string>> AgreeAsync(Guid userId, Guid commentId, CancellationToken cancellationToken)
+    public async Task<Result<string>> AgreeAsync(Guid userId, Guid commentId, bool nameShown, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+
+        // One person's "Sutinku" are given and taken back one at a time, so the first is known to be the first.
+        await AdvisoryLocks.PersonAsync(db, userId, cancellationToken);
 
         // Under the comment's lock, which hiding, restoring and deleting take: a mark never outlives a hide or a deletion.
         await AdvisoryLocks.CommentAsync(db, commentId, cancellationToken);
@@ -631,6 +632,11 @@ internal sealed class CommentsService(
             return comment.BillNumber;
         }
 
+        if (CommentRules.CheckNameShown(await db.CommentAgreements.AnyAsync(a => a.UserId == userId, cancellationToken), nameShown) is { } unconfirmed)
+        {
+            return Error.Conflict(unconfirmed);
+        }
+
         db.CommentAgreements.Add(new CommentAgreement { CommentId = commentId, UserId = userId, CreatedAt = clock.GetUtcNow() });
         try
         {
@@ -655,6 +661,7 @@ internal sealed class CommentsService(
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await AdvisoryLocks.PersonAsync(db, userId, cancellationToken);
         await AdvisoryLocks.CommentAsync(db, commentId, cancellationToken);
         if (await db.Comments.AsNoTracking().FirstOrDefaultAsync(c => c.Id == commentId, cancellationToken) is not { } comment)
         {

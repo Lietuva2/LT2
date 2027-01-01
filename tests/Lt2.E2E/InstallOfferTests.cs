@@ -150,7 +150,7 @@ public sealed class InstallOfferTests : E2ETest
         var offer = page.Locator("#install-offer");
         await FollowAsync(page);
         await Assertions.Expect(offer).ToBeVisibleAsync();
-        await page.Locator("#bar-bills").TapAsync();
+        await page.Locator("#bar-projects").TapAsync();
         await Assertions.Expect(page).ToHaveURLAsync(E2ESteps.Base + "/projektai");
         await Assertions.Expect(offer).ToBeHiddenAsync();
         await page.GoBackAsync();
@@ -159,6 +159,10 @@ public sealed class InstallOfferTests : E2ETest
         await FollowAsync(page, follow: false);
         await FollowAsync(page);
         await Assertions.Expect(offer).ToBeVisibleAsync();
+
+        // A page the browser kept whole and gives back on a return (the back/forward cache, which a driven browser does not use).
+        await page.EvaluateAsync("() => { for (const name of ['pagehide', 'pageshow']) dispatchEvent(new PageTransitionEvent(name, { persisted: true })); }");
+        await Assertions.Expect(offer).ToBeHiddenAsync();
     }
 
     [E2EFact]

@@ -155,10 +155,10 @@ public sealed partial class SharedReadsTests(DatabaseFixture database) : ApiTest
         var (member, _) = await factory.MemberAsync();
         using var _member = member;
         using var visitor = factory.NewBrowser();
-        foreach (var (method, address) in new[]
+        foreach (var (method, address, body) in new (HttpMethod, string, object?)[]
         {
-            (HttpMethod.Put, AppealRoutes.EndorsementOf(bill.ReasonId)), (HttpMethod.Delete, AppealRoutes.EndorsementOf(bill.ReasonId)),
-            (HttpMethod.Put, CommentRoutes.AgreementOf(comment)), (HttpMethod.Delete, CommentRoutes.AgreementOf(comment)),
+            (HttpMethod.Put, AppealRoutes.EndorsementOf(bill.ReasonId), null), (HttpMethod.Delete, AppealRoutes.EndorsementOf(bill.ReasonId), null),
+            (HttpMethod.Put, CommentRoutes.AgreementOf(comment), new AgreementRequest { NameShown = true }), (HttpMethod.Delete, CommentRoutes.AgreementOf(comment), null),
         })
         {
             foreach (var page in new[] { Bill, AppealSteps.SecondBill })
@@ -166,7 +166,7 @@ public sealed partial class SharedReadsTests(DatabaseFixture database) : ApiTest
                 (await visitor.Client.GetAsync("/seimas/" + page, Ct)).Dispose();
             }
 
-            using var marked = await member.SendAsync(method, address);
+            using var marked = await member.SendAsync(method, address, body);
             marked.StatusCode.ShouldBe(HttpStatusCode.NoContent, address);
 
             using var own = await visitor.Client.GetAsync("/seimas/" + Bill, Ct);

@@ -74,7 +74,7 @@ public sealed class SharedReadTests : BunitContext
     [MemberData(nameof(Failures))]
     public async Task A_failed_read_of_the_persons_answer_on_comments_answers_null_and_the_next_read_asks_again(string failure)
     {
-        var mine = new MyCommentsResponse(true, false, false, [], [], [], [], 0, new Dictionary<Guid, int>());
+        var mine = new MyCommentsResponse(false, false, [], [], [], [], 0, new Dictionary<Guid, int>());
         _comments.OnEachTask("GetMineAsync", Failed<MyCommentsResponse>(failure), Task.FromResult(ApiResult<MyCommentsResponse>.Ok(mine)));
         var state = Services.GetRequiredService<CommentState>();
 
