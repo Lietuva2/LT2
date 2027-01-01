@@ -65,7 +65,7 @@
   <data name="Privacy.Controller.Fact2.Term" xml:space="preserve"><value>Juridinio asmens kodas ir adresas</value></data>
   <data name="Privacy.Controller.Fact2.Value" xml:space="preserve"><value>302692874, Pramonės pr. 5-22, LT-51381 Kaunas</value></data>
   <data name="Privacy.Controller.Fact3.Term" xml:space="preserve"><value>Klausimai dėl duomenų</value></data>
-  <data name="Privacy.Controller.Fact3.Value" xml:space="preserve"><value>[bus įrašyta]</value><comment>PLACEHOLDER (owner): the address (email) for data protection questions and requests; and a data protection officer, if one is appointed.</comment></data>
+  <data name="Privacy.Controller.Fact3.Value" xml:space="preserve"><value>info@lietuva2.lt</value></data>
   <data name="Privacy.Data" xml:space="preserve"><value>Ką saugome ir kodėl</value></data>
   <data name="Privacy.Data.1" xml:space="preserve"><value>Saugome tik tai, ko reikia, kad galėtumėte dalyvauti. Asmens kodo, telefono numerio ar dokumentų duomenų nesaugome.</value></data>
   <data name="Privacy.Data.Fact1.Term" xml:space="preserve"><value>El. pašto adresas</value></data>
@@ -178,7 +178,7 @@
   <data name="Privacy.Rights.Fact6.Term" xml:space="preserve"><value>Vardas</value></data>
   <data name="Privacy.Rights.Fact6.Value" xml:space="preserve"><value>„Profilis“ → „Vardas“: pakeisti ar ištrinti vardą, kurį mato kiti.</value></data>
   <data name="Privacy.Rights.Fact7.Term" xml:space="preserve"><value>Kiti prašymai</value></data>
-  <data name="Privacy.Rights.Fact7.Value" xml:space="preserve"><value>[bus įrašyta]</value><comment>PLACEHOLDER (owner): where to send other requests (rectification, restriction, objection) and how long an answer takes; the same address as "Klausimai dėl duomenų" if that is the intent.</comment></data>
+  <data name="Privacy.Rights.Fact7.Value" xml:space="preserve"><value>info@lietuva2.lt</value><comment>PLACEHOLDER (lawyer): how long an answer takes.</comment></data>
   <data name="Privacy.Complaints" xml:space="preserve"><value>Kur skųstis</value></data>
   <data name="Privacy.Complaints.1" xml:space="preserve"><value>Jei manote, kad jūsų duomenys tvarkomi neteisėtai, galite pateikti skundą Valstybinei duomenų apsaugos inspekcijai.</value></data>
   <data name="Privacy.Complaints.Fact1.Term" xml:space="preserve"><value>Inspekcijos kontaktai</value></data>

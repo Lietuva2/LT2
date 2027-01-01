@@ -193,9 +193,8 @@ the line above the bubble on a phone.
   rule of arguments (public when prepared).
 - An office member sets their own frequency in any session; one one-click stop route is shared.
 
-**8.22 Terms and storage.** The facts marked "[bus įrašyta]" in the privacy notice: where questions about
-the data go, the email, server and backup providers, the inspectorate's contacts, where other
-requests go. The terms' `Terms.Summaries.1` ("argumentai, kuriuos daugiausia žmonių pažymėjo „Man svarbu“") is
+**8.22 Terms and storage.** The facts marked "[bus įrašyta]" in the privacy notice: the email, server and
+backup providers, the inspectorate's contacts; and how long an answer to a request about the data takes. The terms' `Terms.Summaries.1` ("argumentai, kuriuos daugiausia žmonių pažymėjo „Man svarbu“") is
 slightly off, since only counted marks choose the arguments; changing it is a new terms version (8.22.2), not made (also
 for the lawyer).
 
