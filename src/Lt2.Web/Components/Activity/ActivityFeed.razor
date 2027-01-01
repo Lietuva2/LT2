@@ -1,38 +1,76 @@
-@typeparam TEntry
+@typeparam TItem
+@using Lt2.SharedKernel
+@using Lt2.Web.Services
 @inject IStringLocalizer<ActivityText> T
-@inject Formats F
-@inject TimeProvider Clock
+@inject Islands Islands
 
-@* Design 8.35: things that happened, the newest first, under the day of each, in the day blocks of the history of votes. *@
-<div class="stack feed" id="@Id">
-    @foreach (var day in Entries.GroupBy(e => Display.DayOf(At(e))))
+@* Design 8.35: one entry a bill in the parts of every list's row (lt2.css, "The timeline"): its number, mark and readable title once, under them what
+   happened on it, the newest first and the older folded, and its numbers, with "Prašau balsuoti" while it is open, in the side column. *@
+<ul class="feed" id="@Id">
+    @foreach (var bill in Bills)
     {
-        <section class="tl-day tl-past" aria-label="@F.Date(day.Key)" id="day-@Display.Day(day.Key)">
-            <TimelineDate Label="@Name(day.Key)" Day="day.Key" />
-            <ul class="tl-items">
-                @foreach (var entry in day)
+        var place = $"{Prefix}-bill-{bill.Number}";
+        <li class="feed__item" id="@place" @key="bill.Number">
+            <div class="tl-item__main">
+                <span class="row">
+                    <a class="tag tag--ink num" href="@Path(bill)">@bill.Number</a>
+                    @if (bill.BroadInterest)
+                    {
+                        <BroadInterestTag />
+                    }
+                </span>
+                <BillTitleLink Href="@Path(bill)" Title="@bill.Title" />
+            </div>
+            <div class="feed__events">
+                <ul class="feed__list">
+                    @foreach (var item in bill.Items.Take(AtFirst))
+                    {
+                        @ChildContent(item)
+                    }
+                </ul>
+                @if (bill.Items.Count - AtFirst is var older and > 0)
                 {
-                    @ChildContent(entry)
+                    <details class="more feed__older" id="@(place + "-older")">
+                        <summary class="linkish small">@T.Format(LithuanianCounts.Pick(older, Prefix + ".Older.One", Prefix + ".Older.Few", Prefix + ".Older.Many"), Display.Number(older))</summary>
+                        <ul class="feed__list">
+                            @foreach (var item in bill.Items.Skip(AtFirst))
+                            {
+                                @ChildContent(item)
+                            }
+                        </ul>
+                        @if (bill.Older)
+                        {
+                            <p class="small"><a href="@Path(bill)">@T["Older.OnBill"]</a></p>
+                        }
+                    </details>
                 }
-            </ul>
-        </section>
+            </div>
+            @if (bill is { Reader: { } reader, Record: { Status: Lt2.Vocabulary.BillRecordStatuses.Open } open })
+            {
+                @* As in every list of bills: the participants' numbers and "Prašau balsuoti" (design 8.7). *@
+                <MyAgendaSide @key="place" Number="@bill.Number" Place="@place" Record="open" Mine="@reader.Side" @rendermode="Islands.Mode" />
+            }
+            else if (bill.Record is { Status: not Lt2.Vocabulary.BillRecordStatuses.Rejected } record && record.Counts.For + record.Counts.Against > 0)
+            {
+                <div class="tl-item__side"><RecordFigures Record="record" Id="@place" /></div>
+            }
+        </li>
     }
-</div>
+</ul>
 
 @code {
+    /// <summary>How many of a bill's newest things stand open; the rest are a press away.</summary>
+    private const int AtFirst = 3;
+
     [Parameter, EditorRequired] public string Id { get; set; } = "";
 
+    /// <summary>What the ids of the entries begin with, and the texts that count what is folded: "news" or "own".</summary>
+    [Parameter, EditorRequired] public string Prefix { get; set; } = "";
+
     /// <summary>In the order shown.</summary>
-    [Parameter, EditorRequired] public IReadOnlyList<TEntry> Entries { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<BillEntry<TItem>> Bills { get; set; } = [];
 
-    [Parameter, EditorRequired] public Func<TEntry, DateTimeOffset> At { get; set; } = default!;
+    [Parameter, EditorRequired] public RenderFragment<TItem> ChildContent { get; set; } = default!;
 
-    [Parameter, EditorRequired] public RenderFragment<TEntry> ChildContent { get; set; } = default!;
-
-    /// <summary>"Šiandien", "Vakar", else the year, over the date in words.</summary>
-    private string Name(DateOnly day)
-    {
-        var today = Display.Today(Clock);
-        return day == today ? T["Day.Today"] : day == today.AddDays(-1) ? T["Day.Yesterday"] : F.T.Format("Votes.Year", day.Year);
-    }
+    private static string Path(BillEntry<TItem> bill) => "/seimas/" + Uri.EscapeDataString(bill.Number);
 }

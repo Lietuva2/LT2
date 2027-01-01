@@ -92,7 +92,7 @@ public sealed class FollowTests(DatabaseFixture database) : ApiTest(database)
             mine.Bills.Single(b => b.Number == AppealSteps.TaxBill).Finished.ShouldBe(new Lt2.Api.Contracts.Appeals.BillEndResponse("vote", Lt2.SharedKernel.VilniusTime.DateOf(held)));
             mine.Bills.Single(b => b.Number == AppealSteps.SecondBill).Finished.ShouldBeNull();
 
-            var account = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/mano-veikla/sekimas"));
+            var account = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/veikla/sekimas"));
             account.ShouldContain("id=\"follows-finished\"");
             account.ShouldContain("Nebesekti visų baigtų (1)");
             account.ShouldContain("Galutinis balsavimas " + Lt2.SharedKernel.VilniusTime.DateOf(held).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
@@ -543,7 +543,7 @@ public sealed class FollowTests(DatabaseFixture database) : ApiTest(database)
         var (member, _) = await Factory.MemberAsync();
         using var _m = member;
         await member.FollowBillAsync(AppealSteps.ThirdBill);
-        var account = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/mano-veikla/sekimas"));
+        var account = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/veikla/sekimas"));
         account.ShouldContain("id=\"followed-items\"");
         account.ShouldContain(AppealSteps.ThirdBill);
         account.ShouldNotContain("id=\"follow-notices\"");

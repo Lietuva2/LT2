@@ -957,8 +957,8 @@ public sealed class SignInComponentTests : BunitContext
     [Fact]
     public void The_anchors_emails_and_texts_link_to_live_on_their_screens()
     {
-        AccountScreens.Follows.ShouldBe("/mano-veikla/sekimas", "a view of \"Mano veikla\" (owner, 2026-12-31)");
-        AccountScreens.FinishedFollows.ShouldBe("/mano-veikla/sekimas#follows-finished");
+        AccountScreens.Follows.ShouldBe("/veikla/sekimas", "a view of \"Mano veikla\" (owner, 2026-12-31)");
+        AccountScreens.FinishedFollows.ShouldBe("/veikla/sekimas#follows-finished");
         AccountScreens.EmailRhythm.ShouldBe("/paskyra/pranesimai#email-frequency", "the footer of every email of the rhythm (design 8.24.1)");
         AccountScreens.NoticeChoices.ShouldBe("/paskyra/pranesimai#follow-notices", "the page of an email's stop link (design 8.24.1)");
         AccountScreens.PhoneNotices.ShouldBe("/paskyra/pranesimai#phone-notices", "the first notification (design 8.34.2)");

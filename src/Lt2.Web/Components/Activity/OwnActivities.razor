@@ -1,28 +1,28 @@
-@page "/mano-veikla/veikla"
+@page "/veikla/mano"
 @attribute [Authorize]
 @using Lt2.Vocabulary
 @inherits ActivityPageBase
 @inject IStringLocalizer<ActivityText> T
 
-@* "Veikla" of "Mano veikla" (design 8.35.2): the person's sides, arguments, comments and supported proposals as they stand; a side
+@* "Mano veikla" of "Veikla" (design 8.35.2): the person's sides, arguments, comments and supported proposals as they stand; a side
    has no history (design 6). Server-rendered, for the person alone. *@
 <ActivityHead Current="@AccountScreens.OwnActivity" Hint="@T["Own.Hint"]" />
 <section class="sheet stack" aria-label="@T["View.Own"]" id="own-activity">
     <NeedsScript />
     @if (_view is { } view)
     {
-        @if (view.Entries.Count == 0)
+        @if (view.Bills.Count == 0)
         {
             <p id="own-none">@T["Own.None"]</p>
             <p><a href="/darbotvarke">@T["ToAgenda"]</a></p>
         }
         else
         {
-            <ActivityFeed Id="own-feed" Entries="view.Entries" At="e => e.Item.At">
+            <ActivityFeed Id="own-feed" Prefix="own" Bills="view.Bills">
                 <OwnEntryView Entry="context" Moderator="view.Moderator" @key="context.ElementId" />
             </ActivityFeed>
             <Lt2.Web.Client.Components.ShowMore Id="own-more" Controls="own-feed" Href="@More(AccountScreens.OwnActivity, view.More)" />
-            @if (view.Entries.Any(e => e.TitleByAi))
+            @if (view.Bills.SelectMany(b => b.Items).Any(e => e.TitleByAi))
             {
                 <p class="fine">@T["Proposals.ByAi"]</p>
             }

@@ -53,7 +53,7 @@ src/Lt2.Vocabulary         the words every layer shares, namespace Lt2.Vocabular
                            ParliamentCodes.cs: the API codes the Parliament module's enums map to in Codes, and the
                            entered agenda's AgendaEntryRefusals and AgendaEntryChanges; ImportCodes.cs: ImportStatuses
                            (the import runs, sent by /meta/imports); DigestCodes.cs:
-                           DigestRunStatuses; FeedbackCodes.cs; FollowCodes.cs: FollowKinds; ActivityCodes.cs: the kinds of "Mano veikla";
+                           DigestRunStatuses; FeedbackCodes.cs; FollowCodes.cs: FollowKinds; ActivityCodes.cs: the kinds of "Veikla";
                            LockTargets.cs; AccountCodes.cs: VerificationLevels), and the pure helpers: TextExcerpt,
                            TextLayout and TextDiff, ReasonWords, OneTimeCode, AccountScreens, AddressSlugs and
                            MemberAddress, BillTextLinks (every link to a comment or an argument), VoteLinks, ListPaging

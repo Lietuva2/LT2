@@ -229,6 +229,6 @@ public sealed class GatheredEmailTests
         var one = Templates().Render(everything with { Rhythm = "immediate", Notices = [voted], Arguments = arguments with { More = true } });
         one.Subject.ShouldBe("Lietuva 2.0: Seimas balsavo dėl XVP-0412");
         one.TextBody.ShouldContain("Rezultatas: už 74, prieš 44, susilaikė 10.");
-        one.TextBody.ShouldContain("Naujų argumentų yra ir dėl kitų jūsų sekamų projektų: https://lietuva2.test/mano-veikla/sekimas");
+        one.TextBody.ShouldContain("Naujų argumentų yra ir dėl kitų jūsų sekamų projektų: https://lietuva2.test/veikla/sekimas");
     }
 }

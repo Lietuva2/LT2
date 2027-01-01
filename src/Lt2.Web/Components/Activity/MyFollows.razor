@@ -1,11 +1,11 @@
-@page "/mano-veikla/sekimas"
+@page "/veikla/sekimas"
 @attribute [Authorize]
 @using Lt2.Vocabulary
 @inherits ActivityPageBase
 @inject Lt2.Web.Services.Islands Islands
 @inject IStringLocalizer<ActivityText> T
 
-@* "Ką seku" of "Mano veikla" (design 8.11.2, 8.35): what the person follows, with "Nebesekti". What they are told about it by email and on
+@* "Ką seku" of "Veikla" (design 8.11.2, 8.35): what the person follows, with "Nebesekti". What they are told about it by email and on
    a phone is chosen on the account screen "Pranešimai". *@
 <ActivityHead Current="@AccountScreens.Follows" Hint="@T["Follows.Hint"]" />
 @if (_member)

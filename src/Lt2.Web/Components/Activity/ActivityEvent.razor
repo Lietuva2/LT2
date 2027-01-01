@@ -1,0 +1,51 @@
+@inject Formats F
+@inject IStringLocalizer<ActivityText> T
+@inject TimeProvider Clock
+
+@* One thing in a bill's entry (design 8.35): what happened, a link to the thing itself where it has a place of its own, the Seimas's stage and
+   the day, with the time of what a person wrote or did; then what there is to it. *@
+<li class="feed__event" id="@Id" data-target="@Target" data-stays="@(MayGo ? null : "")">
+    <p class="feed__head"><span class="feed__what">@if (Href is null)
+        {<b>@Head</b>}
+        else
+        {<a href="@Href">@Head</a>}@(Stage is null ? null : " · " + F.Stage(Stage))</span> <span class="feed__when num">@When</span></p>
+    @ChildContent
+</li>
+
+@code {
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    /// <summary>What the event is about (<see cref="Lt2.Vocabulary.NewsTargets"/>).</summary>
+    [Parameter] public string? Target { get; set; }
+
+    /// <summary>What happened.</summary>
+    [Parameter, EditorRequired] public string Head { get; set; } = "";
+
+    /// <summary>The vote's page, or the text on its bill's page; none for what is about the bill itself, whose title is the link.</summary>
+    [Parameter] public string? Href { get; set; }
+
+    [Parameter] public string? Stage { get; set; }
+
+    [Parameter, EditorRequired] public DateTimeOffset At { get; set; }
+
+    /// <summary>The time is said too, for what a person wrote or did; what the Seimas did has the day alone.</summary>
+    [Parameter] public bool Timed { get; set; }
+
+    /// <summary>A comment's row, which goes when the comment is deleted or hidden in another row (CommentBubble, lt2.css).</summary>
+    [Parameter] public bool MayGo { get; set; }
+
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>"Šiandien", "Vakar" or the day in words, with the year when it is over half a year ago.</summary>
+    private string When
+    {
+        get
+        {
+            var (day, today) = (Display.DayOf(At), Display.Today(Clock));
+            var name = day == today ? T["Day.Today"].Value
+                : day == today.AddDays(-1) ? T["Day.Yesterday"].Value
+                : day > today.AddMonths(-6) ? F.DayMonth(day) : F.Date(day);
+            return Timed ? name + ", " + Display.Time(At) : name;
+        }
+    }
+}

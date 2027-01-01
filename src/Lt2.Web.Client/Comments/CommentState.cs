@@ -9,7 +9,7 @@ namespace Lt2.Web.Client.Comments;
 /// prerenders, so the page's HTML is the same for every reader. <see cref="Changed"/> tells the other threads after a member's
 /// action. A failed answer (refused, or lost on the network or timed out: null, <see cref="Components.SharedRead"/>) is not kept, so
 /// the next thread asks again.
-/// One discussion may stand in several rows of "Mano veikla" (design 8.35.3): what any of them learns of it is told here to all,
+/// One discussion may stand in several rows of "Veikla" (design 8.35.3): what any of them learns of it is told here to all,
 /// in the order it was asked for.
 /// </summary>
 public sealed class CommentState(ICommentsApi comments, ICommentModerationApi moderation, Components.PageScope page)

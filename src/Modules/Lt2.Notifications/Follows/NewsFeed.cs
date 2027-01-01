@@ -42,8 +42,11 @@ internal sealed class NewsFeed(
         news.AddRange(await SupportedAsync(userId, numbers, since, now, cancellationToken));
 
         var ordered = FeedRules.Ordered(FeedRules.Once(news), since, now);
-        var shown = await WithPeopleAsync(await WithProposalsAsync(ordered.Take(take).ToList(), cancellationToken), people, cancellationToken);
-        return new NewsPage(shown, ordered.Count, follows.Count > 0);
+        var (shown, more) = BillFeed.Of(ordered, n => n.BillNumber, take);
+        // What only the shown news need is read for all of them at once.
+        var told = (await WithPeopleAsync(await WithProposalsAsync(shown.SelectMany(b => b.Items).ToList(), cancellationToken), people, cancellationToken))
+            .ToLookup(n => n.BillNumber, StringComparer.OrdinalIgnoreCase);
+        return new NewsPage(shown.Select(b => b with { Items = told[b.BillNumber].ToList() }).ToList(), more, follows.Count > 0);
     }
 
     /// <summary>What the Seimas and its committees did with the followed bills, and the proposals registered to change them.</summary>

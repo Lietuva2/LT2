@@ -14,7 +14,7 @@
 
    Part of the row's island (MyAgendaItem), rendered straight into the row. While the server prerenders and before the island
    has started the numbers are the page's and nothing is pressed: the same HTML for every member, nothing of the member's own
-   in it. Only "Mano veikla", the member's own page, gives the side with it (Mine). *@
+   in it. Only "Veikla", the member's own page, gives the side with it (Mine). *@
 <div class="tl-item__side" id="home-side-@Place">
     @Above
     <RecordFigures Record="Shown" Id="@Place" />
@@ -50,7 +50,7 @@
     [Parameter] public RenderFragment? Above { get; set; }
 
     /// <summary>
-    /// The side the member asks for, only on a page that is the member's own ("Mano veikla", design 8.35.3); every other page is the
+    /// The side the member asks for, only on a page that is the member's own ("Veikla", design 8.35.3); every other page is the
     /// same for everybody and leaves it out, and the browser reads it.
     /// </summary>
     [Parameter] public string? Mine { get; set; }
@@ -102,7 +102,7 @@
         StateHasChanged();
         if (!_acting && _mine?.Side != before)
         {
-            // Taken in another row of the same bill (two days of the agenda, two pieces of news): its numbers are this row's too.
+            // Taken in another row of the same bill (two days of the agenda): its numbers are this row's too.
             await ReadLiveAsync();
             StateHasChanged();
         }
@@ -132,7 +132,8 @@
         var read = ++_reads;
         if (await Components.SharedRead.QuietAsync(async () => (await Appeals.GetRecordAsync(Number)).Value) is { } live && read == _reads)
         {
-            _live = LiveFigures.Of(live, Record);
+            // The number of arguments stays the page's.
+            _live = new(live.Id, live.Status, live.Counts, live.Threshold) { Arguments = Record.Arguments };
         }
     }
 }

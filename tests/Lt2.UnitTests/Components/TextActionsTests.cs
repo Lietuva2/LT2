@@ -15,7 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Lt2.UnitTests.Components;
 
 /// <summary>
-/// Design 8.35.3: the row of actions under a text in "Mano veikla". It asks nothing until something is pressed, and marks, agrees and
+/// Design 8.35.3: the row of actions under a text in "Veikla". It asks nothing until something is pressed, and marks, agrees and
 /// opens the comments by the rules of the bill's page.
 /// </summary>
 public sealed class TextActionsTests : BunitContext

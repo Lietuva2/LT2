@@ -346,9 +346,9 @@ parts; under `/paskyra`, the owner, 2026-11-16: "the url sveiki reads strange, c
 "Profilis" `/paskyra` (one form, `MyProfile`, below; `Hello` gives it the level and staff roles beside "Vardas" and what stands under them, and after the form `MyMp` and `MyInvitationCode` `#my-invitation`), "Pranešimai" `/paskyra/pranesimai` (`AccountNotices`: `PhoneNotices`, `#phone-notices`, and `NoticeChoices`, `#follow-notices`, in one part; `EmailRhythm`, `#email-frequency`), "Organizacijos" `/paskyra/organizacijos`
 (`MyOrganisations`), "Saugumas ir duomenys" `/paskyra/saugumas`
 (the email address `MyEmail` `#email-address`, passkeys, a staff role's activation, sessions, known browsers `#known-browsers`, the positions consent
-`#positions-consent` for any consent not withdrawn, export and deletion `#my-data`, signing out). What the person follows is a view of "Mano veikla" (below).
+`#positions-consent` for any consent not withdrawn, export and deletion `#my-data`, signing out). What the person follows is a view of "Veikla" (below).
 The addresses are `AccountScreens` (`Lt2.Vocabulary/AccountScreens.cs`): links in emails, legal texts and pages are built from it, never
-written by hand. A visitor sent to sign in from one comes back to it (`LandingPath` accepts `/paskyra…` and `/mano-veikla…`). Without a page to
+written by hand. A visitor sent to sign in from one comes back to it (`LandingPath` accepts `/paskyra…` and `/veikla…`). Without a page to
 return to, signing in, a staff session and accepting the terms land on the front page `/` (owner, 2026-11-17); a
 registration just completed lands on "Profilis" with the mark of that visit (`AccountScreens.AfterRegistration`,
 `/paskyra#po-registracijos`, only when `SignInFlow` falls back to it; one begun from a bill's page ends on the bill), the MP's
@@ -1923,12 +1923,13 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   `CommitteePageTests`, `DigestTests.A_weekly_summary_holds_a_bill_on_its_main_committees_agenda_that_week_for_that_committee_only`,
   `FollowTests.A_follower_gets_one_email_when_the_bill_goes_on_its_main_committees_agenda` (integration).
 
-## "Mano veikla" (design 8.35)
+## "Veikla" (design 8.35)
 
 - Pages in `Lt2.Web/Components/Activity`, server-rendered with no endpoint or client (AGENTS.md, the exception for new pages): `News`
-  `/mano-veikla`, `OwnActivities` `/mano-veikla/veikla`, `MyFollows` `/mano-veikla/sekimas` (the island `FollowList`, `#followed-items`).
-  `ActivityHead` is the title and the views, `ActivityFeed` the days, `NewsEntryView` and `OwnEntryView` one entry (`#news-{kind}-{id}`,
-  `#own-{kind}-{id}`) built on `ActivityRow`, the lists' own row (`li.tl-item.feed__item`, `ActivityDate`), `ActivityPageBase` the paging (`?rodyti=`) and the way to sign in. Texts in `ActivityText.resx`.
+  `/veikla`, `OwnActivities` `/veikla/mano`, `MyFollows` `/veikla/sekimas` (the island `FollowList`, `#followed-items`).
+  `ActivityHead` is the title and the views, `ActivityFeed` the bills' entries (`li.feed__item`, `#news-bill-{number}`, `#own-bill-{number}`, the fold `…-older`, the sides' column),
+  `NewsEntryView` and `OwnEntryView` one thing in an entry (`#news-{kind}-{id}`, `#own-{kind}-{id}`) built on `ActivityEvent` (`li.feed__event`, `ActivityDate`), `ActivityPageBase` the paging (`?rodyti=`) and the way to sign in. Texts in `ActivityText.resx`.
+- One entry a bill: the pure `BillFeed` (SharedKernel) groups and pages in both modules, so `?rodyti=` counts bills and an entry holds `PerBill` things.
 - `Services/ActivityServices.cs` (`ActivityReads`) joins, for the request's own member only: Notifications' `INewsFeed` (`Follows/NewsFeed`: what
   happened, read from the follow emails' sources, not from `notify.bill_event`; the pure `FeedRules`), Appeals' `IMemberActivity`
   (`Application/MemberActivity`: what the member did, and the texts of the news as shown now) and the readable titles. News whose text is no
@@ -1936,12 +1937,12 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
 - Acting in place (design 8.35.3): the island `Comments/TextActions` is the row of actions under a text (`#{place}-mark`, `#discussion-{place}-{target}`); the page gives it
   the numbers and the reader's own mark (`OwnMark`, from `IMemberActivity.TextsAsync`), so it asks nothing until pressed. It holds a `CommentThread` with `Place`,
   the prefix that keeps its ids apart from another thread's of the same page, makes it read on the first opening, and leaves out the comment of the row
-  (`Marked`). `MyAgendaSide` is the sides' column, given the reader's side (`Mine`) on this page alone; `LiveFigures` the numbers of a row without buttons.
-  All of them follow `MyAgendaState.Changed` and `CommentState.Changed`, so rows of one bill agree. A comment's text in its own row is the island
+  (`Marked`). `MyAgendaSide` is the sides' column, given the reader's side (`Mine`) on this page alone, one for the bill's entry.
+  All of them follow `MyAgendaState.Changed` and `CommentState.Changed`, so all of a page agrees. A comment's text in its own row is the island
   `CommentBubble`. What any row learns of a discussion goes through `CommentState` to all (`Reread`): `Ask` numbers each reading and `Tell` drops an
   answer that comes after a later one's (`CommentThread.ReadAsync` then asks again), `Know` tells what the server confirmed without a reading (an edit,
   a deletion, a hiding). `CommentsReread.Missing` says which comments are gone, never those pushed onto the next page. In `lt2.css`: `.feed__gone`
-  takes the row away, `.feed__held` (something half written) keeps it, and a day goes without `[data-stays]` (`ActivityRow.MayGo`), `.feed__there` or `.feed__held`. Never `Navigation.Refresh()` here: when the list has moved, it recreates the islands and loses what is half written. The islands are keyed by the row's id: "Rodyti daugiau" keeps a half-written comment.
+  takes the thing away, `.feed__held` (something half written) keeps it, and a fold or a bill's entry goes without `[data-stays]` (`ActivityEvent.MayGo`), `.feed__there` or `.feed__held`. Never `Navigation.Refresh()` here: when the list has moved, it recreates the islands and loses what is half written. The islands are keyed by the row's id: "Rodyti daugiau" keeps a half-written comment.
 - Codes: `ActivityCodes.cs` (`NewsKinds`, `NewsTargets`, `OwnActivityKinds`). A new kind of news needs its source in `NewsFeed`, its `Head.{kind}` text and
   its facts in `NewsEntryView`.
-- Tests: `FeedRuleTests`, `TextActionsTests` (unit), `ActivityTests` (integration).
+- Tests: `BillFeedTests`, `FeedRuleTests`, `TextActionsTests` (unit), `ActivityTests` (integration).
