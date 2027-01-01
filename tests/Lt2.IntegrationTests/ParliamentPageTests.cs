@@ -144,6 +144,21 @@ public sealed partial class ParliamentPageTests(DatabaseFixture database) : ApiT
     }
 
     [Fact]
+    public async Task The_Speaker_has_the_post_in_the_factions_place()
+    {
+        const string speaker = "WHERE \"to\" IS NULL AND person_id = (SELECT id FROM parliament.person WHERE seimas_person_id = 99000014)";
+        await Database.ExecuteAsync("UPDATE parliament.membership SET role = 'Seimo Pirmininkė' " + speaker);
+        try
+        {
+            (await OkAsync("/p/rasa-ievaite")).ShouldContain("<span class=\"tag tag--ink\">Seimo Pirmininkė</span>");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("UPDATE parliament.membership SET role = 'Grupės narė' " + speaker);
+        }
+    }
+
+    [Fact]
     public async Task A_sitting_MP_in_no_faction_and_no_mixed_group_is_shown_as_without_a_faction()
     {
         const string mixed = "WHERE body_id IN (SELECT id FROM parliament.body WHERE name = 'Mišri Seimo narių grupė') " +

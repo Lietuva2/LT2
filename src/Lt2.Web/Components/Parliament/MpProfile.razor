@@ -43,7 +43,7 @@
                 <Lt2.Web.Client.Components.NeedsScript />
             }
             @* The MP's faction and committee links (design 7.3), then "Sekti" and the follower count (design 8.11.2), and "Dalintis" (design 8.11.5).
-               The first tag always says where a sitting MP is today: the faction, the mixed group, or "Be frakcijos" (owner, 2027-01-01). *@
+               The first tag always says where a sitting MP is today: the faction, the Speaker's post, the mixed group, or "Be frakcijos" (owner, 2027-01-01). *@
             <div class="follow-line follow-line--cut">
                 <div class="row follow-line__what">
                     @if (p.Mp.Sitting || _committees.Count > 0)
@@ -55,7 +55,7 @@
                             }
                             else if (p.Mp.Sitting)
                             {
-                                <span class="tag tag--ink">@(MixedGroup.Current(p.Memberships)?.Name ?? F.T["Ballots.NoFaction"])</span>
+                                <span class="tag tag--ink">@(OutsideFactions.Place(p.Memberships) ?? F.T["Ballots.NoFaction"])</span>
                             }
                             @foreach (var body in _committees)
                             {
