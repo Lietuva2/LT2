@@ -12,14 +12,19 @@
  * picks. Elsewhere, or where the browser has no share sheet or refuses it, the link is copied and the status beside the button
  * says so; when copying is refused too, the status shows the address to copy by hand.
  *
- * The address is the one in data-share on this site: never the address bar's, whose query or fragment is the reader's own.
- * Nothing is stored or sent. The one listener sits on the document, so a page brought by enhanced navigation works as well.
+ * The address is the one in data-share on this site: never the address bar's, whose query or fragment is the reader's own. For a
+ * signed-in member (data-share-code) their invitation code goes after its '#' (owner, 2027-01-01), read at the press, so a code replaced
+ * meanwhile is never shared; when it does not work now, or the answer fails or is late, the plain address is shared.
+ * Nothing is stored. The one listener sits on the document, so a page brought by enhanced navigation works as well.
  */
 (function () {
   'use strict';
 
   // Nobody closes a share sheet this soon after the press, in milliseconds.
   var NEVER_SHOWN = 400;
+
+  // How long a press waits for the invitation code, in milliseconds: a browser opens its share sheet only soon after a press.
+  var CODE_WAIT = 2000;
 
   function say(button, text) {
     var status = button.parentElement && button.parentElement.querySelector('[role="status"]');
@@ -101,18 +106,37 @@
     }
   }
 
+  // What follows the address in a member's link: '#kodas=' and their invitation code (LandingPath.ShareLink); '' without a working one.
+  async function codePart(address) {
+    try {
+      var answer = await fetch(address, { headers: { Accept: 'application/json' }, cache: 'no-store', signal: AbortSignal.timeout(CODE_WAIT) });
+      var mine = answer.ok ? await answer.json() : null;
+      return mine && mine.usable && mine.code ? '#kodas=' + encodeURIComponent(mine.code) : '';
+    } catch (e) {
+      return '';
+    }
+  }
+
   window.lt2Share = { begin: begin, sheet: sheet, copy: copy, drop: drop };
 
   document.addEventListener('click', async function (event) {
     var button = event.target instanceof Element ? event.target.closest('[data-share]') : null;
     if (!button) return;
     var path = button.getAttribute('data-share');
-    var number = press();
+    var ask = button.getAttribute('data-share-code');
+    var title = button.getAttribute('data-share-title');
+    var number = ask ? begin() : press();
     say(button, '');
+    var code = ask ? await codePart(ask) : '';
+    if (!button.isConnected) { // the page was left while the code was read
+      drop(number);
+      return;
+    }
+    path += code;
     // No sheet, or one that was never on the screen: the link is copied, so a press always shows something.
-    if (await sheet(path, button.getAttribute('data-share-title'), number)) return;
+    if (await sheet(path, title, number)) return;
     var copied = await copy(path, number);
     if (copied === null) return; // pressed again, or another link asked for, meanwhile
-    say(button, copied ? button.getAttribute('data-copied') : button.getAttribute('data-failed') + ' ' + new URL(path, location.origin).href);
+    say(button, copied ? button.getAttribute(code ? 'data-copied-code' : 'data-copied') : button.getAttribute('data-failed') + ' ' + new URL(path, location.origin).href);
   });
 })();

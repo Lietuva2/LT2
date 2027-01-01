@@ -152,8 +152,8 @@ without the hint.
    (`SecurityHeaders.IsPrivatePage`); the image is served `Cross-Origin-Resource-Policy: cross-origin`.
 7. Without `Site:Address` (a development machine) `og:url` and `og:image` are left out rather than taken from the
    request's host.
-8. "Dalintis" under a page's title shares the plain address, without the member's invitation code; the code goes only with
-   "Pakviesti kitus". A computer copies the link instead of opening the system's share window. If no: the member's code in both.
+8. "Dalintis" on a computer copies the link instead of opening the system's share window. When a member's code does not work or cannot be
+   read in two seconds, it shares the plain address and does not say why. If no: the reason in the line under it, as "Pakviesti kitus" does.
 
 **8.11.8 What is new since the last visit.** Built as proposed; "no" names what changes:
 1. A visit is the page's island running in the browser; a page read without script keeps nothing. If no: a server-side
@@ -416,8 +416,8 @@ the site and the first notification work (owner, 2026-12-27).
 - 6.5, 8.4, 8.25.1: the refusals when a consent text in force is not the one the form showed, "Galioja kitas sutikimo
   tekstas. …" (`ProblemText` `consent.outdated`, `party.consent-outdated`, `profile.consent-outdated`).
 - 6.2: the texts while registering needs no invitation: "Registruokitės." (`UiText` `SignIn.ToRegister`), "Atėjote su kvietimo
-  nuoroda. …" (`Invitation.FromLink`), "Pakvieskite kitus: nuoroda atveria registraciją su jūsų kodu."
-  (`MyInvitation.LeadLink`), and the end of the setting's help
+  nuoroda. …" (`Invitation.FromLink`), "Pakvieskite kitus: nuoroda atveria registraciją su jūsų kodu.
+  Jis pridedamas ir prie nuorodų, kuriomis pasidalijate paspaudę „Dalintis“." (`MyInvitation.Lead`, `MyInvitation.LeadLink`), and the end of the setting's help
   (`AppealUi` `Admin.Help.Registration:RequireInvitation`).
 - 6.2: the texts of changing the email address ("El. pašto adresas", "Keisti adresą", "Kodą išsiuntėme adresu …",
   "Ne jūs? Grąžinti ankstesnį adresą", the rest of the part and of the page that puts the old address back: `UiText`
@@ -519,7 +519,7 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.35: all of "Veikla" (`ActivityText`): the views "Naujienos", "Mano veikla" and "Ką seku", what each piece of news is called, the folds "Dar {n} įvykiai" and "Dar {n} įrašai" with "Ankstesni – projekto puslapyje →", the empty pages; "Kitų komentarų dar nėra." and "Šio komentaro nebėra." (`AppealUi` `Comments.NoneOther`, `Comments.Gone`).
 - 8.23.10: "Jūsų vardas bus matomas prie šio komentaro. Patvirtinkite, kad sutinkate." (`ProblemText` `agreement.name-unconfirmed`; the site's pages ask instead of showing it).
 - 8.21: the footer heading "Naršyti" (`PageText` `Footer.Browse`). If no: "Puslapiai", "Skyriai" or "Lietuva 2.0".
-- 8.22.5, 8.11.5: the link-preview and share-link texts, "Dalintis", "Nuoroda nukopijuota." and "Nepavyko nukopijuoti. Nuoroda:"
+- 8.22.5, 8.11.5: the link-preview and share-link texts, "Dalintis", "Nuoroda nukopijuota.", "Nuoroda su jūsų kvietimo kodu nukopijuota." and "Nepavyko nukopijuoti. Nuoroda:"
   (`PageText` `Share.*`) among them.
 - 8.23.1: the terms "Komentarai" and "komentaras".
 - 8.4, 8.24, 8.19.4 (looking at every email in Mailpit, 2026-11-20): wording moved, none added. The gathered email's

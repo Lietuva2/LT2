@@ -5,7 +5,7 @@ namespace Lt2.E2E;
 /// <summary>
 /// Design 8.11.5 (owner, 2026-12-29), "Dalintis" on a bill's page, pressed by a visitor: a touch screen gets the system's share
 /// sheet (its call recorded here, as a native sheet cannot be driven), any other the copied link; both get the bill's plain
-/// address, whatever the address bar holds. A browser that refuses to copy shows the address.
+/// address, whatever the address bar holds. A member's link has their invitation code after the "#" (owner, 2027-01-01). A browser that refuses to copy shows the address.
 /// </summary>
 public sealed class ShareButtonTests : E2ETest
 {
@@ -54,6 +54,44 @@ public sealed class ShareButtonTests : E2ETest
             await page.Locator("#share").TapAsync();
             await page.WaitForFunctionAsync("n => copied.length === n", copied);
             await Assertions.Expect(page.Locator(".share [role=status]")).ToHaveTextAsync("Nuoroda nukopijuota.");
+        }
+    }
+
+    /// <summary>
+    /// The button as a signed-in page has it, its question for the code answered here: a working code is in the shared and the copied
+    /// link; one that does not work, or is not answered in time, leaves the plain address.
+    /// </summary>
+    [E2EFact]
+    public async Task A_members_link_carries_their_code_and_is_the_plain_address_when_the_code_does_not_work_or_comes_late()
+    {
+        foreach (var phone in new[] { false, true })
+        {
+            await using var context = await (await E2ERun.BrowserAsync()).NewContextAsync(new() { IgnoreHTTPSErrors = true, IsMobile = phone, HasTouch = phone });
+            await context.AddInitScriptAsync("navigator.clipboard.write = async items => { copied.push(await (await items[0].getType('text/plain')).text()); };");
+            var page = await OpenAsync(context);
+            await page.EvaluateAsync("""
+                () => { const share = document.getElementById('share'); share.dataset.shareCode = '/api/v1/me/invitation'; share.dataset.copiedCode = 'Su kodu.'; }
+                """);
+            var usable = true;
+            var late = false;
+            await page.RouteAsync("**/api/v1/me/invitation", async route =>
+            {
+                if (!late)
+                {
+                    await route.FulfillAsync(new() { ContentType = "application/json", Body = $$"""{"code":"ABCD-EFGH","usable":{{(usable ? "true" : "false")}}}""" });
+                }
+            });
+
+            foreach (var (works, waits) in new[] { (true, false), (false, false), (true, true) })
+            {
+                (usable, late) = (works, waits);
+                await page.Locator("#share").ClickAsync();
+                await page.WaitForFunctionAsync("() => copied.length + shared.length === 1");
+                var link = await page.EvaluateAsync<string>(phone ? "() => shared.pop().url" : "() => copied.pop()");
+                var carries = works && !waits;
+                link.ShouldBe(Base + Bill + (carries ? "#kodas=ABCD-EFGH" : ""));
+                await Assertions.Expect(page.Locator(".share [role=status]")).ToHaveTextAsync(phone ? "" : carries ? "Su kodu." : "Nuoroda nukopijuota.");
+            }
         }
     }
 

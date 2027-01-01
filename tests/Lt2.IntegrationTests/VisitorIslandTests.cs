@@ -1,4 +1,6 @@
 using System.Net;
+using Lt2.Api.Contracts;
+using Lt2.Api.Contracts.Me;
 using Lt2.IntegrationTests.Infrastructure;
 
 namespace Lt2.IntegrationTests;
@@ -44,15 +46,17 @@ public sealed class VisitorIslandTests(DatabaseFixture database) : ApiTest(datab
 
     /// <summary>
     /// Design 8.11.5 (owner, 2026-12-29 and 2026-12-30): the plain address of a page about one thing can be shared by anyone, a
-    /// bill's before a side is taken too; a list has nothing to share. Organisations, members, summaries and the support campaign:
+    /// bill's before a side is taken too; a list has nothing to share. Only a member's button knows where to ask for their invitation
+    /// code (owner, 2027-01-01), and the code is not in the page. Organisations, members, summaries and the support campaign:
     /// their own tests.
     /// </summary>
     [Fact]
-    public async Task A_visitor_and_a_member_can_share_the_plain_address_of_a_page_about_one_thing()
+    public async Task A_visitor_and_a_member_can_share_a_page_about_one_thing_and_only_a_members_link_asks_for_their_code()
     {
         using var visitor = Factory.NewBrowser();
         using var member = Factory.NewBrowser();
         await member.RegisterAndSignInAsync();
+        var code = (await member.GetJsonAsync<MyInvitationResponse>(ApiRoutes.Me.Invitation)).Code;
         foreach (var browser in new[] { visitor, member })
         {
             foreach (var path in new[] { "/seimas/XVP-0412", "/p/jonas-petraitis", "/frakcijos/reformu-partijos-frakcija", "/komitetai/biudzeto-ir-finansu-komitetas" })
@@ -60,6 +64,9 @@ public sealed class VisitorIslandTests(DatabaseFixture database) : ApiTest(datab
                 var html = await PageAsync(browser, path + "?rodyti=30");
                 html.ShouldContain($"id=\"share\" aria-label=\"Dalintis\" title=\"Dalintis\" data-share=\"{path}\"", customMessage: path);
                 html.ShouldContain("js/lt2-share");
+                html.Contains($"data-share-code=\"{ApiRoutes.Me.Invitation}\"", StringComparison.Ordinal).ShouldBe(browser == member, path);
+                html.Contains("data-copied-code=", StringComparison.Ordinal).ShouldBe(browser == member, path);
+                html.ShouldNotContain(code, Case.Insensitive, path);
             }
 
             foreach (var list in new[] { "/", "/projektai", "/darbotvarke", "/seimas/balsavimai", "/seimo-nariai", "/statistika" })
