@@ -629,7 +629,7 @@ unit `VoteClassificationTests`, `VoteModerationTests`; integration `VoteClassifi
 has a vote (`SeimasParsers.Proceedings(...).Speeches`, register E17-E25; `parliament.speech`, replaced per item on a
 re-parse; `ParserVersion` 11). The rules are pure, `DebateRules` (Parliament `Domain/DebateRules.cs`): `SpeakerKey`
 (`mp:{asm_id}` or `name:{name}`), `Speakers` (one per person, in the order of the first speech), `Place` (the motive
-recorded from the stenogram, then an MP's ballot; a presenter, one without an `asm_id`, stands in "Pristatė", any other in "Kiti kalbėtojai"), `SourceAfterSave` (as descriptions:
+recorded from the stenogram, then an MP's ballot; a presenter, one without an `asm_id`, stands in "Pristatė", any other in "Kiti kalbėtojai"), `Post` (a presenter's post; an MP listed without an `asm_id` is found by name when the debate is read, `ParliamentQueries.NamedMpsAsync`, and keeps the `name:` key), `SourceAfterSave` (as descriptions:
 `ai`, `ai-draft`, `moderator`), `IsStenogramUrl` (the rule of `OfficialTextAddress`). Reads: `ParliamentQueries.DebateAsync`
 into `VoteDetail.Debate` / `VoteResponse.Debate` (skipped when the item has no speech), on one of the item's votes only
 (`DebateRules.VoteOf`: the stage result, else the latest); the others have it as `DebateVote` and a link (`#debate-elsewhere`). Writes: `IDebateSummaries`

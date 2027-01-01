@@ -137,7 +137,7 @@ public static class DebateColumns
 
 /// <summary>
 /// Design 8.29.3: what the line above a speaker's name says, which is where the column came from: the motive the stenogram
-/// records, the MP's ballot (for, against, abstained, did not vote), the post of someone who is not an MP, or nothing (an MP
+/// records, the MP's ballot (for, against, abstained, did not vote), a presenter's post, or nothing (an MP
 /// at a vote without ballots).
 /// </summary>
 public static class DebatePlaceBases

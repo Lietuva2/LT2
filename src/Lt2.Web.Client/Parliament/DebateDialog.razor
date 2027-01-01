@@ -160,7 +160,7 @@ else
     {
         _stenogramUrl = State.Debate.StenogramUrl ?? "";
         _names = DebateSpeakerNames.Of(
-            State.Debate.Speakers.Select(s => (s.Key, s.Name, s.FactionLabel ?? s.Role)).ToList(), number => L.Format("DebateMod.Numbered", number));
+            State.Debate.Speakers.Select(s => (s.Key, s.Name, s.Role ?? s.FactionLabel)).ToList(), number => L.Format("DebateMod.Numbered", number));
         _rows = State.Debate.Speakers
             .Zip(_names, (s, name) => new Row(
                 name, s.Reply is { } reply ? (reply.Key, DebateSpeakerNames.LabelOf(_names, reply.Key, reply.Name)) : null, s.Motive, s.Text ?? "", s.Reply?.Text ?? ""))

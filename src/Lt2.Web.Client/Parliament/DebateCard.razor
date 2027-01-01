@@ -2,7 +2,7 @@
 @inject IStringLocalizer<AppealUi> L
 
 @* One speaker's card in a debate (design 8.29.3): the line above the name says where its column came from (the
-   motive the stenogram records, the MP's ballot, or the post of someone who is not an MP), so the bubble's tail points at the
+   motive the stenogram records, the MP's ballot, or a presenter's post), so the bubble's tail points at the
    name; then the summary, when there is one; and under a question its answer, with who gave it. The card of the one who
    answered says that the answers stand there. *@
 <article class="said" id="@($"{Id}-speaker-{Anchor}")">
@@ -44,6 +44,10 @@
                 else
                 {
                     <b class="statement__name">@reply.Name</b>
+                }
+                @if (reply.FactionLabel is { } repliersFaction)
+                {
+                    <span class="small statement__role">@repliersFaction</span>
                 }
             </p>
             <p class="bubble voice debate__text">@reply.Text</p>

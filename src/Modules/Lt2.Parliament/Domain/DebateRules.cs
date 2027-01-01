@@ -112,6 +112,23 @@ internal static partial class DebateRules
                 g.First().StartsAt, g.Max(s => s.StartsAt), g.Count()))
             .ToList();
 
+    /// <summary>What an MP's post in the Seimas's leadership begins with: "Seimo Pirmininkas", "Seimo Pirmininko pavaduotoja".</summary>
+    public const string SeimasLeadership = "Seimo Pirminink";
+
+    private const string Seimas = "Lietuvos Respublikos Seimas";
+
+    /// <summary>
+    /// The post a presenter's card shows (design 8.29.3): as the open data gives it ("Komiteto pirmininkas, Audito komitetas,
+    /// Lietuvos Respublikos Seimas"), without its empty parts and, for an MP, without the Seimas's own name; when nothing is
+    /// left, the MP's post in the Seimas's leadership on that day, or null.
+    /// </summary>
+    public static string? Post(string? given, bool isMp, string? leadership)
+    {
+        var parts = (given ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(p => !isMp || !p.Equals(Seimas, StringComparison.OrdinalIgnoreCase)).ToList();
+        return parts.Count > 0 ? string.Join(", ", parts) : isMp ? leadership : null;
+    }
+
     /// <summary>
     /// Design 8.29.3: the motive the stenogram records decides the column; otherwise an MP's ballot at this vote, for or
     /// against. Someone the open data lists as a presenter ("pranešėjas", no <c>asm_id</c>) stands in "Pristatė", with the post when

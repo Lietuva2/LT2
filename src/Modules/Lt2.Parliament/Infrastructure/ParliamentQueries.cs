@@ -631,22 +631,63 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         var voteIds = votes.Select(v => v.Id).ToList();
         var seimasIds = speeches.Values.SelectMany(l => l).Select(s => s.SeimasPersonId).OfType<long>().Distinct().ToList();
         var people = await db.People.AsNoTracking().Where(p => seimasIds.Contains(p.SeimasPersonId)).ToDictionaryAsync(p => p.SeimasPersonId, cancellationToken);
-        var personIds = people.Values.Select(p => p.Id).ToList();
+        var written = (await db.DebateSpeakers.AsNoTracking().Where(d => items.Contains(d.AgendaItemId)).ToListAsync(cancellationToken))
+            .ToLookup(d => d.AgendaItemId);
+        var named = await NamedMpsAsync(
+            db, speeches.Values.SelectMany(l => l).Where(s => s.SeimasPersonId is null).Select(s => DebateRules.SpeakerKey(null, s.SpeakerName))
+                .Concat(written.SelectMany(g => g).Select(d => d.RepliedBy).OfType<string>()), cancellationToken);
+        var personIds = people.Values.Select(p => p.Id).Concat(named.Values.SelectMany(l => l).Select(m => m.Person.Id)).Distinct().ToList();
         var ballots = (await db.Ballots.AsNoTracking().Where(b => voteIds.Contains(b.VoteId) && personIds.Contains(b.PersonId)).ToListAsync(cancellationToken))
             .ToDictionary(b => (b.VoteId, b.PersonId));
         var withBallots = (await db.Votes.AsNoTracking().Where(v => voteIds.Contains(v.Id) && db.Ballots.Any(b => b.VoteId == v.Id)).Select(v => v.Id).ToListAsync(cancellationToken)).ToHashSet();
         var debates = await db.Debates.AsNoTracking().Where(d => items.Contains(d.AgendaItemId)).ToDictionaryAsync(d => d.AgendaItemId, cancellationToken);
-        var written = (await db.DebateSpeakers.AsNoTracking().Where(d => items.Contains(d.AgendaItemId)).ToListAsync(cancellationToken))
-            .ToLookup(d => d.AgendaItemId);
         return votes.Where(v => speeches.ContainsKey(v.AgendaItemId)).ToDictionary(v => v.AgendaItemId, v => DebateOf(
-            v, speeches[v.AgendaItemId], people, ballots, withBallots.Contains(v.Id), debates.GetValueOrDefault(v.AgendaItemId),
+            v, speeches[v.AgendaItemId], people, named, ballots, withBallots.Contains(v.Id), debates.GetValueOrDefault(v.AgendaItemId),
             debates.ContainsKey(v.AgendaItemId) ? written[v.AgendaItemId].ToDictionary(d => d.SpeakerKey, StringComparer.Ordinal) : []));
     }
 
+    /// <summary>An MP found by name (<see cref="NamedMpsAsync"/>): one mandate, and the posts in the Seimas's leadership.</summary>
+    private sealed record NamedMp(Person Person, DateOnly From, DateOnly? To, List<Membership> Leadership)
+    {
+        public bool SatOn(DateOnly day) => From <= day && (To is null || To >= day);
+
+        public string? LeadershipOn(DateOnly day) =>
+            Leadership.Where(m => m.From <= day && (m.To is null || m.To >= day)).OrderByDescending(m => m.From).ThenBy(m => m.Id).FirstOrDefault()?.Role;
+    }
+
+    /// <summary>
+    /// The MPs behind the names the open data gives without an <c>asm_id</c> (design 8.29.1: an MP who presents a bill or a
+    /// committee's conclusion), by the speaker's key ("name:…").
+    /// </summary>
+    private static async Task<Dictionary<string, List<NamedMp>>> NamedMpsAsync(ParliamentDb db, IEnumerable<string> keys, CancellationToken cancellationToken)
+    {
+        var names = keys.Select(DebateRules.NameOf).OfType<string>().Distinct(StringComparer.Ordinal).ToList();
+        if (names.Count == 0)
+        {
+            return [];
+        }
+
+        var found = await (from p in db.People.AsNoTracking()
+                           join m in db.Mandates.AsNoTracking() on p.Id equals m.PersonId
+                           where names.Contains(p.FirstName + " " + p.LastName)
+                           select new { Person = p, m.From, m.To }).ToListAsync(cancellationToken);
+        var ids = found.Select(f => f.Person.Id).Distinct().ToList();
+        var leadership = ids.Count == 0 ? [] : await db.Memberships.AsNoTracking()
+            .Where(m => ids.Contains(m.PersonId) && m.Role.StartsWith(DebateRules.SeimasLeadership)).ToListAsync(cancellationToken);
+        return found.GroupBy(f => DebateRules.SpeakerKey(null, $"{f.Person.FirstName} {f.Person.LastName}"), StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Select(f => new NamedMp(f.Person, f.From, f.To, leadership.Where(m => m.PersonId == f.Person.Id).ToList())).ToList(), StringComparer.Ordinal);
+    }
+
     private static DebateInfo DebateOf(
-        Vote vote, List<Speech> speeches, Dictionary<long, Person> people, Dictionary<(long VoteId, Guid PersonId), Ballot> ballots, bool hasBallots, Debate? debate,
+        Vote vote, List<Speech> speeches, Dictionary<long, Person> people, Dictionary<string, List<NamedMp>> named, Dictionary<(long VoteId, Guid PersonId), Ballot> ballots, bool hasBallots, Debate? debate,
         Dictionary<string, DebateSpeaker> written)
     {
+        // Only an MP sitting that day, and only when one alone has the name.
+        var day = VilniusTime.DateOf(vote.HeldAt);
+        NamedMp? Named(string key) => named.GetValueOrDefault(key)?.Where(m => m.SatOn(day)).ToList() is [var only] ? only : null;
+        string? FactionOf(Person? person) => person is not null && ballots.TryGetValue((vote.Id, person.Id), out var b) ? b.FactionLabel : null;
+        static MpRef? RefOf(Person? person) => person is null ? null : new MpRef(person.Slug, person.FirstName, person.LastName);
+
         var speakers = DebateRules.Speakers(speeches.Select(s => new SpeechLine(s.SeimasPersonId, s.SpeakerName, s.SpeakerRole, s.StartsAt, s.Id)))
             .Select(line =>
             {
@@ -654,10 +695,12 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
                 var ballot = person is not null && ballots.TryGetValue((vote.Id, person.Id), out var b) ? b : null;
                 var choice = !DebateRules.BallotIsSide(vote.Kind) ? null : ballot is not null ? Codes.Of(ballot.Choice) : hasBallots && person is not null ? BallotChoices.DidNotVote : null;
                 var summary = written.GetValueOrDefault(line.Key);
+                var presenter = line.SeimasPersonId is null ? Named(line.Key) : null;
+                var mp = person ?? presenter?.Person;
                 var place = DebateRules.Place(summary?.Motive, line.SeimasPersonId is not null, choice);
                 return new DebateSpeakerInfo(
-                    line.Key, person is null ? null : new MpRef(person.Slug, person.FirstName, person.LastName), line.Name,
-                    line.SeimasPersonId is null ? line.Role : null, ballot?.FactionLabel, place.Column, place.Basis, place.Choice, summary?.Motive,
+                    line.Key, RefOf(mp), line.Name,
+                    line.SeimasPersonId is null ? DebateRules.Post(line.Role, presenter is not null, presenter?.LeadershipOn(day)) : null, FactionOf(mp), place.Column, place.Basis, place.Choice, summary?.Motive,
                     string.IsNullOrWhiteSpace(summary?.Text) ? null : summary.Text, line.Speeches);
             })
             .ToList();
@@ -666,8 +709,9 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         var byKey = speakers.ToDictionary(s => s.Key, StringComparer.Ordinal);
         DebateReplyInfo? Reply(string key) =>
             written.GetValueOrDefault(key) is not { Reply: { } text, RepliedBy: { } by } ? null
-            : byKey.TryGetValue(by, out var who) ? new DebateReplyInfo(by, who.Mp, who.Name, who.Role, text)
-            : DebateRules.NameOf(by) is { } name ? new DebateReplyInfo(by, null, name, null, text)
+            : byKey.TryGetValue(by, out var who) ? new DebateReplyInfo(by, who.Mp, who.Name, who.Role, who.FactionLabel, text)
+            : DebateRules.NameOf(by) is { } name ? new DebateReplyInfo(
+                by, RefOf(Named(by)?.Person), name, DebateRules.Post(null, Named(by) is not null, Named(by)?.LeadershipOn(day)), FactionOf(Named(by)?.Person), text)
             : null;
         speakers = speakers.Select(s => s with { Reply = Reply(s.Key) }).ToList();
         return new DebateInfo(
