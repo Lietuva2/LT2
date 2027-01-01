@@ -50,6 +50,10 @@
  * where the depth cannot be seen.
  * The shape is ray-marched in a fragment shader over signed distance fields
  * computed once, here, from the logo polygons and the figure outlines.
+ * A frame is drawn twice: one ray through the middle of every pixel, then 8
+ * rays in the pixels where that picture changes, so the edges, the inner ones
+ * too, are smooth on a screen with large pixels. While the logo stands still
+ * between two moves, nothing is drawn.
  *
  * The figures' colours come from the logo: edge-on, each row shows the
  * colour of the logo piece that reaches furthest to that side. So the
@@ -345,7 +349,8 @@
   var VS = '#version 300 es\n' +
     'void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}';
 
-  var FS = '#version 300 es\n' +
+  // ray(at) is the colour seen through a point of the image, in pixels.
+  var RAY = '#version 300 es\n' +
     'precision highp float;\n' +
     'uniform sampler2D uLogo,uFig;\n' +
     'uniform vec2 uRes,uHalf;\n' +
@@ -359,15 +364,15 @@
     'const vec3 BOX=vec3(' + BOX[0] + '.,' + BOX[1] + '.,' + BOX[2] + '.);\n' +
     'const float R=3.;\n' +
     // Outside a texture, clamp and add the distance to the clamped point.
-    'vec3 logoAt(vec2 q){vec2 c=clamp(q,LO+.5,LO+LS-.5);return texture(uLogo,(c-LO)/LS).rgb+length(q-c);}\n' +
-    'float figAt(vec2 q){vec2 c=clamp(q,FO+.5,FO+FSZ-.5);return dot(texture(uFig,(c-FO)/FSZ),uSide)+length(q-c);}\n' +
+    'vec3 logoAt(vec2 q){vec2 c=clamp(q,LO+.5,LO+LS-.5);return textureLod(uLogo,(c-LO)/LS,0.).rgb+length(q-c);}\n' +
+    'float figAt(vec2 q){vec2 c=clamp(q,FO+.5,FO+FSZ-.5);return dot(textureLod(uFig,(c-FO)/FSZ,0.),uSide)+length(q-c);}\n' +
     // a: logo outline (side walls), b: figure outline (front and back faces).
     'vec2 parts(vec3 p){vec2 q=vec2(p.x+C.x,C.y-p.y);vec3 l=logoAt(q);return vec2(min(min(l.r,l.g),l.b),figAt(vec2(p.z,q.y)))+R;}\n' +
     // Intersection of the two extrusions, edges rounded by R.
     'float map(vec3 p){vec2 ab=parts(p);return length(max(ab,0.))+min(max(ab.x,ab.y),0.)-R;}\n' +
     'vec3 base(vec3 p){vec3 l=logoAt(vec2(p.x+C.x,C.y-p.y));return l.b<.8?uCol2:l.g<.8?uCol1:uCol0;}\n' +
-    'void main(){\n' +
-    ' vec2 uv=gl_FragCoord.xy/uRes*2.-1.;\n' +
+    'vec4 ray(vec2 at){\n' +
+    ' vec2 uv=at/uRes*2.-1.;\n' +
     ' vec3 sp=vec3(uv*uHalf,0.),ro,rd;\n' +
     ' if(uDist>0.){ro=vec3(0.,0.,uDist);rd=normalize(sp-ro);}else{ro=sp+vec3(0.,0.,1000.);rd=vec3(0.,0.,-1.);}\n' +
     ' float c=cos(uAng),s=sin(uAng);mat3 Ry=mat3(c,0.,-s,0.,1.,0.,s,0.,c);\n' +
@@ -375,18 +380,33 @@
     ' vec3 oo=ro*Ry,od=rd*Ry;\n' +
     ' vec3 inv=1./od,t0=(-BOX-oo)*inv,t1=(BOX-oo)*inv,tmn=min(t0,t1),tmx=max(t0,t1);\n' +
     ' float tn=max(max(tmn.x,tmn.y),tmn.z),tf=min(min(tmx.x,tmx.y),tmx.z);\n' +
-    ' if(tf<max(tn,0.)){o=vec4(0.);return;}\n' +
-    ' float t=max(tn,0.),md=1e9,mt=t;bool hit=false;\n' +
-    ' for(int i=0;i<200;i++){if(t>tf)break;float d=map(oo+od*t);if(d<md){md=d;mt=t;}if(d<.1){hit=true;break;}t+=max(d*.9,.15);}\n' +
-    ' float pix=2.*uHalf.y/uRes.y,a=hit?1.:1.-smoothstep(0.,pix,md);\n' +
-    ' if(a<=0.){o=vec4(0.);return;}\n' +
-    ' vec3 p=oo+od*(hit?t:mt),bc=base(p);vec2 ab=parts(p);\n' +
+    ' if(tf<max(tn,0.))return vec4(0.);\n' +
+    ' float t=max(tn,0.);bool hit=false;\n' +
+    ' for(int i=0;i<300;i++){if(t>tf)break;float d=map(oo+od*t);if(d<.05){hit=true;break;}t+=max(d,1.);}\n' +
+    ' if(!hit)return vec4(0.);\n' +
+    ' vec3 p=oo+od*t,bc=base(p);vec2 ab=parts(p);\n' +
     // Faces keep the flat logo colour; walls get one darker tone, the same
     // whichever way they face, so the thickness reads without stripes.
     ' float face=smoothstep(-R,R,ab.y-ab.x);\n' +
     ' vec3 wall=bc*.85;\n' +
-    ' vec3 col=mix(wall,bc,face);\n' +
-    ' o=vec4(col*a,a);}\n';
+    ' return vec4(mix(wall,bc,face),1.);}\n';
+
+  // The first drawing: one ray through the middle of each pixel.
+  var FS_FIRST = RAY + 'void main(){o=ray(gl_FragCoord.xy);}\n';
+
+  // The second: where a pixel and its neighbours are alike, that colour; on an edge, the mean of 8 rays, placed so that no
+  // two share a row or a column of the pixel, which gives a nearly upright or level edge 8 steps too.
+  var FS_SMOOTH = RAY +
+    'uniform sampler2D uFirst;\n' +
+    'void main(){\n' +
+    ' ivec2 at=ivec2(gl_FragCoord.xy),last=ivec2(uRes)-1;\n' +
+    ' vec4 mid=texelFetch(uFirst,at,0),lo=mid,hi=mid;\n' +
+    ' for(int y=-1;y<2;y++)for(int x=-1;x<2;x++){vec4 n=texelFetch(uFirst,clamp(at+ivec2(x,y),ivec2(0),last),0);lo=min(lo,n);hi=max(hi,n);}\n' +
+    ' vec4 gap=hi-lo;\n' +
+    ' if(max(max(gap.r,gap.g),max(gap.b,gap.a))<.02){o=mid;return;}\n' +
+    ' vec4 sum=vec4(0.);\n' +
+    ' for(int i=0;i<8;i++)sum+=ray(vec2(at)+(vec2(i,(i*3)%8)+.5)/8.);\n' +
+    ' o=sum/8.;}\n';
 
   function compile(gl, type, src) {
     var s = gl.createShader(type);
@@ -394,6 +414,21 @@
     gl.compileShader(s);
     if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
     return s;
+  }
+  function program(gl, fragment) {
+    var prog = gl.createProgram(), u = {};
+    gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VS));
+    gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, fragment));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    gl.useProgram(prog);
+    ['uLogo', 'uFig', 'uFirst', 'uRes', 'uHalf', 'uAng', 'uSide', 'uDist', 'uCol0', 'uCol1', 'uCol2'].forEach(function (n) {
+      u[n] = gl.getUniformLocation(prog, n);
+    });
+    gl.uniform1i(u.uLogo, 0);
+    gl.uniform1i(u.uFig, 1);
+    gl.uniform1i(u.uFirst, 2);
+    return { prog: prog, u: u };
   }
   function texture(gl, unit, w, h, data) {
     var t = gl.createTexture();
@@ -444,21 +479,18 @@
     var canvas = document.createElement('canvas');
     var gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
     if (!gl) throw new Error('WebGL 2 is not available');
-    var prog = gl.createProgram();
-    gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VS));
-    gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FS));
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-    gl.useProgram(prog);
+    var first = program(gl, FS_FIRST), smooth = program(gl, FS_SMOOTH);
     texture(gl, 0, LOGO_TEX.w, LOGO_TEX.h, fields.logo);
     texture(gl, 1, FIG_TEX.w, FIG_TEX.h, fields.figures);
-    var u = {};
-    ['uLogo', 'uFig', 'uRes', 'uHalf', 'uAng', 'uSide', 'uDist', 'uCol0', 'uCol1', 'uCol2'].forEach(function (n) {
-      u[n] = gl.getUniformLocation(prog, n);
-    });
-    gl.uniform1i(u.uLogo, 0);
-    gl.uniform1i(u.uFig, 1);
-    renderer = { canvas: canvas, gl: gl, u: u };
+    // The first drawing goes into a texture, as large as the canvas (_draw), which the second one reads.
+    gl.activeTexture(gl.TEXTURE2);
+    var image = gl.createTexture(), target = gl.createFramebuffer();
+    gl.bindTexture(gl.TEXTURE_2D, image);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, image, 0);
+    renderer = { canvas: canvas, gl: gl, first: first, smooth: smooth, target: target, size: '' };
     return renderer;
   }
 
@@ -584,6 +616,7 @@
       if (this._canvas.width !== w || this._canvas.height !== h) {
         this._canvas.width = w;
         this._canvas.height = h;
+        this._drawn = '';
       }
     }
 
@@ -624,15 +657,23 @@
 
     _draw(ang) {
       if (!this._r) return;
-      var gl = this._r.gl, u = this._r.u, shared = this._r.canvas;
+      var r = this._r, gl = r.gl, shared = r.canvas;
       if (gl.isContextLost()) return;
       var w = this._canvas.width, h = this._canvas.height;
       if (shared.width < w || shared.height < h) {
         shared.width = Math.max(shared.width, w);
         shared.height = Math.max(shared.height, h);
       }
+      var size = shared.width + 'x' + shared.height;
+      if (r.size !== size) {
+        r.size = size;
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, shared.width, shared.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      }
       var persp = this.getAttribute('perspective');
       var dist = persp === null || persp === '' ? 0 : Math.max(0, parseFloat(persp) || 0);
+      var colors = this._colors(), drawn = [ang, dist, this._colorKey].join();
+      if (this._drawn === drawn) return;
+      this._drawn = drawn;
       var hx = BOX[0] + 12, hy = BOX[1] + 12;
       if (w / h > hx / hy) hx = hy * w / h; else hy = hx * h / w;
       // One figure per half turn, four in two turns. The switch is instant, at
@@ -645,13 +686,19 @@
       this._front.style.opacity = front < 0.01 ? '1' : '0';
       this._canvas.style.opacity = front < 0.01 ? '0' : '1';
       gl.viewport(0, 0, w, h);
-      gl.uniform2f(u.uRes, w, h);
-      gl.uniform2f(u.uHalf, hx, hy);
-      gl.uniform1f(u.uAng, ang);
-      gl.uniform4fv(u.uSide, FIGURES.map(function (_, i) { return i === figure ? 1 : 0; }));
-      gl.uniform1f(u.uDist, dist);
-      this._colors().forEach(function (c, i) { gl.uniform3fv(u['uCol' + i], c); });
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      var side = FIGURES.map(function (_, i) { return i === figure ? 1 : 0; });
+      [[r.first, r.target], [r.smooth, null]].forEach(function (pass) {
+        var u = pass[0].u;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, pass[1]);
+        gl.useProgram(pass[0].prog);
+        gl.uniform2f(u.uRes, w, h);
+        gl.uniform2f(u.uHalf, hx, hy);
+        gl.uniform1f(u.uAng, ang);
+        gl.uniform4fv(u.uSide, side);
+        gl.uniform1f(u.uDist, dist);
+        colors.forEach(function (c, i) { gl.uniform3fv(u['uCol' + i], c); });
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      });
       // The viewport is the bottom-left corner in GL, the bottom rows of the image.
       this._ctx.clearRect(0, 0, w, h);
       this._ctx.drawImage(shared, 0, shared.height - h, w, h, 0, 0, w, h);
