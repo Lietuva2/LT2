@@ -2091,9 +2091,14 @@ main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
 .feed__older > summary { padding-block: var(--sp-4); border-block-start: 1px solid var(--rule); }
 .feed__older > p { padding-block: var(--sp-4); border-block-start: 1px solid var(--rule); }
 .feed__item > .tl-item__side { padding-block-start: var(--sp-4); border-block-start: 1px solid var(--rule); }
+/* "Rodyti tik neskaitytas" stands on white under the views and at one place (owner, 2027-01-01): the top of the first bill's panel, whichever it is, and of
+   the sheet that says there is nothing unread. It lies over that panel's upper edge and shadow, and its own shadow lies under the panel, so the two are one surface. */
+.sheet:has(> .only-new > .tick) { padding-block-start: 0; }
+.only-new:has(> .tick) { padding-block: var(--sp-3); margin-block-end: calc(0px - var(--sp-3)); }
+.only-new:has(~ .feed) { --in: clamp(1.125rem, 3vw, 2rem); position: relative; margin-block-end: calc(-1px - var(--sp-5)); padding-inline: var(--in); background: var(--sheet); }
+.only-new:has(~ .feed)::before { content: ""; position: absolute; inset: 0; z-index: -1; box-shadow: var(--lift); }
+.only-new:has(~ .feed)::after { content: ""; position: absolute; inset: auto var(--in) 0; border-block-end: 1px solid var(--rule); }
 /* What happened, the stage and the day on one line that breaks after a "·" on a phone; the day at the right edge where there is room. */
-/* "Rodyti tik neskaitytas", on the ground between the views and the first entry. */
-.only-new:has(> .tick) { margin-block: var(--sp-3) calc(0px - var(--sp-2)); }
 .feed__head { font-size: var(--fs-1); color: var(--ink-2); }
 .feed__head b, .feed__head a { color: var(--ink); font-weight: 700; }
 .feed__when { white-space: nowrap; }
