@@ -59,6 +59,7 @@ that starts with it. Read the files a change touches, not the whole design.
 | [08.32-committees.md](08.32-committees.md) | Committees: their sittings from open data, the bills they consider and their conclusions entered by staff, where members see them, committee bills in the Monday summary, telling followers |
 | [08.33-proposals.md](08.33-proposals.md) | Supporting proposals to bills: the bill page's section, "Palaikau", the line beside each side's number, the AI's short descriptions, the list of all proposals, the summaries to MPs, mentioning proposals in an argument or a comment |
 | [08.34-phone-notifications.md](08.34-phone-notifications.md) | Phone notifications: the site on a phone's home screen, what is told about followed bills and when, turning them on for a device, sending and privacy |
+| [08.35-my-activity.md](08.35-my-activity.md) | "Mano veikla": the news of what a member follows, what they did, what they follow |
 | [09-hosting.md](09-hosting.md) | Hosting and operations: layout, environments, delivery, watching it, database connections |
 | [10-quality.md](10-quality.md) | Quality |
 | [12-decisions.md](12-decisions.md) | The owner's decisions that hold, by section |

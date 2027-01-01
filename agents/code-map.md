@@ -53,7 +53,7 @@ src/Lt2.Vocabulary         the words every layer shares, namespace Lt2.Vocabular
                            ParliamentCodes.cs: the API codes the Parliament module's enums map to in Codes, and the
                            entered agenda's AgendaEntryRefusals and AgendaEntryChanges; ImportCodes.cs: ImportStatuses
                            (the import runs, sent by /meta/imports); DigestCodes.cs:
-                           DigestRunStatuses; FeedbackCodes.cs; FollowCodes.cs: FollowKinds;
+                           DigestRunStatuses; FeedbackCodes.cs; FollowCodes.cs: FollowKinds; ActivityCodes.cs: the kinds of "Mano veikla";
                            LockTargets.cs; AccountCodes.cs: VerificationLevels), and the pure helpers: TextExcerpt,
                            TextLayout and TextDiff, ReasonWords, OneTimeCode, AccountScreens, AddressSlugs and
                            MemberAddress, BillTextLinks (every link to a comment or an argument), VoteLinks, ListPaging
@@ -106,7 +106,7 @@ src/Modules/               Lt2.Identity, Lt2.Notifications, Lt2.Audit, Lt2.Parli
                            notifications (Push/: devices, encryption, sending, design 8.34). Modules talk through interfaces in SharedKernel (IParticipants, IBillCatalogue,
                            IPlannedAgenda, IMpDirectory, IMpMailAddresses (the one way an official address leaves
                            Parliament, for sending), IDigestSource, IPartySupporters, IAccountData (one per module),
-                           IPositionErasure, IConfirmedPersons (Identity tells Appeals whose identity is confirmed, in its own transaction; design 6.6), IOutbox, IAuditLog, ISettings, IBillProposals (Parliament; `ListedSinceAsync` for the follow job), IBillNews (Appeals: texts and new arguments on followed bills, design 8.11.8, 8.24.2), IProposalSupporters (Appeals: who supports which proposal, for the follow job alone, design 8.33.8), IHandledRejections (Appeals: the bills a moderator reopened after a rejection, read by Parliament), IBroadInterestMarks (Appeals: the bills marked "Aktualus", whose proposals Parliament has described first), IAiAssistant, IBillTextSource, INewestBillTexts (IDigestSource also
+                           IPositionErasure, IConfirmedPersons (Identity tells Appeals whose identity is confirmed, in its own transaction; design 6.6), IOutbox, IAuditLog, ISettings, IBillProposals (Parliament; `ListedSinceAsync` for the follow job), IBillNews (Appeals: texts and new arguments on followed bills, design 8.11.8, 8.24.2), IProposalSupporters (Appeals: who supports which proposal, for the follow job, and for the member's own news, design 8.33.8, 8.35.1), IHandledRejections (Appeals: the bills a moderator reopened after a rejection, read by Parliament), IBroadInterestMarks (Appeals: the bills marked "Aktualus", whose proposals Parliament has described first), IAiAssistant, IBillTextSource, INewestBillTexts (IDigestSource also
                            gives the organisations' statements for a summary's line; Digests.cs holds its pure rule,
                            DigestOrganisationRules, design 8.14.4),
                            IOrganisationDirectory, IOrganisationCodeSwitch, IMpLinks, IMpResponseFeed,

@@ -1,0 +1,31 @@
+@page "/mano-veikla/sekimas"
+@attribute [Authorize]
+@using Lt2.Vocabulary
+@inherits ActivityPageBase
+@inject Lt2.Web.Services.Islands Islands
+@inject IStringLocalizer<ActivityText> T
+
+@* "Ką seku" of "Mano veikla" (design 8.11.2, 8.35): what the person follows, with "Nebesekti". What they are told about it by email and on
+   a phone is chosen on the account screen "Pranešimai". *@
+<ActivityHead Current="@AccountScreens.Follows" Hint="@T["Follows.Hint"]" />
+@if (_member)
+{
+    <div class="sheet stack">
+        <Lt2.Web.Client.Components.NeedsScript />
+        <p><a href="@AccountScreens.NoticeChoices" id="follows-to-notices">@T["Follows.ToNotices"]</a></p>
+        <Lt2.Web.Client.Appeals.FollowList @rendermode="Islands.Mode" />
+    </div>
+}
+
+@code {
+    private bool _member;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _member = await Reads.MemberAsync() is not null;
+        if (!_member)
+        {
+            ToSignIn();
+        }
+    }
+}

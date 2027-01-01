@@ -26,4 +26,7 @@ public interface ICommentFeed
     /// one read serves the windows of many runs.
     /// </summary>
     Task<IReadOnlyList<CommentedArgumentAt>> CommentTimesAsync(DateTimeOffset since, DateTimeOffset until, CancellationToken cancellationToken);
+
+    /// <summary>The same comments under one member's own arguments, written since <paramref name="since"/>, for their "Naujienos" (design 8.35.1).</summary>
+    Task<IReadOnlyList<CommentedArgumentAt>> UnderArgumentsOfAsync(Guid author, DateTimeOffset since, CancellationToken cancellationToken);
 }

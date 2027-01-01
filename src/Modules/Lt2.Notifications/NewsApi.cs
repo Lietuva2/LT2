@@ -1,0 +1,66 @@
+using System.Globalization;
+using Lt2.SharedKernel;
+
+namespace Lt2.Notifications;
+
+// Design 8.35.1: "Naujienos" of "Mano veikla", one member's own news. The bills' titles and the texts are joined by the host.
+
+/// <summary>What a piece of news is about: a kind of <see cref="NewsTargets"/> and the id it has there.</summary>
+public sealed record NewsTarget(string Kind, string Id)
+{
+    /// <summary>The id of a text or a proposal.</summary>
+    public Guid TextId => Guid.ParseExact(Id, "N");
+
+    public static NewsTarget Of(string kind, Guid id) => new(kind, id.ToString("N", CultureInfo.InvariantCulture));
+
+    public static NewsTarget Bill(string number) => new(NewsTargets.Bill, number);
+}
+
+/// <summary>One thing that happened, with the facts of its kind.</summary>
+/// <param name="Kind">One of <see cref="NewsKinds"/>.</param>
+/// <param name="At">When it happened, or when the site first had it.</param>
+public sealed record NewsItem(string Kind, DateTimeOffset At, string BillNumber, NewsTarget Target)
+{
+    public PlannedDate? Planned { get; init; }
+
+    public BillCommitteeDay? Committee { get; init; }
+
+    public StageVoteFacts? Vote { get; init; }
+
+    /// <summary>How the MPs the person follows voted; empty when they follow none, or the vote has no results by person.</summary>
+    public IReadOnlyList<MpBallot> Mps { get; init; } = [];
+
+    public RecordClosureFacts? Closure { get; init; }
+
+    /// <summary>How many proposals were registered.</summary>
+    public int Count { get; init; }
+
+    public ProposalNewsOf? Proposal { get; init; }
+
+    /// <summary>The MP who answered.</summary>
+    public long? SeimasPersonId { get; init; }
+
+    public MpFacts? Mp { get; init; }
+
+    public string? Faction { get; init; }
+
+    public OrganisationFacts? Organisation { get; init; }
+
+    public FollowedMember? Member { get; init; }
+}
+
+/// <param name="Choice">One of <see cref="BallotChoices"/>.</param>
+public sealed record MpBallot(MpFacts Mp, string Choice);
+
+/// <summary>What became of a proposal the person supports, with the proposal's title.</summary>
+public sealed record ProposalNewsOf(string Title, bool ByAi, ProposalNewsLine Line);
+
+/// <param name="Total">How many pieces of news the period holds.</param>
+/// <param name="FollowsAnything">Whether the person follows anything at all, for the words of an empty page.</param>
+public sealed record NewsPage(IReadOnlyList<NewsItem> Items, int Total, bool FollowsAnything);
+
+public interface INewsFeed
+{
+    /// <summary>The newest <paramref name="take"/> pieces of the last 30 days' news of what the member follows, writes about and supports.</summary>
+    Task<NewsPage> OfMemberAsync(Guid userId, int take, CancellationToken cancellationToken);
+}

@@ -612,7 +612,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - The account area is four screens, `/paskyra` ("Profilis": the name, "Apie mane", "Viešas profilis", party support, the MP part, the
   invitation code), `/paskyra/pranesimai` (what to be told, by email and on a phone, and how often, 2026-12-31), `/paskyra/organizacijos` (in place of "Dalyvavimas", 2026-12-31) and `/paskyra/saugumas`, with the row of parts as navigation; `/sveiki` is
   gone, with no redirect (2026-11-16).
-- What a member follows is a page of its own, "Sekimas" (`/sekimas`), in the account item above the account screens (2026-12-31).
+- What a member follows is not an account screen: it is a view of the page "Mano veikla" (8.35), in the account item above the account screens (2026-12-31).
 - The menu has one level: "Projektai" (its views "Artimiausi", "Svarstomi", "Pasiūlymai", "Baigti"), "Balsavimai", "Seimo nariai",
   "Suvestinės", "Statistika"; on a phone the first three and "Daugiau" stand in a bar at the bottom of the screen, all of "Daugiau" in one look (8.21, 2026-12-28).
 - The account item in the menu is the person's own name, a drawn person in a narrow window; it holds the four account screens and, by name, the organisations the person represents (2026-12-31); the screens are also tabs in one row on their pages, by their first words on a
@@ -826,6 +826,11 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - Every kind of news that comes by email comes to the phone as well (8.34.1, 2026-12-29).
 - On a phone the site offers a member to install it, right after they follow a bill or take a side on one, in one closable line, and
   always from the account menu and "Profilis"; where no button can open the phone's own window, it shows the steps (8.34.3, 2026-12-31).
+
+## 8.35 "Mano veikla"
+
+- One page of a member's own with three views, "Naujienos" (the news of what they follow), "Veikla" (what they did) and "Ką seku" (2026-12-31).
+- It is laid out so that it can later become a feed where one answers and marks in place (8.35.3, 2026-12-31).
 
 ## 9. Hosting
 

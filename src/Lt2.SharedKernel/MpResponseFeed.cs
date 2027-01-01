@@ -5,7 +5,11 @@ namespace Lt2.SharedKernel;
 /// person number, the stance now shown (<c>for</c>, <c>against</c>, <c>undecided</c>), and when that stance became public: the
 /// first publication, or a later one that changed the stance. Never the explanation's text and never who wrote it.
 /// </summary>
-public sealed record PublicResponseFacts(string BillNumber, long SeimasPersonId, string Stance, DateTimeOffset AnnouncedAt);
+public sealed record PublicResponseFacts(string BillNumber, long SeimasPersonId, string Stance, DateTimeOffset AnnouncedAt)
+{
+    /// <summary>The response, for a link to it or its text in a member's "Naujienos" (design 8.35.1).</summary>
+    public Guid Id { get; init; }
+}
 
 /// <summary>The MPs' responses for the follow emails (design 8.20.1). Implemented by the Appeals module.</summary>
 public interface IMpResponseFeed

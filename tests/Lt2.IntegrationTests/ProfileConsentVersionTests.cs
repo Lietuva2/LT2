@@ -151,7 +151,7 @@ public sealed class ProfileConsentVersionTests(DatabaseFixture database) : ApiTe
         others.ShouldNotContain("profile-consent-outdated");
 
         // No email and no banner elsewhere: the front page and the other account screens say nothing of it.
-        foreach (var path in new[] { "/", "/sekimas", "/paskyra/pranesimai", "/paskyra/saugumas", "/paskyra/organizacijos" })
+        foreach (var path in new[] { "/", "/mano-veikla/sekimas", "/paskyra/pranesimai", "/paskyra/saugumas", "/paskyra/organizacijos" })
         {
             WebUtility.HtmlDecode(await older.Client.GetStringAsync(path, TestContext.Current.CancellationToken)).ShouldNotContain("ankstesne šio teksto versija", Case.Sensitive, path);
         }

@@ -1,0 +1,43 @@
+@page "/mano-veikla"
+@attribute [Authorize]
+@using Lt2.Vocabulary
+@inherits ActivityPageBase
+@inject IStringLocalizer<ActivityText> T
+
+@* "Naujienos" of "Mano veikla" (design 8.35.1): what happened in the last 30 days to what the person follows, under their arguments and to
+   the proposals they support. Server-rendered, read afresh each time, readable without JavaScript. *@
+<ActivityHead Current="@AccountScreens.Activity" Hint="@T["News.Hint"]" />
+<section class="sheet stack" aria-label="@T["View.News"]" id="news">
+    @if (_view is { } view)
+    {
+        @if (view.Entries.Count == 0)
+        {
+            <p id="news-none">@T[view.FollowsAnything ? "News.None" : "News.NoFollows"]</p>
+            <p><a href="/darbotvarke">@T["ToAgenda"]</a></p>
+        }
+        else
+        {
+            <ActivityFeed Id="news-feed" Entries="view.Entries" At="e => e.Item.At">
+                <NewsEntryView Entry="context" @key="context.ElementId" />
+            </ActivityFeed>
+            <Lt2.Web.Client.Components.ShowMore Id="news-more" Controls="news-feed" Href="@More(AccountScreens.Activity, view.Shown < view.Total)" />
+            @if (view.Entries.Any(e => e.Item.Proposal is { ByAi: true }))
+            {
+                <p class="fine">@T["Proposals.ByAi"]</p>
+            }
+        }
+    }
+</section>
+
+@code {
+    private Lt2.Web.Services.NewsView? _view;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _view = await Reads.NewsAsync(Take);
+        if (_view is null)
+        {
+            ToSignIn();
+        }
+    }
+}

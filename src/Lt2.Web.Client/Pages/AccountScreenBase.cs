@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Components;
 namespace Lt2.Web.Client.Pages;
 
 /// <summary>
-/// What the account screens and "Sekimas" share (design 8.21): the account's own answer (<c>GET /me</c>), read once on the server and
+/// What the account screens share (design 8.21): the account's own answer (<c>GET /me</c>), read once on the server and
 /// handed to the browser, and the way out for anyone who is not a member yet (a pending account finishes its registration on
 /// the sign-in page first, design 6.2).
 /// </summary>

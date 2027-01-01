@@ -1,0 +1,32 @@
+@using Lt2.Vocabulary
+@inject IStringLocalizer<ActivityText> T
+
+@* Design 8.35: "Mano veikla" and its three views, in the look of the views of "Projektai" (design 8.21). *@
+<PageTitle>@T["Title"] · Lietuva 2.0</PageTitle>
+<div class="list-tabs">
+    <PageHeading Title="@T["Title"]" Hint="@Hint" />
+    <nav class="views" aria-label="@T["Views"]" data-keep-place>
+        @View(AccountScreens.Activity, "view-news", T["View.News"])
+        @View(AccountScreens.OwnActivity, "view-own", T["View.Own"])
+        @View(AccountScreens.Follows, "view-follows", T["View.Follows"])
+    </nav>
+</div>
+
+@code {
+    /// <summary>The address of the view the page is.</summary>
+    [Parameter, EditorRequired] public string Current { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Hint { get; set; } = "";
+
+    private RenderFragment View(string path, string id, string name) => __builder =>
+    {
+        if (path == Current)
+        {
+            <b aria-current="page" id="@id">@name</b>
+        }
+        else
+        {
+            <a href="@path" id="@id">@name</a>
+        }
+    };
+}

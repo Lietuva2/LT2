@@ -1,0 +1,8 @@
+@* The bill a piece of "Mano veikla" is about: its readable title, then its number. *@
+<p class="feed__bill"><a href="/seimas/@Uri.EscapeDataString(Number)">@Title</a> <span class="small num">@Number</span></p>
+
+@code {
+    [Parameter, EditorRequired] public string Number { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+}

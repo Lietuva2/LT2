@@ -113,7 +113,7 @@ public sealed record ProposalSupporter(Guid ProposalId, Guid UserId, DateTimeOff
 
 /// <summary>
 /// Who supports what, only so that they can be told what became of it (design 8.33.8). A political opinion: read by the follow job
-/// and nowhere else, and never shown, logged or stored with an event. Implemented by the Appeals module, which owns it; the support
+/// and for the member's own news (design 8.35.1), never shown to anyone else, logged or stored with an event. Implemented by the Appeals module, which owns it; the support
 /// on a hidden record is left out.
 /// </summary>
 public interface IProposalSupporters
@@ -122,6 +122,9 @@ public interface IProposalSupporters
     Task<IReadOnlyList<SupportedProposal>> SupportedAsync(DateTimeOffset closedSince, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<ProposalSupporter>> SupportersAsync(IReadOnlyCollection<Guid> proposalIds, CancellationToken cancellationToken);
+
+    /// <summary>The proposals one member supports, on bills whose record is not hidden, for their own "Naujienos" (design 8.35.1) alone.</summary>
+    Task<IReadOnlyList<SupportedProposal>> OfMemberAsync(Guid userId, CancellationToken cancellationToken);
 }
 
 /// <summary>The proposal most of one side supports, and how many of that side do.</summary>

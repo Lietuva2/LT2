@@ -217,10 +217,10 @@ public sealed class MenuTests : E2ETest
         await page.Keyboard.PressAsync("Enter");
         await Assertions.Expect(item).ToHaveAttributeAsync("open", "");
         await Assertions.Expect(page.Locator("#account-name")).ToHaveTextAsync(Name);
-        await Assertions.Expect(item.Locator("a:visible")).ToHaveTextAsync(["Sekimas", "Profilis", "Pranešimai", "Organizacijos", "Saugumas ir duomenys"]);
+        await Assertions.Expect(item.Locator("a:visible")).ToHaveTextAsync(["Mano veikla", "Profilis", "Pranešimai", "Organizacijos", "Saugumas ir duomenys"]);
         Directory.CreateDirectory(Shots);
         await page.ScreenshotAsync(new() { Path = Path.Combine(Shots, "account-open-390.png") });
-        foreach (var link in new[] { "#nav-follows", "#nav-profile", "#nav-notices", "#nav-organisations", "#nav-security", "#nav-sign-out button" })
+        foreach (var link in new[] { "#nav-activity", "#nav-profile", "#nav-notices", "#nav-organisations", "#nav-security", "#nav-sign-out button" })
         {
             await page.Keyboard.PressAsync("Tab");
             await Assertions.Expect(page.Locator(link)).ToBeFocusedAsync();
