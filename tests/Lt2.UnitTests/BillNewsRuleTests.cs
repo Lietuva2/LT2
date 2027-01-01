@@ -70,10 +70,27 @@ public sealed class BillNewsRuleTests
     }
 
     [Fact]
-    public void A_visit_keeps_now_and_never_goes_back()
+    public void A_visit_that_left_nothing_unseen_keeps_its_moment_and_never_goes_back()
     {
         FollowRules.Seen(LastVisit, LastVisit.AddHours(1)).ShouldBe(LastVisit.AddHours(1));
         FollowRules.Seen(LastVisit, LastVisit.AddHours(-1)).ShouldBe(LastVisit, "two pages opened at once, or a clock behind");
+    }
+
+    [Fact]
+    public void A_text_can_be_new_for_as_long_as_what_was_seen_is_kept()
+    {
+        FollowRules.NewSince(LastVisit, LastVisit.AddDays(29)).ShouldBe(LastVisit);
+        FollowRules.NewSince(LastVisit, LastVisit.AddDays(31)).ShouldBe(LastVisit.AddDays(1));
+    }
+
+    [Fact]
+    public void A_text_that_stood_on_the_screen_is_seen_until_it_is_changed()
+    {
+        var text = Guid.NewGuid();
+        var seen = new Lt2.SharedKernel.SeenTexts(new Dictionary<Guid, DateTimeOffset> { [NewsCodes.Text(text)] = LastVisit });
+        seen.Has(text, LastVisit.AddHours(-1)).ShouldBeTrue();
+        seen.Has(text, LastVisit.AddHours(1)).ShouldBeFalse();
+        seen.Has(Guid.NewGuid(), LastVisit.AddHours(-1)).ShouldBeFalse();
     }
 
     [Theory]

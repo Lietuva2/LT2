@@ -483,6 +483,14 @@ lt2-logo-spin > svg { display: block; width: 100%; height: auto; }
   margin: 0.25rem 0 0; margin-block-start: calc((1lh - 1.125rem) / 2);
   font: inherit; accent-color: var(--action);
 }
+/* The same box where a press is the whole form (role="checkbox"): it works before any script, as a link does. */
+.tick { display: inline-flex; align-items: center; gap: var(--sp-2); margin: 0; padding: var(--sp-1) 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.tick::before {
+  content: ""; inline-size: 1.125rem; block-size: 1.125rem; flex: none; box-sizing: border-box;
+  border: 1px solid var(--ink-2); border-radius: 2px; background: var(--sheet);
+  display: grid; place-items: center; font: 700 0.8125rem/1 var(--font-text); color: var(--action-ink);
+}
+.tick[aria-checked="true"]::before { content: "✓" / ""; border-color: var(--action); background: var(--action); }
 
 /* ---------- Tags and choices ---------- */
 
@@ -2084,6 +2092,8 @@ main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
 .feed__older > p { padding-block: var(--sp-4); border-block-start: 1px solid var(--rule); }
 .feed__item > .tl-item__side { padding-block-start: var(--sp-4); border-block-start: 1px solid var(--rule); }
 /* What happened, the stage and the day on one line that breaks after a "·" on a phone; the day at the right edge where there is room. */
+/* "Rodyti tik naujas", on the ground between the views and the first entry. */
+.only-new:has(> .tick) { margin-block: var(--sp-3) calc(0px - var(--sp-2)); }
 .feed__head { font-size: var(--fs-1); color: var(--ink-2); }
 .feed__head b, .feed__head a { color: var(--ink); font-weight: 700; }
 .feed__when { white-space: nowrap; }

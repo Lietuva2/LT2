@@ -29,8 +29,9 @@ public abstract class ActivityPageBase : ComponentBase
     protected int Take => Math.Clamp(Shown ?? First, First, Most);
 
     /// <summary>The page with the next step shown; null when there is no more, or the page is as long as one gets.</summary>
-    protected string? More(string path, bool more) =>
-        more && Take < Most ? FormattableString.Invariant($"{path}?rodyti={ListPaging.Next(Take, ListPaging.TextStep, Most)}") : null;
+    /// <param name="rest">The rest of the address, from its "&amp;".</param>
+    protected string? More(string path, bool more, string rest = "") =>
+        more && Take < Most ? FormattableString.Invariant($"{path}?rodyti={ListPaging.Next(Take, ListPaging.TextStep, Most)}{rest}") : null;
 
     protected void ToSignIn() => Navigation.NavigateTo("/prisijungti");
 }

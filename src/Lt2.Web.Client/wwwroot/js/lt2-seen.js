@@ -1,24 +1,39 @@
-// Which news stood on the screen (design 8.35.4). A row with data-news is seen once most of it, or half a screen of it, has stood in
-// view for a second while the page was the one being looked at; its codes are then told to the island, a few at a time.
-// What is folded, further down or scrolled past is not seen. Nothing is kept in the browser.
+// Which news stood on the screen (design 8.35.4). A row is seen once most of it, or half a screen of it, has stood in view for a second while
+// the page was the one being looked at; its codes are then told to the island, a few at a time. What is folded, further down or scrolled
+// past is not seen. Nothing is kept in the browser.
 //
-// watch(id, owner, most): watches the rows in the element; owner.Seen(codes) answers whether the server has them.
-// stop():                 stops watching.
+// watchRows(id, owner, most):     "Naujienos": the rows with data-news in the element.
+// watchTexts(texts, owner, most): a bill's page: the bubbles of these texts ({ id, codes }), by the texts' elements (BillTextLinks).
+// owner.Seen(codes) answers whether the server has them. Both answer an object whose stop() stops watching.
 
 const STAYS = 1000;
 const GATHERS = 500;
 
-let now = null;
-
-export function watch(id, owner, most) {
-  stop();
-  const state = { id, owner, most, rows: new Map(), told: new Set(), waiting: new Set(), timer: 0, sending: false, listening: new AbortController() };
-  state.observer = new IntersectionObserver((entries) => entries.forEach((e) => look(state, e)), { threshold: [0, 0.2, 0.4, 0.6, 0.8, 1] });
-  now = state;
-  rows(state);
-  // "Rodyti daugiau" brings more rows into the same list, and may make one row another's.
-  state.changes = new MutationObserver(() => rows(state));
+export function watchRows(id, owner, most) {
   const list = document.getElementById(id);
+  return watch(list, owner, most, () => [...(list?.querySelectorAll("[data-news]") ?? [])].map((row) => [row, row.dataset.news.split(" ")]));
+}
+
+export function watchTexts(texts, owner, most) {
+  return watch(document.body, owner, most, () => texts.flatMap(({ id, codes }) => {
+    const text = ["reason-" + id, "comment-" + id.replaceAll("-", ""), "statement-" + id, "response-" + id].map((e) => document.getElementById(e)).find((e) => e !== null);
+    return text === undefined ? [] : [[bubbleOf(text), codes]];
+  }));
+}
+
+// A text's own bubble: its element holds the discussion under it as well. An answer without words has none of its own.
+function bubbleOf(text) {
+  const comment = text.closest(".comment");
+  return [...text.querySelectorAll(".bubble")].find((b) => b.closest(".comment") === comment) ?? text;
+}
+
+function watch(list, owner, most, find) {
+  const state = { owner, most, find, rows: new Map(), told: new Set(), waiting: new Set(), timer: 0, sending: false, listening: new AbortController() };
+  state.observer = new IntersectionObserver((entries) => entries.forEach((e) => look(state, e)), { threshold: [0, 0.2, 0.4, 0.6, 0.8, 1] });
+  rows(state);
+  // "Rodyti daugiau", a discussion opened or read again bring more rows, and may make one row another's.
+  let asked = 0;
+  state.changes = new MutationObserver(() => { asked ||= requestAnimationFrame(() => { asked = 0; rows(state); }); });
   if (list !== null) {
     state.changes.observe(list, { childList: true, subtree: true, attributeFilter: ["data-news"] });
   }
@@ -37,26 +52,30 @@ export function watch(id, owner, most) {
       });
     }
   }, { signal: state.listening.signal });
-}
 
-export function stop() {
-  if (now === null) {
-    return;
-  }
-
-  const state = now;
-  now = null;
-  state.observer.disconnect();
-  state.changes.disconnect();
-  state.listening.abort();
-  state.rows.forEach((row) => leave(row));
-  tell(state);
+  return {
+    stop() {
+      state.observer.disconnect();
+      state.changes.disconnect();
+      state.listening.abort();
+      state.rows.forEach((row) => leave(row));
+      tell(state);
+    },
+  };
 }
 
 function rows(state) {
-  document.getElementById(state.id)?.querySelectorAll("[data-news]").forEach((element) => {
+  const there = new Map(state.find());
+  state.rows.forEach((row, element) => {
+    if (!there.has(element)) {
+      leave(row);
+      state.observer.unobserve(element);
+      state.rows.delete(element);
+    }
+  });
+  there.forEach((codes, element) => {
     const row = state.rows.get(element);
-    if (row?.news === element.dataset.news) {
+    if (row !== undefined && row.codes.join() === codes.join()) {
       return;
     }
 
@@ -65,7 +84,7 @@ function rows(state) {
       state.observer.unobserve(element);
     }
 
-    state.rows.set(element, { news: element.dataset.news, timer: 0, seen: false });
+    state.rows.set(element, { codes, timer: 0, seen: false });
     state.observer.observe(element);
   });
 }
@@ -93,7 +112,7 @@ function leave(row) {
 function seen(state, element, row) {
   row.seen = true;
   state.observer.unobserve(element);
-  row.news.split(" ").filter((code) => code !== "" && !state.told.has(code)).forEach((code) => state.waiting.add(code));
+  row.codes.filter((code) => !state.told.has(code)).forEach((code) => state.waiting.add(code));
   clearTimeout(state.timer);
   state.timer = setTimeout(() => tell(state), GATHERS);
 }

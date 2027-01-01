@@ -11,19 +11,20 @@ internal static class ArgumentCountRules
     /// <summary>The bills an email lists at most; the others' arguments come in a later one.</summary>
     public const int Bills = 10;
 
-    /// <summary>From when a follower's email counts a bill's arguments: their last visit to its page, or where an earlier email stopped when that is later.</summary>
+    /// <summary>From when a follower's email counts a bill's arguments: their last visit to its page that left nothing unseen, or where an earlier email stopped when that is later.</summary>
     public static DateTimeOffset Since(DateTimeOffset lastSeenAt, DateTimeOffset? toldAt) => toldAt is { } told && told > lastSeenAt ? told : lastSeenAt;
 
     /// <summary>
-    /// One person's counts: per followed bill the arguments made public after <see cref="Since"/>, never their own; the bills with the
+    /// One person's counts: per followed bill the arguments made public after <see cref="Since"/>, never their own nor one of the <paramref name="seen"/> (design 8.35.4); the bills with the
     /// most first, then by number, at most <see cref="Bills"/> of them, and whether there are more.
     /// </summary>
-    public static (IReadOnlyList<(string BillNumber, int Count)> Listed, bool More) Of(Guid userId, IEnumerable<Follow> follows, ILookup<string, PublishedArgument> arguments)
+    public static (IReadOnlyList<(string BillNumber, int Count)> Listed, bool More) Of(
+        Guid userId, IEnumerable<Follow> follows, ILookup<string, PublishedArgument> arguments, IReadOnlySet<Guid> seen)
     {
         ArgumentNullException.ThrowIfNull(follows);
         ArgumentNullException.ThrowIfNull(arguments);
         var counted = follows
-            .Select(f => (BillNumber: f.Key, Count: arguments[f.Key].Count(a => a.PublishedAt > Since(f.LastSeenAt, f.ArgumentsToldAt) && a.AuthorUserId != userId)))
+            .Select(f => (BillNumber: f.Key, Count: arguments[f.Key].Count(a => a.PublishedAt > Since(f.LastSeenAt, f.ArgumentsToldAt) && a.AuthorUserId != userId && !seen.Contains(a.Id))))
             .Where(b => b.Count > 0)
             .OrderByDescending(b => b.Count).ThenBy(b => b.BillNumber, StringComparer.Ordinal)
             .ToList();
@@ -52,7 +53,10 @@ internal sealed class ArgumentCounts(IBillNews news, IBillCatalogue bills, IRead
             return new Dictionary<Guid, NewArguments>();
         }
 
-        var counts = follows.GroupBy(f => f.UserId).Select(p => (UserId: p.Key, Counted: ArgumentCountRules.Of(p.Key, p, arguments))).Where(p => p.Counted.Listed.Count > 0).ToList();
+        var codes = arguments.SelectMany(a => a).ToDictionary(a => NewsCodes.Text(a.Id), a => a.Id);
+        var seen = (await db.NewsSeen.AsNoTracking().Where(s => people.Contains(s.UserId) && codes.Keys.Contains(s.Code)).Select(s => new { s.UserId, s.Code }).ToListAsync(cancellationToken))
+            .ToLookup(s => s.UserId, s => codes[s.Code]);
+        var counts = follows.GroupBy(f => f.UserId).Select(p => (UserId: p.Key, Counted: ArgumentCountRules.Of(p.Key, p, arguments, seen[p.Key].ToHashSet()))).Where(p => p.Counted.Listed.Count > 0).ToList();
         var told = counts.SelectMany(p => p.Counted.Listed.Select(b => (p.UserId, b.BillNumber))).ToList();
         var named = await bills.FindManyAsync(titles, told.Select(t => t.BillNumber).Distinct().ToList(), cancellationToken);
 

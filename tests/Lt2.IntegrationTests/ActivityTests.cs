@@ -162,6 +162,88 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
         (await KeptAsync()).ShouldBe(0);
     }
 
+    /// <summary>Design 8.35.4: "Rodyti tik naujas" keeps what has the mark, all of it open, and what is seen meanwhile until the next visit.</summary>
+    [Fact]
+    public async Task Only_the_new_news_can_be_shown()
+    {
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        await member.FollowBillAsync(Bill);
+        await VoteAsync(Considered, _started.AddDays(-2), 80);
+        await Database.PlanAsync(Bill, VilniusTime.DateOf(_started).AddDays(14), "adoption");
+        await Database.ExecuteAsync("UPDATE parliament.planned_item SET first_seen = now() - interval '1 day' WHERE bill_number = @b", ("b", Bill));
+
+        (await PageAsync(member, News)).ShouldNotContain("id=\"only-new\"", Case.Sensitive, "nothing is marked on the first visit");
+        (await PageAsync(member, News + "?naujos=taip")).ShouldContain($"id=\"news-voted-{Considered}\"");
+        await SeeAsync(member, Unseen(Entry(await PageAsync(member, News), $"news-planned-{Bill}")));
+
+        var html = await PageAsync(member, News);
+        html.ShouldContain("aria-checked=\"false\"");
+        var visit = VisitIn().Match(html).Groups[1].Value;
+        html = await PageAsync(member, News + "?naujos=taip&nuo=" + visit);
+        html.ShouldContain("aria-checked=\"true\"");
+        Entries(html, "news-").ShouldBe([$"news-voted-{Considered}"]);
+
+        await SeeAsync(member, Unseen(html));
+        Entries(await PageAsync(member, News + "?naujos=taip&nuo=" + visit), "news-").ShouldBe([$"news-voted-{Considered}"], "seen during this visit");
+        html = await PageAsync(member, News + "?naujos=taip");
+        Entries(html, "news-").ShouldBeEmpty();
+        html.ShouldContain("Naujų įvykių nėra.");
+        html.ShouldContain("id=\"only-new\"");
+        (await PageAsync(member, News + "?nuo=ne-laikas")).ShouldNotContain("id=\"only-new\"");
+    }
+
+    /// <summary>Design 8.35.4: one "Nauja" for the news and the bill's page, whether the person follows the bill or not.</summary>
+    [Fact]
+    public async Task What_is_seen_on_the_bills_page_is_not_new_in_the_news_and_the_other_way()
+    {
+        var (author, _, profileId) = await Factory.PublicMemberAsync("Sekama Autorė");
+        using var _a = author;
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        await member.FollowMemberAsync(profileId);
+        using (var written = await author.WriteReasonAsync(Bill, "for", "Argumentas, kurį pamatys ir vienur, ir kitur."))
+        {
+            written.StatusCode.ShouldBe(HttpStatusCode.Created, await written.Content.ReadAsStringAsync());
+        }
+
+        async Task<BillSeenResponse> OpenAsync()
+        {
+            using var opened = await member.PostAsync(ApiRoutes.Me.BillSeenOf(Bill));
+            return (await opened.ReadAsync<BillSeenResponse>())!;
+        }
+
+        // Not followed: nothing is marked on the bill's page, but what stands on the screen there is seen in the news too.
+        var bill = await OpenAsync();
+        bill.Following.ShouldBeFalse();
+        Unseen(await PageAsync(member, News)).ShouldBe(bill.Watch.ShouldHaveSingleItem().Codes);
+        await SeeAsync(member, bill.Watch[0].Codes);
+        Unseen(await PageAsync(member, News)).ShouldBeEmpty();
+        (await OpenAsync()).Watch.ShouldBeEmpty();
+
+        // Followed: an answer seen in the news is new neither on the bill's page nor in the lists.
+        await member.FollowBillAsync(Bill);
+        using var mp = await Factory.MpAccountAsync(MpSteps.Klevinskas);
+        try
+        {
+            await mp.Browser.RespondOkAsync(Bill, "against", "Pritariu tikslui, bet ne priemonei.");
+            bill = await OpenAsync();
+            bill.Responses.ShouldBe([bill.Watch.ShouldHaveSingleItem().Id]);
+            var html = await PageAsync(member, News);
+            Unseen(html).ShouldBe(bill.Watch[0].Codes);
+            await SeeAsync(member, Unseen(html));
+            (await OpenAsync()).Responses.ShouldBeEmpty();
+            (await member.GetJsonAsync<MyBillsResponse>(ApiRoutes.Me.Bills + "?numbers=" + Bill)).Bills.Single().New.ShouldBeNull();
+        }
+        finally
+        {
+            await mp.Browser.DeleteAccountAsync();
+        }
+    }
+
+    [GeneratedRegex("name=\"nuo\" value=\"([0-9]+)\"")]
+    private static partial Regex VisitIn();
+
     /// <summary>Design 8.35.4: every kind of news has one code on the page and in the emails.</summary>
     [Fact]
     public async Task An_email_leaves_out_what_the_member_has_seen_and_holds_the_rest()
@@ -654,7 +736,7 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
         html = await PageAsync(reader, News);
         Bills(html).Count.ShouldBe(10);
         Bills(html)[0].ShouldBe(Bill, "the newest thing puts a bill first");
-        html.ShouldContain("href=\"/veikla?rodyti=30\" id=\"news-more\"");
+        html.ShouldMatch("href=\"/veikla\\?rodyti=30&nuo=[0-9]+\" id=\"news-more\"");
         var all = await PageAsync(reader, News + "?rodyti=30");
         Bills(all).Count.ShouldBe(11);
         all.ShouldNotContain("id=\"news-more\"");
