@@ -30,8 +30,8 @@ public sealed record ReaderSide(string? Side);
 /// <param name="OfMp">The reader speaks for an MP, so the MP's own bills, proposals and answers are in the news too.</param>
 public sealed record NewsView(IReadOnlyList<BillEntry<NewsEntry>> Bills, bool More, bool FollowsAnything, bool Moderator, bool OfMp)
 {
-    /// <inheritdoc cref="NewsPage.AnyNew"/>
-    public bool AnyNew { get; init; }
+    /// <inheritdoc cref="NewsPage.Marks"/>
+    public bool Marks { get; init; }
 
     /// <inheritdoc cref="NewsPage.OnlyNew"/>
     public bool OnlyNew { get; init; }
@@ -90,7 +90,7 @@ internal sealed class ActivityReads(
                 sides is null || ends.ContainsKey(b.BillNumber) ? null : new ReaderSide(sides.GetValueOrDefault(b.BillNumber))) with { Initiated = page.Initiated.Contains(b.BillNumber) })
             .Where(b => b.Items.Count > 0)
             .ToList();
-        return new NewsView(bills, page.More, page.FollowsAnything, await ModeratorAsync(), page.OfMp) { AnyNew = page.AnyNew, OnlyNew = page.OnlyNew, Visit = page.Visit };
+        return new NewsView(bills, page.More, page.FollowsAnything, await ModeratorAsync(), page.OfMp) { Marks = page.Marks, OnlyNew = page.OnlyNew, Visit = page.Visit };
     }
 
     public async Task<OwnView?> OwnAsync(int take)

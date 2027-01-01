@@ -49,7 +49,7 @@ internal sealed class NewsFeed(
         NewsItem Marked(NewsItem n) => n with { Unseen = NewsSeenRules.IsUnseen(n.Codes, seen.Keys.ToHashSet()), New = IsNew(n) };
         return new NewsPage(shown.Select(b => b with { Items = told[b.BillNumber].Select(Marked).ToList() }).ToList(), more, reader.FollowsAnything)
         {
-            OfMp = reader.Mp is not null, Initiated = reader.Initiated, AnyNew = ordered.Any(IsNew), OnlyNew = onlyNew, Visit = visit,
+            OfMp = reader.Mp is not null, Initiated = reader.Initiated, Marks = before.Count > 0, OnlyNew = onlyNew, Visit = visit,
         };
     }
 

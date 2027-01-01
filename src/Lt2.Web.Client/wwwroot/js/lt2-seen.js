@@ -11,7 +11,20 @@ const GATHERS = 500;
 
 export function watchRows(id, owner, most) {
   const list = document.getElementById(id);
-  return watch(list, owner, most, () => [...(list?.querySelectorAll("[data-news]") ?? [])].map((row) => [row, row.dataset.news.split(" ")]));
+  return watch(list, owner, most, () => {
+    anew();
+    return [...(list?.querySelectorAll("[data-news]") ?? [])].map((row) => [row, row.dataset.news.split(" ")]);
+  });
+}
+
+// "Rodyti daugiau" says in the address when the visit began (News.razor). The page is there, so the address goes back to what a person would
+// keep: read again, the page is a new visit, without what has been seen.
+function anew() {
+  const address = new URL(window.location.href);
+  if (address.searchParams.has("nuo")) {
+    address.searchParams.delete("nuo");
+    window.history.replaceState(window.history.state, "", address);
+  }
 }
 
 export function watchTexts(texts, owner, most) {

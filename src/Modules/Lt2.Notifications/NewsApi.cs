@@ -83,8 +83,8 @@ public sealed record NewsPage(IReadOnlyList<BillFeedEntry<NewsItem>> Bills, bool
     /// <summary>The bills that MP initiated, of any time.</summary>
     public IReadOnlySet<string> Initiated { get; init; } = new HashSet<string>();
 
-    /// <summary>Something of the period is marked "Neskaityta", on this page or beyond it.</summary>
-    public bool AnyNew { get; init; }
+    /// <summary>The person has seen something in the period, so what they have not is marked "Neskaityta" and can be asked for alone.</summary>
+    public bool Marks { get; init; }
 
     /// <summary>The page has only what is marked "Neskaityta" (<see cref="NewsRead.OnlyNew"/>).</summary>
     public bool OnlyNew { get; init; }
@@ -96,7 +96,7 @@ public sealed record NewsPage(IReadOnlyList<BillFeedEntry<NewsItem>> Bills, bool
 /// <summary>What of a member's news a page shows (design 8.35.1, 8.35.4).</summary>
 /// <param name="Take">How many bills, those with the newest news.</param>
 /// <param name="OnlyNew">Only what is marked "Neskaityta"; not heeded for who has seen nothing yet, and so has no marks.</param>
-/// <param name="Visit">When the person opened the page this one goes on from, as its links say: what they have seen since is still marked. Null or over an hour old: this is a new visit.</param>
+/// <param name="Visit">When the person opened the page this one continues, as its "Rodyti daugiau" says: what they have seen since is still marked. Null or over an hour old: this is a new visit.</param>
 public sealed record NewsRead(int Take, bool OnlyNew = false, DateTimeOffset? Visit = null);
 
 /// <summary>A text that is news to a member and has not stood on their screen, with the codes it is kept by once it has.</summary>
