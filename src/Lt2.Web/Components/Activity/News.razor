@@ -31,20 +31,37 @@
         }
         else if (view.Bills.Count == 0)
         {
-            <p id="news-none">@T[view.OfMp ? "News.None.Mp" : view.FollowsAnything ? "News.None" : "News.NoFollows"]</p>
-            <p><a href="/darbotvarke">@T["ToAgenda"]</a></p>
+            <div class="feed-none stack stack--tight">
+                <p id="news-none">@T[view.OfMp ? "News.None.Mp" : view.FollowsAnything ? "News.None" : "News.NoFollows"]</p>
+                @if (view.Active.Count == 0)
+                {
+                    <p><a href="/darbotvarke">@T["ToAgenda"]</a></p>
+                }
+            </div>
         }
         else
         {
-            <ActivityFeed Id="news-feed" Prefix="news" Bills="view.Bills" IsNew="e => e.Item.New" Open="view.OnlyNew">
+            <ActivityFeed Id="news-feed" Prefix="news" Words="news" Bills="view.Bills" IsNew="e => e.Item.New" Open="view.OnlyNew">
                 <NewsEntryView Entry="context" Moderator="view.Moderator" @key="context.ElementId" />
             </ActivityFeed>
             <Lt2.Web.Client.Activity.NewsSeen Id="news-feed" @rendermode="Islands.Mode" />
             <Lt2.Web.Client.Components.ShowMore Id="news-more" Controls="news-feed" Href="@More(AccountScreens.Activity, view.More, (view.OnlyNew ? "&naujos=taip" : "") + "&nuo=" + Visit(view))" />
-            @if (view.Bills.SelectMany(b => b.Items).Any(e => e.Item.Proposal is { ByAi: true } || e.Item.Proposals.Any(p => p.ByAi)))
-            {
-                <p class="fine">@T["Proposals.ByAi"]</p>
-            }
+        }
+        @if (view.Active.Count > 0)
+        {
+            @* After the last of the person's own news: what happens on open bills that are not theirs, neither seen nor unseen. *@
+            <div class="feed-part">
+                <h2 id="active-title">@T["Active.Title"]</h2>
+                <p class="small">@T["Active.Lead"]</p>
+            </div>
+            <ActivityFeed Id="active-feed" Prefix="active" Words="news" Bills="view.Active" Follow="true" LabelledBy="active-title">
+                <NewsEntryView Entry="context" Moderator="view.Moderator" @key="context.ElementId" />
+            </ActivityFeed>
+            <p class="small"><a href="/projektai" id="active-all">@T["Active.All"]</a></p>
+        }
+        @if (view.Bills.Concat(view.Active).SelectMany(b => b.Items).Any(e => e.Item.Proposal is { ByAi: true } || e.Item.Proposals.Any(p => p.ByAi)))
+        {
+            <p class="fine">@T["Proposals.ByAi"]</p>
         }
     }
 </section>

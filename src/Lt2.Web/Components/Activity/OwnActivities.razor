@@ -18,7 +18,7 @@
         }
         else
         {
-            <ActivityFeed Id="own-feed" Prefix="own" Bills="view.Bills">
+            <ActivityFeed Id="own-feed" Prefix="own" Words="own" Bills="view.Bills">
                 <OwnEntryView Entry="context" Moderator="view.Moderator" @key="context.ElementId" />
             </ActivityFeed>
             <Lt2.Web.Client.Components.ShowMore Id="own-more" Controls="own-feed" Href="@More(AccountScreens.OwnActivity, view.More)" />

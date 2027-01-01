@@ -33,6 +33,39 @@ public sealed class FeedRuleTests
         FeedRules.Ordered([one, two, newest, three], Now.AddDays(-30), Now).ShouldBe([newest, one, two, three]);
     }
 
+    /// <summary>Design 8.35.1, the active bills under the person's own news.</summary>
+    [Fact]
+    public void Active_bills_stand_by_the_mark_then_the_newest_day_then_how_many_take_part()
+    {
+        var news = FeedRules.Ordered(
+            [
+                Item("voted", Now.AddMinutes(-1), "XVP-0001"), Item("voted", Now.AddMinutes(-5), "XVP-0002"), Item("planned", Now.AddHours(-2), "XVP-0003"),
+                Item("voted", Now.AddDays(-3), "XVP-0004"), Item("voted", Now.AddMinutes(-3), "XVP-0005"), Item("closed", Now.AddDays(-4), "XVP-0005"), Item("voted", Now.AddMinutes(-2), "XVP-0006"),
+            ],
+            Now - FeedRules.Period, Now);
+        var open = new[] { new OpenBill("XVP-0001", false, 900), new("XVP-0002", true, 2), new("XVP-0003", true, 40), new("XVP-0004", true, 500), new("XVP-0005", true, 700) };
+
+        FeedRules.Active(news, open.ToDictionary(b => b.Number)).Select(b => b.BillNumber)
+            .ShouldBe(["XVP-0003", "XVP-0002", "XVP-0004", "XVP-0001"], "a bill that ended, and one nobody may take part on, are not offered");
+    }
+
+    [Fact]
+    public void Ten_active_bills_are_offered_and_none_that_is_the_persons_own()
+    {
+        var active = Enumerable.Range(1, 14).Select(n => new BillFeedEntry<NewsItem>($"XVP-{n:0000}", [Item("voted", Now, $"XVP-{n:0000}")], false)).ToList();
+        FeedRules.NotOwn(active, ["xvp-0002", "XVP-0003"], null).Select(b => b.BillNumber)
+            .ShouldBe(new[] { 1, 4, 5, 6, 7, 8, 9, 10, 11, 12 }.Select(n => $"XVP-{n:0000}"));
+    }
+
+    [Fact]
+    public void An_mp_is_not_shown_their_own_answer_among_the_active_bills()
+    {
+        NewsItem Answer(long mp) => Item("response", Now) with { SeimasPersonId = mp };
+        BillFeedEntry<NewsItem> both = new("XVP-0412", [Answer(1), Answer(2)], false), own = new("XVP-0533", [Answer(1)], false);
+        FeedRules.NotOwn([both, own], [], 1).ShouldHaveSingleItem().Items.ShouldHaveSingleItem().SeimasPersonId.ShouldBe(2);
+        FeedRules.NotOwn([both, own], [], null).Count.ShouldBe(2);
+    }
+
     /// <summary>A followed member's comment under the person's own argument comes from both sources.</summary>
     [Fact]
     public void One_comment_is_one_piece_of_news_and_two_things_about_one_proposal_are_two()

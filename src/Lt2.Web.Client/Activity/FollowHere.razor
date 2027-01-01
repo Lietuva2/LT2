@@ -1,0 +1,65 @@
+@using Lt2.Api.Contracts.Follows
+@inherits InteractiveBase<AppealUi>
+@implements IDisposable
+@inject IFollowsApi Follows
+@inject MyAgendaState State
+@inject IJSRuntime JS
+@inject Lt2.Web.Client.Components.PageScope Page
+
+@* "Sekti" on a bill's entry among the active ones of "Naujienos" (design 8.35.1), which the person does not follow when the page is made. The entry
+   stays where it is until the page is opened again, so "Nebesekti" undoes a mistake. A first side taken in the entry follows the bill too (8.11.2):
+   the button then says so from the shared answer (MyAgendaState). *@
+<span class="follow-here">
+    <button type="button" class="btn btn--plain btn--compact" id="follow-@Number" aria-pressed="@(_following ? "true" : "false")"
+            aria-label="@(L[Word] + ": " + Title)" disabled="@Locked" @onclick="ToggleAsync">@L[Word]</button>
+    <Messages Inline="true" Message="@Message" />
+</span>
+
+@code {
+    private bool _following;
+
+    private string Word => _following ? "Follow.Unfollow" : "Follow.Follow";
+
+    [Parameter, EditorRequired] public string Number { get; set; } = "";
+
+    /// <summary>The bill's title, for who hears the button apart from its entry.</summary>
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (RendererInfo.IsInteractive)
+        {
+            State.Changed += OnChanged;
+            await ReadAsync();
+        }
+    }
+
+    public void Dispose() => State.Changed -= OnChanged;
+
+    /// <summary>A failed read leaves the button as it was.</summary>
+    private async Task ReadAsync() => _following = (await State.MineAsync(Number)) is { } mine ? mine.Bills.GetValueOrDefault(Number)?.Following == true : _following;
+
+    private void OnChanged() => _ = InvokeAsync(async () =>
+    {
+        await ReadAsync();
+        StateHasChanged();
+    });
+
+    private Task ToggleAsync() => RunAsync(async () =>
+    {
+        var (follow, page) = (!_following, Page.Number);
+        var result = follow ? await Follows.FollowBillAsync(Number) : await Follows.UnfollowBillAsync(Number);
+        if (!result.IsSuccess)
+        {
+            Show(result.Problem);
+            return;
+        }
+
+        _following = follow;
+        await State.UnfollowedAsync();
+        if (follow)
+        {
+            await JS.OfferInstallAsync(Page, page);
+        }
+    });
+}

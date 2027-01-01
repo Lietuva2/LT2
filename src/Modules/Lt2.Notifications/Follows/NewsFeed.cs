@@ -12,8 +12,8 @@ namespace Lt2.Notifications.Follows;
 /// phones. Nothing about anyone's side, and no log line.
 /// </summary>
 internal sealed class NewsFeed(
-    IDbContextFactory<NotificationsDb> contexts, IBillCatalogue bills, IPlannedAgenda agenda, ICommitteeAgenda committees, IRecordClosureFeed closures,
-    IBillProposals proposals, IProposalSupporters supporters, IMpResponseFeed responses, IMpDirectory mps, IMpLinks links,
+    IDbContextFactory<NotificationsDb> contexts, BillEvents events, ActiveBills active, IBillCatalogue bills, IRecordClosureFeed closures,
+    IBillProposals proposals, IProposalSupporters supporters, IMpDirectory mps, IMpLinks links,
     IOrganisationDirectory organisations, IPublicProfiles profiles, IMemberTexts texts, ICommentFeed comments, IBillInitiators initiators, IMpTextFeed mpTexts, IMpTags tags, IMemberTags memberTags, NewsSeenStore seenNews,
     TimeProvider clock) : INewsFeed
 {
@@ -27,7 +27,7 @@ internal sealed class NewsFeed(
         var news = new List<NewsItem>();
         if (reader.Numbers.Count > 0)
         {
-            news.AddRange(await OfBillsAsync(reader.Numbers, since, now, cancellationToken));
+            news.AddRange(await events.OfBillsAsync(reader.Numbers, since, now, cancellationToken));
         }
 
         news.AddRange(await TextsAsync(reader, since, now, cancellationToken));
@@ -43,13 +43,16 @@ internal sealed class NewsFeed(
         var ordered = FeedRules.Ordered(FeedRules.Once(news), since, now).ToList();
         var onlyNew = read.OnlyNew && before.Count > 0;
         var (shown, more) = BillFeed.Of(onlyNew ? ordered.Where(IsNew) : ordered, n => n.BillNumber, read.Take);
+        // The active bills come after the last of the person's own, and never among the unread.
+        var others = more || onlyNew ? [] : FeedRules.NotOwn(await active.NewestAsync(cancellationToken), reader.Numbers.Concat(shown.Select(b => b.BillNumber)), reader.Mp);
         // What only the shown news need is read for all of them at once.
-        var told = (await WithPeopleAsync(await WithProposalsAsync(shown.SelectMany(b => b.Items).ToList(), cancellationToken), reader.People, cancellationToken))
+        var told = (await WithPeopleAsync(await WithProposalsAsync(shown.Concat(others).SelectMany(b => b.Items).ToList(), cancellationToken), reader.People, cancellationToken))
             .ToLookup(n => n.BillNumber, StringComparer.OrdinalIgnoreCase);
         NewsItem Marked(NewsItem n) => n with { Unseen = NewsSeenRules.IsUnseen(n.Codes, seen.Keys.ToHashSet()), New = IsNew(n) };
         return new NewsPage(shown.Select(b => b with { Items = told[b.BillNumber].Select(Marked).ToList() }).ToList(), more, reader.FollowsAnything)
         {
             OfMp = reader.Mp is not null, Initiated = reader.Initiated, Marks = before.Count > 0, OnlyNew = onlyNew, Visit = visit,
+            Active = others.Select(b => b with { Items = told[b.BillNumber].ToList() }).ToList(),
         };
     }
 
@@ -90,7 +93,7 @@ internal sealed class NewsFeed(
     /// <summary>The texts that are news to the reader, one in as many ways as it is (<see cref="FeedRules.Once"/>).</summary>
     private async Task<List<NewsItem>> TextsAsync(Reader reader, DateTimeOffset since, DateTimeOffset now, CancellationToken ct)
     {
-        var news = (await ResponsesAsync(reader.Mp, reader.Numbers, reader.People, since, now, ct)).ToList();
+        var news = (await events.ResponsesAsync(reader.Mp, reader.Numbers, reader.People, since, now, ct)).ToList();
         news.AddRange(await StatementsAsync(reader.Follows[FollowKinds.Organisation].ToList(), reader.Initiated, since, ct));
         news.AddRange(await MembersAsync(reader.UserId, reader.Follows[FollowKinds.Member].ToList(), since, ct));
         news.AddRange((await comments.UnderArgumentsOfAsync(reader.UserId, since, ct))
@@ -101,35 +104,6 @@ internal sealed class NewsFeed(
             news.AddRange(await ToMpAsync(speaking, reader.UserId, reader.Made.Select(p => p.ProposalId).ToList(), since, ct));
         }
 
-        return news;
-    }
-
-    /// <summary>What the Seimas and its committees did with the followed bills, and the proposals registered to change them.</summary>
-    private async Task<List<NewsItem>> OfBillsAsync(List<string> numbers, DateTimeOffset since, DateTimeOffset now, CancellationToken ct)
-    {
-        var today = VilniusTime.DateOf(now);
-        var followed = numbers.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var news = (await bills.StageResultsAsync(numbers, since, ct))
-            .Select(v => new NewsItem(NewsKinds.Voted, v.HeldAt, v.BillNumber, new NewsTarget(NewsTargets.Vote, FollowRules.VotedKey(v.VoteId))) { Vote = v, Codes = [NewsCodes.Of(BillEventKinds.Voted, v.BillNumber, FollowRules.VotedKey(v.VoteId))] })
-            .ToList();
-        news.AddRange((await agenda.ForBillsAsync(numbers, ct)).Values
-            .Where(p => p.Since is not null && p.Date >= today)
-            .Select(p => new NewsItem(NewsKinds.Planned, p.Since!.Value, p.BillNumber, NewsTarget.Bill(p.BillNumber)) { Planned = p, Codes = [NewsCodes.Of(BillEventKinds.Planned, p.BillNumber, FollowRules.PlannedKey(p.Date))] }));
-        news.AddRange((await committees.NextForBillsAsync(numbers, today, ct)).Values
-            .Select(c => new NewsItem(NewsKinds.Committee, c.Since, c.BillNumber, NewsTarget.Bill(c.BillNumber)) { Committee = c, Codes = [NewsCodes.Of(BillEventKinds.Committee, c.BillNumber, FollowRules.CommitteeKey(c.Committee, c.Day))] }));
-        news.AddRange((await closures.ClosedAsync(since, now.AddSeconds(1), ct))
-            .Where(c => followed.Contains(c.BillNumber))
-            .Select(c => new NewsItem(NewsKinds.Closed, c.ClosedAt, c.BillNumber, NewsTarget.Bill(c.BillNumber)) { Closure = c, Codes = [NewsCodes.Of(BillEventKinds.Closed, c.BillNumber, FollowRules.ClosedKey(c.ClosedAt))] }));
-        news.AddRange((await proposals.ListedSinceAsync(since, ct))
-            .Where(p => followed.Contains(p.BillNumber) && FollowRules.ProposalIsNews(p.RegisteredOn, p.ListedAt))
-            .GroupBy(p => (p.BillNumber, Day: VilniusTime.DateOf(p.ListedAt)))
-            .Select(g => new NewsItem(NewsKinds.Proposals, g.Max(p => p.ListedAt), g.Key.BillNumber, NewsTarget.Bill(g.Key.BillNumber)) 
-            {
-                Count = g.Count(),
-                Codes = g.Select(p => NewsCodes.Of(BillEventKinds.NewProposals, p.BillNumber, FollowRules.ProposalsKey(p.ListedAt))).Distinct().ToList(),
-                // Named for the news shown (WithProposalsAsync).
-                Proposals = g.Select(p => new NamedProposal(p.Id, "", false)).ToList(),
-            }));
         return news;
     }
 
@@ -148,26 +122,6 @@ internal sealed class NewsFeed(
             Proposals = n.Proposals.Select(p => facts.GetValueOrDefault(p.Id)).Where(p => p?.Title is not null).Take(FeedRules.ProposalsNamed)
                 .Select(p => new NamedProposal(p!.Id, p.Title!, p.Source == DescriptionSources.Ai)).ToList(),
         }).ToList();
-    }
-
-    /// <summary>MPs' answers on the followed bills, and the followed MPs' on any; never those of the MP the person speaks for.</summary>
-    private async Task<IEnumerable<NewsItem>> ResponsesAsync(
-        long? own, List<string> numbers, HashSet<long> followed, DateTimeOffset since, DateTimeOffset now, CancellationToken ct)
-    {
-        if (numbers.Count == 0 && followed.Count == 0)
-        {
-            return [];
-        }
-
-        var onBills = numbers.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return (await responses.AnnouncedAsync(since, now.AddSeconds(1), ct))
-            .Where(r => r.SeimasPersonId != own && (onBills.Contains(r.BillNumber) || followed.Contains(r.SeimasPersonId)))
-            .Select(r => new NewsItem(NewsKinds.Response, r.AnnouncedAt, r.BillNumber, NewsTarget.Of(NewsTargets.Response, r.Id))
-            {
-                SeimasPersonId = r.SeimasPersonId,
-                // As the emails know it, and as the bill's page does.
-                Codes = [NewsCodes.Of(BillEventKinds.Response, r.BillNumber, FollowRules.ResponseKey(r.SeimasPersonId, r.AnnouncedAt)), NewsCodes.Text(r.Id)],
-            });
     }
 
     /// <summary>The positions of the followed organisations, and every organisation's on the bills the MP initiated.</summary>
@@ -302,6 +256,33 @@ internal static class FeedRules
             g => (g.MinBy(n => Telling.IndexOf(n.Kind))!.Kind, Proposals: g.Select(n => n.Proposals).FirstOrDefault(p => p.Count > 0)));
         return news.Where(n => !IsText(n) || told[n.Target].Kind == n.Kind)
             .Select(n => IsText(n) && told[n.Target].Proposals is { } named ? n with { Proposals = named } : n);
+    }
+
+    /// <summary>How many active bills stand under the person's own news.</summary>
+    public const int ActiveShown = 10;
+
+    /// <summary>
+    /// The open bills something happened on, in the order they are offered: those marked "Aktualus" first, then by the day of the newest thing, the newest
+    /// first, and within a day by how many take part, follow and argue. A bill that has ended is not among them.
+    /// </summary>
+    public static IReadOnlyList<BillFeedEntry<NewsItem>> Active(IReadOnlyList<NewsItem> newestFirst, IReadOnlyDictionary<string, OpenBill> open) =>
+        BillFeed.Of(newestFirst, n => n.BillNumber, int.MaxValue).Bills
+            .Where(b => open.ContainsKey(b.BillNumber) && b.Items.All(n => n.Kind != NewsKinds.Closed))
+            .OrderByDescending(b => open[b.BillNumber].BroadInterest)
+            .ThenByDescending(b => VilniusTime.DateOf(b.Items[0].At))
+            .ThenByDescending(b => open[b.BillNumber].Activity)
+            .ThenByDescending(b => b.Items[0].At)
+            .ThenBy(b => b.BillNumber, StringComparer.Ordinal)
+            .ToList();
+
+    /// <summary>The first of the active bills that are not the person's own in any way, without the answers of the MP they speak for.</summary>
+    public static IReadOnlyList<BillFeedEntry<NewsItem>> NotOwn(IReadOnlyList<BillFeedEntry<NewsItem>> active, IEnumerable<string> own, long? mp)
+    {
+        var theirs = own.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return active.Where(b => !theirs.Contains(b.BillNumber))
+            .Select(b => mp is null ? b : b with { Items = b.Items.Where(n => n.SeimasPersonId != mp).ToList() })
+            .Where(b => b.Items.Count > 0)
+            .Take(ActiveShown).ToList();
     }
 
     private static readonly List<string> Telling = [NewsKinds.Commented, NewsKinds.AnswerCommented, NewsKinds.Mentioned, NewsKinds.MpMentioned, NewsKinds.ProposalNamed, NewsKinds.Argument, NewsKinds.Comment];

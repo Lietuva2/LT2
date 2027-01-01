@@ -55,6 +55,9 @@ public static class NotificationsModule
         services.AddSingleton<IOfficeCopiesEnd, MpMail.OfficeCopiesEnd>();
         services.AddScoped<IFollows, Follows.FollowService>();
         services.AddScoped<Follows.NewsSeenStore>();
+        services.AddMemoryCache();
+        services.AddScoped<Follows.BillEvents>();
+        services.AddScoped<Follows.ActiveBills>();
         services.AddScoped<INewsFeed, Follows.NewsFeed>();
 
         // Design 8.34: phone notifications, offered only where the site has its push key.
