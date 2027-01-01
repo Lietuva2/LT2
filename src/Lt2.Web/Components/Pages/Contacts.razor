@@ -1,0 +1,26 @@
+@page "/kontaktai"
+@inject IStringLocalizer<ContactsText> T
+
+@* Design 8.37: who runs the site and how to reach them, a static page, the same for everyone. *@
+<PageTitle>@T["Title"] · Lietuva 2.0</PageTitle>
+<LinkPreview Title="@T["Title"]" Description="@T["Lead"]" />
+
+<section class="stack" aria-labelledby="contacts-title">
+    <h1 id="contacts-title">@T["Title"]</h1>
+    <p class="lead">@T["Lead"]</p>
+</section>
+
+<section class="sheet stack" aria-labelledby="contacts-operator">
+    <h2 id="contacts-operator">@OperatorDetails.Name</h2>
+    <dl class="facts" id="contacts-facts">
+        <dt>@T["Email"]</dt>
+        <dd><a href="mailto:@OperatorDetails.Email">@OperatorDetails.Email</a></dd>
+        <dt>@T["Director"]</dt>
+        <dd>@OperatorDetails.Director</dd>
+        <dt>@T["LegalCode"]</dt>
+        <dd class="num">@OperatorDetails.LegalCode</dd>
+        <dt>@T["Account"]</dt>
+        <dd class="num" id="contacts-account">@OperatorDetails.Account</dd>
+    </dl>
+    <p>@T["Recipient"] <a href="@Lt2.Api.Contracts.Pledges.PledgeRoutes.Page" id="contacts-support-link">@T["ToSupport"]</a></p>
+</section>

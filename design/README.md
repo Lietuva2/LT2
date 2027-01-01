@@ -61,6 +61,7 @@ that starts with it. Read the files a change touches, not the whole design.
 | [08.34-phone-notifications.md](08.34-phone-notifications.md) | Phone notifications: the site on a phone's home screen, what is told about followed bills and when, turning them on for a device, sending and privacy |
 | [08.35-my-activity.md](08.35-my-activity.md) | "Veikla": the news of what a member follows, what they did, what they follow |
 | [08.36-mentioning-people.md](08.36-mentioning-people.md) | Mentioning MPs and members with a public profile in an argument or a comment: the list, who may be found and how, the line under the text, what the mentioned person gets |
+| [08.37-contacts.md](08.37-contacts.md) | The contacts page: who runs the site, how to write to them, the account |
 | [09-hosting.md](09-hosting.md) | Hosting and operations: layout, environments, delivery, watching it, database connections |
 | [10-quality.md](10-quality.md) | Quality |
 | [12-decisions.md](12-decisions.md) | The owner's decisions that hold, by section |

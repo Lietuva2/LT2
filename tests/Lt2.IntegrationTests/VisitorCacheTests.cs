@@ -189,7 +189,7 @@ public sealed partial class VisitorCacheTests(DatabaseFixture database) : ApiTes
             ["/organizacijos"] = "/organizacijos", ["/o/{Slug}"] = $"/o/{organisation.Slug}", ["/nariai/{Id}"] = $"/nariai/{profileId}",
             ["/statistika"] = "/statistika", ["/suvestines"] = "/suvestines", ["/suvestines/{Date}"] = digest ?? "",
             ["/metodika"] = "/metodika", ["/seimo-duomenys"] = "/seimo-duomenys", ["/taisykles"] = "/taisykles", ["/privatumas"] = "/privatumas",
-            ["/moderavimo-taisykles"] = "/moderavimo-taisykles",
+            ["/moderavimo-taisykles"] = "/moderavimo-taisykles", ["/kontaktai"] = "/kontaktai",
         };
         paths.Keys.ShouldBe(VisitorCache.Pages, ignoreOrder: true, "every kept page is checked here");
 

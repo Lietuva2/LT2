@@ -171,6 +171,7 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
                 Regex.Count(page, "id=\"pledge-mine\"").ShouldBe(mine, when);
                 Regex.Count(page, "id=\"pledge-pay-change\"").ShouldBe(change, when);
                 page.Contains("id=\"pledge-gift-form\"", StringComparison.Ordinal).ShouldBe(gift, when);
+                page.Contains("LT71 3500 0100 0101 3860", StringComparison.Ordinal).ShouldBe(gift, when); // the account for a transfer
             }
 
             await ShouldShowAsync("open", 1, 1, 1, gift: true);
@@ -291,6 +292,8 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
             var page = await visitor.Client.GetStringAsync(PledgeRoutes.Page);
             page.ShouldNotContain("pledge-pay-code");
             page.ShouldNotContain("pledge-gift-form");
+            page.ShouldContain("LT71 3500 0100 0101 3860", customMessage: "a bank transfer needs no Paysera project");
+            page.ShouldNotContain("pledge-transfer-note", customMessage: "there is no \"Mokėti\" to point to");
             page.ShouldContain("data-share=\"/parama\"", customMessage: "\"Dalintis\" (design 8.11.5)");
         }
         finally
@@ -505,7 +508,7 @@ public sealed class PaymentTests(DatabaseFixture database) : ApiTest(database)
             Regex.IsMatch(page, "<section[^>]*id=\"pledge-pay-code\"[^>]*hidden").ShouldBeTrue("the email link's card shows only once its script fills the code in");
             page.ShouldContain("id=\"pledge-pay-plain-form\"", customMessage: "without script, a card in <noscript> asks for the code");
             page.ShouldContain("id=\"pledge-gift-form\"");
-            page.ShouldNotContain("pledge-transfer", Case.Sensitive, "no bank transfer (owner, 2026-12-05)");
+            page.ShouldContain("id=\"pledge-transfer-note\"", customMessage: "a bank transfer is not counted to a pledge");
             page.ShouldNotContain("id=\"pledge-returned\"");
 
             var back = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync(PledgeRoutes.Paid));

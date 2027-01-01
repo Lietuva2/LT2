@@ -52,18 +52,18 @@
   <data name="Terms.Provider" xml:space="preserve"><value>Kas teikia paslaugą</value></data>
   <data name="Terms.Provider.1" xml:space="preserve"><value>Kaip tvarkome jūsų duomenis, rašoma privatumo pranešime.</value></data>
   <data name="Terms.Provider.Fact1.Term" xml:space="preserve"><value>Paslaugos teikėjas</value></data>
-  <data name="Terms.Provider.Fact1.Value" xml:space="preserve"><value>[bus įrašyta]</value><comment>PLACEHOLDER (owner): the legal name, company code and address of the organisation that provides the service.</comment></data>
+  <data name="Terms.Provider.Fact1.Value" xml:space="preserve"><value>VšĮ LT2.0, juridinio asmens kodas 302692874, Pramonės pr. 5-22, LT-51381 Kaunas</value></data>
   <data name="Terms.Provider.Fact2.Term" xml:space="preserve"><value>Kontaktai</value></data>
-  <data name="Terms.Provider.Fact2.Value" xml:space="preserve"><value>[bus įrašyta]</value><comment>PLACEHOLDER (owner): the provider's contact address for questions about these terms.</comment></data>
+  <data name="Terms.Provider.Fact2.Value" xml:space="preserve"><value>info@lietuva2.lt</value></data>
 
   <data name="Privacy.PageTitle" xml:space="preserve"><value>Privatumo pranešimas · Lietuva 2.0</value></data>
   <data name="Privacy.Title" xml:space="preserve"><value>Privatumo pranešimas</value></data>
   <data name="Privacy.Lead" xml:space="preserve"><value>Kokius jūsų duomenis tvarkome, kodėl tai darome, kam juos perduodame, kiek laiko saugome ir kaip galite pasinaudoti savo teisėmis.</value></data>
   <data name="Privacy.Controller" xml:space="preserve"><value>Kas tvarko jūsų duomenis</value></data>
   <data name="Privacy.Controller.Fact1.Term" xml:space="preserve"><value>Duomenų valdytojas</value></data>
-  <data name="Privacy.Controller.Fact1.Value" xml:space="preserve"><value>[bus įrašyta]</value><comment>PLACEHOLDER (owner): the legal name of the organisation responsible for the data (the controller).</comment></data>
+  <data name="Privacy.Controller.Fact1.Value" xml:space="preserve"><value>VšĮ LT2.0</value></data>
   <data name="Privacy.Controller.Fact2.Term" xml:space="preserve"><value>Juridinio asmens kodas ir adresas</value></data>
-  <data name="Privacy.Controller.Fact2.Value" xml:space="preserve"><value>[bus įrašyta]</value><comment>PLACEHOLDER (owner): the controller's company code and registered address.</comment></data>
+  <data name="Privacy.Controller.Fact2.Value" xml:space="preserve"><value>302692874, Pramonės pr. 5-22, LT-51381 Kaunas</value></data>
   <data name="Privacy.Controller.Fact3.Term" xml:space="preserve"><value>Klausimai dėl duomenų</value></data>
   <data name="Privacy.Controller.Fact3.Value" xml:space="preserve"><value>[bus įrašyta]</value><comment>PLACEHOLDER (owner): the address (email) for data protection questions and requests; and a data protection officer, if one is appointed.</comment></data>
   <data name="Privacy.Data" xml:space="preserve"><value>Ką saugome ir kodėl</value></data>

@@ -267,6 +267,8 @@
   <data name="Menu.Terms.Line" xml:space="preserve"><value>Kam skirta paskyra ir ką galite su ja daryti.</value></data>
   <data name="Menu.Privacy" xml:space="preserve"><value>Privatumas</value></data>
   <data name="Menu.Privacy.Line" xml:space="preserve"><value>Kokius duomenis saugome, kodėl ir kiek laiko.</value></data>
+  <data name="Menu.Contacts" xml:space="preserve"><value>Kontaktai</value></data>
+  <data name="Menu.Contacts.Line" xml:space="preserve"><value>Kas kuria „Lietuva 2.0“ ir kaip su mumis susisiekti.</value></data>
   <data name="Menu.Organisations" xml:space="preserve"><value>Organizacijos</value></data>
   <data name="Menu.Organisations.Line" xml:space="preserve"><value>Organizacijos, viešai pasisakančios dėl projektų savo vardu.</value></data>
   <data name="Menu.Feedback" xml:space="preserve"><value>Atsiliepimai</value></data>
