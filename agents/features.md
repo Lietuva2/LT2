@@ -14,7 +14,7 @@ Read the part for the feature you change, after its design file ([design/README.
 | **Email rhythm** | How often a member's emails come, one delivery for every member email kind, the gathered email (design 8.24). |
 | **Comments** | "Komentarai" under arguments, statements and responses, "Sutinku", moderation, the argument author's notice in the rhythm; names link to public profiles (design 8.23, 8.25). |
 | **Summaries to MPs** | The MP's link (recognised at once, the take-over, the office) and the response (design 8.5); sending (8.19): `Digest:Sending`, review a day ahead, the real email, preferences without an account, the introduction letter, the suppression list; off by default. The followers' email about MPs' answers and known browsers for sign-in (8.20). |
-| **Pledges** | One campaign with a goal, optional milestones; payments through Paysera only (no bank details); members pledge at once, visitors with an emailed code; the two-part bar; closing emails the outcome and deletes the pledges (design 8.30). Admin page `/administravimas/parama`. |
+| **Pledges** | One campaign with a goal, optional milestones; pledges paid through Paysera only, support without one also by a bank transfer (the account on the page); members pledge at once, visitors with an emailed code; the two-part bar; closing emails the outcome and deletes the pledges (design 8.30). Admin page `/administravimas/parama`. |
 
 Voting with delegation is not designed; do not build towards it.
 
@@ -129,8 +129,11 @@ activation `AccountSecurity` reads the page again in place (`Navigation.Refresh(
 the rest of the header is the same for every member without a role apart from the antiforgery token (`NavigationTests`). A new staff screen goes on `StaffMenu`'s list. The footer, on
 every page (token pages from emails included), holds "Naršyti" (the menu's sections in its order, `MenuSections.Browse`, ids `foot-tab-…`, `foot-mps`, `foot-statistics`,
 nothing marked current; owner, 2026-11-19: no scrolling back to the top; the heading awaits a native read), "Apie"
-(Metodika, Moderavimo taisyklės, Naudojimo taisyklės, Privatumas), "Dalyvauti" (Organizacijos, Atsiliepimai), the theme
+(Metodika, Moderavimo taisyklės, Naudojimo taisyklės, Privatumas, Kontaktai), "Dalyvauti" (Organizacijos, Atsiliepimai), the theme
 switch and the trial line. `/metodika` is called "Metodika".
+
+**Contacts (design 8.37).** `/kontaktai` (`Components/Pages/Contacts.razor`) and the account on `/parama` (`#pledge-transfer`) read `OperatorDetails`;
+`LegalText.resx` repeats the name and code (`NavigationTests` compares them).
 
 **Terms of use (design 8.22.2).** `/taisykles` and `/privatumas` are static pages from `LegalText.resx` (drafts for the lawyer;
 "[bus įrašyta]" marks what the owner has not given). Registration has the required box "Sutinku su naudojimo taisyklėmis"

@@ -793,8 +793,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   an earlier campaign's pledge while another campaign is open (8.30.2, owner, 2026-12-22).
 - A signed-in member's support without a pledge is linked to the account for that campaign: once paid it hides the strip
   and counts for "Rėmėjas"; a new campaign shows the strip again (2026-12-05).
-- Payments go through Paysera only: no bank details on the page or in the emails, no "Paremti banko pavedimu"; the
-  emails carry the code and the Paysera link (2026-12-05).
+- A pledge is paid through Paysera only: no bank details in the emails, which carry the code and the Paysera link
+  (2026-12-05). `/parama` shows the account for support without a pledge by a bank transfer (2027-01-01).
 - Payments go through Paysera's Checkout (OAuth and signed webhooks), not the Classic WebToPay of the old platform;
   bank links only, cards later; the pay button shows from the start; monthly pledgers get a monthly email
   (2026-12-05).

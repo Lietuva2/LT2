@@ -32,7 +32,7 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
     private static readonly string[] FooterLinks =
     [
         "/darbotvarke", "/seimas/balsavimai", "/seimo-nariai", "/suvestines", "/statistika",
-        "/metodika", "/seimo-duomenys", "/moderavimo-taisykles", "/taisykles", "/privatumas", "/organizacijos", "/atsiliepimai", "/parama",
+        "/metodika", "/seimo-duomenys", "/moderavimo-taisykles", "/taisykles", "/privatumas", "/kontaktai", "/organizacijos", "/atsiliepimai", "/parama",
     ];
 
     private static string FooterOf(string html)
@@ -371,7 +371,7 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
         links.Select(l => l.Path).ShouldBe(
         [
             "/darbotvarke", "/seimas/balsavimai", "/seimo-nariai", "/suvestines", "/statistika", "/veikla", "/paskyra",
-            "/metodika", "/seimo-duomenys", "/moderavimo-taisykles", "/taisykles", "/privatumas", "/organizacijos", "/atsiliepimai", "/parama",
+            "/metodika", "/seimo-duomenys", "/moderavimo-taisykles", "/taisykles", "/privatumas", "/kontaktai", "/organizacijos", "/atsiliepimai", "/parama",
         ]);
         links.Select(l => l.Path).Where(p => p is not ("/veikla" or "/paskyra")).ShouldBe(FooterLinks, "the footer's links, a member's two items besides");
         links.ShouldContain(("/seimo-nariai", "Seimo nariai", "Kiekvieno Seimo nario pareigos, balsavimai ir atsakymai."));
@@ -493,7 +493,31 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
         html.ShouldContain($">{title}</h1>");
         html.ShouldContain($"Versija {version}, galioja nuo {version}.");
         html.ShouldContain(part);
-        html.ShouldContain("[bus įrašyta]", customMessage: "what the owner has not given yet is marked, not invented");
+        html.ShouldContain("302692874", customMessage: "who is responsible");
+        html.Contains("[bus įrašyta]", StringComparison.Ordinal).ShouldBe(path == "/privatumas", "what the owner has not given yet is marked, not invented");
+    }
+
+    /// <summary>Design 8.37; the terms and the privacy notice name the same organisation in their own text.</summary>
+    [Fact]
+    public async Task The_contacts_page_says_who_runs_the_site_and_the_legal_texts_say_the_same()
+    {
+        using var visitor = NewBrowser();
+        var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/kontaktai"));
+
+        html.ShouldContain("<title>Kontaktai · Lietuva 2.0</title>");
+        html.ShouldContain("href=\"mailto:info@lietuva2.lt\"");
+        foreach (var detail in (string[])["VšĮ LT2.0", "302692874", "Donatas Šimelis", "LT71 3500 0100 0101 3860"])
+        {
+            html.ShouldContain(detail);
+        }
+
+        html.ShouldNotContain("Pramonės", Case.Sensitive, "the address is in the terms and the privacy notice only (owner, 2027-01-01)");
+        foreach (var path in (string[])["/taisykles", "/privatumas"])
+        {
+            var legal = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync(path));
+            legal.ShouldContain("<dd>VšĮ LT2.0", customMessage: path);
+            legal.ShouldContain("302692874, Pramonės pr. 5-22, LT-51381 Kaunas", customMessage: path);
+        }
     }
 
     [Fact]

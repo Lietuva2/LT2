@@ -268,12 +268,13 @@
         </noscript>
     }
 
-    @if (campaign.PaysOnline && (campaign.Outcome != CampaignOutcomes.NotReached || _giftPosted))
+    @if (campaign.Outcome != CampaignOutcomes.NotReached || (campaign.PaysOnline && _giftPosted))
     {
         @* Design 8.30.3: giving without a pledge, a card of its own under the pledges, shown (owner, 2026-12-02) but after an
-           unreached closing, when nothing is taken, through Paysera only (8.30.5; owner, 2026-12-05: no bank transfer). A gift
-           posted from a page shown before that closing has the form on the page to reach it, with the refusal. *@
-        @GiftCard()
+           unreached closing, when nothing is taken: through Paysera where it is offered (8.30.5), and by a bank transfer
+           (owner, 2027-01-01). A gift posted from a page shown before that closing has the form on the page to reach it,
+           with the refusal. *@
+        @GiftCard(campaign)
     }
 }
 
@@ -765,21 +766,43 @@
         </details>
     };
 
-    /// <summary>Giving without a pledge through Paysera (design 8.30.3, 8.30.5), and that the money stays with the VšĮ whatever the outcome.</summary>
-    private RenderFragment GiftCard() => __builder =>
+    /// <summary>
+    /// Giving without a pledge (design 8.30.3): through Paysera where it is offered (8.30.5), or by a bank transfer, which no
+    /// pledge is credited with; and that the money stays with the VšĮ whatever the outcome.
+    /// </summary>
+    private RenderFragment GiftCard(PledgeCampaignResponse campaign) => __builder =>
     {
         <section class="sheet stack stack--tight" aria-labelledby="pledge-gift-title" id="pledge-gift">
             <h2 id="pledge-gift-title">@T["Gift.Title"]</h2>
-            <EditForm Model="Gift" FormName="pledge-gift" OnSubmit="GiftAsync" class="stack stack--tight" id="pledge-gift-form">
-                <div class="field @(_errorAt == "gift" ? "field--error" : "")">
-                    <label for="pledge-gift-euros">@T["Gift.Sum"]</label>
-                    <InputNumber id="pledge-gift-euros" class="input input--sum" min="1" max="@PledgeLimits.AmountMax" step="1" @bind-Value="Gift!.Euros" />
-                </div>
-                @Error("gift")
-                <div class="row">
-                    <button type="submit" class="btn" id="pledge-gift-submit">@T["Gift.Pay"]</button>
-                </div>
-            </EditForm>
+            @if (campaign.PaysOnline)
+            {
+                <EditForm Model="Gift" FormName="pledge-gift" OnSubmit="GiftAsync" class="stack stack--tight" id="pledge-gift-form">
+                    <div class="field @(_errorAt == "gift" ? "field--error" : "")">
+                        <label for="pledge-gift-euros">@T["Gift.Sum"]</label>
+                        <InputNumber id="pledge-gift-euros" class="input input--sum" min="1" max="@PledgeLimits.AmountMax" step="1" @bind-Value="Gift!.Euros" />
+                    </div>
+                    @Error("gift")
+                    <div class="row">
+                        <button type="submit" class="btn" id="pledge-gift-submit">@T["Gift.Pay"]</button>
+                    </div>
+                </EditForm>
+            }
+            @if (campaign.Outcome != CampaignOutcomes.NotReached)
+            {
+                <h3 id="pledge-transfer-title">@T["Transfer.Title"]</h3>
+                <dl class="facts" id="pledge-transfer" aria-labelledby="pledge-transfer-title">
+                    <dt>@T["Transfer.To"]</dt>
+                    <dd>@OperatorDetails.Name</dd>
+                    <dt>@T["Transfer.Account"]</dt>
+                    <dd class="num">@OperatorDetails.Account</dd>
+                    <dt>@T["Transfer.Purpose"]</dt>
+                    <dd>@T["Transfer.PurposeText"]</dd>
+                </dl>
+                @if (campaign.PaysOnline)
+                {
+                    <p class="small" id="pledge-transfer-note">@T["Transfer.NotPledge"]</p>
+                }
+            }
             <p class="small" id="pledge-gift-note">@T["Gift.Note"]</p>
         </section>
     };

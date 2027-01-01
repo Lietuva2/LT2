@@ -193,8 +193,8 @@ the line above the bubble on a phone.
   rule of arguments (public when prepared).
 - An office member sets their own frequency in any session; one one-click stop route is shared.
 
-**8.22 Terms and storage.** The facts marked "[bus įrašyta]" in the terms and the privacy notice: the controller and
-its contacts, the provider's details, the email, server and backup providers, the inspectorate's contacts, where other
+**8.22 Terms and storage.** The facts marked "[bus įrašyta]" in the privacy notice: where questions about
+the data go, the email, server and backup providers, the inspectorate's contacts, where other
 requests go. The terms' `Terms.Summaries.1` ("argumentai, kuriuos daugiausia žmonių pažymėjo „Man svarbu“") is
 slightly off, since only counted marks choose the arguments; changing it is a new terms version (8.22.2), not made (also
 for the lawyer).
@@ -522,6 +522,8 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.21: the menu's "Moderavimas": "Laukia peržiūros" and "Administravimas" (`PageText` `Nav.Queues`, `Nav.Administration`), and the
   account tabs' short word on a phone, "Saugumas"; the tabs "Organizacijos" and "Pranešimai" (`UiText` `Parts.Organisations`, `Parts.Notices`);
   the item "Veikla" (`UiText` `Menu.Activity*`).
+- 8.37, 8.30.3: the contacts page (`ContactsText`, `UiText` `Menu.Contacts*`) and "Banko pavedimu" on `/parama` (`PledgeText`
+  `Transfer.*`).
 - 8.36: mentioning people: the list's groups, the link and the search under the writing box, "Paminėta:", "Paminėtas žmogus tai matys savo naujienose, jei turi
   paskyrą." (`AppealUi` `Named.*`), the refusals (`ProblemText` `mention.*`, `mp-mention.*`, `member-mention.*`, `ValidationMessages` `PersonMentions.*`), "Leisti mane paminėti kitų tekstuose" with
   its hint, the consent's sentence and the text on switching the profile off (`UiText` `PublicProfile.Mentions*`, `.Consent`, `.OffText`), the privacy notice's sentence (`LegalText` `Privacy.Data.Fact12`) and the methodology's sentence on it (`AppealText` `Method.Comments.1`); the line in MPs' summaries

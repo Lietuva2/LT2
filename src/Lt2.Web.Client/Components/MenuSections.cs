@@ -30,6 +30,7 @@ public static class MenuSections
         new("moderation-rules", "/moderavimo-taisykles", "ModerationRules", MenuPlace.FooterAbout),
         new("terms", "/taisykles", "Terms", MenuPlace.FooterAbout),
         new("privacy", "/privatumas", "Privacy", MenuPlace.FooterAbout),
+        new("contacts", "/kontaktai", "Contacts", MenuPlace.FooterAbout),
         new("organisations", "/organizacijos", "Organisations", MenuPlace.FooterTakePart),
         new("feedback", "/atsiliepimai", "Feedback", MenuPlace.FooterTakePart),
         new("support", "/parama", "Support", MenuPlace.FooterTakePart),
