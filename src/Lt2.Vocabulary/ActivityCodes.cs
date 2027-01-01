@@ -45,6 +45,9 @@ public static class NewsKinds
 
     /// <summary>An argument or a comment names a proposal made by the MP the member speaks for.</summary>
     public const string ProposalNamed = "proposal-named";
+
+    /// <summary>An argument or a comment mentions the MP the member speaks for (design 8.36).</summary>
+    public const string MpMentioned = "mp-mentioned";
 }
 
 /// <summary>

@@ -335,6 +335,24 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
             others.ShouldNotContain("Jūsų inicijuotas");
             Entries(others, "news-answer-commented-").Concat(Entries(others, "news-own-proposal-")).Concat(Entries(others, "news-proposal-named-")).ShouldBeEmpty();
 
+            // A mention of the MP is told once, with the proposal the text names; the office member's own is news to the MP alone.
+            async Task<Guid> MentionAsync(TestBrowser writer, string text, params Guid[] proposals)
+            {
+                using var response = await writer.PostAsync(CommentRoutes.ThreadOf("reason", argument), new CommentRequest { Text = text, ProposalIds = proposals, MpSlugs = [mp.Slug] });
+                response.StatusCode.ShouldBe(HttpStatusCode.Created, await response.Content.ReadAsStringAsync());
+                return (await response.ReadAsync<CommentCreatedResponse>()).Id;
+            }
+
+            var mention = await MentionAsync(author, "Ar Vytautas Klevinskas jį dar tobulins?", Id(1));
+            var ownMention = await MentionAsync(office, "Dirbu su Seimo nariu.");
+            html = await PageAsync(mp.Browser, News);
+            Entries(html, "news-").Count(e => e.EndsWith($"{mention:N}", StringComparison.Ordinal)).ShouldBe(1);
+            var mentioned = Entry(html, $"news-mp-mentioned-{mention:N}");
+            mentioned.ShouldContain("Jus paminėjo");
+            mentioned.ShouldContain("„Mažesnis tarifas parduodant šeimos verslą“</a>");
+            Entries(html, "news-").ShouldContain($"news-mp-mentioned-{ownMention:N}");
+            Entries(await PageAsync(office, News), "news-").ShouldNotContain($"news-mp-mentioned-{ownMention:N}");
+
             await moderator.ActOnCommentAsync(CommentRoutes.Hide, named);
             (await PageAsync(mp.Browser, News)).ShouldNotContain("Šis pasiūlymas padėtų šeimoms.");
         }
