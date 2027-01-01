@@ -61,7 +61,7 @@ internal sealed class ClosedNotices(IDbContextFactory<NotificationsDb> contexts,
             var bill = Bill(facts, e.BillNumber);
             foreach (var f in followers[e.BillNumber])
             {
-                if (FollowRules.IsRecipient(f.CreatedAt, e.FirstSeen, closure.ClosedAt) && pass.Tells(f.UserId, e.FirstSeen, Switch))
+                if (FollowRules.IsRecipient(f.CreatedAt, e.FirstSeen, closure.ClosedAt) && pass.Tells(f.UserId, e, Switch))
                 {
                     due.Add(new DueNotice(f.UserId, e.FirstSeen, to => OutboxMessage.Create(MessageKinds.FollowClosedEmail, new FollowClosedEmail(
                         to.To, bill.Number, bill.Title, closure.Reason, closure.DecidedOn, closure.SourceUrl, FollowEvents.BillPath(bill.Number),

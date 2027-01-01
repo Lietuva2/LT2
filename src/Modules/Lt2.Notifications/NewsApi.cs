@@ -21,6 +21,17 @@ public sealed record NewsTarget(string Kind, string Id)
 /// <param name="At">When it happened, or when the site first had it.</param>
 public sealed record NewsItem(string Kind, DateTimeOffset At, string BillNumber, NewsTarget Target)
 {
+    /// <summary>What the page tells the server was seen (design 8.35.4): a text's own code, or one for each event the news gathers.</summary>
+    public IReadOnlyList<Guid> Codes { get => codes ?? [Lt2.Notifications.Follows.NewsCodes.Text(Target.TextId)]; init => codes = value; }
+
+    private readonly IReadOnlyList<Guid>? codes;
+
+    /// <summary>It has not stood on the person's screen yet, or not all of it.</summary>
+    public bool Unseen { get; init; }
+
+    /// <summary>It is marked "Nauja": unseen, by someone who has seen other news.</summary>
+    public bool New { get; init; }
+
     public PlannedDate? Planned { get; init; }
 
     public BillCommitteeDay? Committee { get; init; }
@@ -77,4 +88,7 @@ public interface INewsFeed
 {
     /// <summary>The last 30 days' news of what the member follows, writes about and supports, by bill: the <paramref name="take"/> bills with the newest.</summary>
     Task<NewsPage> OfMemberAsync(Guid userId, int take, CancellationToken cancellationToken);
+
+    /// <summary>These stood on the member's screen (design 8.35.4), by their <see cref="NewsItem.Codes"/>; kept 30 days.</summary>
+    Task SeenAsync(Guid userId, IReadOnlyCollection<Guid> codes, CancellationToken cancellationToken);
 }

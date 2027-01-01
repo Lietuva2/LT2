@@ -1,14 +1,16 @@
 @inject Formats F
 @inject IStringLocalizer<ActivityText> T
+@inject IStringLocalizer<Lt2.Web.Client.Appeals.AppealUi> L
 @inject TimeProvider Clock
 
 @* One thing in a bill's entry (design 8.35): what happened, a link to the thing itself where it has a place of its own, the Seimas's stage and
    the day, with the time of what a person wrote or did; then what there is to it. *@
-<li class="feed__event" id="@Id" data-target="@Target" data-stays="@(MayGo ? null : "")">
+<li class="feed__event" id="@Id" data-target="@Target" data-stays="@(MayGo ? null : "")" data-news="@Unseen">
     <p class="feed__head"><span class="feed__what">@if (Href is null)
         {<b>@Head</b>}
         else
-        {<a href="@Href">@Head</a>}@(Stage is null ? null : " · " + F.Stage(Stage))</span> <span class="feed__when num">@When</span></p>
+        {<a href="@Href">@Head</a>}@(Stage is null ? null : " · " + F.Stage(Stage))</span> <span class="feed__when num">@When</span>@(New ? " " : null)@if (New)
+        {<span class="tag tag--brand tag--new">@L["News.Tag"]</span>}</p>
     @ChildContent
 </li>
 
@@ -33,6 +35,12 @@
 
     /// <summary>A comment's row, which goes when the comment is deleted or hidden in another row (CommentBubble, lt2.css).</summary>
     [Parameter] public bool MayGo { get; set; }
+
+    /// <summary>The codes to tell the server once it has stood on the screen (design 8.35.4, NewsSeen.razor); null when there is nothing to tell.</summary>
+    [Parameter] public string? Unseen { get; set; }
+
+    /// <summary>"Nauja": the person has not seen it yet.</summary>
+    [Parameter] public bool New { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 

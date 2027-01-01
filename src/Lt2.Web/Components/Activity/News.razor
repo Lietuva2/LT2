@@ -3,6 +3,7 @@
 @using Lt2.Vocabulary
 @inherits ActivityPageBase
 @inject IStringLocalizer<ActivityText> T
+@inject Lt2.Web.Services.Islands Islands
 
 @* "Naujienos" of "Veikla" (design 8.35.1): what happened in the last 30 days to what the person follows, under their arguments and to
    the proposals they support. Server-rendered, read afresh each time, readable without JavaScript;
@@ -19,9 +20,10 @@
         }
         else
         {
-            <ActivityFeed Id="news-feed" Prefix="news" Bills="view.Bills">
+            <ActivityFeed Id="news-feed" Prefix="news" Bills="view.Bills" IsNew="e => e.Item.New">
                 <NewsEntryView Entry="context" Moderator="view.Moderator" @key="context.ElementId" />
             </ActivityFeed>
+            <Lt2.Web.Client.Activity.NewsSeen Id="news-feed" @rendermode="Islands.Mode" />
             <Lt2.Web.Client.Components.ShowMore Id="news-more" Controls="news-feed" Href="@More(AccountScreens.Activity, view.More)" />
             @if (view.Bills.SelectMany(b => b.Items).Any(e => e.Item.Proposal is { ByAi: true } || e.Item.Proposals.Any(p => p.ByAi)))
             {

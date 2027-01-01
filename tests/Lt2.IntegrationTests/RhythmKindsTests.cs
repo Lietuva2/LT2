@@ -118,6 +118,37 @@ public sealed class RhythmKindsTests(DatabaseFixture database) : ApiTest(databas
         }
     }
 
+    /// <summary>Design 8.35.4: a comment and a followed member's text seen in "Naujienos" are in no email; a comment written later is.</summary>
+    [Fact]
+    public async Task What_was_seen_in_the_news_is_left_out_of_the_morning_email()
+    {
+        var (email, _, own, _, browsers) = await ArrangeAsync(NoticeFrequencies.Daily);
+        try
+        {
+            var follower = (TestBrowser)browsers[1];
+            var codes = System.Text.RegularExpressions.Regex.Matches(await follower.Client.GetStringAsync("/veikla", TestContext.Current.CancellationToken), "data-news=\"([^\"]+)\"")
+                .Select(m => Guid.Parse(m.Groups[1].Value)).ToList();
+            codes.Count.ShouldBe(2);
+            using (var seen = await follower.PostAsync(Lt2.Api.Contracts.ApiRoutes.Me.NewsSeen, new Lt2.Api.Contracts.Me.NewsSeenRequest { Codes = codes }))
+            {
+                seen.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            }
+
+            var later = await ((TestBrowser)browsers[2]).CommentOkAsync("reason", own, "Slaptas vėlesnis komentaras.");
+            await RunAtAsync(_started.AddMinutes(5));
+            await RunAtAsync(VilniusTime.StartOf(VilniusTime.DateOf(_started.AddMinutes(5)).AddDays(1)).AddHours(8).AddMinutes(30));
+            var (kind, notice) = (await MailAsync(email)).ShouldHaveSingleItem();
+            kind.ShouldBe(MessageKinds.CommentNoticeEmail, "the later comment alone, as the email it always is");
+            notice.GetProperty("arguments").EnumerateArray().ShouldHaveSingleItem().GetProperty("path").GetString().ShouldBe(Lt2.Vocabulary.BillTextLinks.ToComment(Bill, later));
+        }
+        finally
+        {
+            browsers.ForEach(b => b.Dispose());
+            await Database.FreeBillAsync(Bill);
+            await Database.ForgetEventsAsync(Bill);
+        }
+    }
+
     [Fact]
     public async Task Iš_karto_tells_both_in_the_runs_one_email()
     {

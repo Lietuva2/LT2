@@ -101,6 +101,7 @@ public static class DatabaseRoles
         "notify.mailbox_refusal_run", // design 8.19.6: per stream, the mailbox refusals in a row since its last send; no address
         "notify.pulse", "notify.alert", // design 9.4: when each repeated work last went well, and what each alert says; no address
         "notify.alert_receiver", // design 9.4: which alerts a moderator's or an administrator's account gets
+        "notify.news_seen", // design 8.35.4: what stood on a member's screen, for that member alone
         "notify.member_mail_token", // design 8.24.1: the members' stop links, by hash, beside their accounts
         "notify.push_device", "notify.push_message", // design 8.34: the browsers members turned notifications on in, and what waits to go to them
         "notify.introduction_letter", "notify.mp_email_pref", "notify.mp_mail_token", "notify.suppression",

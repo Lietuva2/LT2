@@ -59,7 +59,7 @@ internal sealed class VotedNotices(IDbContextFactory<NotificationsDb> contexts, 
             }
 
             told.Add((e, vote, followers[e.BillNumber]
-                .Where(f => FollowRules.IsRecipient(f.CreatedAt, e.FirstSeen, vote.HeldAt) && pass.Tells(f.UserId, e.FirstSeen, Switch))
+                .Where(f => FollowRules.IsRecipient(f.CreatedAt, e.FirstSeen, vote.HeldAt) && pass.Tells(f.UserId, e, Switch))
                 .Select(f => f.UserId)
                 .Distinct()
                 .ToList()));

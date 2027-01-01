@@ -68,6 +68,9 @@ internal sealed class NoticePass(Pass which, DateTimeOffset? cut, TimeOnly morni
 {
     private static readonly NoticeSetting Defaults = new();
 
+    private readonly HashSet<(Guid UserId, Guid Code)> seenNews = [];
+    private IReadOnlyList<Guid> told = [];
+
     public Pass Which => which;
 
     public DateTimeOffset Now => run.Now;
@@ -84,9 +87,31 @@ internal sealed class NoticePass(Pass which, DateTimeOffset? cut, TimeOnly morni
     /// <summary>The run's database context, in the delivery's transaction; a kind marks its events here.</summary>
     public NotificationsDb Db => db;
 
-    /// <summary>Reads the switches and choices of those of <paramref name="userIds"/> the run has not read yet.</summary>
+    /// <summary>The events the kind tells in this pass: <see cref="KnowAsync"/> then reads which of them each person has seen in "Naujienos" (design 8.35.4).</summary>
+    public void Telling(IEnumerable<BillEvent> events) => told = events.Select(NewsCodes.Of).Distinct().ToList();
+
+    /// <summary>Reads which of <paramref name="codes"/> (<see cref="NewsCodes"/>) the people have seen in "Naujienos".</summary>
+    public async Task KnowSeenAsync(IReadOnlyCollection<Guid> userIds, IReadOnlyCollection<Guid> codes, CancellationToken cancellationToken)
+    {
+        if (userIds.Count == 0 || codes.Count == 0)
+        {
+            return;
+        }
+
+        foreach (var s in await db.NewsSeen.AsNoTracking().Where(s => userIds.Contains(s.UserId) && codes.Contains(s.Code)).Select(s => new { s.UserId, s.Code }).ToListAsync(cancellationToken))
+        {
+            seenNews.Add((s.UserId, s.Code));
+        }
+    }
+
+    /// <summary>The person has seen it in "Naujienos", so neither an email nor a phone tells it (design 8.35.4).</summary>
+    public bool HasSeen(Guid userId, Guid code) => seenNews.Contains((userId, code));
+
+    /// <summary>Reads the switches and choices of those of <paramref name="userIds"/> the run has not read yet, and what of the pass's news they have seen.</summary>
     public async Task KnowAsync(IEnumerable<Guid> userIds, CancellationToken cancellationToken)
     {
+        userIds = userIds.Distinct().ToList();
+        await KnowSeenAsync((List<Guid>)userIds, told, cancellationToken);
         if (which == Pass.Phone)
         {
             // Most people have no phone turned on: only the others' switches are read.
@@ -142,6 +167,13 @@ internal sealed class NoticePass(Pass which, DateTimeOffset? cut, TimeOnly morni
         return which == Pass.Phone
             ? PhonesOf(userId, choices).Any(p => PushRules.Tells(p.AddedAt, seen))
             : choices.Email(Setting(userId) ?? Defaults) && RhythmRules.Serves(which, ChoiceOf(userId, seen));
+    }
+
+    /// <summary>The same for an event as a whole: nobody is told what they have seen in "Naujienos" (design 8.35.4).</summary>
+    public bool Tells(Guid userId, BillEvent e, NoticeSwitch choices)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        return !HasSeen(userId, NewsCodes.Of(e)) && Tells(userId, e.FirstSeen, choices);
     }
 
     /// <summary>

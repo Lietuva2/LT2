@@ -2088,6 +2088,7 @@ main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
 .feed__head b, .feed__head a { color: var(--ink); font-weight: 700; }
 .feed__when { white-space: nowrap; }
 .feed__what::after { content: " ·"; }
+.feed__head .tag--new { margin: 0; }
 /* The line over it says it is the Seimas's. */
 .feed .tl-block--seimas > .label { display: none; }
 .feed .said { margin-block-start: var(--sp-1); }
@@ -2099,8 +2100,11 @@ main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
 .feed__date { align-items: baseline; }
 .feed__date b { font: 800 var(--fs-4)/1 var(--font-display); }
 @media (min-width: 40rem) {
-  .feed__head { display: flex; justify-content: space-between; gap: var(--sp-4); }
+  .feed__head { display: flex; align-items: baseline; gap: var(--sp-3); }
+  .feed__what { flex: 1; }
   .feed__what::after { content: none; }
+  /* Before the day there, so the days stay one under another. */
+  .feed__when { order: 1; }
 }
 @media (min-width: 54.01rem) {
   .feed__item { grid-template-columns: minmax(0, 38rem) minmax(0, 17rem); grid-template-rows: auto 1fr; justify-content: space-between; column-gap: var(--sp-5); }

@@ -60,7 +60,7 @@ internal sealed class MemberNotices(
             var bill = Bill(facts, e.BillNumber);
             foreach (var f in followers[author.ProfileId])
             {
-                if (FollowRules.IsMemberArgumentRecipient(f.UserId, author.UserId, f.CreatedAt, e.FirstSeen, argument.PublishedAt) && pass.Tells(f.UserId, e.FirstSeen, Switch))
+                if (FollowRules.IsMemberArgumentRecipient(f.UserId, author.UserId, f.CreatedAt, e.FirstSeen, argument.PublishedAt) && pass.Tells(f.UserId, e, Switch))
                 {
                     due.Add(new DueNotice(f.UserId, e.FirstSeen, to => OutboxMessage.Create(MessageKinds.FollowMemberEmail, new FollowMemberEmail(
                         to.To, author.DisplayName, bill.Number, bill.Title,

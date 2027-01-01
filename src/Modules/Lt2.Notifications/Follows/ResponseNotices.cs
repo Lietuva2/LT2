@@ -87,7 +87,7 @@ internal sealed class ResponseNotices(
             {
                 foreach (var (device, tells) in pass.ReadersOf(f.UserId, Switch))
                 {
-                    var mine = shown.Where(s => FollowRules.IsRecipient(f.CreatedAt, s.Event.FirstSeen, null) && tells(s.Event.FirstSeen)).ToList();
+                    var mine = shown.Where(s => FollowRules.IsRecipient(f.CreatedAt, s.Event.FirstSeen, null) && tells(s.Event.FirstSeen) && !pass.HasSeen(f.UserId, NewsCodes.Of(s.Event))).ToList();
                     var told = FollowRules.ResponsesFor(f.CreatedAt, speaksFor.TryGetValue(f.UserId, out var mp) ? mp : null, mine.Select(s => s.Response));
                     if (told.Count == 0)
                     {

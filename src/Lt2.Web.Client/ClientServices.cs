@@ -39,6 +39,7 @@ public static class ClientServices
         services.AddScoped<Lt2.Api.Contracts.Parliament.ICommitteeEntryApi, HttpCommitteeEntryApi>();
         services.AddScoped<Lt2.Api.Contracts.Comments.ICommentModerationApi, HttpCommentModerationApi>();
         services.AddScoped<IMyBillsApi, HttpMyBillsApi>();
+        services.AddScoped<IMyNewsApi, HttpMyNewsApi>();
         services.AddScoped<Lt2.Api.Contracts.Analytics.IAnalyticsApi, HttpAnalyticsApi>();
         services.AddSingleton<Lt2.Api.Contracts.Appeals.IAppealsApi, HttpAppealsApi>();
         services.AddSingleton<Lt2.Api.Contracts.Appeals.IModerationApi, HttpModerationApi>();
