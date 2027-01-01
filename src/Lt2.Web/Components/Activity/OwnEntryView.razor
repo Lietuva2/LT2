@@ -7,7 +7,7 @@
 @* One thing the person did (design 8.35.2), as it stands, a text with its numbers and its comments to open. A text waiting for a moderator or hidden by one says so and has no link: it is not
    on the bill's page for others. *@
 <ActivityRow Id="@Entry.ElementId" Head="@Head" Time="Item.At" Number="@Item.BillNumber" Title="@Entry.BillTitle" Href="@Href" BroadInterest="Entry.BroadInterest"
-             Record="@(Item.Kind == OwnActivityKinds.Side ? Entry.Record : null)">
+             Record="@(Item.Kind == OwnActivityKinds.Side ? Entry.Record : null)" MayGo="OnComment && Status is null">
     @if (Item.Kind == OwnActivityKinds.Proposal)
     {
         <p><a href="@BillTextLinks.ToProposal(Item.BillNumber, Item.Id)">@(Entry.ProposalTitle ?? T["Own.ProposalLink"])</a></p>

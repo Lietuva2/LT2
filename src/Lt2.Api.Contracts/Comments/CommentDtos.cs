@@ -152,11 +152,10 @@ public sealed record CommentTargetVoiceResponse(string Kind, Guid TargetId, stri
 
 /// <summary>
 /// The caller's own answer about a bill's comments (design 8.23.6, never cached): what they may delete, what they wrote, what
-/// they agreed with, whether they ever agreed (the first "Sutinku" asks), their voices, a writing restriction, whether the
+/// they agreed with, their voices, a writing restriction, whether the
 /// account is an MP's own, and the ceiling per text (0 = none) with how many shown comments they have under each target.
 /// </summary>
 public sealed record MyCommentsResponse(
-    bool AgreedBefore,
     bool Restricted,
     bool MpAccount,
     IReadOnlyList<Guid> Deletable,
@@ -188,6 +187,13 @@ public sealed record CommentRequest
 }
 
 public sealed record CommentCreatedResponse(Guid Id);
+
+/// <summary>"Sutinku" on a comment (design 8.23.10).</summary>
+public sealed record AgreementRequest
+{
+    /// <summary>The person was told that their name will be seen, and agreed: needed while they have no "Sutinku" anywhere.</summary>
+    public bool NameShown { get; init; }
+}
 
 /// <summary>What a comment is about, for the moderators: the target's text and its name, and whether it is shown.</summary>
 public sealed record CommentContextResponse(string Kind, Guid TargetId, string? Text, string? AuthorName, string? OrganisationName, MpResponderResponse? Mp, bool Shown);
@@ -245,7 +251,11 @@ public interface ICommentsApi
     Task<ApiResult> EditAsync(Guid id, CommentRequest request, CancellationToken cancellationToken = default) =>
         throw BrowserOnly.Write<ICommentsApi>();
 
-    Task<ApiResult> AgreeAsync(Guid id, CancellationToken cancellationToken = default) =>
+    /// <summary>
+    /// "Sutinku". A person who has none anywhere is refused (<see cref="Lt2.Vocabulary.AgreementCodes.NameUnconfirmed"/>) until the request says
+    /// they know that their name will be seen.
+    /// </summary>
+    Task<ApiResult> AgreeAsync(Guid id, AgreementRequest request, CancellationToken cancellationToken = default) =>
         throw BrowserOnly.Write<ICommentsApi>();
 
     Task<ApiResult> RemoveAgreementAsync(Guid id, CancellationToken cancellationToken = default) =>

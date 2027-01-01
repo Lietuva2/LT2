@@ -1199,6 +1199,7 @@
   <data name="Comments.NoName" xml:space="preserve"><value>Lietuva 2.0 dalyvis</value></data>
   <data name="Comments.Mark.Organisation" xml:space="preserve"><value>Organizacija</value></data>
   <data name="Comments.Mark.Mp" xml:space="preserve"><value>Seimo narys arba jo biuras</value></data>
+  <data name="Comments.Gone" xml:space="preserve"><value>Šio komentaro nebėra.</value></data>
   <data name="Comments.Agree" xml:space="preserve"><value>Sutinku</value></data>
   <data name="Comments.Agree.Count" xml:space="preserve"><value>Sutinku · {0}</value></data>
   <data name="Comments.Agree.Hint" xml:space="preserve"><value>Jūsų vardas bus matomas</value></data>

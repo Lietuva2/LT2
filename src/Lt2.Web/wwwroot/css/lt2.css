@@ -2093,8 +2093,9 @@ main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
 /* A text's row of actions (design 8.35.3) has no "⋯", so "Komentarai" keeps its word on a phone too, on the bubble's left edge. */
 .feed .discuss__word { position: static; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; }
 .feed .act > .discuss:first-child { margin-inline-start: calc(0px - var(--sp-1)); }
-/* A comment deleted or hidden from another row (CommentBubble.razor): its row goes, and its day when it stood there alone. */
-.feed__item:has(.feed__gone), .tl-day:has(> .tl-items > .feed__item:only-child .feed__gone) { display: none; }
+/* A comment deleted or hidden from another row (CommentBubble.razor, .feed__there until then): its row goes, unless something is half written in
+   it (.feed__held, CommentThread.razor), and so does a day with nothing left. */
+.feed__item:has(.feed__gone):not(:has(.feed__held)), .tl-day:has(.feed__gone):not(:has([data-stays], .feed__there, .feed__held)) { display: none; }
 .part-box { position: relative; font-size: var(--fs-1); }
 .part-box > summary {
   display: flex; align-items: center; gap: var(--sp-1); list-style: none; cursor: pointer; font-weight: 700; background: var(--sheet);

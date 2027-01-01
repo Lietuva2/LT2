@@ -4,7 +4,7 @@
 @* One thing of "Mano veikla" in the look of every list's row (design 8.35; lt2.css, "The timeline"): what happened, then the bill's number,
    stage and mark as the lists' tags, the bill's readable title as the link, what was written or done under it, and the numbers in the side
    column, each block under the word that says whose they are. A thing without numbers takes the whole row. *@
-<li class="tl-item feed__item" id="@Id" data-target="@Target">
+<li class="tl-item feed__item" id="@Id" data-target="@Target" data-stays="@(MayGo ? null : "")">
     <div class="tl-item__main">
         <span class="row">
             <span class="feed__head"><b>@Head</b>@if (Time is { } at)
@@ -84,6 +84,9 @@
 
     /// <summary>What follows the numbers on a narrow screen and stands beside them, under the title, on a wide one (<c>.feed__after</c>).</summary>
     [Parameter] public RenderFragment? After { get; set; }
+
+    /// <summary>A comment's row, which goes when the comment is deleted or hidden in another row (CommentBubble, lt2.css).</summary>
+    [Parameter] public bool MayGo { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 

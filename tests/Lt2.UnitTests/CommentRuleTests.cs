@@ -128,6 +128,13 @@ public sealed class CommentRuleTests
     }
 
     [Theory]
+    [InlineData(false, false, "agreement.name-unconfirmed")]
+    [InlineData(false, true, null)]
+    [InlineData(true, false, null)]
+    public void The_first_Sutinku_anywhere_needs_the_persons_word_that_their_name_will_be_seen(bool agreesElsewhere, bool confirmed, string? refusal) =>
+        CommentRules.CheckNameShown(agreesElsewhere, confirmed).ShouldBe(refusal);
+
+    [Theory]
     [InlineData("published", true, false, true)]
     [InlineData("hidden", true, false, false)]
     [InlineData("published", false, false, false)]

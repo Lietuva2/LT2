@@ -180,7 +180,7 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
             Mark(row).ShouldBe(("button", "false", "Sutinku"));
             row.ShouldContain($"id=\"discussion-news-commented-{comment:N}-{argument:N}\"");
             row.ShouldContain("Komentarai</span> <span class=\"num\">(1)</span>", customMessage: "the others of its discussion");
-            (await author.SendAsync(HttpMethod.Put, CommentRoutes.AgreementOf(comment))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await author.SendAsync(HttpMethod.Put, CommentRoutes.AgreementOf(comment), new AgreementRequest { NameShown = true })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             Mark(Entry(await PageAsync(author, News), $"news-commented-{comment:N}")).ShouldBe(("button", "true", "Sutinku · 1"));
             Entry(html, Entries(html, "news-response-").ShouldHaveSingleItem()).ShouldContain("class=\"discuss\"");
 

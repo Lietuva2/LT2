@@ -65,6 +65,9 @@
     /// <summary>After an action, with its confirmation: the page or the list reloads.</summary>
     [Parameter] public EventCallback<string> OnDone { get; set; }
 
+    /// <summary>The comment was hidden, before <see cref="OnDone"/>.</summary>
+    [Parameter] public EventCallback OnHidden { get; set; }
+
     private string Key => IdPrefix + Id.ToString("N");
 
     /// <summary>In the order shown: the main one first, hiding set apart at the end (owner, 2026-11-17).</summary>
@@ -102,6 +105,11 @@
         if (!Succeeded(result, "statement"))
         {
             return;
+        }
+
+        if (action == "hide")
+        {
+            await OnHidden.InvokeAsync();
         }
 
         var done = L["Comments.Mod.Done." + action].Value;

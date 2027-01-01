@@ -60,8 +60,8 @@ internal static class CommentEndpoints
             .WithValidation<CommentRequest>().RequireRateLimiting(RateLimitPolicies.WriteComment)
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
 
-        api.MapPut(ApiEndpoints.Relative(CommentRoutes.Agreement), async (HttpContext http, Guid id, ClaimsPrincipal user, IComments comments, ErrorMapper errors, CancellationToken ct) =>
-                Marked(http, await comments.AgreeAsync(user.UserId()!.Value, id, ct), errors))
+        api.MapPut(ApiEndpoints.Relative(CommentRoutes.Agreement), async (HttpContext http, Guid id, AgreementRequest request, ClaimsPrincipal user, IComments comments, ErrorMapper errors, CancellationToken ct) =>
+                Marked(http, await comments.AgreeAsync(user.UserId()!.Value, id, request.NameShown, ct), errors))
             .WithName("AgreeWithComment").WithTags("Comments").RequireAuthorization(Policies.Member).RequireRateLimiting(RateLimitPolicies.Participation)
             .Produces(StatusCodes.Status204NoContent).ProducesProblem(StatusCodes.Status403Forbidden).ProducesProblem(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status409Conflict);
 

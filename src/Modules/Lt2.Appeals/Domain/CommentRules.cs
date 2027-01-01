@@ -104,6 +104,10 @@ internal static class CommentRules
     public static string? CheckAgreement(bool wroteIt, bool isMpAccount, bool billOpen) =>
         isMpAccount ? "mp.takes-no-part" : wroteIt ? "agreement.own-comment" : !billOpen ? "comment.bill-not-open" : null;
 
+    /// <summary>The first "Sutinku" anywhere publishes the person's name, so it needs their word that they know (design 8.23.10).</summary>
+    public static string? CheckNameShown(bool agreesElsewhere, bool confirmed) =>
+        agreesElsewhere || confirmed ? null : AgreementCodes.NameUnconfirmed;
+
     /// <summary>
     /// Whether a comment is shown on its bill's page (design 8.23.7): it is published, its target is shown and the bill's record is
     /// not hidden. Deleted ones are not rows any more.

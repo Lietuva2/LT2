@@ -4,7 +4,6 @@
 @inherits InteractiveBase<AppealUi>
 @implements IDisposable
 @inject IAppealsApi Appeals
-@inject ICommentsApi Comments
 @inject MyBillState BillState
 @inject CommentState CommentState
 @inject MyAgendaState Agenda
@@ -14,7 +13,7 @@
    comment's row are those of the text it stands under: comments are one level. The server gives the numbers and the reader's own mark with
    the page, so the row asks nothing until something in it is pressed. *@
 <div class="act" id="@(Place)-actions">
-    @if (MarkOn is not null)
+    @if (MarkOn is not null && !_gone)
     {
         @if (Own is null)
         {
@@ -36,12 +35,12 @@
     {
         <p class="act__panel small mark-note" id="@(Place)-mark-note">@note</p>
     }
-    @if (_confirming)
+    @if (_confirming && !_gone)
     {
         @* Design 8.23.10: what becomes public is said before the first "Sutinku". *@
         <div class="act__panel row note note--quiet" role="group" aria-label="@L["Comments.Agree"]" id="@(Place)-confirm">
             <p class="small">@L["Comments.Agree.Confirm"]</p>
-            <button class="btn" type="button" id="@(Place)-confirm-yes" disabled="@Locked" @onclick="() => RunAsync(AgreeAsync)">@L["Comments.Agree"]</button>
+            <button class="btn" type="button" id="@(Place)-confirm-yes" disabled="@Locked" @onclick="() => RunAsync(() => AgreeAsync(nameShown: true))">@L["Comments.Agree"]</button>
             <button class="btn btn--plain" type="button" disabled="@Locked" @onclick="() => (_confirming, _refocus) = (false, true)">@L["Cancel"]</button>
         </div>
     }
@@ -64,6 +63,9 @@
     private bool _counted;
     private string? _asks;
     private (int, OwnMark?) _read;
+
+    /// <summary>The comment was deleted or hidden meanwhile: nothing to agree with.</summary>
+    private bool _gone;
 
     /// <summary>The row's element id, before every id here.</summary>
     [Parameter, EditorRequired] public string Place { get; set; } = "";
@@ -112,6 +114,11 @@
 
     protected override void OnInitialized()
     {
+        if (RendererInfo.IsInteractive && OnComment)
+        {
+            CommentState.Reread += OnReread;
+        }
+
         if (RendererInfo.IsInteractive && Own is not null)
         {
             CommentState.Changed += OnCommentsChanged;
@@ -121,6 +128,7 @@
 
     public void Dispose()
     {
+        CommentState.Reread -= OnReread;
         CommentState.Changed -= OnCommentsChanged;
         Agenda.Changed -= OnSidesChanged;
     }
@@ -237,29 +245,35 @@
             return;
         }
 
-        if (await CommentState.MineAsync(Number) is not { } mine)
-        {
-            // Not read: whether the name would become public for the first time is not known, so nothing is sent.
-            (Message, _refocus) = (L["Error.Network"], true);
-            return;
-        }
-
-        if (!mine.AgreedBefore)
-        {
-            // The first "Sutinku" anywhere asks first that the name will be visible (design 8.23.10).
-            (_confirming, _refocus) = (true, true);
-            return;
-        }
-
-        await AgreeAsync();
+        await AgreeAsync(nameShown: false);
     }
 
-    private async Task AgreeAsync()
+    private async Task AgreeAsync(bool nameShown)
     {
-        if (Succeeded(await Comments.AgreeAsync(MarkOn!.Value)))
+        _refocus = true;
+        var result = await CommentState.AgreeAsync(MarkOn!.Value, nameShown);
+        if (result.Problem?.Code == Lt2.Vocabulary.AgreementCodes.NameUnconfirmed)
+        {
+            // The first "Sutinku" anywhere asks first that the name will be visible (design 8.23.10).
+            _confirming = true;
+        }
+        else if (Succeeded(result))
         {
             _confirming = false;
             AgreementSaved(given: true);
+        }
+    }
+
+    private void OnReread(CommentsReread read)
+    {
+        var gone = read.Gone.Contains(MarkOn!.Value) || (_gone && read.Thread.Items.All(c => c.Id != MarkOn));
+        if (gone != _gone)
+        {
+            _ = InvokeAsync(() =>
+            {
+                _gone = gone;
+                StateHasChanged();
+            });
         }
     }
 

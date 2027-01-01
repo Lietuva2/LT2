@@ -15,7 +15,7 @@
    the row of actions it has on the bill's page (design 8.35.3). *@
 <ActivityRow Id="@Entry.ElementId" Target="@Item.Target.Kind" Head="@Head" Time="@(Entry.Text is null ? null : Item.At)" Number="@Item.BillNumber"
              Title="@Entry.BillTitle" Href="@Href" Stage="@Stage" BroadInterest="Entry.BroadInterest"
-             Record="@(AboutBill ? Entry.Record : null)" Asks="@(Item.Kind is NewsKinds.Planned or NewsKinds.Committee)" Reader="Entry.Reader" Side="Facts" After="Mps">
+             Record="@(AboutBill ? Entry.Record : null)" Asks="@(Item.Kind is NewsKinds.Planned or NewsKinds.Committee)" Reader="Entry.Reader" Side="Facts" After="Mps" MayGo="@(Entry.Text is not null && Item.Target.Kind == NewsTargets.Comment)">
     @switch (Item.Kind)
     {
         case NewsKinds.Planned when Item.Planned is { } plan:

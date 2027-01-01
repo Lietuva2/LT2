@@ -24,7 +24,7 @@
 <details class="discuss" id="discussion-@Key" open="@(Open || ShowsNew)" @ontoggle="ToggledAsync">
     <summary class="act__item discuss__toggle" id="discussion-summary-@Key" aria-controls="discussion-panel-@Key"><Icon Name="chat" /><span class="discuss__word">@L["Comments.Title"]</span>@if (ShownCount > 0) {@(" ")<span class="num">(@Display.Number(ShownCount))</span>}</summary>
 </details>
-<div class="discuss__panel comments stack stack--tight" id="discussion-panel-@Key">
+<div class="discuss__panel comments stack stack--tight @(_held ? "feed__held" : null)" id="discussion-panel-@Key">
     @if (_newUnread is not null && MissesNew)
     {
         @* Design 8.16.7: "Rodyti tik naujus" opened this discussion for a comment that could not be read; each discussion says its own. *@
@@ -167,7 +167,7 @@
                             @if (moderated is not null && _moderating == c.Id)
                             {
                                 <div class="act__panel sheet sheet--quiet moderate" id="@id-moderation">
-                                    <CommentModerationActions Id="c.Id" Status="@moderated.Status" Reported="moderated.Reports.Count > 0" IdPrefix="@($"{Place}page-")" OnDone="ReloadAsync" />
+                                    <CommentModerationActions Id="c.Id" Status="@moderated.Status" Reported="moderated.Reports.Count > 0" IdPrefix="@($"{Place}page-")" OnHidden="() => Gone(c.Id)" OnDone="ReloadAsync" />
                                 </div>
                             }
                         </div>
@@ -231,8 +231,17 @@
     /// <summary>This discussion changed something itself and reads what it shows on its own.</summary>
     private bool _reloading;
 
-    /// <summary>Counts the readings of the discussion after an action, so a late answer does not replace a later one's.</summary>
-    private int _reads;
+    /// <summary>The place in the order (<see cref="CommentState.Ask"/>) of the answer shown here.</summary>
+    private int _shownAs;
+
+    /// <summary>
+    /// The comment whose row this stands in is gone while something was half written here: the row stays, with what is written and what
+    /// comes of it, until the page is read anew (lt2.css, .feed__held).
+    /// </summary>
+    private bool _held;
+
+    /// <summary>The comment whose row this stands in was deleted or hidden: it is not one of the discussion's any more.</summary>
+    private bool _aboveGone;
 
     /// <summary>How many comments another row says the discussion has, until the page is read again.</summary>
     private int? _told;
@@ -298,7 +307,7 @@
     private int ShownCount => OthersOf(_thread?.Count ?? _told ?? Count);
 
     /// <summary>A discussion's comments without the one whose row it stands in.</summary>
-    private int OthersOf(int count) => Math.Max(0, count - (InRow && Marked is not null ? 1 : 0));
+    private int OthersOf(int count) => Math.Max(0, count - (InRow && Marked is not null && !_aboveGone ? 1 : 0));
 
     /// <summary>The comments to list: under a comment's own row of the news, the others.</summary>
     private IReadOnlyList<CommentResponse> Listed(CommentThreadResponse thread) =>
@@ -362,18 +371,32 @@
         BillState.NewsChanged -= OnNewsChanged;
     }
 
-    /// <summary>The same discussion in another row has another number of comments now; one not opened yet says it too.</summary>
+    /// <summary>The same discussion is known from another row: shown here so too, and one not opened yet says its number of comments.</summary>
     private void OnReread(CommentsReread read)
     {
-        if (InRow && _thread is null && read.Thread.TargetId == TargetId)
+        if (read.Thread.TargetId != TargetId)
         {
-            _ = InvokeAsync(() =>
-            {
-                _told = read.Thread.Count;
-                StateHasChanged();
-            });
+            return;
         }
+
+        _ = InvokeAsync(() =>
+        {
+            if (InRow && Marked is { } above)
+            {
+                _aboveGone = read.Gone.Contains(above) || (_aboveGone && read.Thread.Items.All(c => c.Id != above));
+                _held |= _aboveGone && HalfWritten;
+            }
+
+            _told = read.Thread.Count;
+            _thread = _thread is { } shown ? read.Over(shown) : null;
+            StateHasChanged();
+        });
     }
+
+    /// <summary>Something the person would lose with the row; an empty box that opened by itself is not.</summary>
+    private bool HalfWritten =>
+        (_writing && (!string.IsNullOrWhiteSpace(_text) || _proposals.Count > 0))
+        || _thread?.Items.Any(c => c.Id == _editingComment || c.Id == _reporting || c.Id == _moderating) == true;
 
     /// <summary>
     /// "Rodyti tik naujus" is on and this discussion holds a comment new to the reader (design 8.11.8): it is rendered open, as a
@@ -409,12 +432,8 @@
                 try
                 {
                     var all = Math.Max(_thread?.Count ?? Count, Asked ?? 0);
-                    var read = await StartReadAsync(() => Comments.GetThreadAsync(Kind, TargetId, all > 0 ? all : null));
-                    if (Succeeded(read))
-                    {
-                        _thread = read.Value;
-                    }
-                    else
+                    var read = await StartReadAsync(() => ReadAsync(all));
+                    if (!Succeeded(read))
                     {
                         // Said in the discussion, not in the floating note, which shows one at a time.
                         (_newUnread, Message) = (Message, null);
@@ -442,21 +461,48 @@
             return;
         }
 
-        var reread = InRow && !_reloading;
+        // One more than there were, where all were shown: the same discussion may be open in another row, where something was written.
+        int? shown = InRow && !_reloading && _thread is { } open ? open.Items.Count + (open.Items.Count < open.Count ? 0 : 1) : null;
         _ = InvokeAsync(async () =>
         {
             _mine = await State.MineAsync(Number);
-            if (reread && _thread is { } thread)
+            if (shown is { } count)
             {
-                // The same discussion may be open in another row, where something was written, deleted or agreed with.
-                var read = ++_reads;
-                var now = await SharedRead.QuietAsync(async () => (await Comments.GetThreadAsync(Kind, TargetId, thread.Items.Count + (thread.Items.Count < thread.Count ? 0 : 1))).Value);
-                _thread = read == _reads ? now ?? _thread : _thread;
+                await ReadQuietlyAsync(count);
             }
 
             StateHasChanged();
         });
     }
+
+    /// <summary>
+    /// Reads the discussion, at least <paramref name="shown"/> comments and never fewer than stand here, and tells the page's other rows. An
+    /// answer that comes after something later is known, here or there, is not used: it is asked again, unless a later one of this
+    /// discussion's own stands here already.
+    /// </summary>
+    private async Task<ApiResult<CommentThreadResponse>> ReadAsync(int shown)
+    {
+        while (true)
+        {
+            var number = State.Ask();
+            var here = _thread?.Items.Count ?? 0;
+            var asked = Math.Max(shown, here);
+            var read = await Comments.GetThreadAsync(Kind, TargetId, asked > 0 ? asked : null);
+            if (read.Value is not { } thread || number < _shownAs)
+            {
+                return read;
+            }
+
+            if ((_thread?.Items.Count ?? 0) <= Math.Max(asked, CommentLimits.First) && State.Tell(number, _thread, thread))
+            {
+                (_thread, _shownAs) = (thread, number);
+                return read;
+            }
+        }
+    }
+
+    /// <summary>As <see cref="ReadAsync"/>, after an action that succeeded: one that fails leaves what is shown.</summary>
+    private Task ReadQuietlyAsync(int shown) => SharedRead.QuietAsync(async () => (await ReadAsync(shown)).Value);
 
     /// <summary>
     /// A target whose comments were not rendered (an argument revealed by "show all") reads them when the person first opens its
@@ -472,15 +518,14 @@
         _loading = true;
         await RunAsync(async () =>
         {
-            var read = await Comments.GetThreadAsync(Kind, TargetId, Asked);
-            if (Succeeded(read))
+            if (_signedIn && _mine is null)
             {
-                if (_signedIn && _mine is null)
-                {
-                    await ReadOwnAsync();
-                }
+                // First, so the comments come with what the person may do with them.
+                await ReadOwnAsync();
+            }
 
-                _thread = read.Value;
+            if (Succeeded(await ReadAsync(Asked ?? 0)))
+            {
                 if (InRow && Listed(_thread!).Count == 0 && MayWrite(_thread!))
                 {
                     // Nothing to read: the box at once, instead of one more press.
@@ -506,19 +551,26 @@
     /// </summary>
     private Task MoreAsync() => RunAsync(async () =>
     {
-        if (_thread is not { } shown)
+        CommentThreadResponse shown, next;
+        int number;
+        do
         {
-            return;
-        }
+            if (_thread is not { } now)
+            {
+                return;
+            }
 
-        var cursor = shown.NextCursor ?? shown.Items.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        var page = await Comments.GetThreadAsync(Kind, TargetId, CommentLimits.Step, cursor);
-        if (!Succeeded(page))
-        {
-            return;
-        }
+            (shown, number) = (now, State.Ask());
+            var page = await Comments.GetThreadAsync(Kind, TargetId, CommentLimits.Step, now.NextCursor ?? now.Items.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (!Succeeded(page))
+            {
+                return;
+            }
 
-        var next = page.Value!;
+            next = page.Value!;
+        }
+        while (State.Late(TargetId, number)); // changed in another row meanwhile: from where the shown ones end now
+
         var known = shown.Items.Select(i => i.Id).ToHashSet();
         var added = next.Items.Where(i => known.Add(i.Id)).ToList();
         _thread = next with
@@ -888,6 +940,14 @@
             return;
         }
 
+        if (_thread is { } shown)
+        {
+            // Saved: shown so in every row, whether or not the discussion can be read again.
+            var (text, proposals) = (_editText.Trim(), _editProposals);
+            _thread = shown with { Items = shown.Items.Select(c => c.Id == id ? c with { Text = text, Proposals = proposals } : c).ToList() };
+            State.Know(_thread);
+        }
+
         CancelEditing();
         Info = L["Comments.Edited"];
         await ReloadCoreAsync(all: false);
@@ -896,24 +956,13 @@
 
     private Task AgreeAsync(Guid id, bool agreed) => RunAsync(async () =>
     {
-        if (!agreed)
+        var result = agreed ? await State.RemoveAgreementAsync(id) : await State.AgreeAsync(id, nameShown: false);
+        if (result.Problem?.Code == Lt2.Vocabulary.AgreementCodes.NameUnconfirmed)
         {
-            // As it is now, not as this discussion last read it: the caller's only "Sutinku" may have been taken back on another bill.
-            if (await State.MineAsync(Number) is not { } mine)
-            {
-                Message = L["Error.Network"];
-                return;
-            }
-
-            if (!mine.AgreedBefore)
-            {
-                // The first "Sutinku" anywhere asks first that the name will be visible (design 8.23.10).
-                _confirming = id;
-                return;
-            }
+            // The first "Sutinku" anywhere asks first that the name will be visible (design 8.23.10).
+            _confirming = id;
         }
-
-        if (Succeeded(agreed ? await State.RemoveAgreementAsync(id) : await Comments.AgreeAsync(id)))
+        else if (Succeeded(result))
         {
             await ReloadCoreAsync(all: false);
         }
@@ -921,7 +970,7 @@
 
     private Task AgreeConfirmedAsync(Guid id) => RunAsync(async () =>
     {
-        if (Succeeded(await Comments.AgreeAsync(id)))
+        if (Succeeded(await State.AgreeAsync(id, nameShown: true)))
         {
             _confirming = null;
             await ReloadCoreAsync(all: false);
@@ -937,10 +986,28 @@
         }
 
         _deleting = null;
+        Gone(id);
         Info = L["Comments.Deleted"];
         await ReloadCoreAsync(all: false);
         Named(named);
     });
+
+    /// <summary>
+    /// The server confirmed that the comment is deleted or hidden: it goes from every row at once, and is counted out once, whether or not
+    /// the discussion can be read again.
+    /// </summary>
+    private void Gone(Guid id)
+    {
+        if (_thread is { } shown)
+        {
+            if (shown.Items.Any(c => c.Id == id))
+            {
+                _thread = shown with { Items = shown.Items.Where(c => c.Id != id).ToList(), Count = shown.Count - 1, NextCursor = null };
+            }
+
+            State.Know(_thread, id);
+        }
+    }
 
     /// <summary>After a moderator's action: the thread and the answers again.</summary>
     private Task ReloadAsync(string? done) => ReloadCoreAsync(all: false);
@@ -948,17 +1015,11 @@
     /// <summary>Reads the thread and the caller's answer again, keeping as many comments shown (all, after writing one).</summary>
     private async Task ReloadCoreAsync(bool all)
     {
-        var shown = all ? (_thread?.Count ?? 0) + 1 : _thread?.Items.Count;
+        var shown = all ? (_thread?.Count ?? 0) + 1 : 0;
         _reloading = true;
         State.Forget(Number);
         _reloading = false;
-        var read = ++_reads;
-        if ((await Comments.GetThreadAsync(Kind, TargetId, shown is > 0 ? shown : null)).Value is { } thread)
-        {
-            var before = _thread;
-            _thread = read == _reads ? thread : _thread;
-            State.Tell(before, thread);
-        }
+        await ReadQuietlyAsync(shown);
 
         if (_signedIn)
         {

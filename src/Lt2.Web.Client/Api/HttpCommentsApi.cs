@@ -28,8 +28,8 @@ internal sealed class HttpCommentsApi(ApiHttp http) : ICommentsApi
     public Task<ApiResult> EditAsync(Guid id, CommentRequest request, CancellationToken cancellationToken = default) =>
         http.SendAsync(HttpMethod.Put, CommentRoutes.OneOf(id), request, cancellationToken);
 
-    public Task<ApiResult> AgreeAsync(Guid id, CancellationToken cancellationToken = default) =>
-        http.SendAsync(HttpMethod.Put, CommentRoutes.AgreementOf(id), null, cancellationToken);
+    public Task<ApiResult> AgreeAsync(Guid id, AgreementRequest request, CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Put, CommentRoutes.AgreementOf(id), request, cancellationToken);
 
     public Task<ApiResult> RemoveAgreementAsync(Guid id, CancellationToken cancellationToken = default) =>
         http.SendAsync(HttpMethod.Delete, CommentRoutes.AgreementOf(id), null, cancellationToken);

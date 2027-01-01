@@ -63,7 +63,7 @@ public sealed class CommentThreadTests : BunitContext
         AddAuthorization().SetAuthorized("ruta.mockute@pavyzdys.test");
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
         _comments.On("GetMineAsync", ApiResult<MyCommentsResponse>.Ok(new MyCommentsResponse(
-            true, false, false, [PersonComment, OrganisationComment], [PersonComment, OrganisationComment], [], [], 0, new Dictionary<Guid, int>()) { Editable = [PersonComment] }));
+            false, false, [PersonComment, OrganisationComment], [PersonComment, OrganisationComment], [], [], 0, new Dictionary<Guid, int>()) { Editable = [PersonComment] }));
         var thread = RenderThread();
 
         var person = CommentLimits.ElementId(PersonComment);
@@ -97,7 +97,7 @@ public sealed class CommentThreadTests : BunitContext
         AddAuthorization().SetAuthorized("atstovas@pavyzdys.test");
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
         _comments.On("GetMineAsync", ApiResult<MyCommentsResponse>.Ok(new MyCommentsResponse(
-            true, false, false, [], [], [], [], 0, new Dictionary<Guid, int>()) { Own = [OrganisationComment] }));
+            false, false, [], [], [], [], 0, new Dictionary<Guid, int>()) { Own = [OrganisationComment] }));
         var thread = RenderThread();
         var organisation = CommentLimits.ElementId(OrganisationComment);
         var person = CommentLimits.ElementId(PersonComment);
@@ -120,7 +120,7 @@ public sealed class CommentThreadTests : BunitContext
         AddAuthorization().SetAuthorized("ruta.mockute@pavyzdys.test");
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
         _comments.On("GetMineAsync", ApiResult<MyCommentsResponse>.Ok(new MyCommentsResponse(
-            true, false, false, [], [], [], [], 0, new Dictionary<Guid, int>())
+            false, false, [], [], [], [], 0, new Dictionary<Guid, int>())
         {
             Hidden = [new MyHiddenCommentResponse(hidden, "reason", Target, "Paslėptas komentaras.", DateTimeOffset.UnixEpoch, "Asmens duomenys.")],
         }));
@@ -226,14 +226,15 @@ public sealed class CommentThreadTests : BunitContext
     {
         AddAuthorization().SetAuthorized("ruta.mockute@pavyzdys.test");
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
-        _comments.On("GetMineAsync", ApiResult<MyCommentsResponse>.Ok(new(false, false, false, [PersonComment], [PersonComment], [], [], 0, new Dictionary<Guid, int>())));
+        _comments.On("GetMineAsync", ApiResult<MyCommentsResponse>.Ok(new(false, false, [PersonComment], [PersonComment], [], [], 0, new Dictionary<Guid, int>())));
         var thread = RenderThread();
 
         thread.FindAll($"#{CommentLimits.ElementId(PersonComment)}-agree").ShouldBeEmpty("not on one's own comment");
         thread.Find($"#{CommentLimits.ElementId(PersonComment)}-delete").TextContent.ShouldBe("Ištrinti");
+        _comments.On("AgreeAsync", ApiResult.Fail(new ApiProblem { Status = 409, Code = "agreement.name-unconfirmed" }));
         thread.Find($"#{CommentLimits.ElementId(OrganisationComment)}-agree").Click();
         thread.Find($"#{CommentLimits.ElementId(OrganisationComment)}-confirm").TextContent.ShouldContain("Jūsų vardas bus matomas prie šio komentaro.");
-        _comments.Calls.ShouldNotContain("AgreeAsync", "nothing is sent before the confirmation");
+        thread.Find($"#{CommentLimits.ElementId(OrganisationComment)}-agree").GetAttribute("aria-pressed").ShouldBe("false");
     }
 
     /// <summary>
@@ -245,7 +246,7 @@ public sealed class CommentThreadTests : BunitContext
     {
         AddAuthorization().SetAuthorized("ruta.mockute@pavyzdys.test");
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
-        _comments.On("GetMineAsync", ApiResult<MyCommentsResponse>.Ok(new(true, false, false, [], [], [OrganisationComment], [], 0, new Dictionary<Guid, int>())));
+        _comments.On("GetMineAsync", ApiResult<MyCommentsResponse>.Ok(new(false, false, [], [], [OrganisationComment], [], 0, new Dictionary<Guid, int>())));
         var thread = RenderThread();
 
         var agreed = thread.Find($"#{CommentLimits.ElementId(OrganisationComment)}-agree");
@@ -283,7 +284,7 @@ public sealed class CommentThreadTests : BunitContext
     {
         AddAuthorization().SetAuthorized("atstovas@pavyzdys.test");
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
-        _comments.On("GetMineAsync", ApiResult<MyCommentsResponse>.Ok(new(true, false, false, [], [], [], [new CommentTargetVoiceResponse("reason", Target, "organisation", null)], 0, new Dictionary<Guid, int>())));
+        _comments.On("GetMineAsync", ApiResult<MyCommentsResponse>.Ok(new(false, false, [], [], [], [new CommentTargetVoiceResponse("reason", Target, "organisation", null)], 0, new Dictionary<Guid, int>())));
         var thread = RenderThread();
 
         thread.Find($"#comments-write-{Target:N}").Click();
@@ -368,7 +369,7 @@ public sealed class CommentThreadTests : BunitContext
     {
         AddAuthorization().SetAuthorized("ruta.mockute@pavyzdys.test");
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
-        _comments.On("GetMineAsync", ApiResult<MyCommentsResponse>.Ok(new(true, false, false, [PersonComment], [PersonComment], [], [], 0, new Dictionary<Guid, int>())));
+        _comments.On("GetMineAsync", ApiResult<MyCommentsResponse>.Ok(new(false, false, [PersonComment], [PersonComment], [], [], 0, new Dictionary<Guid, int>())));
         var readOnly = Thread() with { Open = false, BillOpen = false };
         var thread = Render<CommentThread>(p => p.Add(c => c.Kind, "response").Add(c => c.TargetId, Target).Add(c => c.Number, Bill).Add(c => c.Thread, readOnly)
             .Add(c => c.Count, 3).Add(c => c.PagePath, "/seimas/" + Bill));
@@ -389,7 +390,7 @@ public sealed class CommentThreadTests : BunitContext
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
         var read = new TaskCompletionSource<ApiResult<MyCommentsResponse>>();
         _comments.OnEachTask("GetMineAsync", read.Task, Task.FromResult(ApiResult<MyCommentsResponse>.Ok(new MyCommentsResponse(
-            true, false, false, [], [], [], [], 0, new Dictionary<Guid, int>()) { Editable = [PersonComment] })));
+            false, false, [], [], [], [], 0, new Dictionary<Guid, int>()) { Editable = [PersonComment] })));
         var first = RenderThread();
         var second = RenderThread();
         var person = CommentLimits.ElementId(PersonComment);
