@@ -104,6 +104,9 @@ public interface IBillProposals
     /// <summary>The proposals the MP made, alone or with others, that the source still lists.</summary>
     Task<IReadOnlyList<MpProposal>> OfMpAsync(long seimasPersonId, CancellationToken cancellationToken);
 
+    /// <summary>The MPs who made each of the given proposals that the source still lists; one no MP made, or unknown, is missing.</summary>
+    Task<IReadOnlyDictionary<Guid, IReadOnlyList<long>>> MpsOfAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
     /// <summary>Who made each of the given proposals; an unknown one is missing.</summary>
     Task<IReadOnlyDictionary<Guid, ProposalMakers>> MakersAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 }

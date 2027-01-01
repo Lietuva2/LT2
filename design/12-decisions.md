@@ -841,6 +841,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - An argument or a comment can mention MPs, the bill's initiators first in the list, then the others; the mentioned MP finds the text in
   their own news (2027-01-01). The designer's choices as built, for the owner to review: one list with the proposals, the MPs first; five MPs a text at most;
   only sitting MPs; "@" writes the name as plain words, "Paminėta: …" standing under the text; no email or phone notification for a mention.
+- MPs' emails have one line with only the numbers of such texts (2027-01-01). The designer's choices as built: the summaries alone carry it, counted since that
+  recipient's previous one; two numbers (mentioning the MP; about their bills and proposals); never in the public copy.
 
 ## 9. Hosting
 

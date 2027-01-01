@@ -367,7 +367,8 @@ public static class DemoEmailSet
             null,
             response);
         MpDigestEmail Digest(string to, string recipient, string kind, string? preferences, string? unsubscribe, string? copyStop) => new(
-            to, recipient, OfficialMp, kind, monday, [First(), Second()], MpMailPaths.PublicCopy(monday), preferences, unsubscribe, copyStop, null, runId);
+            to, recipient, OfficialMp, kind, monday, [First(), Second()], MpMailPaths.PublicCopy(monday), preferences, unsubscribe, copyStop, null, runId)
+            { Texts = new MpDigestTexts(monday.AddDays(-7), 3, 14) };
 
         Add(MpMailKinds.Digest, "mp-digest-official", to => Digest(to, Recipients.Official, "weekly", MpMailPaths.Preferences(Token), MpMailPaths.OneClick(Token), null));
         Add(MpMailKinds.Digest, "mp-digest-extra-copy", to => Digest(to, Recipients.Extra, "before-vote", null, null, MpMailPaths.StopCopies(Token)));

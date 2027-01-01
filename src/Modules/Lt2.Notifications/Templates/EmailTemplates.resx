@@ -105,6 +105,11 @@
 <data name="Digest.Proposals.Ai" xml:space="preserve"><value>Pasiūlymų pavadinimus sukūrė DI, nes registruoti pasiūlymai savo pavadinimų neturi.</value></data>
 <data name="Digest.Proposals.Link" xml:space="preserve"><value>Projekto pasiūlymai: {0}</value></data>
 <data name="Digest.Proposals.LinkLabel" xml:space="preserve"><value>Projekto pasiūlymai</value></data>
+<data name="Digest.Texts" xml:space="preserve"><value>Dalyvių argumentai ir komentarai, paskelbti nuo {0}.</value></data>
+<data name="Digest.Texts.Mentioning" xml:space="preserve"><value>Jus mini: {0}.</value></data>
+<data name="Digest.Texts.OnOwn" xml:space="preserve"><value>Apie jūsų inicijuotus projektus arba jūsų pasiūlymus: {0}.</value></data>
+<data name="Digest.Texts.Mentioning.Copy" xml:space="preserve"><value>Seimo narį mini: {0}.</value></data>
+<data name="Digest.Texts.OnOwn.Copy" xml:space="preserve"><value>Apie Seimo nario inicijuotus projektus arba jo pasiūlymus: {0}.</value></data>
 <data name="Digest.NotAPoll" xml:space="preserve"><value>Tai nėra reprezentatyvi apklausa: skaičiai rodo Lietuva 2.0 dalyvių nuomonę, o jie dalyvauja savo noru.</value></data>
 <data name="Digest.PublicCopy" xml:space="preserve"><value>Peržiūrėti viešą suvestinę: {0}</value></data>
 <data name="Digest.WholeReason" xml:space="preserve"><value>Visas argumentas: {0}</value></data>
