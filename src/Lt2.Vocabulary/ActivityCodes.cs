@@ -48,6 +48,9 @@ public static class NewsKinds
 
     /// <summary>An argument or a comment mentions the MP the member speaks for (design 8.36).</summary>
     public const string MpMentioned = "mp-mentioned";
+
+    /// <summary>An argument or a comment mentions the member themselves, who has a public profile (design 8.36).</summary>
+    public const string Mentioned = "mentioned";
 }
 
 /// <summary>

@@ -89,6 +89,7 @@ internal sealed class AccountDataHandlers(
                 publicSince = profile.PublicSince,
                 supporterSince = profile.SupporterSince,
                 supporterShown = profile.SupporterShown,
+                mentionsAllowed = !profile.MentionsOff,
             },
             ["profileReports"] = await reads.ProfileReports.AsNoTracking().Where(r => r.ReporterUserId == userId).OrderBy(r => r.CreatedAt)
                 .Select(r => new { ground = r.Ground, text = r.Text, createdAt = r.CreatedAt, status = r.Status }).ToListAsync(cancellationToken),

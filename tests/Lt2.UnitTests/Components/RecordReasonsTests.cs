@@ -418,13 +418,13 @@ public sealed class RecordReasonsTests : BunitContext
         var (open, decided) = OfferProposals(() => named++, offer: false);
         var reasons = Render<RecordReasons>(p => p.Add(c => c.Number, Bill));
         reasons.Find("#add-reason").Click();
-        reasons.Find("#reason-mention-open").TextContent.ShouldBe("Paminėti Seimo narį", "no described proposals on the bill");
+        reasons.Find("#reason-mention-open").TextContent.ShouldBe("Paminėti žmogų", "no described proposals on the bill");
         reasons.Find("#write-reason button[type=button].btn--plain").Click();
 
         Services.GetRequiredService<MyBillState>().OfferProposals(Bill, any: true);
         reasons.Find("#add-reason").Click();
         _parliament.Calls.ShouldBeEmpty("nothing is read until it is asked for");
-        reasons.Find("#reason-mention-open").TextContent.ShouldBe("Paminėti Seimo narį arba pasiūlymą");
+        reasons.Find("#reason-mention-open").TextContent.ShouldBe("Paminėti žmogų arba pasiūlymą");
         reasons.Find("#reason-mention-open").Click();
         reasons.WaitForAssertion(() => Options().ShouldBe(
             ["Ona Jonaitienė|Pilietinės sąjungos frakcija", "Jonas Petraitis", "Mažesnis tarifas|Ona Jonaitienė, Jonas Petraitis · 2026-11-10", "Didesnė riba|Pavyzdinė asociacija · 2026-11-10"],
@@ -446,7 +446,7 @@ public sealed class RecordReasonsTests : BunitContext
         reasons.Find("#reason-mention-open").Click();
         Options().ShouldBe(["Ona Jonaitienė|Pilietinės sąjungos frakcija", "Jonas Petraitis", "Didesnė riba|Pavyzdinė asociacija · 2026-11-10"]);
         reasons.Find($"#reason-mention-option-{decided}").Click();
-        reasons.FindAll("#reason-mention-seen").ShouldBeEmpty("no MP is mentioned yet");
+        reasons.FindAll("#reason-mention-seen").ShouldBeEmpty("nobody is mentioned yet");
         reasons.Find("#reason-mention-open").Click();
         reasons.Find("#reason-mention-search").Input("petrait");
         reasons.Find("#reason-mention-search").KeyDown("Enter");
@@ -519,6 +519,43 @@ public sealed class RecordReasonsTests : BunitContext
         await pick.InvokeAsync(() => pick.Instance.Key("Enter"));
         script.Invocations["insert"][^1].Arguments.ShouldBe(["reason-text", "Jonas Petraitis"]);
         reasons.Find("#reason-mention-chosen").TextContent.ShouldContain("Jonas Petraitis");
+    }
+
+    /// <summary>
+    /// Design 8.36: members who wrote on the bill stand after the MPs; anyone else is looked for once three letters of a name are typed, and
+    /// no more when the letters only narrow an answer that held everybody.
+    /// </summary>
+    [Fact]
+    public async Task Members_are_offered_from_the_bill_and_found_by_name()
+    {
+        JSInterop.Mode = JSRuntimeMode.Loose;
+        OfferProposals();
+        _appeals.On("GetPeopleAsync", ApiResult<BillPeopleResponse>.Ok(new([new("aaaa1", "Petras Rašantis", "Inžinierius")])));
+        var reasons = Render<RecordReasons>(p => p.Add(c => c.Number, Bill));
+        reasons.Find("#add-reason").Click();
+        var pick = reasons.FindComponent<MentionPick>();
+        await pick.InvokeAsync(() => pick.Instance.Typed(""));
+        reasons.FindAll("#reason-mention-list [role=group]").Select(g => g.GetAttribute("aria-label"))
+            .ShouldBe(["Projekto iniciatoriai", "Kiti Seimo nariai", "Rašę prie šio projekto", "Svarstomi pasiūlymai", "Nebesvarstomi pasiūlymai"]);
+        int Asked() => _appeals.Calls.Count(c => c == "GetPeopleAsync");
+        Asked().ShouldBe(1);
+
+        _appeals.On("GetPeopleAsync", ApiResult<BillPeopleResponse>.Ok(new([new("bbbb2", "Rūta Mockutė", "Mokytoja"), new("aaaa1", "Petras Rašantis", null)])));
+        await pick.InvokeAsync(() => pick.Instance.Typed("mo"));
+        await pick.InvokeAsync(() => pick.Instance.Typed("moc"));
+        await pick.InvokeAsync(() => pick.Instance.Typed("mock"));
+        reasons.WaitForAssertion(() => reasons.Find("#reason-mention-list [aria-selected=true]").Id.ShouldBe("reason-mention-option-bbbb2"));
+        Asked().ShouldBe(2, "once, when the typing paused");
+        _appeals.Arguments[_appeals.Calls.LastIndexOf("GetPeopleAsync")][1].ShouldBe("mock");
+        reasons.FindAll("#reason-mention-list [role=group]").ShouldHaveSingleItem().GetAttribute("aria-label").ShouldBe("Kiti dalyviai");
+        await pick.InvokeAsync(() => pick.Instance.Typed("mockut"));
+        await Task.Delay(400, Xunit.TestContext.Current.CancellationToken);
+        Asked().ShouldBe(2, "that answer held everybody");
+
+        await pick.InvokeAsync(() => pick.Instance.Key("Enter"));
+        reasons.Find("#reason-mention-chosen").TextContent.ShouldContain("Rūta Mockutė");
+        reasons.Find("#reason-mention-seen").TextContent.ShouldContain("savo naujienose");
+        Sent(reasons).ShouldSatisfyAllConditions(r => r.ProfileIds.ShouldBe(["bbbb2"]), r => r.MpSlugs.ShouldBeEmpty());
     }
 
     private (Guid Open, Guid Decided) OfferProposals(Action? onNamed = null, bool offer = true)

@@ -298,6 +298,12 @@ public static class AppealRoutes
     public const string Mine = Record + "/mine";
     public const string History = Record + "/history";
 
+    /// <summary>Design 8.36: the members a signed-in member's text about the bill may mention.</summary>
+    public const string People = ApiRoutes.Prefix + "/bills/{number}/people";
+
+    public static string PeopleOf(string number, string? words = null) =>
+        $"{ApiRoutes.Prefix}/bills/{Uri.EscapeDataString(number)}/people" + (string.IsNullOrEmpty(words) ? "" : "?words=" + Uri.EscapeDataString(words));
+
     /// <summary>Public: only the record's description, for the link previews (design 8.13.1).</summary>
     public const string Description = Record + "/description";
 

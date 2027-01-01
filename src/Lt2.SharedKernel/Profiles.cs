@@ -4,7 +4,7 @@ namespace Lt2.SharedKernel;
 
 /// <summary>
 /// The consent a member gives by switching "Viešas profilis" on (design 8.25.1): it covers the public page, its indexing,
-/// being followed and the shown number of followers. Withdrawn by switching the profile off.
+/// being followed, the shown number of followers and being mentioned (design 8.36). Withdrawn by switching the profile off.
 /// </summary>
 public static class PublicProfileConsent
 {
@@ -14,7 +14,10 @@ public static class PublicProfileConsent
     /// The version of the form's text in force. The text is in the client's resources under this version; a new wording gets
     /// a new version, and members with a public profile are asked again.
     /// </summary>
-    public const string TextVersion = "2026-12-30";
+    public const string TextVersion = "2027-01-01";
+
+    /// <summary>The first version that says other members may mention the person (design 8.36): one who agreed only to an earlier text is not mentioned.</summary>
+    public const string MentionsSince = "2027-01-01";
 }
 
 /// <summary>
@@ -36,7 +39,14 @@ public static class PartyPublicConsent
 /// <param name="DisplayName">The display name (a public profile always has one).</param>
 /// <param name="NameConfirmed"><paramref name="DisplayName"/> is the one the member confirmed and chose to show (design 6.2); who shows it asks first whether the site marks such names now.</param>
 /// <param name="About">"Apie mane", or null when there is none or a moderator hid it.</param>
-public sealed record PublicProfileFacts(Guid UserId, string ProfileId, string DisplayName, string? About, DateTimeOffset PublicSince, bool Supporter = false, bool NameConfirmed = false);
+public sealed record PublicProfileFacts(Guid UserId, string ProfileId, string DisplayName, string? About, DateTimeOffset PublicSince, bool Supporter = false, bool NameConfirmed = false)
+{
+    /// <summary>
+    /// Others may mention the member in their texts (design 8.36): the consent in force says so and "Leisti mane paminėti" is ticked. Of
+    /// anyone else a mention is neither taken nor shown.
+    /// </summary>
+    public bool Mentionable { get; init; }
+}
 
 /// <summary>What an id under <c>/nariai/</c> is (design 8.25.1): public, retired for good (410), or never issued (404).</summary>
 public enum ProfileIdState
@@ -54,6 +64,12 @@ public interface IPublicProfiles
 
     /// <summary>The profiles that are public now among the given ids, in one read; any other id is missing.</summary>
     Task<IReadOnlyDictionary<string, PublicProfileFacts>> PublicByIdsAsync(IReadOnlyCollection<string> profileIds, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The members others may mention (<see cref="PublicProfileFacts.Mentionable"/>) whose name has a word beginning with each of
+    /// <paramref name="words"/> (<c>PlainLetters.Words</c>), by name, <paramref name="take"/> of them; no words find nobody.
+    /// </summary>
+    Task<IReadOnlyList<PublicProfileFacts>> MentionableByNameAsync(IReadOnlyCollection<string> words, int take, CancellationToken cancellationToken);
 
     /// <summary>The profile behind an id, and whether the id is public, retired or unknown.</summary>
     Task<(ProfileIdState State, PublicProfileFacts? Profile)> FindAsync(string profileId, CancellationToken cancellationToken);

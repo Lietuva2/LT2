@@ -121,6 +121,9 @@ internal sealed class HttpAppealsApi(ApiHttp http) : IAppealsApi
     public Task<ApiResult<ReasonOnBillResponse>> GetReasonAsync(Guid reasonId, CancellationToken cancellationToken = default) =>
         http.SendAsync<ReasonOnBillResponse>(HttpMethod.Get, AppealRoutes.ReasonOf(reasonId), null, cancellationToken);
 
+    public Task<ApiResult<BillPeopleResponse>> GetPeopleAsync(string number, string? words = null, CancellationToken cancellationToken = default) =>
+        http.SendAsync<BillPeopleResponse>(HttpMethod.Get, AppealRoutes.PeopleOf(number, words), null, cancellationToken);
+
     public Task<ApiResult<MyBillRecordResponse>> GetMineAsync(string number, CancellationToken cancellationToken = default) =>
         http.SendAsync<MyBillRecordResponse>(HttpMethod.Get, AppealRoutes.MineOf(number), null, cancellationToken);
 

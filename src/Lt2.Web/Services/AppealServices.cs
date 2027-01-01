@@ -21,7 +21,7 @@ internal static class AppealMapping
 
     public static BillRefResponse Map(BillFacts b) => new(b.Number, b.Title);
 
-    public static ReasonResponse Map(ReasonInfo r) => new(r.Id, r.Side, r.Text, r.AuthorName, r.Endorsements, r.Status, r.CreatedAt, r.AuthorProfileId) { Comments = r.Comments, NameConfirmed = r.NameConfirmed, Proposals = Map(r.Proposals), Mps = Map(r.Mps) };
+    public static ReasonResponse Map(ReasonInfo r) => new(r.Id, r.Side, r.Text, r.AuthorName, r.Endorsements, r.Status, r.CreatedAt, r.AuthorProfileId) { Comments = r.Comments, NameConfirmed = r.NameConfirmed, Proposals = Map(r.Proposals), Mps = Map(r.Mps), Members = Map(r.Members) };
 
     /// <summary>The proposals a text is about (design 8.33.7).</summary>
     public static IReadOnlyList<NamedProposalResponse> Map(IReadOnlyList<ProposalTitle> named) =>
@@ -30,6 +30,10 @@ internal static class AppealMapping
     /// <summary>The MPs a text mentions (design 8.36).</summary>
     public static IReadOnlyList<MentionedMpResponse> Map(IReadOnlyList<MpFacts> mentioned) =>
         mentioned.Select(m => new MentionedMpResponse(m.Slug, $"{m.FirstName} {m.LastName}")).ToList();
+
+    /// <summary>The members a text mentions (design 8.36).</summary>
+    public static IReadOnlyList<MentionedMemberResponse> Map(IReadOnlyList<PublicProfileFacts> mentioned) =>
+        mentioned.Select(p => new MentionedMemberResponse(p.ProfileId, p.DisplayName)).ToList();
 
     public static BillRecordResponse Map(BillRecordInfo a) => new(
         a.Id, Map(a.Bill), a.Status, a.Description, a.DescriptionSource, Map(a.Counts), Map(a.Threshold),
@@ -80,7 +84,7 @@ internal static class AppealMapping
 
     public static QueueReasonResponse Map(QueueReason r) => new(
         r.Id, r.RecordId, Map(r.Bill), r.Side, r.Text, r.AuthorName, r.Status, r.Seen, r.Flags, r.Reports.Select(Map).ToList(),
-        r.MergeCandidates.Select(Map).ToList(), r.CreatedAt, r.RecordStatus) { Comments = r.Comments, Proposals = Map(r.Proposals), Mps = Map(r.Mps) };
+        r.MergeCandidates.Select(Map).ToList(), r.CreatedAt, r.RecordStatus) { Comments = r.Comments, Proposals = Map(r.Proposals), Mps = Map(r.Mps), Members = Map(r.Members) };
 
     public static ModerationQueueResponse Map(ModerationItems q) => new(
         q.Records.Select(a => new QueueRecordResponse(
@@ -111,7 +115,7 @@ internal static class AppealMapping
         h.Reasons.Select(r => new HiddenReasonResponse(
             r.Id, Map(r.Bill), r.Side, r.Text, r.AuthorName, r.HiddenAt, r.HiddenBy, r.Statement, r.Restorable)).ToList());
 
-    public static NewReason ToModule(ReasonRequest r) => new(r.Side, r.Text, r.ProposalIds, r.MpSlugs);
+    public static NewReason ToModule(ReasonRequest r) => new(r.Side, r.Text, r.ProposalIds, r.MpSlugs, r.ProfileIds);
 
     public static NewReport ToModule(ReportRequest r) => new(r.TargetKind, r.TargetId, r.Ground, r.Text);
 
@@ -154,8 +158,12 @@ internal static class AppealMapping
 /// <c>RequireAuthorization</c> answers first).
 /// </summary>
 internal sealed class AppealsReads(
-    IAppealsModule appeals, Lt2.Notifications.IFollows follows, RecordOfRequest record, IDescriptionAsks asks, BillListReads list, FollowsOfRequest followsOfRequest, IHttpContextAccessor accessor)
+    IAppealsModule appeals, Lt2.Notifications.IFollows follows, RecordOfRequest record, IDescriptionAsks asks, BillListReads list, FollowsOfRequest followsOfRequest,
+    IPublicProfiles profiles, IHttpContextAccessor accessor)
 {
+    /// <summary>How much of "Apie mane" stands beside a name in the list to mention from.</summary>
+    private const int AboutShown = 60;
+
     private static readonly Error SignInRequired = Error.Unauthorized("auth.required");
 
     public async Task<Result<AppealRulesResponse>> RulesAsync(CancellationToken ct) =>
@@ -225,6 +233,44 @@ internal sealed class AppealsReads(
     public async Task<Result<MyRestrictionResponse>> MyRestrictionAsync(CancellationToken ct) =>
         await MemberAsync() is { } userId ? AppealMapping.Map(await appeals.MyRestrictionAsync(userId, ct)) : Refused();
 
+    /// <summary>
+    /// The members the caller's text may mention (design 8.36), never the caller. Without words those who wrote on the bill; with them
+    /// those found by name, nobody while no word has <see cref="PersonMentionLimits.SearchFrom"/> letters: no list of profiles is given.
+    /// </summary>
+    public async Task<Result<BillPeopleResponse>> PeopleAsync(string number, string? words, CancellationToken ct)
+    {
+        if (await MemberAsync() is not { } userId)
+        {
+            return Refused();
+        }
+
+        IEnumerable<PublicProfileFacts> people;
+        if (string.IsNullOrWhiteSpace(words))
+        {
+            people = await appeals.MentionableWritersAsync(number, userId, ct);
+        }
+        else
+        {
+            var wanted = PlainLetters.Words(words);
+            people = wanted.Any(w => w.Length >= PersonMentionLimits.SearchFrom)
+                ? (await profiles.MentionableByNameAsync(wanted, PersonMentionLimits.Found + 1, ct)).Where(p => p.UserId != userId).Take(PersonMentionLimits.Found)
+                : [];
+        }
+
+        return new BillPeopleResponse(people.Select(p => new BillPersonResponse(p.ProfileId, p.DisplayName, Beginning(p.About))).ToList());
+    }
+
+    private static string? Beginning(string? about)
+    {
+        if (string.IsNullOrWhiteSpace(about))
+        {
+            return null;
+        }
+
+        var cut = TextExcerpt.Of(about.ReplaceLineEndings(" "), AboutShown, AboutShown / 3);
+        return cut.Rest is null ? cut.Shown : cut.Shown.TrimEnd('.', ',', ' ') + "…";
+    }
+
     /// <summary>Public; whether the caller asked is null for a visitor.</summary>
     public async Task<Result<DescriptionAskResponse>> DescriptionAskAsync(string number, CancellationToken ct) =>
         Mapped(await asks.StateAsync(number, UserId, ct), AppealMapping.Map);
@@ -269,6 +315,9 @@ internal sealed class ServerAppealsApi(AppealsReads reads, ErrorMapper errors) :
 
     public async Task<ApiResult<ReasonOnBillResponse>> GetReasonAsync(Guid reasonId, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.ReasonAsync(reasonId, cancellationToken));
+
+    public async Task<ApiResult<BillPeopleResponse>> GetPeopleAsync(string number, string? words = null, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.PeopleAsync(number, words, cancellationToken));
 
     public async Task<ApiResult<MyBillRecordResponse>> GetMineAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MineAsync(number, cancellationToken));

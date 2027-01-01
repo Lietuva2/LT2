@@ -22,11 +22,20 @@ public static class ProposalMentionLimits
     public const int PerText = 5;
 }
 
-/// <summary>Mentioning MPs in an argument or a comment (design 8.36).</summary>
-public static class MpMentionLimits
+/// <summary>Mentioning MPs and members with a public profile in an argument or a comment (design 8.36).</summary>
+public static class PersonMentionLimits
 {
-    /// <summary>How many MPs one text may mention: enough for a bill's initiators and a faction's speaker, too few to call the whole Seimas.</summary>
+    /// <summary>How many people one text may mention, MPs and members together: enough for a bill's initiators or a discussion, too few to call everyone.</summary>
     public const int PerText = 5;
+
+    /// <summary>A member who did not write on the bill is looked for from this many letters of a name on: there is no list of profiles to read through.</summary>
+    public const int SearchFrom = 3;
+
+    /// <summary>How many members one search finds.</summary>
+    public const int Found = 10;
+
+    /// <summary>How many of those who wrote on the bill are offered at once, the latest first.</summary>
+    public const int OnBill = 20;
 }
 
 /// <summary>

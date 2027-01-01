@@ -8,7 +8,11 @@ namespace Lt2.Identity.Domain;
 /// <param name="SupporterShown">"Rodyti „Rėmėjas“" is ticked.</param>
 /// <param name="NameConfirmed">The display name is the member's confirmed one (design 6.2).</param>
 internal sealed record ProfileFormBefore(
-    string? DisplayName, string? About, bool Public, string? Party, bool PartyShown, bool Supporter = false, bool SupporterShown = false, bool NameConfirmed = false);
+    string? DisplayName, string? About, bool Public, string? Party, bool PartyShown, bool Supporter = false, bool SupporterShown = false, bool NameConfirmed = false)
+{
+    /// <summary>"Leisti mane paminėti" is ticked (design 8.36).</summary>
+    public bool Mentions { get; init; } = true;
+}
 
 /// <summary>
 /// What a save is checked against besides the form: a writing restriction, whether the account is an MP's own,
@@ -26,7 +30,10 @@ internal sealed record ProfileFormFacts(bool Restricted, bool MpAccount, int Abo
 internal sealed record ProfileFormChanges(
     bool Name, bool About, bool SwitchOn, bool SwitchOff, bool Party, string? NewParty, bool GiveShown, bool HideShown, bool Supporter = false)
 {
-    public bool Any => Name || About || SwitchOn || SwitchOff || Party || GiveShown || HideShown || Supporter;
+    /// <summary>"Leisti mane paminėti" ticked or unticked (design 8.36).</summary>
+    public bool Mentions { get; init; }
+
+    public bool Any => Name || About || SwitchOn || SwitchOff || Party || GiveShown || HideShown || Supporter || Mentions;
 }
 
 /// <summary>
@@ -62,6 +69,7 @@ internal static class ProfileFormRules
             Party = partyTouched ? form.Party : before.Party,
             PartyPublic = form.PartyPublic == opened.PartyPublic ? before.PartyShown && isPublic && (!partyTouched || form.PartyPublic) : form.PartyPublic,
             SupporterShown = form.SupporterShown == opened.SupporterShown ? before.SupporterShown : form.SupporterShown,
+            Mentions = form.Mentions == opened.Mentions ? before.Mentions : form.Mentions,
         };
     }
 
@@ -81,7 +89,10 @@ internal static class ProfileFormRules
             NewParty: party,
             GiveShown: form.PartyPublic && (!before.PartyShown || partyChanged),
             HideShown: !form.PartyPublic && before.PartyShown,
-            Supporter: form.SupporterShown != before.SupporterShown);
+            Supporter: form.SupporterShown != before.SupporterShown)
+        {
+            Mentions = form.Mentions != before.Mentions,
+        };
     }
 
     /// <summary>

@@ -370,7 +370,7 @@ internal sealed class CommentsService(
             return named.Error!;
         }
 
-        var mentioned = await reads.MentionableMpsAsync(request.MpSlugs, [], cancellationToken);
+        var mentioned = await reads.MentionablePeopleAsync(userId, request.MpSlugs, request.ProfileIds, [], cancellationToken);
         if (!mentioned.IsSuccess)
         {
             return mentioned.Error!;
@@ -388,7 +388,8 @@ internal sealed class CommentsService(
             AuthorUserId = userId,
             Text = normalised,
             ProposalIds = named.Value,
-            MpIds = mentioned.Value,
+            MpIds = mentioned.Value.MpIds,
+            ProfileIds = mentioned.Value.ProfileIds,
             CreatedAt = clock.GetUtcNow(),
         };
         db.Comments.Add(comment);
@@ -496,7 +497,7 @@ internal sealed class CommentsService(
             return named.Error!;
         }
 
-        var mentioned = await reads.MentionableMpsAsync(request.MpSlugs, comment.MpIds, cancellationToken);
+        var mentioned = await reads.MentionablePeopleAsync(userId, request.MpSlugs, request.ProfileIds, comment.MpIds, cancellationToken);
         if (!mentioned.IsSuccess)
         {
             return mentioned.Error!;
@@ -505,7 +506,8 @@ internal sealed class CommentsService(
         var now = clock.GetUtcNow();
         comment.Text = normalised;
         comment.ProposalIds = named.Value;
-        comment.MpIds = mentioned.Value;
+        comment.MpIds = mentioned.Value.MpIds;
+        comment.ProfileIds = mentioned.Value.ProfileIds;
         comment.EditedAt = now;
         await db.SaveChangesAsync(cancellationToken);
 
@@ -900,7 +902,7 @@ internal sealed class CommentsService(
                 c.SpeaksAs == CommentVoices.Person && c.AuthorUserId is { } a ? authors[c.Id] with { ProfileId = profiles.GetValueOrDefault(a)?.ProfileId } : authors[c.Id],
                 c.Text,
                 c.CreatedAt,
-                byComment[c.Id].Select(x => new CommentAgreer(names.GetValueOrDefault(x.UserId), profiles.GetValueOrDefault(x.UserId)?.ProfileId)).ToList()) { Proposals = mentioned.ProposalsOf(c), Mps = mentioned.MpsOf(c) });
+                byComment[c.Id].Select(x => new CommentAgreer(names.GetValueOrDefault(x.UserId), profiles.GetValueOrDefault(x.UserId)?.ProfileId)).ToList()) { Proposals = mentioned.ProposalsOf(c), Mps = mentioned.MpsOf(c), Members = mentioned.MembersOf(c) });
         var peopleOf = rows
             .SelectMany(c => (c.SpeaksAs == CommentVoices.Person && c.AuthorUserId is { } author ? [author] : Array.Empty<Guid>())
                 .Concat(byComment[c.Id].Select(x => x.UserId))
@@ -966,7 +968,7 @@ internal sealed class CommentsService(
                 new CommentContext(c.TargetKind, c.TargetId, target?.Text, targetAuthor, organisationName, target?.SeimasPersonId, target?.Shown == true),
                 c.HiddenAt,
                 hide is null ? null : moderators.GetValueOrDefault(hide.ModeratorUserId),
-                hide?.Statement) { Proposals = mentioned.ProposalsOf(c), Mps = mentioned.MpsOf(c) });
+                hide?.Statement) { Proposals = mentioned.ProposalsOf(c), Mps = mentioned.MpsOf(c), Members = mentioned.MembersOf(c) });
         }
 
         return result;

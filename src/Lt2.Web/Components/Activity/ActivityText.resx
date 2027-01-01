@@ -54,6 +54,7 @@
   <data name="Head.commented" xml:space="preserve"><value>Komentaras po jūsų argumentu</value></data>
   <data name="Head.answer-commented" xml:space="preserve"><value>Komentaras po jūsų atsakymu</value></data>
   <data name="Head.own-proposal" xml:space="preserve"><value>Jūsų pasiūlymas</value></data>
+  <data name="Head.mentioned" xml:space="preserve"><value>Jus paminėjo</value></data>
   <data name="Head.mp-mentioned" xml:space="preserve"><value>Jus paminėjo</value></data>
   <data name="Head.proposal-named" xml:space="preserve"><value>Paminėtas jūsų pasiūlymas</value></data>
   <data name="Vote.Mps" xml:space="preserve"><value>Jūsų sekami Seimo nariai:</value></data>

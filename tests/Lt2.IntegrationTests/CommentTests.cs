@@ -27,7 +27,7 @@ public sealed class CommentTests(DatabaseFixture database) : ApiTest(database)
     private const long BillVote = 99100102;
 
     private static readonly string[] ThreadFields = ["billNumber", "billOpen", "cards", "count", "items", "kind", "nextCursor", "open", "targetId"];
-    private static readonly string[] CommentFields = ["agreedBy", "author", "createdAt", "id", "mps", "proposals", "text"];
+    private static readonly string[] CommentFields = ["agreedBy", "author", "createdAt", "id", "members", "mps", "proposals", "text"];
     private static readonly string[] AuthorFields = ["label", "mp", "name", "nameConfirmed", "organisationSlug", "profileId", "voice"];
 
     [Fact]

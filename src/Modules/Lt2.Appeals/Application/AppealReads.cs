@@ -276,13 +276,14 @@ internal sealed class AppealReads(
     public async Task<IReadOnlyDictionary<Guid, ProposalTitle>> NamedProposalsAsync(IEnumerable<Guid[]> ids, CancellationToken ct) =>
         await proposals.TitlesAsync(ids.SelectMany(i => i).Distinct().ToList(), ct);
 
-    /// <summary>What the given texts mention, the proposals (design 8.33.7) and the MPs (design 8.36), read together.</summary>
+    /// <summary>What the given texts mention, the proposals (design 8.33.7), the MPs and the members (design 8.36), read together.</summary>
     public async Task<MentionedInTexts> MentionedAsync(IReadOnlyCollection<IMentioningText> texts, CancellationToken ct)
     {
         var people = texts.SelectMany(t => t.MpIds).Distinct().ToList();
         return new MentionedInTexts(
             await NamedProposalsAsync(texts.Select(t => t.ProposalIds), ct),
-            people.Count == 0 ? new Dictionary<long, MpFacts>() : await mps.MpsAsync(people, ct));
+            people.Count == 0 ? new Dictionary<long, MpFacts>() : await mps.MpsAsync(people, ct),
+            await MentionableMembersAsync(texts.SelectMany(t => t.ProfileIds).Distinct().ToList(), ct));
     }
 
     /// <summary>
@@ -303,32 +304,47 @@ internal sealed class AppealReads(
     }
 
     /// <summary>
-    /// The MPs a text mentions, each once (design 8.36): none, or up to <see cref="MpMentionLimits.PerText"/>
-    /// (<c>mp-mention.too-many</c>) whose mandate has not ended; of an edited text also those it mentioned
-    /// <paramref name="already"/>. Anyone else is <c>mp-mention.not-found</c>.
+    /// The MPs and the members a text by <paramref name="author"/> mentions, each once (design 8.36): up to
+    /// <see cref="PersonMentionLimits.PerText"/> together (<c>mention.too-many</c>). An MP's mandate has not ended, or an edited text
+    /// mentioned them <paramref name="already"/>; else <c>mp-mention.not-found</c>. A member may be mentioned now
+    /// (<see cref="PublicProfileFacts.Mentionable"/>) and is not the author; else <c>member-mention.not-found</c>, whatever the reason.
     /// </summary>
-    public async Task<Result<long[]>> MentionableMpsAsync(IReadOnlyList<string> slugs, long[] already, CancellationToken ct)
+    public async Task<Result<MentionedPeople>> MentionablePeopleAsync(Guid author, IReadOnlyList<string> slugs, IReadOnlyList<string> profileIds, long[] already, CancellationToken ct)
     {
         var wanted = slugs.Distinct(StringComparer.Ordinal).ToList();
-        if (wanted.Count == 0)
+        var members = profileIds.Distinct(StringComparer.Ordinal).ToArray();
+        if (wanted.Count + members.Length > PersonMentionLimits.PerText)
         {
-            return Array.Empty<long>();
+            return Error.Validation("mention.too-many");
         }
 
-        if (wanted.Count > MpMentionLimits.PerText)
+        long[] people = [];
+        if (wanted.Count > 0)
         {
-            return Error.Validation("mp-mention.too-many");
+            var found = (await mps.SittingMpsAsync(ct)).Where(m => wanted.Contains(m.Slug)).Select(m => (m.Slug, m.SeimasPersonId)).ToList();
+            if (found.Count < wanted.Count && already.Length > 0)
+            {
+                found = found.Union((await mps.MpsAsync(already, ct)).Values.Select(m => (m.Slug, m.SeimasPersonId))).ToList();
+            }
+
+            people = wanted.SelectMany(slug => found.Where(m => m.Slug == slug).Select(m => m.SeimasPersonId).Take(1)).ToArray();
+            if (people.Length < wanted.Count)
+            {
+                return Error.NotFound("mp-mention.not-found");
+            }
         }
 
-        var found = (await mps.SittingMpsAsync(ct)).Where(m => wanted.Contains(m.Slug)).Select(m => (m.Slug, m.SeimasPersonId)).ToList();
-        if (found.Count < wanted.Count && already.Length > 0)
-        {
-            found = found.Union((await mps.MpsAsync(already, ct)).Values.Select(m => (m.Slug, m.SeimasPersonId))).ToList();
-        }
-
-        var ids = wanted.SelectMany(slug => found.Where(m => m.Slug == slug).Select(m => m.SeimasPersonId).Take(1)).ToArray();
-        return ids.Length == wanted.Count ? ids : Error.NotFound("mp-mention.not-found");
+        var known = await MentionableMembersAsync(members, ct);
+        return members.All(id => known.TryGetValue(id, out var member) && member.UserId != author)
+            ? new MentionedPeople(people, members)
+            : Error.NotFound("member-mention.not-found");
     }
+
+    /// <summary>Of the given public profiles, those whose person others may mention now; most texts mention nobody, and then nothing is read.</summary>
+    private async Task<IReadOnlyDictionary<string, PublicProfileFacts>> MentionableMembersAsync(IReadOnlyCollection<string> ids, CancellationToken ct) =>
+        ids.Count == 0
+            ? new Dictionary<string, PublicProfileFacts>()
+            : (await profiles.PublicByIdsAsync(ids, ct)).Where(p => p.Value.Mentionable).ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
 
     public static ReasonInfo ToInfo(
         Reason r, IReadOnlyDictionary<Guid, string?> names, IReadOnlyDictionary<Guid, int> endorsements, IReadOnlyDictionary<Guid, PublicProfileFacts>? profiles = null,
@@ -338,6 +354,7 @@ internal sealed class AppealReads(
         {
             Proposals = mentioned?.ProposalsOf(r) ?? [],
             Mps = mentioned?.MpsOf(r) ?? [],
+            Members = mentioned?.MembersOf(r) ?? [],
         };
 
     /// <summary>The bill's record (open, closed or hidden), at most one (design 8.12.1); null while the bill has none.</summary>
@@ -352,13 +369,19 @@ internal sealed class AppealReads(
 }
 
 /// <summary>What a page of texts mentions, as read by <see cref="AppealReads.MentionedAsync"/>; each text's own in its order, those that can be shown.</summary>
-internal sealed record MentionedInTexts(IReadOnlyDictionary<Guid, ProposalTitle> Proposals, IReadOnlyDictionary<long, MpFacts> Mps)
+internal sealed record MentionedInTexts(IReadOnlyDictionary<Guid, ProposalTitle> Proposals, IReadOnlyDictionary<long, MpFacts> Mps, IReadOnlyDictionary<string, PublicProfileFacts> Members)
 {
     public IReadOnlyList<ProposalTitle> ProposalsOf(IMentioningText text) => Proposals.Of(text.ProposalIds);
 
     public IReadOnlyList<MpFacts> MpsOf(IMentioningText text) =>
         text.MpIds.Length == 0 ? [] : text.MpIds.Select(id => Mps.GetValueOrDefault(id)).OfType<MpFacts>().ToList();
+
+    public IReadOnlyList<PublicProfileFacts> MembersOf(IMentioningText text) =>
+        text.ProfileIds.Length == 0 ? [] : text.ProfileIds.Select(id => Members.GetValueOrDefault(id)).OfType<PublicProfileFacts>().ToList();
 }
+
+/// <summary>The MPs (by person number) and the members (by the public profile's id) a text may mention, in the order its author chose them.</summary>
+internal sealed record MentionedPeople(long[] MpIds, string[] ProfileIds);
 
 internal static class NamedProposals
 {

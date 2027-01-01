@@ -19,6 +19,7 @@ internal sealed class AppealsService(
     AppealReads reads,
     BillRecords records,
     IParticipants participants,
+    IPublicProfiles profiles,
     IBillCatalogue bills,
     IBillCards cards,
     IPreScreening screening,
@@ -545,6 +546,28 @@ internal sealed class AppealsService(
         return Result.Ok();
     }
 
+    public async Task<IReadOnlyList<PublicProfileFacts>> MentionableWritersAsync(string billNumber, Guid reader, CancellationToken cancellationToken)
+    {
+        // Enough of the latest texts to find them among; a long discussion is not read whole.
+        const int latest = 200;
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var number = AppealReads.NormaliseBillNumber(billNumber);
+        var written = await (from r in db.Reasons.AsNoTracking()
+                             join a in db.BillRecords.AsNoTracking().Shown() on r.RecordId equals a.Id
+                             where a.BillNumber == number && r.Status == ReasonStatuses.Published && r.AuthorUserId != reader
+                             orderby r.CreatedAt descending
+                             select new { User = r.AuthorUserId, At = r.CreatedAt }).Take(latest).ToListAsync(cancellationToken);
+        var said = await MemberTexts.ShownOfAsync(
+            db,
+            await db.Comments.AsNoTracking()
+                .Where(c => c.BillNumber == number && c.Status == CommentStatuses.Published && c.SpeaksAs == CommentVoices.Person && c.AuthorUserId != null && c.AuthorUserId != reader)
+                .OrderByDescending(c => c.CreatedAt).Take(latest).ToListAsync(cancellationToken),
+            cancellationToken);
+        var people = written.Concat(said.Select(c => new { User = c.AuthorUserId!.Value, At = c.CreatedAt })).OrderByDescending(t => t.At).Select(t => t.User).Distinct().ToList();
+        var known = await profiles.ForAccountsAsync(people, cancellationToken);
+        return people.Select(id => known.GetValueOrDefault(id)).OfType<PublicProfileFacts>().Where(p => p.Mentionable).Take(PersonMentionLimits.OnBill).ToList();
+    }
+
     public async Task<Result<IReadOnlyList<ReasonInfo>>> FindSimilarAsync(string billNumber, NewReason request, CancellationToken cancellationToken)
     {
         if (await ReasonTextErrorAsync(request, cancellationToken) is { } broken)
@@ -648,10 +671,10 @@ internal sealed class AppealsService(
             return named.Error!;
         }
 
-        var mps = await reads.MentionableMpsAsync(request.MpSlugs, [], cancellationToken);
-        if (!mps.IsSuccess)
+        var mentioned = await reads.MentionablePeopleAsync(userId, request.MpSlugs, request.ProfileIds, [], cancellationToken);
+        if (!mentioned.IsSuccess)
         {
-            return mps.Error!;
+            return mentioned.Error!;
         }
 
         // Either side, whatever the author's own (design 8.2): the position is not read, and writing never stores one.
@@ -671,7 +694,8 @@ internal sealed class AppealsService(
             AuthorUserId = userId,
             Text = text,
             ProposalIds = named.Value,
-            MpIds = mps.Value,
+            MpIds = mentioned.Value.MpIds,
+            ProfileIds = mentioned.Value.ProfileIds,
             Status = flags.Count > 0 ? ReasonStatuses.Pending : ReasonStatuses.Published,
             ScreeningFlags = [.. flags],
             CreatedAt = clock.GetUtcNow(),
@@ -757,17 +781,18 @@ internal sealed class AppealsService(
             return named.Error!;
         }
 
-        var mps = await reads.MentionableMpsAsync(request.MpSlugs, reason.MpIds, cancellationToken);
-        if (!mps.IsSuccess)
+        var mentioned = await reads.MentionablePeopleAsync(userId, request.MpSlugs, request.ProfileIds, reason.MpIds, cancellationToken);
+        if (!mentioned.IsSuccess)
         {
-            return mps.Error!;
+            return mentioned.Error!;
         }
 
         var now = clock.GetUtcNow();
         reason.Side = request.Side;
         reason.Text = text;
         reason.ProposalIds = named.Value;
-        reason.MpIds = mps.Value;
+        reason.MpIds = mentioned.Value.MpIds;
+        reason.ProfileIds = mentioned.Value.ProfileIds;
         reason.ScreeningFlags = [.. flags];
         reason.Status = AppealRules.StatusAfterEdit(reason.Status, flags.Count > 0);
         reason.SeenAt = null;

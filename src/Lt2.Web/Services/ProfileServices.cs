@@ -114,12 +114,16 @@ internal static class ProfileMapping
         PartyPublicConsentVersion = PartyPublicConsent.TextVersion,
         Supporter = s.Supporter,
         SupporterShown = s.SupporterShown,
+        Mentions = s.Mentions,
         NameConfirmed = s.NameConfirmed,
     };
 
     public static ProfileForm ToModule(ProfileRequest r) =>
         new(r.DisplayName, r.About, r.Public, r.PublicConsentVersion, r.Party, r.PartyConsent, r.PartyPublic, r.PartyPublicConsentVersion, r.SupporterShown,
-            r.Start is { } s ? new ProfileFormOpened(s.DisplayName, s.NameConfirmed, s.About, s.Public, s.Party, s.PartyPublic, s.SupporterShown) : null);
+            r.Start is { } s ? new ProfileFormOpened(s.DisplayName, s.NameConfirmed, s.About, s.Public, s.Party, s.PartyPublic, s.SupporterShown) { Mentions = s.Mentions } : null)
+        {
+            Mentions = r.Mentions,
+        };
 
     public static IReadOnlyList<ProfileModerationResponse> Map(IReadOnlyList<ProfileModerationItem> items) =>
         items.Select(i => new ProfileModerationResponse(

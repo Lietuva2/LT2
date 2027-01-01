@@ -19,7 +19,7 @@ public sealed class ProfileFormRuleTests
     /// <summary>The form as it stands: what is held, sent back.</summary>
     private static ProfileForm Unchanged(ProfileFormBefore before) =>
         new(before.DisplayName, before.About, before.Public, before.Public ? PublicProfileConsent.TextVersion : null, before.Party, false, before.PartyShown,
-            before.PartyShown ? PartyPublicConsent.TextVersion : null, before.SupporterShown);
+            before.PartyShown ? PartyPublicConsent.TextVersion : null, before.SupporterShown) { Mentions = before.Mentions };
 
     private static IEnumerable<(string? Field, string Code)> Refusals(ProfileFormBefore before, ProfileForm form, ProfileFormFacts? facts = null) =>
         ProfileFormRules.Check(before, form, facts ?? Member).Select(e => (e.Field, e.Code));
@@ -65,8 +65,20 @@ public sealed class ProfileFormRuleTests
     /// <summary>The form of a page opened while <paramref name="opened"/> held, with nothing touched on it.</summary>
     private static ProfileForm OpenedWith(ProfileFormBefore opened) => Unchanged(opened) with
     {
-        Opened = new ProfileFormOpened(opened.DisplayName, opened.NameConfirmed, opened.About, opened.Public, opened.Party, opened.PartyShown, opened.SupporterShown),
+        Opened = new ProfileFormOpened(opened.DisplayName, opened.NameConfirmed, opened.About, opened.Public, opened.Party, opened.PartyShown, opened.SupporterShown) { Mentions = opened.Mentions },
     };
+
+    /// <summary>Design 8.36: "Leisti mane paminėti" is never refused, and an untouched box never brings back what was unticked elsewhere.</summary>
+    [Fact]
+    public void Being_mentioned_is_allowed_or_not_as_the_box_says()
+    {
+        ProfileFormRules.Changes(Held, Unchanged(Held)).Any.ShouldBeFalse();
+        var unticked = Unchanged(Held) with { Mentions = false };
+        Refusals(Held, unticked, Member with { Restricted = true }).ShouldBeEmpty();
+        ProfileFormRules.Changes(Held, unticked).Mentions.ShouldBeTrue();
+        var now = Held with { Mentions = false };
+        ProfileFormRules.Changes(now, ProfileFormRules.Untouched(now, OpenedWith(Held))).Any.ShouldBeFalse();
+    }
 
     /// <summary>A page opened earlier (design 8.28.5): what was not touched on it stays as it is now, what was is saved.</summary>
     [Fact]

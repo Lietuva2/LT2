@@ -546,11 +546,14 @@ tells the boxes whether to offer it (`MyBillState.OfferProposals`), and they tel
 Summaries: `DigestReason.Proposals`, frozen in the snapshot. Tests: unit `RecordReasonsTests`, `BillProposalsTests`,
 `MpMailTemplateTests`; integration `ProposalMentionTests`.
 
-**Mentioning MPs in a text (design 8.36; owner 2027-01-01).** `reason.mp_ids` and `comment.mp_ids` (Appeals, `bigint[]` of Seimas person
-numbers with a GIN index), written and read where `proposal_ids` are (`IMentioningText`): `AppealReads.MentionableMpsAsync` checks slugs at writing
-(sitting MPs, and those the edited text already had), `MentionedAsync` reads both for a page of texts. The list: `GET /bills/{number}/mps`
+**Mentioning people in a text (design 8.36; owner 2027-01-01).** `reason.mp_ids` and `comment.mp_ids` (Appeals, `bigint[]` of Seimas person
+numbers with a GIN index), written and read where `proposal_ids` are (`IMentioningText`): `AppealReads.MentionablePeopleAsync` checks slugs at writing
+(sitting MPs, and those the edited text already had), `MentionedAsync` reads all kinds for a page of texts. The list: `GET /bills/{number}/mps`
 (`ParliamentReads.BillMpsAsync`, `IBillInitiators` first). `IMpTags` (`MpTagReads`) gives an MP's own feed the shown texts. The same components as for
 proposals. The summaries' line of numbers: `DigestService.TextsAsync` (each recipient's own moment), `IMpTags.CountsAsync`, `MpDigestEmail.Texts`, in no stored row. Tests: unit `MentionChoicesTests`, `RecordReasonsTests`; integration `MpMentionTests`, `MpSendingTests.A_summary_tells_an_mp_…`.
+Members with a public profile: `profile_ids` (`text[]`, GIN) holds public profile ids, never accounts; `PublicProfileFacts.Mentionable` (`PublicProfileDirectory`: `mentions_off` and a consent since
+`PublicProfileConsent.MentionsSince`) decides at every read and write, so nothing is cleaned up when someone leaves. `GET /bills/{number}/people` (`AppealsReads.PeopleAsync`): `IAppealsModule.MentionableWritersAsync`, or
+`IPublicProfiles.MentionableByNameAsync` with `PlainLetters.Words`. `MentionPick` asks it again 250 ms after the last letter. News: `IMemberTags` (`MpTagReads`), `NewsKinds.Mentioned`. Tests: `MemberMentionTests`.
 
 **Acts the Seimas adopted (design 7.2, 8.12.1; owner 2026-12-16).** From the Register of Legal Acts through the data
 portal (agents/seimas-data.md): `legal_act` (id = TAR's `dokumento_id`, number, kind, title, adopted, published, TAR code,

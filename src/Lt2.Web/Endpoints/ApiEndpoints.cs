@@ -88,6 +88,7 @@ internal static class ApiEndpoints
         GetReasonsEndpoint.Map(api);
         GetReasonEndpoint.Map(api);
         GetMyRecordEndpoint.Map(api);
+        GetBillPeopleEndpoint.Map(api);
         GetRecordHistoryEndpoint.Map(api);
         GetRecordDescriptionEndpoint.Map(api);
         TakePositionEndpoint.Map(api);

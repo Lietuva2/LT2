@@ -238,7 +238,7 @@ public sealed class TextActionsTests : BunitContext
         withdrawal.SetResult(ApiResult.Ok());
         other.WaitForAssertion(() => other.FindAll(confirm).Count.ShouldBe(1));
         other.FindAll(confirm + " button")[1].Click();
-        other.FindAll(confirm).ShouldBeEmpty();
+        other.WaitForAssertion(() => other.FindAll(confirm).ShouldBeEmpty());
         NamesShown().ShouldBe([false], "cancelled: the only request was the one the server refused");
     }
 

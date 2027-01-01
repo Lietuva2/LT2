@@ -366,6 +366,11 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("organisation_id");
 
+                    b.PrimitiveCollection<string[]>("ProfileIds")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("profile_ids");
+
                     b.PrimitiveCollection<Guid[]>("ProposalIds")
                         .IsRequired()
                         .HasColumnType("uuid[]")
@@ -418,6 +423,11 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .HasDatabaseName("ix_comment_mp_ids");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("MpIds"), "gin");
+
+                    b.HasIndex("ProfileIds")
+                        .HasDatabaseName("ix_comment_profile_ids");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("ProfileIds"), "gin");
 
                     b.HasIndex("ProposalIds")
                         .HasDatabaseName("ix_comment_proposal_ids");
@@ -1351,6 +1361,11 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .HasColumnType("bigint[]")
                         .HasColumnName("mp_ids");
 
+                    b.PrimitiveCollection<string[]>("ProfileIds")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("profile_ids");
+
                     b.PrimitiveCollection<Guid[]>("ProposalIds")
                         .IsRequired()
                         .HasColumnType("uuid[]")
@@ -1396,6 +1411,11 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .HasDatabaseName("ix_reason_mp_ids");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("MpIds"), "gin");
+
+                    b.HasIndex("ProfileIds")
+                        .HasDatabaseName("ix_reason_profile_ids");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("ProfileIds"), "gin");
 
                     b.HasIndex("ProposalIds")
                         .HasDatabaseName("ix_reason_proposal_ids");

@@ -522,8 +522,9 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.21: the menu's "Moderavimas": "Laukia peržiūros" and "Administravimas" (`PageText` `Nav.Queues`, `Nav.Administration`), and the
   account tabs' short word on a phone, "Saugumas"; the tabs "Organizacijos" and "Pranešimai" (`UiText` `Parts.Organisations`, `Parts.Notices`);
   the item "Veikla" (`UiText` `Menu.Activity*`).
-- 8.36: mentioning MPs: the list's groups, the link and the search under the writing box, "Paminėta:", "Seimo narys tai matys savo naujienose, jei turi
-  paskyrą." (`AppealUi` `Named.*`), the refusals (`ProblemText` `mp-mention.*`, `ValidationMessages` `MpMentions.*`) and the methodology's sentence on it (`AppealText` `Method.Comments.1`); the line in MPs' summaries
+- 8.36: mentioning people: the list's groups, the link and the search under the writing box, "Paminėta:", "Paminėtas žmogus tai matys savo naujienose, jei turi
+  paskyrą." (`AppealUi` `Named.*`), the refusals (`ProblemText` `mention.*`, `mp-mention.*`, `member-mention.*`, `ValidationMessages` `PersonMentions.*`), "Leisti mane paminėti kitų tekstuose" with
+  its hint, the consent's sentence and the text on switching the profile off (`UiText` `PublicProfile.Mentions*`, `.Consent`, `.OffText`), the privacy notice's sentence (`LegalText` `Privacy.Data.Fact12`) and the methodology's sentence on it (`AppealText` `Method.Comments.1`); the line in MPs' summaries
   (`EmailTemplates` `Digest.Texts*`).
 - 8.35: all of "Veikla" (`ActivityText`): the views "Naujienos", "Mano veikla" and "Ką seku", what each piece of news is called, the folds "Dar {n} įvykiai" and "Dar {n} įrašai" with "Ankstesni – projekto puslapyje →", the empty pages; "Kitų komentarų dar nėra." and "Šio komentaro nebėra." (`AppealUi` `Comments.NoneOther`, `Comments.Gone`); to an MP `News.Hint.Mp`, `News.None.Mp`, "Jūsų inicijuotas", "Komentaras po jūsų atsakymu", "Jūsų pasiūlymas", "Jus paminėjo", "Paminėtas jūsų pasiūlymas"; "Nauja" and "{n} nauji" on what has not been seen, "Rodyti tik naujas" and "Naujų įvykių nėra." (8.35.4), with the sentence about it in the privacy notice (`LegalText`, "Sekimai") and the export.
 - 8.23.10: "Jūsų vardas bus matomas prie šio komentaro. Patvirtinkite, kad sutinkate." (`ProblemText` `agreement.name-unconfirmed`; the site's pages ask instead of showing it).

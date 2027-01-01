@@ -641,7 +641,11 @@ public interface IOrganisationInvitations
 /// </summary>
 public sealed record MyProfileState(
     string? DisplayName, string? About, bool AboutHidden, string? AboutHiddenStatement, string? ProfileId, DateTimeOffset? PublicSince, string ConsentVersion,
-    int TextMaxLength, string? Address, string? Party, bool PartyPublic, bool Supporter = false, bool SupporterShown = false, bool NameConfirmed = false);
+    int TextMaxLength, string? Address, string? Party, bool PartyPublic, bool Supporter = false, bool SupporterShown = false, bool NameConfirmed = false)
+{
+    /// <summary>"Leisti mane paminėti" is ticked (design 8.36); it counts only while the profile is public.</summary>
+    public bool Mentions { get; init; } = true;
+}
 
 /// <summary>
 /// The whole "Profilis" form (design 8.28.5), saved whole or not at all: the display name, "Apie mane", "Viešas profilis" with
@@ -650,10 +654,17 @@ public sealed record MyProfileState(
 /// </summary>
 public sealed record ProfileForm(
     string? DisplayName, string? About, bool Public, string? PublicConsentVersion, string? Party, bool PartyConsent, bool PartyPublic, string? PartyPublicConsentVersion,
-    bool SupporterShown = false, ProfileFormOpened? Opened = null);
+    bool SupporterShown = false, ProfileFormOpened? Opened = null)
+{
+    /// <summary>"Leisti mane paminėti" (design 8.36).</summary>
+    public bool Mentions { get; init; } = true;
+}
 
 /// <summary>What the form was filled with when its page opened (design 8.28.5): a part sent as it was then was not touched.</summary>
-public sealed record ProfileFormOpened(string? DisplayName, bool NameConfirmed, string? About, bool Public, string? Party, bool PartyPublic, bool SupporterShown);
+public sealed record ProfileFormOpened(string? DisplayName, bool NameConfirmed, string? About, bool Public, string? Party, bool PartyPublic, bool SupporterShown)
+{
+    public bool Mentions { get; init; } = true;
+}
 
 /// <summary>A report of a profile as the moderators see it: never who reported.</summary>
 public sealed record ProfileReportInfo(Guid Id, string Ground, string? Text, DateTimeOffset CreatedAt);

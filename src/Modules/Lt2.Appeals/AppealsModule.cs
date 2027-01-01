@@ -121,6 +121,7 @@ public static class AppealsModule
 
         // Design 8.36: the arguments and comments that mention an MP.
         services.AddScoped<IMpTags, MpTagReads>();
+        services.AddScoped<IMemberTags, MpTagReads>();
         services.AddScoped<IHandledRejections, HandledRejections>();
 
         // Design 8.33.3: proposals to the bills many are likely to care about are described first (Parliament).
