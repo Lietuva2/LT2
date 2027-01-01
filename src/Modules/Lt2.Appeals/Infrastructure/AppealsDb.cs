@@ -145,6 +145,7 @@ internal sealed class AppealsDb(DbContextOptions<AppealsDb> options) : DbContext
             e.Property(r => r.Status).HasMaxLength(20);
             e.HasIndex(r => new { r.RecordId, r.Status });
             e.HasIndex(r => new { r.RecordId, r.AuthorUserId });
+            e.HasIndex(r => new { r.AuthorUserId, r.FirstPublicAt }); // "Veikla" (design 8.35): one's own arguments and the followed members'
             // The arguments that name a proposal (design 8.33.7), few of all.
             e.HasIndex(r => r.ProposalIds).HasMethod("gin");
             e.HasIndex(r => r.MpIds).HasMethod("gin"); // design 8.36
@@ -409,8 +410,9 @@ internal sealed class AppealsDb(DbContextOptions<AppealsDb> options) : DbContext
             e.Property(c => c.Text).HasColumnType("text"); // Texts:MaxLength (owner, 2026-11-16), checked where it is written
             e.Property(c => c.Status).HasMaxLength(20);
             e.HasIndex(c => new { c.TargetKind, c.TargetId, c.CreatedAt });
-            e.HasIndex(c => c.BillNumber);
-            e.HasIndex(c => c.AuthorUserId);
+            e.HasIndex(c => c.TargetId).IncludeProperties(c => c.Status); // how many comments stand under each text
+            e.HasIndex(c => new { c.BillNumber, c.CreatedAt });
+            e.HasIndex(c => new { c.AuthorUserId, c.CreatedAt });
             e.HasIndex(c => c.ProposalIds).HasMethod("gin");
             e.HasIndex(c => c.MpIds).HasMethod("gin"); // design 8.36
             e.HasIndex(c => c.ProfileIds).HasMethod("gin"); // design 8.36

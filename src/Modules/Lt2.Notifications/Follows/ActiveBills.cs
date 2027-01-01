@@ -14,12 +14,27 @@ internal sealed class ActiveBills(BillEvents events, IBillCatalogue bills, IOpen
     /// <summary>The cache entry's key; a test removes it to read afresh without waiting.</summary>
     public const string CacheKey = "news:active-bills";
 
+    /// <summary>One reading at a time: the others that come when it has expired wait for it and take its answer.</summary>
+    private static readonly SemaphoreSlim Reading = new(1, 1);
+
     /// <summary>In the order of <see cref="FeedRules.Active"/>.</summary>
-    public async Task<IReadOnlyList<BillFeedEntry<NewsItem>>> NewestAsync(CancellationToken ct) => (await cache.GetOrCreateAsync(CacheKey, entry =>
+    public async Task<IReadOnlyList<BillFeedEntry<NewsItem>>> NewestAsync(CancellationToken ct)
     {
-        entry.AbsoluteExpirationRelativeToNow = Lifetime;
-        return ReadAsync(ct);
-    }))!;
+        if (cache.TryGetValue(CacheKey, out IReadOnlyList<BillFeedEntry<NewsItem>>? kept))
+        {
+            return kept!;
+        }
+
+        await Reading.WaitAsync(ct);
+        try
+        {
+            return cache.TryGetValue(CacheKey, out kept) ? kept! : cache.Set(CacheKey, await ReadAsync(ct), Lifetime);
+        }
+        finally
+        {
+            Reading.Release();
+        }
+    }
 
     private async Task<IReadOnlyList<BillFeedEntry<NewsItem>>> ReadAsync(CancellationToken ct)
     {
