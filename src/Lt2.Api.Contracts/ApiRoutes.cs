@@ -172,6 +172,9 @@ public static class ParliamentRoutes
     /// <summary>Design 8.29.5: what was said about a bill in the Seimas, the debates with summaries, the latest first.</summary>
     public const string BillDebates = Bill + "/debates";
 
+    /// <summary>Design 8.36: the MPs a text about the bill may mention, its initiators first.</summary>
+    public const string BillMps = Bill + "/mps";
+
     /// <summary>Design 8.33.2: the caller supports a proposal (<c>PUT</c>) or takes the support back (<c>DELETE</c>).</summary>
     public const string ProposalSupport = BillProposals + "/{id:guid}/support";
 
@@ -221,6 +224,8 @@ public static class ParliamentRoutes
     public static string BillByNumber(string number) => $"{Bills}/{Uri.EscapeDataString(number)}";
 
     public static string BillDebatesByNumber(string number) => $"{BillByNumber(number)}/debates";
+
+    public static string BillMpsByNumber(string number) => $"{BillByNumber(number)}/mps";
 
     /// <param name="proposal">One the answer is to hold wherever it stands, with all the texts that name it (design 8.33.7).</param>
     public static string BillProposalsByNumber(string number, int? limit = null, Guid? proposal = null) =>

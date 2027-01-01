@@ -129,6 +129,11 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
             blocks.Add(Bill(bill, copy, model));
         }
 
+        if (Texts(model.Texts, copy) is { } texts)
+        {
+            blocks.Add(texts);
+        }
+
         blocks.AddRange(Closing(copy ? null : model.PreferencesPath, copy ? model.CopyStopPath : null, model.PublicCopyPath));
         // The one before a committee's sitting names that sitting's day (design 8.32.5).
         var subject = copy ? l.Format("Digest.CopySubject", day)
@@ -136,6 +141,20 @@ internal sealed class MpMailTemplates(IStringLocalizer<EmailTemplates> l, IOptio
                 ? l.Format("Digest.SubjectBeforeCommittee", sitting.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture))
             : l.Format("Digest.Subject", day);
         return (subject, blocks);
+    }
+
+    /// <summary>The line of numbers (design 8.36): what was written about the MP since the previous summary; a number that is 0 is left out, and so is an empty line.</summary>
+    private string? Texts(MpDigestTexts? texts, bool copy)
+    {
+        if (texts is null || (texts.Mentioning == 0 && texts.OnOwn == 0))
+        {
+            return null;
+        }
+
+        var whose = copy ? ".Copy" : "";
+        return l.Format("Digest.Texts", Day(texts.Since))
+            + (texts.Mentioning > 0 ? " " + l.Format("Digest.Texts.Mentioning" + whose, N(texts.Mentioning)) : "")
+            + (texts.OnOwn > 0 ? " " + l.Format("Digest.Texts.OnOwn" + whose, N(texts.OnOwn)) : "");
     }
 
     private static EmailBlock Heading(string heading) =>

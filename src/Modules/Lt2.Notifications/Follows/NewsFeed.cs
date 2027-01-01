@@ -14,7 +14,7 @@ namespace Lt2.Notifications.Follows;
 internal sealed class NewsFeed(
     IDbContextFactory<NotificationsDb> contexts, IBillCatalogue bills, IPlannedAgenda agenda, ICommitteeAgenda committees, IRecordClosureFeed closures,
     IBillProposals proposals, IProposalSupporters supporters, IMpResponseFeed responses, IMpDirectory mps, IMpLinks links,
-    IOrganisationDirectory organisations, IPublicProfiles profiles, IMemberTexts texts, ICommentFeed comments, IBillInitiators initiators, IMpTextFeed mpTexts, NewsSeenStore seenNews,
+    IOrganisationDirectory organisations, IPublicProfiles profiles, IMemberTexts texts, ICommentFeed comments, IBillInitiators initiators, IMpTextFeed mpTexts, IMpTags tags, NewsSeenStore seenNews,
     TimeProvider clock) : INewsFeed
 {
     private static readonly StringComparer LithuanianOrder = StringComparer.Create(CultureInfo.GetCultureInfo("lt-LT"), false);
@@ -163,7 +163,7 @@ internal sealed class NewsFeed(
         });
     }
 
-    /// <summary>The comments under the MP's answers, and the texts that name the MP's proposals.</summary>
+    /// <summary>The comments under the MP's answers, and the texts that mention the MP or name the MP's proposals.</summary>
     private async Task<IEnumerable<NewsItem>> ToMpAsync(long mp, Guid userId, List<Guid> made, DateTimeOffset since, CancellationToken ct)
     {
         static NewsItem Of(string kind, MpTextFacts text) => new(
@@ -172,8 +172,11 @@ internal sealed class NewsFeed(
             // Named for the news shown (WithProposalsAsync).
             Proposals = text.ProposalIds.Select(p => new NamedProposal(p, "", false)).ToList(),
         };
+        // An office member may mention their own MP; that is not news to them.
+        var own = (await texts.PublishedSinceAsync([userId], since, ct)).Select(t => t.Id).ToHashSet();
         return (await mpTexts.UnderAnswersAsync(mp, userId, since, ct)).Select(t => Of(NewsKinds.AnswerCommented, t with { ProposalIds = [] }))
-            .Concat((await mpTexts.NamingProposalsAsync(made, mp, userId, since, ct)).Select(t => Of(NewsKinds.ProposalNamed, t)));
+            .Concat((await mpTexts.NamingProposalsAsync(made, mp, userId, since, ct)).Select(t => Of(NewsKinds.ProposalNamed, t)))
+            .Concat((await tags.OfMpAsync(mp, since, ct)).Where(t => !own.Contains(t.TextId)).Select(t => Of(NewsKinds.MpMentioned, new MpTextFacts(t.TextId, t.Kind, t.BillNumber, t.PublishedAt))));
     }
 
     /// <summary>What became of the proposals the person supports, or the MP made (design 8.33.8); how a followed bill itself ended is its own news.</summary>
@@ -241,7 +244,7 @@ internal static class FeedRules
 
     /// <summary>
     /// A text that is news in two ways is told once, in the way that says most to the reader: that it stands under their own argument or
-    /// answer, then that it names their proposal, then that somebody they follow wrote it. The proposals it names stay with it.
+    /// answer, then that it mentions them, then that it names their proposal, then that somebody they follow wrote it. The proposals it names stay with it.
     /// </summary>
     public static IEnumerable<NewsItem> Once(IReadOnlyCollection<NewsItem> news)
     {
@@ -252,7 +255,7 @@ internal static class FeedRules
             .Select(n => IsText(n) && told[n.Target].Proposals is { } named ? n with { Proposals = named } : n);
     }
 
-    private static readonly List<string> Telling = [NewsKinds.Commented, NewsKinds.AnswerCommented, NewsKinds.ProposalNamed, NewsKinds.Argument, NewsKinds.Comment];
+    private static readonly List<string> Telling = [NewsKinds.Commented, NewsKinds.AnswerCommented, NewsKinds.MpMentioned, NewsKinds.ProposalNamed, NewsKinds.Argument, NewsKinds.Comment];
 
     private static bool IsText(NewsItem news) => Telling.Contains(news.Kind);
 

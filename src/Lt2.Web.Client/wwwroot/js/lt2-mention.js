@@ -1,6 +1,6 @@
-// "@" in the writing box of an argument or a comment (design 8.33.7): the words typed after it are told to the island, which
-// lists the proposals they mean under the box; the one chosen is written into the text by its title, as plain words. The script
-// only knows the caret and the keys: what is found, and what the text mentions, is the island's (ProposalPick.razor).
+// "@" in the writing box of an argument or a comment (design 8.33.7, 8.36): the words typed after it are told to the island, which
+// lists the MPs and proposals they mean under the box; the one chosen is written into the text by its name or title, as plain words.
+// The script only knows the caret and the keys: what is found, and what the text mentions, is the island's (MentionPick.razor).
 //
 // watch(id, owner):         starts listening to the box; owner.Typed(words) after "@", owner.Typed(null) when there is none any
 //                           more, owner.Key(key) for the list's keys while the list is shown.

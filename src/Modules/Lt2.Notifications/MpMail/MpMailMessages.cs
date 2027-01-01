@@ -59,7 +59,17 @@ internal sealed record MpDigestEmail(
     string? UnsubscribePath,
     string? CopyStopPath,
     DeliveryRef? Delivery,
-    Guid? RunId = null);
+    Guid? RunId = null)
+{
+    /// <summary>What was written about the MP since this recipient's previous summary (design 8.36); null when nothing was. Only this email has it.</summary>
+    public MpDigestTexts? Texts { get; init; }
+}
+
+/// <summary>
+/// The line of numbers in an MP's summary (design 8.36): the arguments and comments since a day that mention the MP, and those on bills the
+/// MP initiated or about proposals the MP made. Numbers only: no text, no name, no bill.
+/// </summary>
+internal sealed record MpDigestTexts(DateOnly Since, int Mentioning, int OnOwn);
 
 /// <summary>
 /// Payload of <see cref="MpMailKinds.Introduction"/> (design 8.19.5): the letter as a person wrote and signed it, with what the

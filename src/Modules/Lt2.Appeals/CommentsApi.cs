@@ -33,6 +33,9 @@ public sealed record CommentView(Guid Id, CommentAuthor Author, string Text, Dat
 {
     /// <summary>The proposals it is about (design 8.33.7), those that can be shown.</summary>
     public IReadOnlyList<ProposalTitle> Proposals { get; init; } = [];
+
+    /// <summary>The MPs it mentions (design 8.36).</summary>
+    public IReadOnlyList<MpFacts> Mps { get; init; } = [];
 }
 
 /// <summary>
@@ -84,7 +87,8 @@ public sealed record MyHiddenComment(Guid Id, string Kind, Guid TargetId, string
 
 /// <summary>A comment as sent.</summary>
 /// <param name="ProposalIds">The proposals to the bill it is about (design 8.33.7), up to <see cref="ProposalMentionLimits.PerText"/>.</param>
-public sealed record CommentDraft(string Text, IReadOnlyList<Guid> ProposalIds);
+/// <param name="MpSlugs">The MPs it mentions (design 8.36), by their profiles' addresses, up to <see cref="MpMentionLimits.PerText"/>.</param>
+public sealed record CommentDraft(string Text, IReadOnlyList<Guid> ProposalIds, IReadOnlyList<string> MpSlugs);
 
 public sealed record CommentCreated(Guid Id);
 
@@ -101,6 +105,9 @@ public sealed record QueueComment(
 {
     /// <summary>The proposals it is about (design 8.33.7), those that can be shown.</summary>
     public IReadOnlyList<ProposalTitle> Proposals { get; init; } = [];
+
+    /// <summary>The MPs it mentions (design 8.36).</summary>
+    public IReadOnlyList<MpFacts> Mps { get; init; } = [];
 }
 
 public sealed record CommentModerationItems(IReadOnlyList<QueueComment> Reported, IReadOnlyList<QueueComment> Hidden)

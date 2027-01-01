@@ -538,13 +538,19 @@ gets a gathered one. Tests: unit `ArgumentCountRulesTests`, `FollowTemplateTests
 written or edited, `NamedProposalsAsync` reads the titles and makers for a page of texts (`IBillProposals.TitlesAsync`: listed and described only).
 `IProposalMentions` (`ProposalMentionReads`) counts and excerpts the shown texts of each proposal, in one repeatable-read transaction; `ProposalReads` puts them on
 `BillProposalResponse.Mentions` (`ProposalLimits.Mentions` each, `AllMentions` for the one asked by `?proposal=`). Interface:
-`ProposalPick.razor` in the writing and edit boxes (`#reason-proposal…`, `#edit-proposal-{id}…`, `#comment-proposal-{key}…`:
-`-open`, `-search`, `-list`, `-option-{id}`, `-chosen`, `-remove-{id}`) with `ProposalChoices` (what the words find) and
-`Lt2.Web.Client/wwwroot/js/lt2-mention.js` ("@": the caret, the list's keys, the title put into the text through an `input` event), `NamedProposalLine.razor` (`#reason-about-{id}`, `#{comment}-about`), `ProposalMentionsList.razor`
+`MentionPick.razor` in the writing and edit boxes (`#reason-mention…`, `#edit-mention-{id}…`, `#comment-mention-{key}…`:
+`-open`, `-search`, `-list`, `-option-{id}`, `-chosen`, `-remove-{id}`) with `MentionChoices` (what the words find, MPs and proposals) and
+`Lt2.Web.Client/wwwroot/js/lt2-mention.js` ("@": the caret, the list's keys, the title put into the text through an `input` event), `MentionLines.razor` (`#reason-about-{id}`, `#{comment}-about`, the MPs' `…-mps`), `ProposalMentionsList.razor`
 (`#proposal-mentions-{id}`; the keys: E2E `ProposalMentionTests`); `BillTextLinks.ToProposal` (`?pasiulymas=`) opens `BillProposals` with `Linked`. The proposals' island
 tells the boxes whether to offer it (`MyBillState.OfferProposals`), and they tell it to read again (`TellProposalNamed`).
 Summaries: `DigestReason.Proposals`, frozen in the snapshot. Tests: unit `RecordReasonsTests`, `BillProposalsTests`,
 `MpMailTemplateTests`; integration `ProposalMentionTests`.
+
+**Mentioning MPs in a text (design 8.36; owner 2027-01-01).** `reason.mp_ids` and `comment.mp_ids` (Appeals, `bigint[]` of Seimas person
+numbers with a GIN index), written and read where `proposal_ids` are (`IMentioningText`): `AppealReads.MentionableMpsAsync` checks slugs at writing
+(sitting MPs, and those the edited text already had), `MentionedAsync` reads both for a page of texts. The list: `GET /bills/{number}/mps`
+(`ParliamentReads.BillMpsAsync`, `IBillInitiators` first). `IMpTags` (`MpTagReads`) gives an MP's own feed the shown texts. The same components as for
+proposals. The summaries' line of numbers: `DigestService.TextsAsync` (each recipient's own moment), `IMpTags.CountsAsync`, `MpDigestEmail.Texts`, in no stored row. Tests: unit `MentionChoicesTests`, `RecordReasonsTests`; integration `MpMentionTests`, `MpSendingTests.A_summary_tells_an_mp_…`.
 
 **Acts the Seimas adopted (design 7.2, 8.12.1; owner 2026-12-16).** From the Register of Legal Acts through the data
 portal (agents/seimas-data.md): `legal_act` (id = TAR's `dokumento_id`, number, kind, title, adopted, published, TAR code,

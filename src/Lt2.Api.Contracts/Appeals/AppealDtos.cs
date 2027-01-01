@@ -114,6 +114,9 @@ public sealed record BillRefResponse(string Number, string Title, string? PlainT
 /// </summary>
 public sealed record NamedProposalResponse(Guid Id, string Title, IReadOnlyList<string> Authors, string? Institution);
 
+/// <summary>An MP an argument or a comment mentions (design 8.36), as the line under the text shows them: a link to the profile.</summary>
+public sealed record MentionedMpResponse(string Slug, string Name);
+
 /// <summary>
 /// An argument. <c>AuthorProfileId</c> is the public profile id of an author who switched "Viešas profilis" on (design 8.25.4):
 /// the name links to <c>/nariai/{id}</c>; null for everyone else.
@@ -128,6 +131,9 @@ public sealed record ReasonResponse(Guid Id, string Side, string Text, string? A
 
     /// <summary>The proposals to the bill it is about (design 8.33.7), those its author named that can be shown.</summary>
     public IReadOnlyList<NamedProposalResponse> Proposals { get; init; } = [];
+
+    /// <summary>The MPs it mentions (design 8.36).</summary>
+    public IReadOnlyList<MentionedMpResponse> Mps { get; init; } = [];
 }
 
 /// <summary>The card beside a public profile's name (design 8.25.4): once per person in a bill's answer; no follower number.</summary>
@@ -396,6 +402,9 @@ public sealed record ReasonRequest
 
     /// <summary>The proposals to the bill it is about (design 8.33.7), up to <see cref="ProposalMentionLimits.PerText"/>; none takes away those an edited argument had.</summary>
     public IReadOnlyList<Guid> ProposalIds { get; init; } = [];
+
+    /// <summary>The MPs it mentions (design 8.36), by their profiles' slugs, up to <see cref="MpMentionLimits.PerText"/>; none takes away those an edited text had.</summary>
+    public IReadOnlyList<string> MpSlugs { get; init; } = [];
 }
 
 /// <summary>A report (design 8.3, Digital Services Act notice and action) on a bill's description or an argument.</summary>

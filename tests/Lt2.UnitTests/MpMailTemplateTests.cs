@@ -41,6 +41,32 @@ public sealed class MpMailTemplateTests
         recipient == "official" ? null : MpMailPaths.StopCopies(Token),
         new DeliveryRef(Guid.NewGuid(), "laima-uosyte", recipient));
 
+    /// <summary>Design 8.36 (owner, 2027-01-01): one line of numbers after the bills, each left out when it is 0; a copy speaks of the MP.</summary>
+    [Theory]
+    [InlineData("official", 3, 14, " Jus mini:\u00a03. Apie jūsų inicijuotus projektus arba jūsų pasiūlymus:\u00a014.")]
+    [InlineData("official", 1200, 0, " Jus mini:\u00a01 200.")]
+    [InlineData("official", 0, 2, " Apie jūsų inicijuotus projektus arba jūsų pasiūlymus:\u00a02.")]
+    [InlineData("office", 3, 14, " Seimo narį mini:\u00a03. Apie Seimo nario inicijuotus projektus arba jo pasiūlymus:\u00a014.")]
+    [InlineData("official", 0, 0, null)]
+    public void The_line_of_numbers_says_what_was_written_about_the_mp(string recipient, int mentioning, int onOwn, string? line)
+    {
+        const string Start = "Dalyvių argumentai ir komentarai, paskelbti nuo 2026-09-14.";
+        var mail = Templates().Digest(Email(recipient) with { Texts = new MpDigestTexts(new DateOnly(2026, 9, 14), mentioning, onOwn) });
+        foreach (var body in new[] { mail.TextBody, System.Net.WebUtility.HtmlDecode(mail.HtmlBody!) })
+        {
+            if (line is null)
+            {
+                body.ShouldNotContain("Dalyvių argumentai ir komentarai, paskelbti");
+            }
+            else
+            {
+                body.ShouldContain(Start + line);
+            }
+        }
+
+        Templates().Digest(Email(recipient)).TextBody.ShouldNotContain(Start);
+    }
+
     /// <summary>Design 8.4, 8.13.1 (owner, 2026-12-30): the readable title leads and links, the official one stands under it, in both parts.</summary>
     [Fact]
     public void A_bill_leads_with_its_readable_title_and_has_the_official_one_under_it()

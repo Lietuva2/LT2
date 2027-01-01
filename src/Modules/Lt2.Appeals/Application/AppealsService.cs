@@ -363,7 +363,7 @@ internal sealed class AppealsService(
         var names = await reads.NamesAsync([userId], cancellationToken);
         var mineIds = mine.Select(r => r.Id).ToList();
         var endorsements = await AppealReads.EndorsementCountsAsync(db, mineIds, cancellationToken);
-        var named = await reads.NamedProposalsAsync(mine.Select(r => r.ProposalIds), cancellationToken);
+        var mentioned = await reads.MentionedAsync(mine, cancellationToken);
 
         // Owner, 2026-11-18: the person's own marks that do not count now (no side, or the other side's argument), for the
         // short note beside them; only ever the caller's own.
@@ -378,7 +378,7 @@ internal sealed class AppealsService(
             side,
             endorsed,
             AppealRules.Left(endorsed.Count, endorsementLimit),
-            mine.Select(r => AppealReads.ToInfo(r, names, endorsements, named: named)).ToList(),
+            mine.Select(r => AppealReads.ToInfo(r, names, endorsements, mentioned: mentioned)).ToList(),
             AppealRules.Left(mine.Count(r => AppealRules.CountedReasonStatuses.Contains(r.Status)), reasonLimit),
             facts?.HasPositionConsent == true)
         {
@@ -572,8 +572,8 @@ internal sealed class AppealsService(
         var similar = ReasonSimilarity.MostSimilar(AppealRules.NormaliseText(request.Text), existing, r => r.Text);
         var names = await reads.NamesAsync(similar.Select(r => r.AuthorUserId), cancellationToken);
         var endorsements = await AppealReads.EndorsementCountsAsync(db, similar.Select(r => r.Id).ToList(), cancellationToken);
-        var named = await reads.NamedProposalsAsync(similar.Select(r => r.ProposalIds), cancellationToken);
-        return Result<IReadOnlyList<ReasonInfo>>.Success(similar.Select(r => AppealReads.ToInfo(r, names, endorsements, named: named)).ToList());
+        var mentioned = await reads.MentionedAsync(similar, cancellationToken);
+        return Result<IReadOnlyList<ReasonInfo>>.Success(similar.Select(r => AppealReads.ToInfo(r, names, endorsements, mentioned: mentioned)).ToList());
     }
 
     /// <summary>
@@ -648,6 +648,12 @@ internal sealed class AppealsService(
             return named.Error!;
         }
 
+        var mps = await reads.MentionableMpsAsync(request.MpSlugs, [], cancellationToken);
+        if (!mps.IsSuccess)
+        {
+            return mps.Error!;
+        }
+
         // Either side, whatever the author's own (design 8.2): the position is not read, and writing never stores one.
         var counted = AppealRules.CountedReasonStatuses.ToList();
         var written = await db.Reasons.CountAsync(r => r.RecordId == record.Value.Id && r.AuthorUserId == userId && counted.Contains(r.Status), cancellationToken);
@@ -665,6 +671,7 @@ internal sealed class AppealsService(
             AuthorUserId = userId,
             Text = text,
             ProposalIds = named.Value,
+            MpIds = mps.Value,
             Status = flags.Count > 0 ? ReasonStatuses.Pending : ReasonStatuses.Published,
             ScreeningFlags = [.. flags],
             CreatedAt = clock.GetUtcNow(),
@@ -750,10 +757,17 @@ internal sealed class AppealsService(
             return named.Error!;
         }
 
+        var mps = await reads.MentionableMpsAsync(request.MpSlugs, reason.MpIds, cancellationToken);
+        if (!mps.IsSuccess)
+        {
+            return mps.Error!;
+        }
+
         var now = clock.GetUtcNow();
         reason.Side = request.Side;
         reason.Text = text;
         reason.ProposalIds = named.Value;
+        reason.MpIds = mps.Value;
         reason.ScreeningFlags = [.. flags];
         reason.Status = AppealRules.StatusAfterEdit(reason.Status, flags.Count > 0);
         reason.SeenAt = null;
@@ -1317,8 +1331,8 @@ internal sealed class AppealsService(
         var names = shown.ToDictionary(n => n.Key, n => n.Value.Name);
         var profiles = await reads.ProfilesAsync(reasons.Select(r => r.AuthorUserId), ct);
         var comments = await CommentCascade.CountsAsync(db, CommentKinds.Reason, ids, ct);
-        var named = await reads.NamedProposalsAsync(reasons.Select(r => r.ProposalIds), ct);
-        var items = reasons.Select(r => AppealReads.ToInfo(r, names, endorsements, profiles, named) with
+        var mentioned = await reads.MentionedAsync(reasons, ct);
+        var items = reasons.Select(r => AppealReads.ToInfo(r, names, endorsements, profiles, mentioned) with
         {
             Comments = comments.GetValueOrDefault(r.Id),
             NameConfirmed = shown.GetValueOrDefault(r.AuthorUserId) is { Confirmed: true },

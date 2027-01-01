@@ -17,7 +17,7 @@ namespace Lt2.Web.Services;
 /// module's answers to the contracts (<see cref="ParliamentMapping"/>), adds what other modules hold, and answers
 /// <c>not-found</c> for what does not exist.
 /// </summary>
-internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IBillCards billCards, Lt2.Appeals.IAppealsModule appeals, IPlannedAgenda agenda, IMpDirectory mps, Lt2.Identity.IPoliticians politicians, IFollowerCounts followers, Lt2.Identity.IInventedMembersNotice inventedMembers, ICommitteeReads committees, CommitteeRows committeeRows, FollowsOfRequest followsOfRequest, IBillProposals proposals, TimeProvider clock)
+internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IBillCards billCards, Lt2.Appeals.IAppealsModule appeals, IPlannedAgenda agenda, IMpDirectory mps, Lt2.Identity.IPoliticians politicians, IFollowerCounts followers, Lt2.Identity.IInventedMembersNotice inventedMembers, ICommitteeReads committees, CommitteeRows committeeRows, FollowsOfRequest followsOfRequest, IBillProposals proposals, IBillCatalogue bills, IBillInitiators initiators, TimeProvider clock)
 {
     public const string ImportSource = "seimas-open-data";
 
@@ -218,6 +218,23 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
                 : null,
             Debates = b.Debates is { } said ? new BillDebatesSummaryResponse(said.Debates, said.Summaries, said.LatestStage, said.LatestAt) : null,
         };
+    }
+
+    /// <summary>Design 8.36: the sitting MPs, those who initiated the bill first in the source's order, then the others by last name.</summary>
+    public async Task<Result<BillMpsResponse>> BillMpsAsync(string number, CancellationToken ct)
+    {
+        if (await bills.FindAsync(number, ct) is not { } bill)
+        {
+            return NotFound;
+        }
+
+        var initiated = (await initiators.OfBillAsync(bill.Number, ct)).Select((id, place) => (id, place)).ToDictionary(i => i.id, i => i.place);
+        var sitting = await mps.SittingMpsAsync(ct);
+        var factions = await mps.FactionsAsync(sitting.Select(m => m.SeimasPersonId).ToList(), ct);
+        return new BillMpsResponse(sitting
+            .OrderBy(m => initiated.GetValueOrDefault(m.SeimasPersonId, int.MaxValue)) // stable: the others stay by last name
+            .Select(m => new BillMpResponse(m.Slug, m.FirstName, m.LastName, factions.GetValueOrDefault(m.SeimasPersonId), initiated.ContainsKey(m.SeimasPersonId)))
+            .ToList());
     }
 
     /// <summary>Design 8.29.5: the debates on the bill that have summaries, each with the vote it stands on, named as in the page's list of votes.</summary>
@@ -494,6 +511,9 @@ internal sealed class ServerParliamentApi(ParliamentReads reads, ProposalReads p
 
     public async Task<ApiResult<BillDebatesResponse>> GetBillDebatesAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.BillDebatesAsync(number, cancellationToken));
+
+    public async Task<ApiResult<BillMpsResponse>> GetBillMpsAsync(string number, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.BillMpsAsync(number, cancellationToken));
 
     public async Task<ApiResult<MpProposalsResponse>> GetMpProposalsAsync(string slug, int? limit = null, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.MpProposalsAsync(slug, limit, cancellationToken));

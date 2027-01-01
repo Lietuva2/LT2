@@ -91,7 +91,7 @@
                         <p class="field__hint" id="reason-named">@L["Reasons.Named"]</p>
                     }
                 </div>
-                <ProposalPick Id="reason-proposal" Number="@Number" TextId="reason-text" @bind-Value="_proposals" Disabled="Locked" />
+                <MentionPick Id="reason-mention" Number="@Number" TextId="reason-text" @bind-Proposals="_proposals" @bind-Mps="_mps" Disabled="Locked" />
                 @if (_tooShort)
                 {
                     @* Owner, 2026-11-17: asked in place before a too short argument is published. *@
@@ -204,7 +204,7 @@
                                 <NewMark Number="@Number" Id="reason.Id" />
                             </div>
                             <LongText Text="@reason.Text" BubbleClass="@($"bubble bubble--{side} voice")" Id="@($"reason-more-{reason.Id}")" />
-                            <NamedProposalLine Number="@Number" Proposals="reason.Proposals" Id="@($"reason-about-{reason.Id}")" />
+                            <MentionLines Number="@Number" Proposals="reason.Proposals" Mps="reason.Mps" Id="@($"reason-about-{reason.Id}")" />
                             <div class="act" id="said-actions-@reason.Id">
                                 @if (_mpAccount || (!_signedIn && record.Status != BillRecordStatuses.Open))
                                 {
@@ -347,6 +347,7 @@
 
     /// <summary>The proposal the argument being written is about (design 8.33.7), when its author names one.</summary>
     private IReadOnlyList<NamedProposalResponse> _proposals = [];
+    private IReadOnlyList<MentionedMpResponse> _mps = [];
     private Guid? _withdrawing;
     private IReadOnlyList<ReasonResponse>? _similar;
     private Guid? _reporting;
@@ -863,7 +864,7 @@
             <TextLeft Id="@($"edit-hint-{reason.Id}")" Length="_editText.Length" Max="_maxLength" />
             <TextLayoutHint Id="@($"edit-layout-{reason.Id}")" />
         </div>
-        <ProposalPick Id="@($"edit-proposal-{reason.Id}")" Number="@Number" TextId="@($"edit-text-{reason.Id}")" @bind-Value="_editProposals" Disabled="Locked" />
+        <MentionPick Id="@($"edit-mention-{reason.Id}")" Number="@Number" TextId="@($"edit-text-{reason.Id}")" @bind-Proposals="_editProposals" @bind-Mps="_editMps" Disabled="Locked" />
         <div class="row">
             <button type="submit" class="btn" id="edit-save-@reason.Id" disabled="@(Locked || string.IsNullOrWhiteSpace(_editText))">@L["Reasons.Save"]</button>
             <button type="button" class="btn btn--plain" disabled="@Locked" @onclick="CancelEditing">@L["Cancel"]</button>
@@ -882,6 +883,7 @@
     private string? _editSide;
     private string _editText = "";
     private IReadOnlyList<NamedProposalResponse> _editProposals = [];
+    private IReadOnlyList<MentionedMpResponse> _editMps = [];
 
     /// <summary>
     /// "Redaguoti" on one's own argument (design 8.2, owner 2026-11-17): only while the server says it may be edited (nobody has
@@ -898,6 +900,7 @@
         _editSide = reason.Side;
         _editText = reason.Text;
         _editProposals = reason.Proposals;
+        _editMps = reason.Mps;
         _withdrawing = null;
         _reporting = null;
         ClearErrors();
@@ -909,6 +912,7 @@
         _editSide = null;
         _editText = "";
         _editProposals = [];
+        _editMps = [];
         ClearErrors();
     }
 
@@ -916,7 +920,7 @@
     private Task SaveEditAsync(Guid reasonId) => RunAsync(async () =>
     {
         var named = _editProposals.Count > 0 || Names(reasonId);
-        var saved = await Appeals.EditReasonAsync(reasonId, new ReasonRequest { Side = _editSide ?? "", Text = _editText, ProposalIds = _editProposals.Select(p => p.Id).ToList() });
+        var saved = await Appeals.EditReasonAsync(reasonId, new ReasonRequest { Side = _editSide ?? "", Text = _editText, ProposalIds = _editProposals.Select(p => p.Id).ToList(), MpSlugs = _editMps.Select(m => m.Slug).ToList() });
         if (!Succeeded(saved, "side", "text"))
         {
             if (saved.Problem?.Code == "reason.reacted")
@@ -1109,7 +1113,7 @@
             return;
         }
 
-        var request = new ReasonRequest { Side = _side, Text = _text, ProposalIds = _proposals.Select(p => p.Id).ToList() };
+        var request = new ReasonRequest { Side = _side, Text = _text, ProposalIds = _proposals.Select(p => p.Id).ToList(), MpSlugs = _mps.Select(m => m.Slug).ToList() };
         if (_similar is null)
         {
             var similar = await Appeals.FindSimilarAsync(Number, request);
@@ -1184,6 +1188,7 @@
         _side = null;
         _text = "";
         _proposals = [];
+        _mps = [];
         _similar = null;
         _tooShort = false;
         _shortConfirmed = false;
