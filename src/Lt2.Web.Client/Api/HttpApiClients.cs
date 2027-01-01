@@ -481,6 +481,13 @@ internal sealed class HttpMyBillsApi(ApiHttp http) : IMyBillsApi
         http.SendAsync<BillSeenResponse>(HttpMethod.Post, ApiRoutes.Me.BillSeenOf(number), null, cancellationToken);
 }
 
+/// <summary>The browser's <see cref="IMyNewsApi"/> (design 8.35.4).</summary>
+internal sealed class HttpMyNewsApi(ApiHttp http) : IMyNewsApi
+{
+    public Task<ApiResult> SeenAsync(NewsSeenRequest request, CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Post, ApiRoutes.Me.NewsSeen, request, cancellationToken);
+}
+
 /// <summary>The browser's <see cref="IUsageApi"/> (design 8.27).</summary>
 internal sealed class HttpUsageApi(ApiHttp http) : IUsageApi
 {

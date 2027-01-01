@@ -13,6 +13,7 @@
 @* One piece of news (design 8.35.1) in its bill's entry: what happened and the facts as the lists have them: the Seimas's result with its bar, the
    planned day, how the bill ended; or the text in its bubble with the row of actions it has on the bill's page (design 8.35.3). *@
 <ActivityEvent Id="@Entry.ElementId" Target="@Item.Target.Kind" Head="@Head" Href="@Href" Stage="@Stage" At="Item.At" Timed="@(Entry.Text is not null)"
+               Unseen="@(Item.Unseen ? string.Join(' ', Item.Codes) : null)" New="Item.New"
                MayGo="@(Entry.Text is not null && Item.Target.Kind == NewsTargets.Comment)">
     @switch (Item.Kind)
     {

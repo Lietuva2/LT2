@@ -167,6 +167,7 @@ internal static class WebHost
         services.AddScoped<MyBillsReads>();
         services.AddScoped<TakingSides>();
         services.AddServerApi<Lt2.Api.Contracts.Me.IMyBillsApi, ServerMyBillsApi>();
+        services.AddServerApi<Lt2.Api.Contracts.Me.IMyNewsApi, ServerMyNewsApi>();
         services.AddSingleton<AnalyticsCopies>();
         services.AddScoped<AnalyticsReads>();
         services.AddScoped<MyAgreementReads>();

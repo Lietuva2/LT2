@@ -159,7 +159,13 @@ internal abstract class FollowNoticeKind(IBillCatalogue bills, IReadableTitles t
         }
 
         var events = await FollowEvents.PendingAsync(pass, Kind, cancellationToken);
-        return events.Count == 0 ? [] : await TakeAsync(pass, events, cancellationToken);
+        if (events.Count == 0)
+        {
+            return [];
+        }
+
+        pass.Telling(events);
+        return await TakeAsync(pass, events, cancellationToken);
     }
 
     /// <summary>What the kind has for the pass from its pending events (never empty), marking each it took.</summary>

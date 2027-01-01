@@ -18,6 +18,9 @@
   <data name="news.Older.One" xml:space="preserve"><value>Dar {0} įvykis</value></data>
   <data name="news.Older.Few" xml:space="preserve"><value>Dar {0} įvykiai</value></data>
   <data name="news.Older.Many" xml:space="preserve"><value>Dar {0} įvykių</value></data>
+  <data name="New.One" xml:space="preserve"><value>{0} naujas</value></data>
+  <data name="New.Few" xml:space="preserve"><value>{0} nauji</value></data>
+  <data name="New.Many" xml:space="preserve"><value>{0} naujų</value></data>
   <data name="own.Older.One" xml:space="preserve"><value>Dar {0} įrašas</value></data>
   <data name="own.Older.Few" xml:space="preserve"><value>Dar {0} įrašai</value></data>
   <data name="own.Older.Many" xml:space="preserve"><value>Dar {0} įrašų</value></data>

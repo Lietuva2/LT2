@@ -51,6 +51,8 @@ internal sealed class NotificationsDb(DbContextOptions<NotificationsDb> options)
     public DbSet<Lt2.Notifications.Follows.BillEvent> BillEvents => Set<Lt2.Notifications.Follows.BillEvent>();
 
     /// <summary>The members' stop links, by their hash (design 8.24.1).</summary>
+    public DbSet<Lt2.Notifications.Follows.NewsSeen> NewsSeen => Set<Lt2.Notifications.Follows.NewsSeen>();
+
     public DbSet<Lt2.Notifications.Follows.MemberMailToken> MemberMailTokens => Set<Lt2.Notifications.Follows.MemberMailToken>();
 
     /// <summary>The daily and weekly emails made, one row per period (design 8.24): never two for one day or one week.</summary>
@@ -242,6 +244,12 @@ internal sealed class NotificationsDb(DbContextOptions<NotificationsDb> options)
             b.HasKey(x => x.UserId);
             b.Property(x => x.TokenHash).HasMaxLength(64);
             b.HasIndex(x => x.TokenHash).IsUnique();
+        });
+        modelBuilder.Entity<Lt2.Notifications.Follows.NewsSeen>(b =>
+        {
+            b.ToTable("news_seen");
+            b.HasKey(x => new { x.UserId, x.Code });
+            b.HasIndex(x => x.SeenAt);
         });
         modelBuilder.Entity<Rhythm.RhythmPassMade>(b =>
         {

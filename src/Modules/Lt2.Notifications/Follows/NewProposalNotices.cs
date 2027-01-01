@@ -68,7 +68,7 @@ internal sealed class NewProposalNotices(IDbContextFactory<NotificationsDb> cont
 
             foreach (var (f, reader) in followers[of.Key].SelectMany(f => pass.ReadersOf(f.UserId, Switch).Select(r => (f, r))))
             {
-                var told = still.Where(e => FollowRules.IsRecipient(f.CreatedAt, e.Event.FirstSeen, e.Proposals[0].ListedAt) && reader.Tells(e.Event.FirstSeen)).ToList();
+                var told = still.Where(e => FollowRules.IsRecipient(f.CreatedAt, e.Event.FirstSeen, e.Proposals[0].ListedAt) && reader.Tells(e.Event.FirstSeen) && !pass.HasSeen(f.UserId, NewsCodes.Of(e.Event))).ToList();
                 if (told.Count == 0)
                 {
                     continue;

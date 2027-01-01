@@ -89,6 +89,9 @@ public static class ApiRoutes
 
         public static string BillSeenOf(string number) => $"{Root}/bills/{Uri.EscapeDataString(number)}/seen";
 
+        /// <summary>News that stood on the caller's screen in "Naujienos" (design 8.35.4).</summary>
+        public const string NewsSeen = Root + "/news/seen";
+
         public static string SessionById(Guid id) => $"{Sessions}/{id}";
 
         public static string KnownBrowserById(Guid id) => $"{KnownBrowsers}/{id}";

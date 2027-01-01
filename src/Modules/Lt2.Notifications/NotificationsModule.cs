@@ -54,6 +54,7 @@ public static class NotificationsModule
         // Design 8.19.3 (owner, 2026-11-17): Identity ends an office member's copies when the office link ends.
         services.AddSingleton<IOfficeCopiesEnd, MpMail.OfficeCopiesEnd>();
         services.AddScoped<IFollows, Follows.FollowService>();
+        services.AddScoped<Follows.NewsSeenStore>();
         services.AddScoped<INewsFeed, Follows.NewsFeed>();
 
         // Design 8.34: phone notifications, offered only where the site has its push key.

@@ -96,7 +96,7 @@ internal sealed class PlannedNotices(IDbContextFactory<NotificationsDb> contexts
             var movedFrom = FollowRules.PlannedMovedFrom(date, e.FirstSeen, earlier[e.BillNumber]);
             foreach (var f in followers[e.BillNumber])
             {
-                if (!FollowRules.IsPlannedRecipient(f.CreatedAt, e.FirstSeen, plan.Since) || !pass.Tells(f.UserId, e.FirstSeen, Switch))
+                if (!FollowRules.IsPlannedRecipient(f.CreatedAt, e.FirstSeen, plan.Since) || !pass.Tells(f.UserId, e, Switch))
                 {
                     continue;
                 }

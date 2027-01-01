@@ -8,6 +8,7 @@ using Lt2.Api.Contracts.Me;
 using Lt2.Api.Contracts.Parliament;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.SharedKernel;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Lt2.IntegrationTests;
 
@@ -85,6 +86,141 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
 
     [GeneratedRegex("<li class=\"feed__event\" id=\"([^\"]+)\"")]
     private static partial Regex EntryId();
+
+    /// <summary>The codes of the news not seen yet, as the page's script reads them (design 8.35.4).</summary>
+    private static List<Guid> Unseen(string html) => UnseenCodes().Matches(html).SelectMany(m => m.Groups[1].Value.Split(' ')).Select(Guid.Parse).ToList();
+
+    [GeneratedRegex("data-news=\"([^\"]+)\"")]
+    private static partial Regex UnseenCodes();
+
+    private static async Task SeeAsync(TestBrowser browser, params IEnumerable<Guid> codes)
+    {
+        using var seen = await browser.PostAsync(ApiRoutes.Me.NewsSeen, new NewsSeenRequest { Codes = codes.ToList() });
+        seen.StatusCode.ShouldBe(HttpStatusCode.NoContent, await seen.Content.ReadAsStringAsync());
+    }
+
+    private async Task FollowJobAsync(DateTimeOffset now)
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<Lt2.Notifications.IFollows>().RunAsync(now, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Design 8.35.4: unseen news are marked once the person has seen some, and what they have seen is theirs alone.</summary>
+    [Fact]
+    public async Task News_are_marked_as_new_until_they_stood_on_the_members_own_screen()
+    {
+        var (member, email) = await Factory.MemberAsync();
+        using var _m = member;
+        var (other, _) = await Factory.MemberAsync();
+        using var _o = other;
+        await member.FollowBillAsync(Bill);
+        await other.FollowBillAsync(Bill);
+        await VoteAsync(Considered, _started.AddDays(-2), 80);
+        await Database.PlanAsync(Bill, VilniusTime.DateOf(_started).AddDays(14), "adoption");
+        await Database.ExecuteAsync("UPDATE parliament.planned_item SET first_seen = now() - interval '1 day' WHERE bill_number = @b", ("b", Bill));
+
+        var html = await PageAsync(member, News);
+        Unseen(html).Count.ShouldBe(2);
+        html.ShouldNotContain("tag--new", Case.Sensitive, "on the first visit everything would have it");
+        await SeeAsync(member, Unseen(Entry(html, $"news-planned-{Bill}")));
+        await SeeAsync(member, Unseen(Entry(html, $"news-planned-{Bill}")));
+
+        html = await PageAsync(member, News);
+        Unseen(html).Count.ShouldBe(1);
+        Entry(html, $"news-voted-{Considered}").ShouldContain("tag--new\">Nauja</span>");
+        Entry(html, $"news-planned-{Bill}").ShouldNotContain("tag--new");
+        Unseen(await PageAsync(other, News)).Count.ShouldBe(2, "what one has seen says nothing to another");
+
+        // The day moved: that is another piece of news.
+        await Database.PlanAsync(Bill, VilniusTime.DateOf(_started).AddDays(21), "adoption");
+        Unseen(await PageAsync(member, News)).Count.ShouldBe(2);
+
+        using (var none = await member.PostAsync(ApiRoutes.Me.NewsSeen, new NewsSeenRequest()))
+        {
+            none.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        }
+
+        using (var many = await member.PostAsync(ApiRoutes.Me.NewsSeen, new NewsSeenRequest { Codes = Enumerable.Range(0, 101).Select(_ => Guid.NewGuid()).ToList() }))
+        {
+            many.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        }
+
+        // Theirs to take along, and gone after 30 days and with the account.
+        (await member.Client.GetStringAsync(ApiRoutes.Me.Export)).ShouldContain("newsSeen");
+        var user = await Database.UserIdAsync(email);
+        Task<long> KeptAsync() => Database.ScalarAsync<long>("SELECT count(*) FROM notify.news_seen WHERE user_id = @u", ("u", user));
+        (await KeptAsync()).ShouldBe(1);
+        await SeeAsync(member, Guid.NewGuid());
+        await Database.ExecuteAsync("UPDATE notify.news_seen SET seen_at = now() - interval '31 days' WHERE user_id = @u AND code = (SELECT code FROM notify.news_seen WHERE user_id = @u LIMIT 1)", ("u", user));
+        await using (var scope = Factory.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<Lt2.Notifications.IFollows>().PurgeEventsAsync(DateTimeOffset.UtcNow, TestContext.Current.CancellationToken);
+        }
+
+        (await KeptAsync()).ShouldBe(1);
+        await member.DeleteAccountAsync();
+        (await KeptAsync()).ShouldBe(0);
+    }
+
+    /// <summary>Design 8.35.4: every kind of news has one code on the page and in the emails.</summary>
+    [Fact]
+    public async Task An_email_leaves_out_what_the_member_has_seen_and_holds_the_rest()
+    {
+        var (member, memberEmail) = await Factory.MemberAsync();
+        using var _m = member;
+        var (other, otherEmail) = await Factory.MemberAsync();
+        using var _o = other;
+        var (representative, _) = await Factory.MemberAsync("Tomas Atstovas");
+        using var _r = representative;
+        using var mp = await Factory.MpAccountAsync(MpSteps.Klevinskas);
+        var moderator = (await ModeratorAsync()).Browser;
+        var organisation = await representative.RegisterOrganisationAsync(OrganisationSteps.NewName());
+        await Database.PrepareBillAsync(representative, moderator, Bill, "for");
+        foreach (var (browser, email) in new[] { (member, memberEmail), (other, otherEmail) })
+        {
+            await browser.FollowBillAsync(Bill);
+            (await browser.SendAsync(HttpMethod.Put, FollowRoutes.OrganisationOf(organisation.Slug))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            using var given = await browser.SendAsync(HttpMethod.Put, ParliamentRoutes.ProposalSupportOf(Bill, Id(1)));
+            given.StatusCode.ShouldBe(HttpStatusCode.OK, await given.Content.ReadAsStringAsync());
+            await Database.AgeFollowsAsync(email, TimeSpan.FromDays(10));
+        }
+
+        await Database.ExecuteAsync("UPDATE appeals.proposal_support SET created_at = now() - interval '4 days' WHERE proposal_id = @p", ("p", Id(1)));
+        await Database.ExecuteAsync("UPDATE parliament.bill_proposal SET listed_at = @at, registered_on = @on::date WHERE id = @b", ("at", _started.AddDays(-1).UtcDateTime), ("on", VilniusTime.DateOf(_started).AddDays(-3)), ("b", Id(2)));
+        await Database.ExecuteAsync("INSERT INTO parliament.proposal_description (proposal_id, title, text, source, written_at, first_written_at) VALUES (@b, 'Kitos narės pasiūlymas', 'Kas keistųsi.', 'ai', now(), now())", ("b", Id(2)));
+        await Database.PlanInCommitteeAsync(Bill, "biudzeto-ir-finansu-komitetas", VilniusTime.DateOf(_started).AddDays(6));
+        try
+        {
+            await VoteAsync(Considered, _started.AddDays(-1), 80);
+            await Database.ExecuteAsync("UPDATE parliament.vote SET kind = 'Amendment', wording = 'Nepritarta – dėl J. Petraičio pasiūlymo, kuriam nepritarė pagrindinis komitetas' WHERE id = @v", ("v", Considered));
+            await VoteAsync(Long, _started.AddHours(-20), 66);
+            await Database.PlanAsync(Bill, VilniusTime.DateOf(_started).AddDays(14), "adoption");
+            await representative.PublishStatementAsync(Bill, organisation.Slug, "for", "Asociacija pritaria pataisai, nes ji mažina naštą šeimoms.");
+            await mp.Browser.RespondOkAsync(Bill, "against", "Pritariu tikslui, bet ne priemonei.");
+
+            var html = await PageAsync(member, News);
+            Entries(html, "news-").Select(e => e.Split('-')[1]).Order(StringComparer.Ordinal).ShouldBe(["committee", "planned", "proposal", "proposals", "response", "statement", "voted"]);
+            await SeeAsync(member, Unseen(html));
+            await FollowJobAsync(DateTimeOffset.UtcNow.AddMinutes(1));
+            var gathered = (await Database.InboxAsync(otherEmail)).Single(m => m.Kind == Lt2.SharedKernel.MessageKinds.GatheredNoticesEmail).Payload;
+            gathered.GetProperty("notices").EnumerateArray().Select(n => n.GetProperty("kind").GetString()).Distinct().Count().ShouldBe(7, "each of the seven kinds, to the one who has not seen them");
+            (await Database.InboxAsync(memberEmail)).ShouldNotContain(m => m.Kind == Lt2.SharedKernel.MessageKinds.GatheredNoticesEmail || m.Kind.StartsWith("email.follow-", StringComparison.Ordinal));
+
+            // The bill's end comes alone, and only to the one who has not seen it.
+            await Database.ExecuteAsync(
+                "UPDATE appeals.bill_record SET status = 'closed', closed_at = now(), closed_reason = 'rejected', closed_decided_on = @d::date, closed_source_url = 'https://www.lrs.lt/bandymas' WHERE bill_number = @b",
+                ("d", VilniusTime.DateOf(_started)), ("b", Bill));
+            await SeeAsync(member, Unseen(Entry(await PageAsync(member, News), $"news-closed-{Bill}")));
+            await FollowJobAsync(DateTimeOffset.UtcNow.AddMinutes(2));
+            (await Database.InboxAsync(otherEmail)).ShouldContain(m => m.Payload.GetRawText().Contains("https://www.lrs.lt/bandymas", StringComparison.Ordinal));
+            (await Database.InboxAsync(memberEmail)).ShouldNotContain(m => m.Payload.GetRawText().Contains("https://www.lrs.lt/bandymas", StringComparison.Ordinal));
+        }
+        finally
+        {
+            await Database.ClearCommitteesAsync();
+            await mp.Browser.DeleteAccountAsync();
+        }
+    }
 
     /// <summary>The bills' entries on a page, in their order.</summary>
     private static List<string> Bills(string html) => BillEntryId().Matches(html).Select(m => m.Groups[1].Value).ToList();

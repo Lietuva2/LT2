@@ -137,3 +137,6 @@ internal sealed class ActivityReads(
         public string Next(string id) => (used[id] = used.GetValueOrDefault(id) + 1) is var n and > 1 ? id + "-" + n.ToString(System.Globalization.CultureInfo.InvariantCulture) : id;
     }
 }
+
+/// <summary>Server-side <see cref="Lt2.Api.Contracts.Me.IMyNewsApi"/>: its one operation is a write, which only the browser makes.</summary>
+internal sealed class ServerMyNewsApi : Lt2.Api.Contracts.Me.IMyNewsApi;

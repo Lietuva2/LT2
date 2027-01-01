@@ -59,7 +59,7 @@ internal sealed class CommitteeNotices(
             var bill = Bill(facts, e.BillNumber);
             foreach (var f in followers[e.BillNumber])
             {
-                if (FollowRules.IsPlannedRecipient(f.CreatedAt, e.FirstSeen, plan!.Since) && pass.Tells(f.UserId, e.FirstSeen, Switch))
+                if (FollowRules.IsPlannedRecipient(f.CreatedAt, e.FirstSeen, plan!.Since) && pass.Tells(f.UserId, e, Switch))
                 {
                     due.Add(new DueNotice(f.UserId, e.FirstSeen, to => OutboxMessage.Create(MessageKinds.FollowCommitteeEmail, new FollowCommitteeEmail(
                         to.To, bill.Number, bill.Title, plan.Committee, plan.CommitteeName, plan.Day, plan.StartsAt, plan.Stage,

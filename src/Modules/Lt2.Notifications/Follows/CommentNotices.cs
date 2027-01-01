@@ -68,21 +68,21 @@ internal sealed class CommentNotices(IDbContextFactory<NotificationsDb> contexts
         var older = await pass.Db.BillEvents.AsNoTracking().AnyAsync(e => e.Kind == BillEventKinds.Comment && e.FirstSeen < horizon, cancellationToken);
         var windows = runs.ToDictionary(r => r, r => FollowRules.CommentsWindow(earlier.Where(t => t < r).Select(t => (DateTimeOffset?)t).DefaultIfEmpty(older ? horizon : null).Max(), r));
         var times = await comments.CommentTimesAsync(windows.Values.Min(w => w.Since), windows.Values.Max(w => w.Until), cancellationToken);
-        var still = new Dictionary<(string Number, string Key), CommentedArgumentAt>();
+        var still = new Dictionary<(string Number, string Key), List<CommentedArgumentAt>>();
         foreach (var (run, (since, until)) in windows)
         {
-            // The earliest comment of each run's window under each argument: the email links to the first new one (8.23.14).
-            foreach (var comment in times.Where(c => c.At >= since && c.At < until).OrderByDescending(c => c.At).ThenByDescending(c => c.CommentId))
+            // The comments of each run's window under each argument, the earliest first: the email links to the first new one (8.23.14).
+            foreach (var argument in times.Where(c => c.At >= since && c.At < until).OrderBy(c => c.At).ThenBy(c => c.CommentId).GroupBy(c => (c.BillNumber, c.ReasonId)))
             {
-                still[(comment.BillNumber, FollowRules.CommentKey(comment.ReasonId, run))] = comment;
+                still[(argument.Key.BillNumber, FollowRules.CommentKey(argument.Key.ReasonId, run))] = [.. argument];
             }
         }
 
         // One line per argument and person in this pass, whatever the number of runs that found comments on it.
-        var told = new Dictionary<(Guid Author, Guid Reason), List<(CommentedArgumentAt Argument, DateTimeOffset Seen)>>();
+        var told = new Dictionary<(Guid Author, Guid Reason), List<(CommentedArgumentAt Comment, DateTimeOffset Seen)>>();
         foreach (var e in events)
         {
-            if (still.GetValueOrDefault((e.BillNumber, e.Key)) is not { } argument)
+            if (still.GetValueOrDefault((e.BillNumber, e.Key)) is not { } commented)
             {
                 if (pass.Which != Pass.Phone)
                 {
@@ -93,29 +93,30 @@ internal sealed class CommentNotices(IDbContextFactory<NotificationsDb> contexts
                 continue;
             }
 
-            var key = (argument.AuthorUserId, argument.ReasonId);
+            var key = (commented[0].AuthorUserId, commented[0].ReasonId);
             if (!told.TryGetValue(key, out var seen))
             {
                 told[key] = seen = [];
             }
 
-            seen.Add((argument, e.FirstSeen));
+            seen.AddRange(commented.Select(c => (c, e.FirstSeen)));
             FollowEvents.Taken(e, pass);
         }
 
         // The arguments' authors are told, not followers: their switches are read here.
         await pass.KnowAsync(told.Keys.Select(k => k.Author), cancellationToken);
-        var facts = await BillsAsync(pass, told.Values.Select(t => t[0].Argument.BillNumber), cancellationToken);
+        await pass.KnowSeenAsync(told.Keys.Select(k => k.Author).Distinct().ToList(), told.Values.SelectMany(t => t).Select(t => NewsCodes.Text(t.Comment.CommentId)).Distinct().ToList(), cancellationToken);
+        var facts = await BillsAsync(pass, told.Values.Select(t => t[0].Comment.BillNumber), cancellationToken);
         var due = new List<DueNotice>();
-        foreach (var (seen, reader) in told.OrderBy(t => t.Value[0].Argument.BillNumber, StringComparer.Ordinal).SelectMany(t => pass.ReadersOf(t.Key.Author, Switch).Select(r => (t.Value, r))))
+        foreach (var (seen, reader) in told.OrderBy(t => t.Value[0].Comment.BillNumber, StringComparer.Ordinal).SelectMany(t => pass.ReadersOf(t.Key.Author, Switch).Select(r => (t.Value, r))))
         {
-            var theirs = seen.Where(s => reader.Tells(s.Seen)).ToList();
+            var theirs = seen.Where(s => reader.Tells(s.Seen) && !pass.HasSeen(s.Comment.AuthorUserId, NewsCodes.Text(s.Comment.CommentId))).ToList();
             if (theirs.Count == 0)
             {
                 continue;
             }
 
-            var argument = theirs.MinBy(s => s.Argument.At).Argument;
+            var argument = theirs.MinBy(s => s.Comment.At).Comment;
             var bill = Bill(facts, argument.BillNumber);
             // The link lands in the discussion, on the first new comment the email reports (design 8.23.6, 8.23.14 point 4): the
             // argument shown, its "Komentarai" open, that comment marked; one no longer shown leaves the page as usual.

@@ -770,6 +770,29 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                     b.ToTable("member_mail_token", "notify");
                 });
 
+            modelBuilder.Entity("Lt2.Notifications.Follows.NewsSeen", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<Guid>("Code")
+                        .HasColumnType("uuid")
+                        .HasColumnName("code");
+
+                    b.Property<DateTimeOffset>("SeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("seen_at");
+
+                    b.HasKey("UserId", "Code")
+                        .HasName("pk_news_seen");
+
+                    b.HasIndex("SeenAt")
+                        .HasDatabaseName("ix_news_seen_seen_at");
+
+                    b.ToTable("news_seen", "notify");
+                });
+
             modelBuilder.Entity("Lt2.Notifications.Follows.NoticeSetting", b =>
                 {
                     b.Property<Guid>("UserId")

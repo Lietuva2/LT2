@@ -356,7 +356,9 @@ internal sealed class FollowService(
         var events = await db.Database.ExecuteSqlRawAsync(
             "DELETE FROM notify.bill_event WHERE first_seen < {0} AND (kind <> {1} OR key < {2})", [cutoff, BillEventKinds.Planned, today], cancellationToken);
         var passes = await db.RhythmPasses.Where(r => r.MadeAt < cutoff).ExecuteDeleteAsync(cancellationToken);
-        return events + passes;
+        var seenUntil = now - NewsSeenRules.Kept;
+        var seen = await db.NewsSeen.Where(s => s.SeenAt < seenUntil).ExecuteDeleteAsync(cancellationToken);
+        return events + passes + seen;
     }
 
     private static List<long> MpIds(IEnumerable<Follow> follows) =>
@@ -434,7 +436,10 @@ internal sealed class FollowAccountData(IDbContextFactory<NotificationsDb> conte
         // Design 9.4: the alerts a moderator or an administrator chose to get.
         var alerts = await db.AlertReceivers.AsNoTracking().Where(r => r.UserId == userId)
             .Select(r => new { kinds = r.Kinds, changedAt = r.ChangedAt }).FirstOrDefaultAsync(cancellationToken);
-        return new { follows, emails = notices, officeCopies, alerts };
+        // Design 8.35.4: when news stood on the person's screen; the code names nothing by itself.
+        var newsSeen = await db.NewsSeen.AsNoTracking().Where(s => s.UserId == userId).OrderBy(s => s.SeenAt).ThenBy(s => s.Code)
+            .Select(s => new { code = s.Code, seenAt = s.SeenAt }).ToListAsync(cancellationToken);
+        return new { follows, emails = notices, officeCopies, alerts, newsSeen };
     }
 
     public async Task EraseAsync(Guid userId, DbTransaction transaction, CancellationToken cancellationToken)
@@ -449,6 +454,7 @@ internal sealed class FollowAccountData(IDbContextFactory<NotificationsDb> conte
                  {
                      "DELETE FROM notify.follow WHERE user_id = @user", "DELETE FROM notify.notice_setting WHERE user_id = @user",
                      "DELETE FROM notify.member_mail_token WHERE user_id = @user",
+                     "DELETE FROM notify.news_seen WHERE user_id = @user",
                      "DELETE FROM notify.alert_receiver WHERE user_id = @user",
 
                      // An office member's copies (design 8.19.3): the choice, and the delivery rows that name the account.

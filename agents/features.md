@@ -1955,4 +1955,7 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   its facts in `NewsEntryView`.
 - An MP's news (8.35.1): `NewsFeed` asks `IMpLinks.SpeaksForAsync` for whom the reader speaks, then `IBillInitiators`, `IBillProposals.OfMpAsync` and `IMpTextFeed`; `NewsPage.OfMp` and
   `Initiated` reach the page as `NewsView.OfMp` and `BillEntry.Initiated`. `FeedRules.Once` orders the ways a text is told.
-- Tests: `BillFeedTests`, `FeedRuleTests`, `TextActionsTests` (unit), `ActivityTests` (integration).
+- What was seen (8.35.4): `Follows/NewsSeen.cs` has the table, the pure `NewsCodes` and `NewsSeenRules`, and `NewsSeenStore`. A piece of news and the `BillEvent` that tells it must have the same
+  code (`NewsItem.Codes`, `NewsCodes.Of`), so a new kind sets its codes in `NewsFeed` by the same key as its events; `NoticePass.Tells(userId, event, …)` or `HasSeen` leaves the seen out. The page marks an unseen
+  row with `data-news="{codes}"`; the island `Activity/NewsSeen` with `js/lt2-seen.js` watches those rows and posts the codes (`IMyNewsApi`). Nothing on the page changes by it.
+- Tests: `BillFeedTests`, `FeedRuleTests`, `TextActionsTests` (unit), `ActivityTests`, `RhythmKindsTests` (integration).

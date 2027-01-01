@@ -67,6 +67,7 @@
 <data name="OrgStatement.Goal" xml:space="preserve"><value>Tikslą galite nurodyti tik jei organizacija prašo balsuoti už arba prieš. Įrašykite, kiek dalyvių siekiate pritraukti (nuo 1 iki 1 000 000).</value></data>
 <data name="Confirm.Address" xml:space="preserve"><value>Įveskite el. pašto adresą organizacijos svetainės domene.</value></data>
 <data name="Confirm.Code" xml:space="preserve"><value>Įveskite kodą iš laiško.</value></data>
+  <data name="NewsSeen.Count" xml:space="preserve"><value>Nurodykite nuo 1 iki 100 naujienų.</value></data>
   <data name="MyBills.Count" xml:space="preserve"><value>Nurodykite nuo 1 iki 30 projektų numerių.</value></data>
   <data name="MyBills.Number" xml:space="preserve"><value>Projekto numeris netinka.</value></data>
   <data name="MpLink.Required" xml:space="preserve"><value>Nuorodoje trūksta kodo. Atverkite visą laiške pateiktą nuorodą.</value></data>

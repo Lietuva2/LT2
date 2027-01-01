@@ -61,6 +61,27 @@ public sealed class FeedRuleTests
     }
 
     [Fact]
+    public void News_are_new_until_all_of_them_are_seen_but_not_to_someone_who_has_seen_none()
+    {
+        var (one, two, earlier) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        NewsSeenRules.IsNew([one], new HashSet<Guid>()).ShouldBeFalse("on the first visit everything would be marked");
+        NewsSeenRules.IsUnseen([one], new HashSet<Guid>()).ShouldBeTrue();
+        NewsSeenRules.IsNew([one], new HashSet<Guid> { earlier }).ShouldBeTrue();
+        NewsSeenRules.IsNew([one, two], new HashSet<Guid> { one }).ShouldBeTrue("proposals registered later the same day");
+        NewsSeenRules.IsNew([one, two], new HashSet<Guid> { one, two }).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void A_text_has_one_code_whatever_event_tells_it_and_another_bills_event_another_code()
+    {
+        var id = Guid.NewGuid();
+        NewsCodes.Of(new BillEvent { Kind = BillEventKinds.Member, BillNumber = "XVP-0412", Key = FollowRules.IdKey(id) }).ShouldBe(NewsCodes.Text(id));
+        new NewsItem(NewsKinds.Commented, Now, "XVP-0412", NewsTarget.Of(NewsTargets.Comment, id)).Codes.ShouldBe([NewsCodes.Text(id)]);
+        NewsCodes.Of(BillEventKinds.Planned, "XVP-0412", "2026-12-01").ShouldNotBe(NewsCodes.Of(BillEventKinds.Planned, "XVP-0533", "2026-12-01"));
+        NewsCodes.Of(BillEventKinds.Planned, "XVP-0412", "2026-12-01").ShouldNotBe(NewsCodes.Of(BillEventKinds.Planned, "XVP-0412", "2026-12-08"));
+    }
+
+    [Fact]
     public void A_text_is_named_by_its_id_and_a_bill_by_its_number()
     {
         var id = Guid.NewGuid();

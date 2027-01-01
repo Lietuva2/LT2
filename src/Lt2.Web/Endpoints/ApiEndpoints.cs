@@ -157,6 +157,7 @@ internal static class ApiEndpoints
         NoticeFrequencyEndpoint.Map(api);
         PhoneNoticesEndpoints.Map(api);
         MyBillsEndpoint.Map(api);
+        NewsSeenEndpoint.Map(api);
         Analytics.GetAnalyticsEndpoint.Map(api);
         Analytics.GetMyAgreementEndpoint.Map(api);
 

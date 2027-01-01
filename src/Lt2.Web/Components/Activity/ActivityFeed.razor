@@ -35,7 +35,8 @@
                 @if (bill.Items.Count - AtFirst is var older and > 0)
                 {
                     <details class="more feed__older" id="@(place + "-older")">
-                        <summary class="linkish small">@T.Format(LithuanianCounts.Pick(older, Prefix + ".Older.One", Prefix + ".Older.Few", Prefix + ".Older.Many"), Display.Number(older))</summary>
+                        <summary class="linkish small">@T.Format(LithuanianCounts.Pick(older, Prefix + ".Older.One", Prefix + ".Older.Few", Prefix + ".Older.Many"), Display.Number(older))@(bill.Items.Skip(AtFirst).Count(i => IsNew?.Invoke(i) == true) is var fresh and > 0
+                            ? " · " + T.Format(LithuanianCounts.Pick(fresh, "New.One", "New.Few", "New.Many"), Display.Number(fresh)) : null)</summary>
                         <ul class="feed__list">
                             @foreach (var item in bill.Items.Skip(AtFirst))
                             {
@@ -75,6 +76,9 @@
     [Parameter, EditorRequired] public IReadOnlyList<BillEntry<TItem>> Bills { get; set; } = [];
 
     [Parameter, EditorRequired] public RenderFragment<TItem> ChildContent { get; set; } = default!;
+
+    /// <summary>Whether a thing is marked "Nauja", to be counted where it is folded.</summary>
+    [Parameter] public Func<TItem, bool>? IsNew { get; set; }
 
     private static string Path(BillEntry<TItem> bill) => "/seimas/" + Uri.EscapeDataString(bill.Number);
 }

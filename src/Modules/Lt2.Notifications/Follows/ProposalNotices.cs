@@ -224,7 +224,7 @@ internal sealed class ProposalNotices(
             var bill = Bill(facts, proposal.BillNumber);
             foreach (var (supporter, reader) in (supporters.GetValueOrDefault(proposal.Id) ?? []).SelectMany(s => pass.ReadersOf(s.UserId, Switch).Select(r => (s, r))))
             {
-                var told = still.Where(s => FollowRules.IsRecipient(supporter.Since, s.Event.FirstSeen, s.News.At) && reader.Tells(s.Event.FirstSeen)).ToList();
+                var told = still.Where(s => FollowRules.IsRecipient(supporter.Since, s.Event.FirstSeen, s.News.At) && reader.Tells(s.Event.FirstSeen) && !pass.HasSeen(supporter.UserId, NewsCodes.Of(s.Event))).ToList();
                 if (told.Count == 0)
                 {
                     continue;
