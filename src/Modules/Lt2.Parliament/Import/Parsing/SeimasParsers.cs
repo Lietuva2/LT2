@@ -96,6 +96,8 @@ internal static class N
     public const string ProjectNumber = "projectRegistrationNo";
     public const string ProjectTitle = "title";
     public const string ProjectUrl = "url";
+    public const string PreparedBy = "preparedBy";
+    public const string PreparedByName = "name";
     public const string StatusChronology = "statusChronology";
     public const string ChronologyEntry = "entry";
     public const string ChronologyFrom = "dateFrom";
@@ -466,14 +468,22 @@ internal static partial class SeimasParsers
             .Where(d => d.Bill is not null)
             .GroupBy(d => d.Bill!.Value.Number, StringComparer.Ordinal)
             .Select(g => (Latest: g.OrderByDescending(d => d.Bill!.Value.Revision).ThenBy(d => d.Order).First(),
-                RegisteredOn: g.Select(d => BillOutcomeRules.RegisteredOn(Chronology(d.Row))).Min()))
+                RegisteredOn: g.Select(d => BillOutcomeRules.RegisteredOn(Chronology(d.Row))).Min(),
+                PreparedBy: g.Where(d => d.Bill!.Value.Revision == 1).Select(d => PreparedBy(d.Row)).FirstOrDefault(p => p is not null)))
             .OrderBy(d => d.Latest.Order)
             .Select(d => new ParsedProject(
                 d.Latest.Bill!.Value.Number, d.Latest.Row.Optional(N.ProjectTitle), HttpsLink(d.Latest.Row.Optional(N.ProjectUrl)), BillOutcomeRules.Of(Chronology(d.Latest.Row)))
             {
                 RegisteredOn = d.RegisteredOn,
+                PreparedBy = d.PreparedBy,
             })
             .ToList();
+
+    /// <summary>Who prepared a TAIS project, with commas between; null when it names nobody.</summary>
+    private static string? PreparedBy(XElement project) =>
+        project.Children(N.PreparedBy).SelectMany(p => p.Children(N.PreparedByName)).Select(n => n.Value.Trim()).Where(n => n.Length > 0).ToList() is { Count: > 0 } names
+            ? string.Join(", ", names)
+            : null;
 
     /// <summary>The status chronology of a TAIS project, oldest first as the answer lists it; a line without a day or an event is left out.</summary>
     private static List<ChronologyEntry> Chronology(XElement project) =>

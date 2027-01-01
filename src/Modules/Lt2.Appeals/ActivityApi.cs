@@ -43,7 +43,7 @@ public sealed record OwnActivityPage(IReadOnlyList<BillFeedEntry<OwnActivity>> B
 
 /// <summary>A text as its bill's page shows it, for a member's news (design 8.35.1).</summary>
 /// <param name="Side">An argument's side, or the stance of a statement or a response.</param>
-/// <param name="Author">Who wrote a comment, by the name shown; null for the other kinds, which their news names.</param>
+/// <param name="Author">Who wrote an argument or a comment, by the name shown; null for the other kinds, which their news names.</param>
 /// <param name="On">Whose comments answer it (<see cref="CommentKinds"/>): its own, or for a comment those of the text it stands under.</param>
 public sealed record NewsText(Guid Id, string Text, string? Side, CommentAuthor? Author, string On, Guid OnId)
 {

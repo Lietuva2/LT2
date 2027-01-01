@@ -91,6 +91,12 @@ public interface IBillStatuses
     /// first. Returns how many days were found.
     /// </summary>
     Task<int> RegistrationsAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Reads the page of the first text of the bills whose initiators are not known yet (design 7.2), some in each run, the latest
+    /// registered first. Returns how many bills were settled, with MPs or without.
+    /// </summary>
+    Task<int> InitiatorsAsync(CancellationToken cancellationToken);
 }
 
 /// <summary>

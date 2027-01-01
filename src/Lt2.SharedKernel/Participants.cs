@@ -52,8 +52,9 @@ public interface IMpLinks
 
     /// <summary>
     /// For each of <paramref name="userIds"/> linked now to an MP, as the MP's own account or an office member (design 8.5.2,
-    /// 8.5.3), that MP's Seimas person number; accounts without a link are missing. Used only to leave an MP's own responses out
-    /// of the follow email to the MP's account and office (design 8.20.1); never shown, logged or combined with anything else.
+    /// 8.5.3), that MP's Seimas person number; accounts without a link are missing. Used only for the
+    /// person's own news (design 8.35.1) and to leave an MP's own responses out of the follow email to the MP's account and office (design
+    /// 8.20.1); never shown, logged or combined with anything else.
     /// </summary>
     Task<IReadOnlyDictionary<Guid, long>> SpeaksForAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken);
 

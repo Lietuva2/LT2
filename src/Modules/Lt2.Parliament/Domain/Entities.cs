@@ -168,6 +168,12 @@ internal sealed class Bill
     /// <summary>When its e-seimas page was last read, or tried, for <see cref="RegisteredOn"/>.</summary>
     public DateTimeOffset? RegistrationSoughtAt { get; set; }
 
+    /// <summary>When its first text was read for who initiated it (<see cref="BillInitiator"/>); null while not known.</summary>
+    public DateTimeOffset? InitiatorsReadAt { get; set; }
+
+    /// <summary>When that was last tried, also in vain.</summary>
+    public DateTimeOffset? InitiatorsSoughtAt { get; set; }
+
     /// <summary>The main committee: the committee of the bill's latest entered committee row or conclusion (design 8.32.2).</summary>
     public Guid? LeadCommitteeId { get; set; }
 

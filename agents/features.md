@@ -1205,7 +1205,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   `Vote.AdoptedByStatus`); one stored before its vote was read is marked by `BillOutcomeWrites.MarkStoredAsync`, in every
   import after the votes. `LegalActLookup` takes the act by its number first. The same chronology gives `bill.registered_on`
   (`BillOutcomeRules.RegisteredOn`; `IBillStatuses.RegistrationsAsync`, second in the same job, fills the bills without one, 100 a run, tried
-  again after `RegistrationAgain`), shown as `#registered` among the bill page's tags. Tests: `BillOutcomeRuleTests` (unit),
+  again after `RegistrationAgain`), shown as `#registered` among the bill page's tags. Third in the job, `IBillStatuses.InitiatorsAsync` reads who initiated the bills
+  (`Domain/BillInitiators.cs`: `BillInitiatorRules`; `BillStatusPage.PreparedBy`; `BillInitiatorRuleTests`). Tests: `BillOutcomeRuleTests` (unit),
   `BillStatusPageTests`, `ImportTests.A_status_in_the_tais_projects_*` (import), `BillStatusReadingTests`, `RecordCloseTests`,
   `LegalActsTests` (integration).
 - **Closing a rejected or withdrawn bill (design 8.1 step 6).** `BillCatalogue.RejectionsAsync` reads an explicit
@@ -1946,4 +1947,6 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   takes the thing away, `.feed__held` (something half written) keeps it, and a fold or a bill's entry goes without `[data-stays]` (`ActivityEvent.MayGo`), `.feed__there` or `.feed__held`. Never `Navigation.Refresh()` here: when the list has moved, it recreates the islands and loses what is half written. The islands are keyed by the row's id: "Rodyti daugiau" keeps a half-written comment.
 - Codes: `ActivityCodes.cs` (`NewsKinds`, `NewsTargets`, `OwnActivityKinds`). A new kind of news needs its source in `NewsFeed`, its `Head.{kind}` text and
   its facts in `NewsEntryView`.
+- An MP's news (8.35.1): `NewsFeed` asks `IMpLinks.SpeaksForAsync` for whom the reader speaks, then `IBillInitiators`, `IBillProposals.OfMpAsync` and `IMpTextFeed`; `NewsPage.OfMp` and
+  `Initiated` reach the page as `NewsView.OfMp` and `BillEntry.Initiated`. `FeedRules.Once` orders the ways a text is told.
 - Tests: `BillFeedTests`, `FeedRuleTests`, `TextActionsTests` (unit), `ActivityTests` (integration).

@@ -189,6 +189,14 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("text")
                         .HasColumnName("e_seimas_url");
 
+                    b.Property<DateTimeOffset?>("InitiatorsReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("initiators_read_at");
+
+                    b.Property<DateTimeOffset?>("InitiatorsSoughtAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("initiators_sought_at");
+
                     b.Property<Guid?>("LeadCommitteeId")
                         .HasColumnType("uuid")
                         .HasColumnName("lead_committee_id");
@@ -226,6 +234,29 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasDatabaseName("ix_bill_number");
 
                     b.ToTable("bill", "parliament");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.BillInitiator", b =>
+                {
+                    b.Property<Guid>("BillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bill_id");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer")
+                        .HasColumnName("position");
+
+                    b.Property<Guid>("PersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("person_id");
+
+                    b.HasKey("BillId", "Position")
+                        .HasName("pk_bill_initiator");
+
+                    b.HasIndex("PersonId")
+                        .HasDatabaseName("ix_bill_initiator_person_id");
+
+                    b.ToTable("bill_initiator", "parliament");
                 });
 
             modelBuilder.Entity("Lt2.Parliament.Domain.BillOutcome", b =>
@@ -1979,6 +2010,23 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasForeignKey("LeadCommitteeId")
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("fk_bill_body_lead_committee_id");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.BillInitiator", b =>
+                {
+                    b.HasOne("Lt2.Parliament.Domain.Bill", null)
+                        .WithMany()
+                        .HasForeignKey("BillId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_bill_initiator_bill_bill_id");
+
+                    b.HasOne("Lt2.Parliament.Domain.Person", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_bill_initiator_person_person_id");
                 });
 
             modelBuilder.Entity("Lt2.Parliament.Domain.BillOutcome", b =>

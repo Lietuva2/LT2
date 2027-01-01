@@ -101,9 +101,15 @@ public interface IBillProposals
     /// <summary>The proposal a vote was on (design 8.18); null for a vote on something else, and when it may have been on another.</summary>
     Task<VotedProposalFact?> OfVoteAsync(long voteId, CancellationToken cancellationToken);
 
+    /// <summary>The proposals the MP made, alone or with others, that the source still lists.</summary>
+    Task<IReadOnlyList<MpProposal>> OfMpAsync(long seimasPersonId, CancellationToken cancellationToken);
+
     /// <summary>Who made each of the given proposals; an unknown one is missing.</summary>
     Task<IReadOnlyDictionary<Guid, ProposalMakers>> MakersAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
 }
+
+/// <summary>A proposal an MP made, and its bill.</summary>
+public sealed record MpProposal(Guid ProposalId, string BillNumber);
 
 /// <summary>A proposal somebody supports, and its bill.</summary>
 public sealed record SupportedProposal(Guid ProposalId, string BillNumber);

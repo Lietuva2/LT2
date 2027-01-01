@@ -267,6 +267,9 @@ the site and the first notification work (owner, 2026-12-27).
 6. "Už" and "Prieš" stand in the entry of every open bill, not only of a planned one. If no: of a planned one alone.
 7. Supporting a proposal stays on the bill's page; the news name up to three proposals and lead there. If no: "Palaikau" beside each name.
 8. An MP's own account finds its comments under "Mano veikla", not its answers, which are on "Kreipimaisi". If no: the answers as well.
+9. The MP's office has the same news as the MP. If no: the MP's own account alone.
+10. Of a bill the MP initiated the news hold every organisation's position, but not every argument, whose number the emails tell. If no: the arguments as well, or neither.
+11. Who initiated a bill is shown nowhere but on the MP's own "Veikla". If no: on the bill's page as well, and on the MP's.
 
 **8.25 Public profiles.**
 - 8.25.1: "Apie mane" only with a public profile, one switch and one explanation (built so). Or: "Apie mane" shown in a
@@ -516,7 +519,7 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.21: the menu's "Moderavimas": "Laukia peržiūros" and "Administravimas" (`PageText` `Nav.Queues`, `Nav.Administration`), and the
   account tabs' short word on a phone, "Saugumas"; the tabs "Organizacijos" and "Pranešimai" (`UiText` `Parts.Organisations`, `Parts.Notices`);
   the item "Veikla" (`UiText` `Menu.Activity*`).
-- 8.35: all of "Veikla" (`ActivityText`): the views "Naujienos", "Mano veikla" and "Ką seku", what each piece of news is called, the folds "Dar {n} įvykiai" and "Dar {n} įrašai" with "Ankstesni – projekto puslapyje →", the empty pages; "Kitų komentarų dar nėra." and "Šio komentaro nebėra." (`AppealUi` `Comments.NoneOther`, `Comments.Gone`).
+- 8.35: all of "Veikla" (`ActivityText`): the views "Naujienos", "Mano veikla" and "Ką seku", what each piece of news is called, the folds "Dar {n} įvykiai" and "Dar {n} įrašai" with "Ankstesni – projekto puslapyje →", the empty pages; "Kitų komentarų dar nėra." and "Šio komentaro nebėra." (`AppealUi` `Comments.NoneOther`, `Comments.Gone`); to an MP `News.Hint.Mp`, `News.None.Mp`, "Jūsų inicijuotas", "Komentaras po jūsų atsakymu", "Jūsų pasiūlymas", "Paminėtas jūsų pasiūlymas".
 - 8.23.10: "Jūsų vardas bus matomas prie šio komentaro. Patvirtinkite, kad sutinkate." (`ProblemText` `agreement.name-unconfirmed`; the site's pages ask instead of showing it).
 - 8.21: the footer heading "Naršyti" (`PageText` `Footer.Browse`). If no: "Puslapiai", "Skyriai" or "Lietuva 2.0".
 - 8.22.5, 8.11.5: the link-preview and share-link texts, "Dalintis", "Nuoroda nukopijuota.", "Nuoroda su jūsų kvietimo kodu nukopijuota." and "Nepavyko nukopijuoti. Nuoroda:"

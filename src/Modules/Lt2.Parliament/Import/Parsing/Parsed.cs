@@ -71,6 +71,9 @@ internal sealed record ParsedProject(string BillNumber, string? Title, string? U
 {
     /// <summary>The day the bill's first text was registered; null when its chronology names none.</summary>
     public DateOnly? RegisteredOn { get; init; }
+
+    /// <summary>Who prepared the bill's first text, with commas between; null when the answer has only a later revision, or names nobody.</summary>
+    public string? PreparedBy { get; init; }
 }
 
 /// <summary>A main committee's conclusion TAIS links to a Seimas bill (design 8.32.3): the e-seimas document id and the bill's number without the revision.</summary>

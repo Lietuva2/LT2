@@ -152,6 +152,37 @@ public sealed class BillStatusReadingTests(DatabaseFixture database) : ApiTest(d
         }
     }
 
+    [Fact]
+    public async Task Who_initiated_a_bill_is_read_once_from_the_page_of_its_first_text()
+    {
+        // Every other bill counts as tried just now: only the invented one is asked for.
+        await Database.ExecuteAsync("UPDATE parliament.bill SET initiators_sought_at = now() WHERE initiators_read_at IS NULL AND number <> 'XVP-9401'");
+        try
+        {
+            _page.Html = "<html><body>Paslauga laikinai neveikia</body></html>";
+            (await InitiatorsAsync()).ShouldBe(0);
+            (await InitiatorsAsync()).ShouldBe(0);
+            _page.Asked.ShouldBe(1, "a page that named nobody is not asked for again within a week, as for the registration");
+
+            await Database.ExecuteAsync("UPDATE parliament.bill SET initiators_sought_at = now() - interval '8 days' WHERE number = 'XVP-9401'");
+            _page.Html = "<table><tr><td class=\"ui-panelgrid-cell\">Parengė:</td><td class=\"ui-panelgrid-cell\">Lietuvos Respublikos Seimas, Seimo narys Marius Ąžuolaitis, Jonas Petraitis, Vardenis Pavardenis</td></tr></table>";
+            (await InitiatorsAsync()).ShouldBe(1);
+            (await InitiatorsAsync()).ShouldBe(0);
+            _page.Asked.ShouldBe(2);
+            (await Database.ScalarAsync<string>(
+                """
+                SELECT string_agg(i.position || ' ' || p.last_name, ', ' ORDER BY i.position) FROM parliament.bill_initiator i
+                JOIN parliament.person p ON p.id = i.person_id JOIN parliament.bill b ON b.id = i.bill_id WHERE b.number = 'XVP-9401'
+                """)).ShouldBe("1 Ąžuolaitis, 2 Petraitis");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("UPDATE parliament.bill SET initiators_sought_at = NULL WHERE number <> 'XVP-9401'");
+        }
+    }
+
+    private Task<int> InitiatorsAsync() => WithReaderAsync(r => r.InitiatorsAsync(CancellationToken.None));
+
     private Task<IReadOnlyList<BillStatusOutcome>> RunAsync() => WithReaderAsync(r => r.RunAsync(CancellationToken.None));
 
     private Task<int> RegistrationsAsync() => WithReaderAsync(r => r.RegistrationsAsync(CancellationToken.None));

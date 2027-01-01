@@ -66,7 +66,7 @@
                 <p class="small"><a href="@BillTextLinks.ToProposals(Item.BillNumber)">@T["Proposals.Link"]</a></p>
             }
             break;
-        case NewsKinds.Proposal when Item.Proposal is { } proposal:
+        case NewsKinds.Proposal or NewsKinds.OwnProposal when Item.Proposal is { } proposal:
             <p><a href="@BillTextLinks.ToProposal(Item.BillNumber, Item.Target.TextId)">@proposal.Title</a></p>
             <p class="num">@Became(proposal.Line)</p>
             @if (proposal.Line is { Kind: ProposalNewsKinds.FinalVote } line)
@@ -97,6 +97,16 @@
                             }
                             <span class="tag">@by</span>
                         </div>
+                    }
+                    @if (Item.Proposals.Count > 0)
+                    {
+                        @* As under the text on the bill's page (NamedProposalLine), without who made it: the reader knows. *@
+                        <p class="small">@L[Item.Proposals.Count == 1 ? "Named.About" : "Named.AboutMany"]
+                            @foreach (var p in Item.Proposals)
+                            {
+                                @(p == Item.Proposals[0] ? " " : ", ")<a href="@BillTextLinks.ToProposal(Item.BillNumber, p.Id)">„@p.Title“</a>
+                            }
+                        </p>
                     }
                     <TextActions @key="Entry.ElementId" Place="@Entry.ElementId" Number="@Item.BillNumber" Kind="@text.On" TargetId="text.OnId" Count="text.Comments"
                                  MarkOn="@(Marked ? text.Id : null)" OnComment="@(Item.Target.Kind == NewsTargets.Comment)" Marks="text.Marks" Own="@Own(text)" Side="@text.Side"
@@ -137,11 +147,11 @@
     };
 
     /// <summary>What a text asks for: the side of an argument, an organisation's request, an MP's answer; none for a comment.</summary>
-    private string? Side => (Item.Kind, Entry.Text?.Side) switch
+    private string? Side => (Item.Target.Kind, Entry.Text?.Side) switch
     {
-        (NewsKinds.Response, { } stance) => F.T["Responses.Stance." + stance].Value,
-        (NewsKinds.Statement, { } stance) => L["Org.Stance." + stance].Value,
-        (NewsKinds.Argument, { } side) => T["Argument." + side].Value,
+        (NewsTargets.Response, { } stance) => F.T["Responses.Stance." + stance].Value,
+        (NewsTargets.Statement, { } stance) => L["Org.Stance." + stance].Value,
+        (NewsTargets.Reason, { } side) => T["Argument." + side].Value,
         _ => null,
     };
 

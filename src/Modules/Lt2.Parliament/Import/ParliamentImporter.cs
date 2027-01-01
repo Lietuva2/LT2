@@ -1250,6 +1250,20 @@ internal sealed class ParliamentImporter(
             }
         }
 
+        // Design 7.2, "Who initiated a bill": a first text that names MPs settles it; any other bill's page is read (BillStatusReader).
+        var prepared = parsed.Where(p => p.PreparedBy is not null && bills.TryGetValue(p.BillNumber, out var b) && b.InitiatorsReadAt is null).ToList();
+        if (prepared.Count > 0)
+        {
+            var mps = await BillInitiatorRules.MpsAsync(db, ct);
+            foreach (var p in prepared)
+            {
+                if (BillInitiatorRules.Of(p.PreparedBy, mps) is { Count: > 0 } people)
+                {
+                    BillInitiatorRules.Note(db, bills[p.BillNumber], people, clock.GetUtcNow());
+                }
+            }
+        }
+
         // Design 7.2, "How a bill ended": the outcomes the projects' status names.
         await BillOutcomeWrites.ApplyAsync(
             db,

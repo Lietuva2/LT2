@@ -10,7 +10,11 @@ namespace Lt2.Web.Services;
 /// <param name="Record">The bill's public numbers.</param>
 /// <param name="Reader">What the reader asks for on the bill, where its sides can be taken; null elsewhere.</param>
 /// <param name="Older">There is more, older, than the entry holds.</param>
-public sealed record BillEntry<T>(string Number, string Title, bool BroadInterest, AgendaRecordResponse? Record, ReaderSide? Reader, IReadOnlyList<T> Items, bool Older);
+public sealed record BillEntry<T>(string Number, string Title, bool BroadInterest, AgendaRecordResponse? Record, ReaderSide? Reader, IReadOnlyList<T> Items, bool Older)
+{
+    /// <summary>The MP the reader speaks for initiated the bill.</summary>
+    public bool Initiated { get; init; }
+}
 
 /// <summary>One piece of news as "Naujienos" shows it (design 8.35.1).</summary>
 /// <param name="ElementId">Its element's id, unique on the page: <c>news-{kind}-{what it is about}</c>.</param>
@@ -23,7 +27,8 @@ public sealed record NewsEntry(string ElementId, NewsItem Item, NewsText? Text, 
 public sealed record ReaderSide(string? Side);
 
 /// <param name="Moderator">A moderator in a staff-passkey session, whose discussions have the moderators' actions.</param>
-public sealed record NewsView(IReadOnlyList<BillEntry<NewsEntry>> Bills, bool More, bool FollowsAnything, bool Moderator);
+/// <param name="OfMp">The reader speaks for an MP, so the MP's own bills, proposals and answers are in the news too.</param>
+public sealed record NewsView(IReadOnlyList<BillEntry<NewsEntry>> Bills, bool More, bool FollowsAnything, bool Moderator, bool OfMp);
 
 /// <summary>One thing the person did as "Veikla" shows it (design 8.35.2).</summary>
 /// <param name="ProposalTitle">The supported proposal's title, when it has one.</param>
@@ -72,10 +77,10 @@ internal sealed class ActivityReads(
                     e.Text,
                     e.Text?.Author?.SeimasPersonId is { } mp ? speakers.GetValueOrDefault(mp) : null))
                 .ToList(),
-                sides is null || ends.ContainsKey(b.BillNumber) ? null : new ReaderSide(sides.GetValueOrDefault(b.BillNumber))))
+                sides is null || ends.ContainsKey(b.BillNumber) ? null : new ReaderSide(sides.GetValueOrDefault(b.BillNumber))) with { Initiated = page.Initiated.Contains(b.BillNumber) })
             .Where(b => b.Items.Count > 0)
             .ToList();
-        return new NewsView(bills, page.More, page.FollowsAnything, await ModeratorAsync());
+        return new NewsView(bills, page.More, page.FollowsAnything, await ModeratorAsync(), page.OfMp);
     }
 
     public async Task<OwnView?> OwnAsync(int take)

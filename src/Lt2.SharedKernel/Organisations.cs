@@ -32,6 +32,9 @@ public interface IOrganisationDirectory
     /// organisations are not among them.
     /// </summary>
     Task<IReadOnlyList<PublicStatementFacts>> PublicStatementsAsync(IReadOnlyCollection<Guid> organisationIds, DateTimeOffset since, CancellationToken cancellationToken);
+
+    /// <summary>The same of every organisation on the given bills, for the news of the MP who initiated them (design 8.35.1).</summary>
+    Task<IReadOnlyList<PublicStatementFacts>> PublicStatementsOnAsync(IReadOnlyCollection<string> billNumbers, DateTimeOffset since, CancellationToken cancellationToken);
 }
 
 /// <summary>Whether an organisation's invitation codes may work (design 8.14.14, stage B): its state as the Appeals module knows it.</summary>

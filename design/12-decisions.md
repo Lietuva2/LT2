@@ -834,6 +834,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - A bill is one entry with everything that happened on it, not a row under each day, and is clearly apart from the next on a phone (2027-01-01).
 - What happened looks as it does in the other lists: a vote of the Seimas has its bar there too (2027-01-01).
 - It is a feed where one acts in place: marks an argument, agrees with a comment, comments and takes a side without leaving it (8.35.3, 2027-01-01).
+- An MP's news are also about their proposals and the bills they initiated, not only their answers (8.35.1, 2027-01-01).
 
 ## 9. Hosting
 

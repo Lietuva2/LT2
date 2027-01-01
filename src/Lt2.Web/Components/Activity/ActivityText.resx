@@ -10,6 +10,7 @@
   <data name="View.Own" xml:space="preserve"><value>Mano veikla</value></data>
   <data name="View.Follows" xml:space="preserve"><value>Ką seku</value></data>
   <data name="News.Hint" xml:space="preserve"><value>Paskutinių 30 dienų įvykiai: dėl jūsų sekamų projektų, Seimo narių, organizacijų ir dalyvių, po jūsų argumentais ir dėl pasiūlymų, kuriuos palaikote. Šį puslapį matote tik jūs.</value></data>
+  <data name="News.Hint.Mp" xml:space="preserve"><value>Paskutinių 30 dienų įvykiai: dėl jūsų inicijuotų projektų, jūsų pasiūlymų ir visko, ką sekate, ir komentarai po jūsų atsakymais. Šį puslapį matote tik jūs.</value></data>
   <data name="Own.Hint" xml:space="preserve"><value>Jūsų pozicijos, argumentai, komentarai ir pasiūlymai, kuriuos palaikote. Šį puslapį matote tik jūs.</value></data>
   <data name="Follows.Hint" xml:space="preserve"><value>Jūsų sekami projektai, Seimo nariai, organizacijos ir dalyviai. Šį puslapį matote tik jūs.</value></data>
   <data name="Follows.ToNotices" xml:space="preserve"><value>Pasirinkti, apie ką pranešti →</value></data>
@@ -25,6 +26,8 @@
   <data name="Day.Yesterday" xml:space="preserve"><value>Vakar</value></data>
   <data name="News.NoFollows" xml:space="preserve"><value>Kol kas nieko nesekate. Kai seksite projektą, Seimo narį, organizaciją ar dalyvį, čia matysite, kas vyksta.</value></data>
   <data name="News.None" xml:space="preserve"><value>Per paskutines 30 dienų dėl to, ką sekate, nieko neįvyko.</value></data>
+  <data name="News.None.Mp" xml:space="preserve"><value>Per paskutines 30 dienų dėl jūsų inicijuotų projektų, jūsų pasiūlymų ir to, ką sekate, nieko neįvyko.</value></data>
+  <data name="Initiated" xml:space="preserve"><value>Jūsų inicijuotas</value></data>
   <data name="Own.None" xml:space="preserve"><value>Čia matysite savo pozicijas, argumentus, komentarus ir pasiūlymus, kuriuos palaikote.</value></data>
   <data name="Proposals.ByAi" xml:space="preserve"><value>Pasiūlymų pavadinimus sukūrė DI, nes registruoti pasiūlymai savo pavadinimų neturi.</value></data>
   <data name="Head.planned" xml:space="preserve"><value>Įtraukta į Seimo darbotvarkę</value></data>
@@ -44,6 +47,9 @@
   <data name="Argument.against" xml:space="preserve"><value>Prieš</value></data>
   <data name="Head.comment" xml:space="preserve"><value>Sekamo dalyvio komentaras</value></data>
   <data name="Head.commented" xml:space="preserve"><value>Komentaras po jūsų argumentu</value></data>
+  <data name="Head.answer-commented" xml:space="preserve"><value>Komentaras po jūsų atsakymu</value></data>
+  <data name="Head.own-proposal" xml:space="preserve"><value>Jūsų pasiūlymas</value></data>
+  <data name="Head.proposal-named" xml:space="preserve"><value>Paminėtas jūsų pasiūlymas</value></data>
   <data name="Vote.Mps" xml:space="preserve"><value>Jūsų sekami Seimo nariai:</value></data>
   <data name="Vote.MoreMps" xml:space="preserve"><value>ir dar {0}</value></data>
   <data name="Closed.Source" xml:space="preserve"><value>Šaltinis</value></data>
