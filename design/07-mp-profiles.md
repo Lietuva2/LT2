@@ -322,7 +322,10 @@ stands only on the profile, orders no list and is never added up per faction or 
 The profile is `/p/{slug}`.
 
 - Name, "Seimo narys" / "Seimo narė", or "Buvęs Seimo narys" / "Buvusi Seimo narė" when the mandate has ended; linked
-  tags for the current faction and committees; how elected, constituency, nominating party, terms served, mandate dates.
+  tags for the current faction and committees. The first tag always says where a sitting MP is today (owner,
+  2027-01-01): the faction; for an MP of the mixed group, "Mišri Seimo narių grupė" in the same look without a link (it
+  has no page); for an MP in neither, such as the Speaker, "Be frakcijos". Then how elected, constituency,
+  nominating party, terms served, mandate dates.
 - All current memberships with their roles under "Pareigos Seime", and former memberships with their dates.
 - Official contacts (the e-mail address as a link).
 - **Dalyvavimas balsavimuose:** of the recorded votes held during the MP's mandate, the share in which the MP voted for,

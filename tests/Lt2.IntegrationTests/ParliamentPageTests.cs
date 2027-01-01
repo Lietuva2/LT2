@@ -132,14 +132,31 @@ public sealed partial class ParliamentPageTests(DatabaseFixture database) : ApiT
     }
 
     [Fact]
-    public async Task A_mixed_group_member_shows_the_group_under_roles_and_counts_only_the_faction_time_votes()
+    public async Task A_mixed_group_member_shows_the_group_in_the_factions_place_and_under_roles_and_counts_only_the_faction_time_votes()
     {
         var html = await OkAsync("/p/rasa-ievaite");
 
         html.ShouldContain("<dt>Mišri Seimo narių grupė</dt>");
-        html.ShouldNotContain("<span class=\"tag\">Mišri Seimo narių grupė</span>");
+        html.ShouldContain("<span class=\"tag tag--ink\">Mišri Seimo narių grupė</span>", Case.Sensitive, "where the MP is today stands at the top (owner, 2027-01-01)");
+        html.ShouldNotContain("class=\"tag tag--ink\" href=\"/frakcijos/", customMessage: "the faction the MP left is not a tag");
         html.ShouldContain("3 iš 3, kai frakcija turėjo poziciją");
         html.ShouldContain("frakcija balsavo laisvai: 0", Case.Sensitive, "the line shows while the MP has faction-time votes");
+    }
+
+    [Fact]
+    public async Task A_sitting_MP_in_no_faction_and_no_mixed_group_is_shown_as_without_a_faction()
+    {
+        const string mixed = "WHERE body_id IN (SELECT id FROM parliament.body WHERE name = 'Mišri Seimo narių grupė') " +
+            "AND person_id = (SELECT id FROM parliament.person WHERE seimas_person_id = 99000014)";
+        await Database.ExecuteAsync("UPDATE parliament.membership SET \"to\" = \"from\" " + mixed);
+        try
+        {
+            (await OkAsync("/p/rasa-ievaite")).ShouldContain("<span class=\"tag tag--ink\">Be frakcijos</span>");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("UPDATE parliament.membership SET \"to\" = NULL " + mixed);
+        }
     }
 
     [Fact]
