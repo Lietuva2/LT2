@@ -15,7 +15,7 @@ public sealed class MenuTests : E2ETest
     private static string Shots => Path.Combine("output", "menu");
 
     /// <summary>
-    /// Null when the brand and every visible item of the menu share one line and, under 48rem, the bar with its four items stands at
+    /// Null when the brand and every visible item of the menu share one line and, under 48rem, the bar with its items (four, a member's five) stands at
     /// the bottom of the window; otherwise what is wrong.
     /// </summary>
     private static Task<string?> MenuProblemAsync(IPage page) =>
@@ -36,7 +36,7 @@ public sealed class MenuTests : E2ETest
               if (!phone) return null;
               if (Math.abs(box(bar).bottom - innerHeight) > 1) return 'the bar is not at the bottom';
               const items = [...bar.querySelectorAll('.bar__item')];
-              if (items.length !== 4 || items.some(e => box(e).height < 44 || e.scrollWidth > e.clientWidth)) return 'the items of the bar';
+              if (items.length !== (document.querySelector('#bar-activity') ? 5 : 4) || items.some(e => box(e).height < 44 || e.scrollWidth > e.clientWidth)) return 'the items of the bar';
               return null;
             }
             """);
@@ -217,10 +217,10 @@ public sealed class MenuTests : E2ETest
         await page.Keyboard.PressAsync("Enter");
         await Assertions.Expect(item).ToHaveAttributeAsync("open", "");
         await Assertions.Expect(page.Locator("#account-name")).ToHaveTextAsync(Name);
-        await Assertions.Expect(item.Locator("a:visible")).ToHaveTextAsync(["Mano veikla", "Profilis", "Pranešimai", "Organizacijos", "Saugumas ir duomenys"]);
+        await Assertions.Expect(item.Locator("a:visible")).ToHaveTextAsync(["Profilis", "Pranešimai", "Organizacijos", "Saugumas ir duomenys"]);
         Directory.CreateDirectory(Shots);
         await page.ScreenshotAsync(new() { Path = Path.Combine(Shots, "account-open-390.png") });
-        foreach (var link in new[] { "#nav-activity", "#nav-profile", "#nav-notices", "#nav-organisations", "#nav-security", "#nav-sign-out button" })
+        foreach (var link in new[] { "#nav-profile", "#nav-notices", "#nav-organisations", "#nav-security", "#nav-sign-out button" })
         {
             await page.Keyboard.PressAsync("Tab");
             await Assertions.Expect(page.Locator(link)).ToBeFocusedAsync();

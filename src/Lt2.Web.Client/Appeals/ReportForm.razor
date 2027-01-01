@@ -19,15 +19,15 @@ else
             @foreach (var ground in TargetKind == ReportTargets.Profile ? ReportGrounds.Profile : ReportGrounds.For(TargetKind))
             {
                 <label class="check">
-                    <input type="radio" name="@($"ground-{TargetId:N}")" value="@ground" checked="@(_ground == ground)"
+                    <input type="radio" name="@($"{IdPrefix}ground-{TargetId:N}")" value="@ground" checked="@(_ground == ground)"
                            @onchange="() => _ground = ground" disabled="@Locked" />
                     <span>@L[(TargetKind == ReportTargets.Profile && ground == ReportGrounds.Impersonation ? "Report.Ground.person-impersonation" : "Report.Ground." + ground)]</span>
                 </label>
             }
         </fieldset>
         <div class="field">
-            <label for="@($"report-text-{TargetId:N}")">@L["Report.Text"]</label>
-            <textarea class="textarea" id="@($"report-text-{TargetId:N}")" maxlength="@AppealLimits.ReportTextMaxLength"
+            <label for="@($"{IdPrefix}report-text-{TargetId:N}")">@L["Report.Text"]</label>
+            <textarea class="textarea" id="@($"{IdPrefix}report-text-{TargetId:N}")" maxlength="@AppealLimits.ReportTextMaxLength"
                       @bind="_text" disabled="@Locked"></textarea>
         </div>
         <div class="row">
@@ -49,6 +49,9 @@ else
 
     /// <summary>For TargetKind <c>profile</c>: the public profile id (TargetId is then any fixed id, for the form's element ids).</summary>
     [Parameter] public string? ProfileId { get; set; }
+
+    /// <summary>Before the form's ids, where one text may have the form in two places of a page (the news, design 8.35.3).</summary>
+    [Parameter] public string IdPrefix { get; set; } = "";
 
     [Parameter] public EventCallback OnClose { get; set; }
 

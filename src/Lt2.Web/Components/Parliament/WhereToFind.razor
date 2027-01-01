@@ -8,7 +8,7 @@
     <h2 id="where-title">@U["Where.Title"]</h2>
     <dl class="where">
         <dt class="where__group label">@U["Where.Menu"]</dt>
-        @foreach (var item in MenuSections.Browse.Concat(MenuSections.In(MenuPlace.Account)))
+        @foreach (var item in MenuSections.Browse.Concat(MenuSections.In(MenuPlace.Member)).Concat(MenuSections.In(MenuPlace.Account)))
         {
             @Entry(item)
         }

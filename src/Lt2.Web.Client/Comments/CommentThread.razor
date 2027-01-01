@@ -8,6 +8,7 @@
 @inject CommentState State
 @inject MyBillState BillState
 @inject IAppealsApi Appeals
+@inject IJSRuntime JS
 
 @* "Komentarai (n)" under one argument, statement or response (design 8.23.6): the browser's own <details>, so it opens with
    JavaScript off; since the action row (design 8.16.1, the designer's proposal of 2026-11-17) the <details> holds only its
@@ -36,13 +37,14 @@
         {
             <template id="@CardId(card.ProfileId)" @key="card.ProfileId"><p><b>@card.Name</b></p>@if (card.About is { } about) {<p class="small">@TextExcerpt.Of(about, CardShown).Shown</p>}<p class="small"><a href="@ProfileRoutes.Page(card.ProfileId, card.Name)">@L["Card.Open"]</a></p></template>
         }
-        @if (thread.Items.Count > 0)
+        var listed = Listed(thread);
+        @if (listed.Count > 0)
         {
             <ol class="stack stack--tight comments__list" id="comments-@Key">
-                @for (var position = 1; position <= thread.Items.Count; position++)
+                @for (var position = 1; position <= listed.Count; position++)
                 {
-                    var c = thread.Items[position - 1];
-                    var id = CommentLimits.ElementId(c.Id);
+                    var c = listed[position - 1];
+                    var id = Place + CommentLimits.ElementId(c.Id);
                     var reportable = MayReport(c.Id);
                     var moderated = Moderated(c.Id);
                     var deletable = _signedIn && _mine?.Deletable.Contains(c.Id) == true && thread.BillOpen;
@@ -53,10 +55,13 @@
                         @* Design 8.16.3 (owner, 2026-11-18): the line right above the bubble is the name, where its tail points;
                            the voice's mark ("Organizacija" with the label, "Seimo narys arba jo biuras") and the time stand under
                            the bubble. *@
-                        <p class="row comment__who" id="@CommentPaging.PositionAnchor(TargetId, position)">
+                        <p class="row comment__who" id="@(Place + CommentPaging.PositionAnchor(TargetId, position))">
                             @Name(c.Author)
                             <NameMark Confirmed="c.Author.NameConfirmed" Id="@($"{id}-name")" />
-                            <NewMark Number="@Number" Id="c.Id" />
+                            @if (!InRow)
+                            {
+                                <NewMark Number="@Number" Id="c.Id" />
+                            }
                         </p>
                         <LongText Text="@c.Text" BubbleClass="bubble bubble--people comment__text" Links="true" Id="@($"{id}-more")" />
                         <NamedProposalLine Number="@Number" Proposals="c.Proposals" Id="@($"{id}-about")" />
@@ -157,12 +162,12 @@
                             }
                             @if (_reporting == c.Id)
                             {
-                                <div class="act__panel"><ReportForm TargetKind="@ReportTargets.Comment" TargetId="c.Id" OnClose="() => _reporting = null" /></div>
+                                <div class="act__panel"><ReportForm TargetKind="@ReportTargets.Comment" TargetId="c.Id" IdPrefix="@Place" OnClose="() => _reporting = null" /></div>
                             }
                             @if (moderated is not null && _moderating == c.Id)
                             {
                                 <div class="act__panel sheet sheet--quiet moderate" id="@id-moderation">
-                                    <CommentModerationActions Id="c.Id" Status="@moderated.Status" Reported="moderated.Reports.Count > 0" IdPrefix="page-" OnDone="ReloadAsync" />
+                                    <CommentModerationActions Id="c.Id" Status="@moderated.Status" Reported="moderated.Reports.Count > 0" IdPrefix="@($"{Place}page-")" OnDone="ReloadAsync" />
                                 </div>
                             }
                         </div>
@@ -170,9 +175,9 @@
                 }
             </ol>
         }
-        else
+        else if (!_writing)
         {
-            <p class="small" id="comments-none-@Key">@L["Comments.None"]</p>
+            <p class="small" id="comments-none-@Key">@L[InRow && Marked is not null ? "Comments.NoneOther" : "Comments.None"]</p>
         }
         @if (OwnHidden is { Count: > 0 } ownHidden)
         {
@@ -181,11 +186,11 @@
             <ul class="stack stack--tight comments__hidden" id="comments-hidden-@Key">
                 @foreach (var h in ownHidden)
                 {
-                    <li class="comment comment--hidden stack stack--tight" id="hidden-@CommentLimits.ElementId(h.Id)" @key="h.Id">
+                    <li class="comment comment--hidden stack stack--tight" id="@(Place)hidden-@CommentLimits.ElementId(h.Id)" @key="h.Id">
                         @* The reader's own: no name above it, so its bubble has no tail (design 8.16.3); the time under it. *@
-                        <LongText Text="@h.Text" BubbleClass="bubble bubble--people bubble--nameless comment__text" Links="true" Id="@($"hidden-{CommentLimits.ElementId(h.Id)}-more")" />
+                        <LongText Text="@h.Text" BubbleClass="bubble bubble--people bubble--nameless comment__text" Links="true" Id="@($"{Place}hidden-{CommentLimits.ElementId(h.Id)}-more")" />
                         <p class="row comment__meta"><span class="num">@Display.DayTime(h.CreatedAt)</span></p>
-                        <p class="small hidden-why" id="hidden-@CommentLimits.ElementId(h.Id)-why">
+                        <p class="small hidden-why" id="@(Place)hidden-@CommentLimits.ElementId(h.Id)-why">
                             @(h.Statement is { } why ? L.Format("Reasons.HiddenBy", why) : L["Reasons.Hidden"].Value)
                             @L["Comments.HiddenOnlyYou"]
                         </p>
@@ -211,7 +216,7 @@
             @Box(thread)
         }
     }
-    else if (_loading)
+    else if (_loading || (InRow && !RendererInfo.IsInteractive))
     {
         <Preloader Rows="2" />
     }
@@ -222,6 +227,9 @@
     private bool _signedIn;
     private bool _loading;
     private bool _writing;
+
+    /// <summary>This discussion changed something itself and reads what it shows on its own.</summary>
+    private bool _reloading;
     private string _text = "";
 
     /// <summary>The proposal the comment being written is about (design 8.33.7), when its author names one.</summary>
@@ -269,10 +277,22 @@
     /// <summary>The server found a moderator in a staff-passkey session; the server still refuses everyone else.</summary>
     [Parameter] public bool Moderator { get; set; }
 
-    private string Key => TargetId.ToString("N");
+    /// <summary>
+    /// The row of the news it stands in (design 8.35.3), before every id here: one text may have its discussion in several rows. The
+    /// page has many discussions, so there the comments and the caller's own answer are read only when one is opened.
+    /// </summary>
+    [Parameter] public string Place { get; set; } = "";
+
+    private bool InRow => Place.Length > 0;
+
+    private string Key => Place + TargetId.ToString("N");
 
     /// <summary>"Komentarai (n)": the shown comments, from the thread once it is read.</summary>
-    private int ShownCount => _thread?.Count ?? Count;
+    private int ShownCount => (_thread?.Count ?? Count) - (InRow && Marked is not null ? 1 : 0);
+
+    /// <summary>The comments to list: under a comment's own row of the news, the others.</summary>
+    private IReadOnlyList<CommentResponse> Listed(CommentThreadResponse thread) =>
+        InRow && Marked is { } above ? thread.Items.Where(c => c.Id != above).ToList() : thread.Items;
 
     /// <summary>
     /// The thread the page read, once it has one: the page may render this component before its own reads are done (a read
@@ -299,18 +319,23 @@
         }
 
         // The caller's own answer and the moderators' one only in the browser: the server-rendered list is the same for all.
-        if (_signedIn && RendererInfo.IsInteractive)
+        if (_signedIn && RendererInfo.IsInteractive && !InRow)
         {
-            _mine = await State.MineAsync(Number);
-            if (_mine is { Restricted: true })
-            {
-                _restriction = await BillState.RestrictionAsync();
-            }
+            await ReadOwnAsync();
+        }
+    }
 
-            if (Moderator)
-            {
-                _moderation = await State.ModerationAsync(Number);
-            }
+    private async Task ReadOwnAsync()
+    {
+        _mine = await State.MineAsync(Number);
+        if (_mine is { Restricted: true })
+        {
+            _restriction = await BillState.RestrictionAsync();
+        }
+
+        if (Moderator)
+        {
+            _moderation = await State.ModerationAsync(Number);
         }
     }
 
@@ -324,7 +349,7 @@
     /// "Rodyti tik naujus" is on and this discussion holds a comment new to the reader (design 8.11.8): it is rendered open, as a
     /// linked comment's is, by the person's own switch.
     /// </summary>
-    private bool ShowsNew => BillState.OnlyNew(Number) && BillState.News(Number)?.HasNewComments(TargetId) == true;
+    private bool ShowsNew => !InRow && BillState.OnlyNew(Number) && BillState.News(Number)?.HasNewComments(TargetId) == true;
 
     /// <summary>"Rodyti tik naujus" is on and a new comment of this discussion is not among the ones read.</summary>
     private bool MissesNew => ShowsNew && BillState.News(Number)!.CommentsByTarget[TargetId].Any(id => _thread?.Items.Any(i => i.Id == id) != true);
@@ -382,9 +407,21 @@
             return;
         }
 
+        if (InRow && _thread is null)
+        {
+            return;
+        }
+
+        var reread = InRow && !_reloading;
         _ = InvokeAsync(async () =>
         {
             _mine = await State.MineAsync(Number);
+            if (reread && _thread is { } thread)
+            {
+                // The same discussion may be open in another row, where something was written, deleted or agreed with.
+                _thread = (await SharedRead.QuietAsync(async () => (await Comments.GetThreadAsync(Kind, TargetId, thread.Items.Count + (thread.Items.Count < thread.Count ? 0 : 1))).Value)) ?? _thread;
+            }
+
             StateHasChanged();
         });
     }
@@ -406,7 +443,17 @@
             var read = await Comments.GetThreadAsync(Kind, TargetId, Asked);
             if (Succeeded(read))
             {
+                if (_signedIn && _mine is null)
+                {
+                    await ReadOwnAsync();
+                }
+
                 _thread = read.Value;
+                if (InRow && Listed(_thread!).Count == 0 && MayWrite(_thread!))
+                {
+                    // Nothing to read: the box at once, instead of one more press.
+                    await StartCoreAsync();
+                }
             }
         });
         _loading = false;
@@ -457,19 +504,40 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await base.OnAfterRenderAsync(firstRender);
+        if (_focusBox is { } toBox && !Busy)
+        {
+            // The box opened or closed by the person's press: the cursor is where they go on.
+            _focusBox = null;
+            await FocusAsync(toBox ? _box : _write);
+        }
+
         if (_focusAdded is { } id && !Busy && _items.TryGetValue(id, out var item))
         {
             _focusAdded = null;
-            try
-            {
-                await item.FocusAsync(preventScroll: true);
-            }
-            catch (Microsoft.JSInterop.JSException)
-            {
-                // Gone meanwhile (deleted): nothing to focus.
-            }
+            await FocusAsync(item);
         }
     }
+
+    private static async Task FocusAsync(ElementReference element)
+    {
+        try
+        {
+            if (element.Id is not null)
+            {
+                await element.FocusAsync(preventScroll: true);
+            }
+        }
+        catch (JSException)
+        {
+            // Gone meanwhile (deleted): nothing to focus.
+        }
+    }
+
+    private ElementReference _box;
+    private ElementReference _write;
+
+    /// <summary>After the render, the focus goes to the writing box (true) or back to "Komentuoti" (false).</summary>
+    private bool? _focusBox;
 
     private QueueCommentResponse? Moderated(Guid id) => _moderation?.FirstOrDefault(q => q.Id == id);
 
@@ -600,7 +668,7 @@
             return;
         }
 
-        var voice = _mine?.Voices.FirstOrDefault(v => v.Kind == Kind && v.TargetId == TargetId);
+        var voice = OwnVoice;
         if (voice?.Refusal is "mp.passkey-required")
         {
             @* Owner, 2026-11-17: the MP's voice needs a passkey session; it is made here, and the box opens. *@
@@ -627,16 +695,16 @@
             return;
         }
 
-        if (_mine is { PerTargetLimit: > 0 } limited && limited.WrittenPerTarget.GetValueOrDefault(TargetId) >= limited.PerTargetLimit)
+        if (LimitReached)
         {
-            <p class="small" id="comments-limit-@Key">@L.Format("Comments.LimitReached", Display.Number(limited.PerTargetLimit))</p>
+            <p class="small" id="comments-limit-@Key">@L.Format("Comments.LimitReached", Display.Number(_mine!.PerTargetLimit))</p>
             return;
         }
 
         if (!_writing)
         {
             @* Owner, 2026-11-30: the thread's own button, compact, on the thread's rule, so it reads as part of the discussion. *@
-            <p class="comments__write"><button class="btn btn--plain btn--compact" type="button" id="comments-write-@Key" disabled="@Locked" @onclick="StartAsync">@L["Comments.Write"]</button></p>
+            <p class="comments__write"><button class="btn btn--plain btn--compact" type="button" id="comments-write-@Key" disabled="@Locked" @ref="_write" @onclick="StartAsync">@L["Comments.Write"]</button></p>
             return;
         }
 
@@ -652,7 +720,7 @@
             <div class="field @ErrorClass("text")">
                 <label for="comment-text-@Key">@L["Comments.Label"]</label>
                 <textarea class="textarea" id="comment-text-@Key" rows="4" maxlength="@MemberTextLimits.Allowed(_maxLength ?? 0)" aria-invalid="@Invalid("text")"
-                          aria-describedby="@DescribedBy("text", $"comment-text-{Key}", $"comment-hint-{Key}", $"comment-left-{Key}", $"comment-layout-{Key}")" @bind="_text" @bind:event="oninput" disabled="@Locked"></textarea>
+                          aria-describedby="@DescribedBy("text", $"comment-text-{Key}", $"comment-hint-{Key}", $"comment-left-{Key}", $"comment-layout-{Key}")" @bind="_text" @bind:event="oninput" @ref="_box" disabled="@Locked"></textarea>
                 <p class="field__hint" id="comment-hint-@Key">@L["Comments.Hint"]</p>
                 <TextLeft Id="@($"comment-left-{Key}")" Length="_text.Length" Max="_maxLength" />
                 <TextLayoutHint Id="@($"comment-layout-{Key}")" />
@@ -660,20 +728,36 @@
             <ProposalPick Id="@($"comment-proposal-{Key}")" Number="@Number" TextId="@($"comment-text-{Key}")" @bind-Value="_proposals" Disabled="Locked" />
             <div class="row">
                 <button type="submit" class="btn" id="comment-submit-@Key" disabled="@(Locked || string.IsNullOrWhiteSpace(_text))">@L["Comments.Submit"]</button>
-                <button type="button" class="btn btn--plain" disabled="@Locked" @onclick="Cancel">@L["Cancel"]</button>
+                <button type="button" class="btn btn--plain" disabled="@Locked" @onclick="() => { Cancel(); _focusBox = false; }">@L["Cancel"]</button>
             </div>
         </form>
     };
+
+    /// <summary>In whose name the caller would write under this text, when the server names one.</summary>
+    private CommentTargetVoiceResponse? OwnVoice => _mine?.Voices.FirstOrDefault(v => v.Kind == Kind && v.TargetId == TargetId);
+
+    private bool LimitReached => _mine is { PerTargetLimit: > 0 } mine && mine.WrittenPerTarget.GetValueOrDefault(TargetId) >= mine.PerTargetLimit;
+
+    /// <summary>Nothing stands between the caller and the writing box (<see cref="Box"/> says what does otherwise).</summary>
+    private bool MayWrite(CommentThreadResponse thread) =>
+        _signedIn && thread.Open && _mine is { Restricted: false } mine && _restriction is not { Restricted: true }
+        && OwnVoice?.Refusal is null && !(mine.MpAccount && OwnVoice is null) && !LimitReached;
 
     /// <summary>The page's path without its query, for the sign-in link (which carries only a bill's path, design 6.9).</summary>
     private string PathOnly => PagePath.Split('?', '#')[0];
 
     private Task StartAsync() => RunAsync(async () =>
     {
+        await StartCoreAsync();
+        _focusBox = true;
+    });
+
+    private async Task StartCoreAsync()
+    {
         // The length a comment may have is the members' texts setting (design 8.23.3): read once, when writing starts.
         _maxLength ??= (await Appeals.GetRulesAsync()).Value?.TextMaxLength;
         _writing = true;
-    });
+    }
 
     private void Cancel()
     {
@@ -695,6 +779,12 @@
         Cancel();
         Info = L["Comments.Published"];
         await ReloadCoreAsync(all: true);
+        if (written.Value?.Id is { } own && _thread?.Items.Any(c => c.Id == own) == true)
+        {
+            _focusable.Add(own);
+            _focusAdded = own;
+        }
+
         Named(request.ProposalIds.Count > 0);
     });
 
@@ -820,7 +910,9 @@
     private async Task ReloadCoreAsync(bool all)
     {
         var shown = all ? (_thread?.Count ?? 0) + 1 : _thread?.Items.Count;
+        _reloading = true;
         State.Forget(Number);
+        _reloading = false;
         _thread = (await Comments.GetThreadAsync(Kind, TargetId, shown is > 0 ? shown : null)).Value ?? _thread;
         if (_signedIn)
         {

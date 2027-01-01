@@ -110,20 +110,20 @@ phone's bar; `Menu`: the menu and "Daugiau"; the account item; the footer's "Api
 footer and "Kur ką rasti" on `/metodika` (`Components/Parliament/WhereToFind`, `#where-to-find`, 8.28.4) are drawn
 from it; element ids are `nav-{Slug}`, `bar-{Slug}`, `foot-{Slug}`, `where-{Slug}`. Unit `MenuTests` fails for an item
 without a name or a line. The menu has one level (owner, 2026-12-28): `a.top__link` for "Projektai", "Balsavimai", "Seimo nariai", "Suvestinės",
-"Statistika", from 48rem; under it they are `Layout/PhoneBar` (`nav#phone-bar`, fixed at the bottom, three items and the disclosure
+"Statistika", from 48rem, and before them a member's "Veikla" (`MenuPlace.Member`, `#nav-activity`, `#bar-activity`, in no visitor's page); under it they are `Layout/PhoneBar` (`nav#phone-bar`, fixed at the bottom, three items, a member's four, and the disclosure
 `details#bar-more`, closed by `js/lt2-account.js` like the account item through `data-nav-menu`). `--bar` in `lt2.css` is the bar's
 height, 0 on a wide screen: whatever is fixed at the bottom of the window stands above it. `MenuSections.CurrentMark` says
 `page` on an item's own address and `true` under it (a vote, a bill, a profile, a summary's date page). The five lists are headed by
 `Layout/PageHeading` (their own name and the "i" `#page-what`) with the views and the switch in `div.list-tabs` on the list's sheet, or the search and filters in `div.stack.list-top`; "Projektai" has the views
 "Artimiausi", "Svarstomi", "Pasiūlymai", "Baigti" (`<ProjectViews>`). The
 account item (`Layout/AccountMenu`, `#account-menu`) and, in a staff session, `Layout/StaffMenu` (`#staff-menu`) are `<details
-data-nav-menu>` the server renders whole: "Mano veikla" (`#nav-activity`), the four account screens (`AccountTabs.Screens`, `#nav-profile` …), "Atsijungti" (the
+data-nav-menu>` the server renders whole: the four account screens (`AccountTabs.Screens`, `#nav-profile` …), "Atsijungti" (the
 server-rendered sign-out form), `#nav-terms`, `#nav-staff-key` (`StaffSessionPage.Link` with the page to come
 back to); the staff screens `#nav-queues` … `#nav-jobs`. An MP's list is the header link `#nav-mp-bills` ("Kreipimaisi"; in a staff session it is in the account item, `MenuOffer.MpItem`). What a session is offered is `IIdentityModule.GetSessionMenuAsync`
 (`SessionMenu`, from the request's one `SessionFacts` read), read by the middleware `Services/SessionMenuRead` (`MenuOffer`) before the page renders, as
 `InventedDataNotice` is; beside it the middleware reads the organisations the person represents (`IOrganisations.MineAsync`, not the closed ones), links
 under "Organizacijos" (`[data-own-organisation]`). `js/lt2-account.js` closes them (Escape, a press outside, focus leaving). The button is the person's own name (`[data-account-name]`: the display
-name, or the address while there is none), cut by CSS at 10rem; under 60rem it is `<Icon Name="person">` and the name is `#account-name` in the
+name, or the address while there is none), cut by CSS at 10rem; under 68rem it is `<Icon Name="person">` and the name is `#account-name` in the
 panel. `Hello` puts a saved name there, and `AccountSecurity` a changed address, through `IPageAccount.ShowNameAsync` (`lt2Account.named`); after a staff role's
 activation `AccountSecurity` reads the page again in place (`Navigation.Refresh()`), which brings `#staff-menu`. **No other member's name or address is in it**, and
 the rest of the header is the same for every member without a role apart from the antiforgery token (`NavigationTests`). A new staff screen goes on `StaffMenu`'s list. The footer, on
@@ -1928,11 +1928,16 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
 - Pages in `Lt2.Web/Components/Activity`, server-rendered with no endpoint or client (AGENTS.md, the exception for new pages): `News`
   `/mano-veikla`, `OwnActivities` `/mano-veikla/veikla`, `MyFollows` `/mano-veikla/sekimas` (the island `FollowList`, `#followed-items`).
   `ActivityHead` is the title and the views, `ActivityFeed` the days, `NewsEntryView` and `OwnEntryView` one entry (`#news-{kind}-{id}`,
-  `#own-{kind}-{id}`), `ActivityPageBase` the paging (`?rodyti=`) and the way to sign in. Texts in `ActivityText.resx`.
+  `#own-{kind}-{id}`) built on `ActivityRow`, the lists' own row (`li.tl-item.feed__item`, `ActivityDate`), `ActivityPageBase` the paging (`?rodyti=`) and the way to sign in. Texts in `ActivityText.resx`.
 - `Services/ActivityServices.cs` (`ActivityReads`) joins, for the request's own member only: Notifications' `INewsFeed` (`Follows/NewsFeed`: what
   happened, read from the follow emails' sources, not from `notify.bill_event`; the pure `FeedRules`), Appeals' `IMemberActivity`
   (`Application/MemberActivity`: what the member did, and the texts of the news as shown now) and the readable titles. News whose text is no
   longer shown is left out here.
+- Acting in place (design 8.35.3): the island `Comments/TextActions` is the row of actions under a text (`#{place}-mark`, `#discussion-{place}-{target}`); the page gives it
+  the numbers and the reader's own mark (`OwnMark`, from `IMemberActivity.TextsAsync`), so it asks nothing until pressed. It holds a `CommentThread` with `Place`,
+  the prefix that keeps its ids apart from another thread's of the same page, makes it read on the first opening, and leaves out the comment of the row
+  (`Marked`). `MyAgendaSide` is the sides' column, given the reader's side (`Mine`) on this page alone; `LiveFigures` the numbers of a row without buttons.
+  All of them follow `MyAgendaState.Changed` and `CommentState.Changed`, so rows of one bill agree. The islands are keyed by the row's id: "Rodyti daugiau" keeps a half-written comment.
 - Codes: `ActivityCodes.cs` (`NewsKinds`, `NewsTargets`, `OwnActivityKinds`). A new kind of news needs its source in `NewsFeed`, its `Head.{kind}` text and
   its facts in `NewsEntryView`.
-- Tests: `FeedRuleTests` (unit), `ActivityTests` (integration).
+- Tests: `FeedRuleTests`, `TextActionsTests` (unit), `ActivityTests` (integration).

@@ -3,79 +3,83 @@
 @using Lt2.SharedKernel
 @using Lt2.Vocabulary
 @using Lt2.Web.Client.Appeals
+@using Lt2.Web.Client.Comments
 @using Lt2.Web.Client.Organisations
 @inject IStringLocalizer<ActivityText> T
 @inject IStringLocalizer<AppealUi> L
 @inject Formats F
+@inject Lt2.Web.Services.Islands Islands
 
-@* One piece of news (design 8.35.1): what happened, the bill, the facts or the text, and the one link to where the reader can go on.
-   It names exactly what it is about (Item.Target: the argument, the comment, the answer, the vote), so the row of actions of that thing
-   can later stand under it in the link's place. *@
-<article class="feed__item" id="@Entry.ElementId" data-target="@Item.Target.Kind">
-    <p class="feed__head"><b>@Head</b>@if (Entry.Text is not null)
-    {<span class="num"> · @Display.Time(Item.At)</span>}</p>
-    <BillLine Number="@Item.BillNumber" Title="@Entry.BillTitle" />
+@* One piece of news (design 8.35.1) as a row of the lists (ActivityRow): what happened, the bill, and the facts where every list has them: the
+   Seimas's result with its bar, the planned day with the sides to take, how the bill ended, the bill's numbers; or the text in its bubble with
+   the row of actions it has on the bill's page (design 8.35.3). *@
+<ActivityRow Id="@Entry.ElementId" Target="@Item.Target.Kind" Head="@Head" Time="@(Entry.Text is null ? null : Item.At)" Number="@Item.BillNumber"
+             Title="@Entry.BillTitle" Href="@Href" Stage="@Stage" BroadInterest="Entry.BroadInterest"
+             Record="@(AboutBill ? Entry.Record : null)" Asks="@(Item.Kind is NewsKinds.Planned or NewsKinds.Committee)" Reader="Entry.Reader" Side="Facts" After="Mps">
     @switch (Item.Kind)
     {
         case NewsKinds.Planned when Item.Planned is { } plan:
-            <p class="feed__fact num">@When(Display.Day(plan.Date), plan.Stage)</p>
+            <ActivityDate Day="plan.Date" />
             break;
         case NewsKinds.Committee when Item.Committee is { } day:
-            <p class="feed__fact"><a href="/komitetai/@Uri.EscapeDataString(day.Committee)">@day.CommitteeName</a></p>
-            <p class="feed__fact num">@When(day.StartsAt is { } starts ? Display.DayTime(starts) : Display.Day(day.Day), day.Stage)</p>
+            <ActivityDate Day="day.Day" At="day.StartsAt" />
+            <p class="small"><a href="/komitetai/@Uri.EscapeDataString(day.Committee)">@day.CommitteeName</a></p>
             break;
         case NewsKinds.Voted when Item.Vote is { } vote:
-            <p class="feed__fact num">@(vote.IsConsensus ? F.Choice(null) : Counts(vote.For, vote.Against, vote.Abstain))</p>
             @if (!string.IsNullOrWhiteSpace(vote.OfficialNote))
             {
-                <p class="feed__fact small">@T.Format("Vote.Note", vote.OfficialNote)</p>
+                <p class="note note--quiet small">@vote.OfficialNote</p>
             }
-            @if (Item.Mps.Count > 0)
-            {
-                <p class="small">@T["Vote.Mps"]</p>
-                <ul class="feed__mps">
-                    @foreach (var ballot in Item.Mps.Take(MpsShown))
-                    {
-                        <li><a href="/p/@ballot.Mp.Slug">@ballot.Mp.FirstName @ballot.Mp.LastName</a> <span class="@Formats.ChoiceClass(ballot.Choice)">@F.Choice(ballot.Choice)</span></li>
-                    }
-                </ul>
-                @if (Item.Mps.Count > MpsShown)
-                {
-                    <p class="small num">@T.Format("Vote.MoreMps", Display.Number(Item.Mps.Count - MpsShown))</p>
-                }
-            }
-            <p class="small"><a href="@VoteLinks.Page(vote.VoteId)">@T["Vote.Link"]</a></p>
             break;
         case NewsKinds.Closed when Item.Closure is { } closure:
-            <p class="feed__fact"><span class="num">@Display.Day(closure.DecidedOn)</span> · <a href="@closure.SourceUrl" target="_blank" rel="noopener noreferrer">@T["Closed.Source"]</a></p>
+            @* The day it ended, when that is not the day the news stands under: the record closes a little after the Seimas. *@
+            <p class="row small">@if (closure.DecidedOn != Display.DayOf(Item.At))
+                {<span class="num">@Display.Day(closure.DecidedOn)</span>}<OfficialLink Href="@closure.SourceUrl">@T["Closed.Source"]</OfficialLink></p>
             break;
         case NewsKinds.Proposals:
-            <p class="small"><a href="@BillTextLinks.ToProposals(Item.BillNumber)">@T["Proposals.Link"]</a></p>
+            @if (Item.Proposals.Count > 0)
+            {
+                <ul class="feed__proposals">
+                    @foreach (var p in Item.Proposals)
+                    {
+                        <li><a href="@BillTextLinks.ToProposal(Item.BillNumber, p.Id)">@p.Title</a></li>
+                    }
+                </ul>
+            }
+            @if (Item.Count > Item.Proposals.Count)
+            {
+                <p class="small"><a href="@BillTextLinks.ToProposals(Item.BillNumber)">@T["Proposals.Link"]</a></p>
+            }
             break;
         case NewsKinds.Proposal when Item.Proposal is { } proposal:
-            <p class="feed__fact"><a href="@BillTextLinks.ToProposal(Item.BillNumber, Item.Target.TextId)">@proposal.Title</a></p>
-            <p class="feed__fact num">@Became(proposal.Line)</p>
+            <p><a href="@BillTextLinks.ToProposal(Item.BillNumber, Item.Target.TextId)">@proposal.Title</a></p>
+            <p class="num">@Became(proposal.Line)</p>
             break;
         default:
             @if (Entry.Text is { } text)
             {
                 <div class="said">
-                    @if (Side is { } side)
-                    {
-                        <p class="said__side"><span class="@OrganisationWords.StanceClass(text.Side ?? "")">@side</span></p>
-                    }
-                    <p class="row statement__who">@Name</p>
-                    <Lt2.Web.Client.Components.LongText Text="@text.Text" BubbleClass="@Bubble(text)" Links="@(Item.Target.Kind == NewsTargets.Comment)" Id="@($"{Entry.ElementId}-more")" />
+                    <p class="row statement__who">@Name@if (Side is { } side)
+                        {<span class="@OrganisationWords.StanceClass(text.Side ?? "")">@side</span>}</p>
+                    <LongText Text="@text.Text" BubbleClass="@Bubble(text)" Links="@(Item.Target.Kind == NewsTargets.Comment)" Id="@($"{Entry.ElementId}-more")" />
                     @if (By is { } by)
                     {
-                        <p class="said__by">@by</p>
+                        <div class="said__by">
+                            @if (Item.Kind == NewsKinds.Response)
+                            {
+                                <span>@(Item.Faction ?? F.T["Vote.NoFaction"])</span>
+                            }
+                            <span class="tag">@by</span>
+                        </div>
                     }
+                    <TextActions @key="Entry.ElementId" Place="@Entry.ElementId" Number="@Item.BillNumber" Kind="@text.On" TargetId="text.OnId" Count="text.Comments"
+                                 MarkOn="@(Marked ? text.Id : null)" OnComment="@(Item.Target.Kind == NewsTargets.Comment)" Marks="text.Marks" Own="@Own(text)" Side="@text.Side"
+                                 Moderator="Moderator" @rendermode="Islands.Mode" />
                 </div>
-                <p class="small"><a href="@TextLink">@T["Text.Link"]</a></p>
             }
             break;
     }
-</article>
+</ActivityRow>
 
 @code {
     /// <summary>How many of the followed MPs' votes one item names; the rest are on the vote's page.</summary>
@@ -83,12 +87,53 @@
 
     [Parameter, EditorRequired] public Lt2.Web.Services.NewsEntry Entry { get; set; } = default!;
 
+    /// <summary>A moderator in a staff-passkey session.</summary>
+    [Parameter] public bool Moderator { get; set; }
+
     private NewsItem Item => Entry.Item;
+
+    private string? Stage => Item.Vote?.Stage ?? Item.Planned?.Stage ?? Item.Committee?.Stage;
+
+    /// <summary>News of the bill itself, which has the bill's numbers as its row in every list; a text or a proposal does not.</summary>
+    private bool AboutBill => Lt2.Web.Services.ActivityReads.AboutBill(Item);
+
+    /// <summary>The side column's first block: whose numbers or which day.</summary>
+    private RenderFragment? Facts => Item switch
+    {
+        { Vote: { } vote } => @<VotedItemResult IsConsensus="vote.IsConsensus" HasResult="vote.HasResult" Totals="Totals(vote.For, vote.Against, vote.Abstain)" />,
+        { Proposal.Line: { Kind: ProposalNewsKinds.FinalVote } line } =>
+            @<VotedItemResult IsConsensus="line.IsConsensus" HasResult="line.For is not null" Totals="Totals(line.For, line.Against, line.Abstain)" Stage="@F.Stage(BillStages.Adoption)" />,
+        _ => null,
+    };
+
+    /// <summary>How the followed MPs voted, after the result.</summary>
+    private RenderFragment? Mps => Item is not { Vote: { } vote, Mps.Count: > 0 } ? null :
+        @<div class="feed__after feed__mps">
+            <p class="small">@T["Vote.Mps"]</p>
+            <ul>
+                @foreach (var ballot in Item.Mps.Take(MpsShown))
+                {
+                    <li><a href="/p/@ballot.Mp.Slug">@ballot.Mp.FirstName @ballot.Mp.LastName</a> <span class="@Formats.ChoiceClass(ballot.Choice)">@F.Choice(ballot.Choice)</span></li>
+                }
+            </ul>
+            @if (Item.Mps.Count > MpsShown)
+            {
+                <p class="small num"><a href="@VoteLinks.Page(vote.VoteId)">@T.Format("Vote.MoreMps", Display.Number(Item.Mps.Count - MpsShown))</a></p>
+            }
+        </div>;
+
+    private static Lt2.Api.Contracts.Parliament.VoteTotalsResponse Totals(int? @for, int? against, int? abstain) => new(@for ?? 0, against ?? 0, abstain ?? 0, null, null);
+
+    /// <summary>"Man svarbu" on an argument, "Sutinku" on a comment; a position and an answer take no mark.</summary>
+    private bool Marked => Item.Target.Kind is NewsTargets.Reason or NewsTargets.Comment;
+
+    private static TextActions.OwnMark? Own(NewsText text) => text.Mark is { } m ? new(m.Given, m.Counted, m.Side) : null;
 
     private string Head => Item.Kind switch
     {
-        NewsKinds.Voted when Item.Vote?.Stage is { } stage => T["Head.voted"] + " · " + F.Stage(stage),
         NewsKinds.Closed => T["Head.closed." + Item.Closure?.Reason].Value,
+        // Nobody voted: the row says "Pritarta bendru sutarimu, nebalsuojant".
+        NewsKinds.Voted when Item.Vote is { IsConsensus: true } => T["Head.voted.consensus"].Value,
         NewsKinds.Proposals => T.Format(LithuanianCounts.Pick(Item.Count, "Head.proposals.One", "Head.proposals.Few", "Head.proposals.Many"), Display.Number(Item.Count)),
         _ => T["Head." + Item.Kind].Value,
     };
@@ -98,7 +143,7 @@
     {
         (NewsKinds.Response, { } stance) => F.T["Responses.Stance." + stance].Value,
         (NewsKinds.Statement, { } stance) => L["Org.Stance." + stance].Value,
-        (NewsKinds.Argument, { } side) => L["Member.ArgumentFor." + side].Value,
+        (NewsKinds.Argument, { } side) => T["Argument." + side].Value,
         _ => null,
     };
 
@@ -110,8 +155,8 @@
         }
         else if (Item.Member is { } member)
         {
-            <a class="statement__name" href="@MemberAddress.Page(member.ProfileId, member.DisplayName)">@member.DisplayName</a>
-            <Lt2.Web.Client.Components.NameMark Confirmed="member.NameConfirmed" Id="@($"{Entry.ElementId}-name")" />
+            <span><MemberBadge ProfileId="@member.ProfileId" Name="@member.DisplayName" /><a class="statement__name" href="@MemberAddress.Page(member.ProfileId, member.DisplayName)">@member.DisplayName</a></span>
+            <NameMark Confirmed="member.NameConfirmed" Id="@($"{Entry.ElementId}-name")" />
         }
         else if ((Item.Mp ?? Entry.CommentingMp) is { } mp)
         {
@@ -125,20 +170,20 @@
         {
             @if (person.ProfileId is { } profile)
             {
-                <a class="statement__name" href="@MemberAddress.Page(profile, person.DisplayName)">@(person.DisplayName ?? L["Comments.NoName"])</a>
+                <span><MemberBadge ProfileId="@profile" Name="@person.DisplayName" /><a class="statement__name" href="@MemberAddress.Page(profile, person.DisplayName)">@(person.DisplayName ?? L["Comments.NoName"])</a></span>
             }
             else
             {
                 <b class="statement__name">@(person.DisplayName ?? L["Comments.NoName"])</b>
             }
-            <Lt2.Web.Client.Components.NameMark Confirmed="person.NameConfirmed" Id="@($"{Entry.ElementId}-name")" />
+            <NameMark Confirmed="person.NameConfirmed" Id="@($"{Entry.ElementId}-name")" />
         }
     };
 
-    /// <summary>The line under the text: an MP's faction and mark, an organisation's label, a comment's voice.</summary>
+    /// <summary>The mark under the text: an MP's (beside the faction), an organisation's label, a comment's voice.</summary>
     private string? By => Item switch
     {
-        { Kind: NewsKinds.Response } => (Item.Faction ?? F.T["Vote.NoFaction"]) + " · " + F.T["Responses.Mark"],
+        { Kind: NewsKinds.Response } => F.T["Responses.Mark"],
         { Organisation: { } o } => OrganisationWords.LabelText(L, new Lt2.Api.Contracts.Organisations.OrganisationLabelResponse(o.ConfirmedBy, o.ConfirmedDomain)),
         _ => Entry.Text?.Author?.Voice switch
         {
@@ -148,24 +193,23 @@
         },
     };
 
-    private string TextLink => Item.Target.Kind switch
+    /// <summary>The title leads to the very thing: the vote's page, the text on its bill's page; the bill's page otherwise.</summary>
+    private string? Href => Item.Target.Kind switch
     {
+        _ when Item.Vote is { } vote => VoteLinks.Page(vote.VoteId),
         NewsTargets.Reason => BillTextLinks.ToReason(Item.BillNumber, Item.Target.TextId),
         NewsTargets.Comment => BillTextLinks.ToComment(Item.BillNumber, Item.Target.TextId),
         NewsTargets.Statement => BillTextLinks.ToStatement(Item.BillNumber, Item.Target.TextId),
-        _ => $"/seimas/{Uri.EscapeDataString(Item.BillNumber)}#responses",
+        NewsTargets.Response => $"/seimas/{Uri.EscapeDataString(Item.BillNumber)}#responses",
+        _ => null,
     };
 
     private string Bubble(NewsText text) => Item.Target.Kind switch
     {
         NewsTargets.Response => "bubble bubble--mp voice",
-        NewsTargets.Comment => "bubble",
+        NewsTargets.Comment => "bubble bubble--people comment__text",
         _ => "bubble voice bubble--" + (text.Side is Sides.For or Sides.Against ? text.Side : StatementStances.Remarks),
     };
-
-    private string When(string day, string? stage) => T.Format("Planned", day) + (stage is null ? "" : " · " + F.Stage(stage));
-
-    private string Counts(int? @for, int? against, int? abstain) => T.Format("Vote.Counts", Display.Number(@for), Display.Number(against), Display.Number(abstain));
 
     /// <summary>What became of a proposal the person supports, in the words of its email (design 8.33.8).</summary>
     private string Became(Lt2.SharedKernel.ProposalNewsLine line)
@@ -178,8 +222,7 @@
             ProposalNewsKinds.Withdrawn => T["Proposal.Withdrawn"].Value,
             ProposalNewsKinds.BillRejected => T.Format("Proposal.BillRejected", day),
             ProposalNewsKinds.BillWithdrawn => T.Format("Proposal.BillWithdrawn", day),
-            ProposalNewsKinds.FinalVote => T.Format("Proposal.FinalVote", day)
-                + (line.IsConsensus ? " " + F.Choice(null) + "." : line.For is null ? "" : " " + Counts(line.For, line.Against, line.Abstain) + "."),
+            ProposalNewsKinds.FinalVote => T.Format("Proposal.FinalVote", day),
             _ when line.Part is { } part => T.Format("Proposal.Part." + line.Outcome, day, part),
             _ => T.Format("Proposal.Decided." + line.Outcome, day),
         };

@@ -17,6 +17,9 @@ public sealed record OwnActivity(string Kind, Guid Id, string BillNumber, DateTi
     /// <summary>What a comment stands under (<see cref="CommentKinds"/>).</summary>
     public string? On { get; init; }
 
+    /// <summary>The argument, statement or response a comment stands under.</summary>
+    public Guid OnId { get; init; }
+
     /// <summary>In whose name a comment stands (<see cref="CommentVoices"/>).</summary>
     public string? Voice { get; init; }
 
@@ -28,7 +31,7 @@ public sealed record OwnActivity(string Kind, Guid Id, string BillNumber, DateTi
     /// <summary>"Man svarbu" of a published argument, or "Sutinku" of a comment, as its bill's page counts them.</summary>
     public int Marks { get; init; }
 
-    /// <summary>The comments under a published argument.</summary>
+    /// <summary>The comments under a published argument, or of the discussion a published comment is in.</summary>
     public int Comments { get; init; }
 }
 
@@ -37,7 +40,23 @@ public sealed record OwnActivityPage(IReadOnlyList<OwnActivity> Items, bool More
 /// <summary>A text as its bill's page shows it, for a member's news (design 8.35.1).</summary>
 /// <param name="Side">An argument's side, or the stance of a statement or a response.</param>
 /// <param name="Author">Who wrote a comment, by the name shown; null for the other kinds, which their news names.</param>
-public sealed record NewsText(Guid Id, string Text, string? Side, CommentAuthor? Author);
+/// <param name="On">Whose comments answer it (<see cref="CommentKinds"/>): its own, or for a comment those of the text it stands under.</param>
+public sealed record NewsText(Guid Id, string Text, string? Side, CommentAuthor? Author, string On, Guid OnId)
+{
+    /// <summary>The comments under <see cref="OnId"/>.</summary>
+    public int Comments { get; init; }
+
+    /// <summary>"Man svarbu" of an argument, or "Sutinku" of a comment, as the bill's page counts them.</summary>
+    public int Marks { get; init; }
+
+    /// <summary>The reader's own mark on it; null when it takes none from them (another kind of text, their own, an MP's account, a closed bill).</summary>
+    public ReaderMark? Mark { get; init; }
+}
+
+/// <summary>The reader's own "Man svarbu" or "Sutinku" on a text; for that reader alone.</summary>
+/// <param name="Counted">Counted in the text's number: a "Man svarbu" only while they ask for the argument's side.</param>
+/// <param name="Side">The side the reader asks for on the bill, when the text is an argument.</param>
+public sealed record ReaderMark(bool Given, bool Counted, string? Side);
 
 public interface IMemberActivity
 {
@@ -50,7 +69,10 @@ public interface IMemberActivity
 
     /// <summary>
     /// The texts of the given arguments, statements, responses and comments (<see cref="NewsTargets"/>) that their bills' pages
-    /// show now; one no longer shown is missing.
+    /// show now, with their numbers and the reader's own mark; one no longer shown is missing.
     /// </summary>
-    Task<IReadOnlyDictionary<Guid, NewsText>> TextsAsync(IReadOnlyCollection<(string Kind, Guid Id)> texts, CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<Guid, NewsText>> TextsAsync(Guid reader, IReadOnlyCollection<(string Kind, Guid Id)> texts, CancellationToken cancellationToken);
+
+    /// <summary>The sides the reader asks for on the given bills, by number; null for an MP's own account, which takes none (design 8.5.4).</summary>
+    Task<IReadOnlyDictionary<string, string>?> SidesAsync(Guid reader, IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
 }

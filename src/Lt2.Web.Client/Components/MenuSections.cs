@@ -3,7 +3,8 @@ namespace Lt2.Web.Client.Components;
 /// <summary>
 /// Design 8.21: the items of the menu and the footer, and which menu item a page belongs to. The menu has one level: "Projektai",
 /// "Balsavimai", "Seimo nariai", "Suvestinės" and "Statistika" stand in it as links; on a phone the first three stand in the bar at
-/// the bottom of the screen and the others under "Daugiau". "Artimiausi", "Svarstomi", "Pasiūlymai" and "Baigti" are views of
+/// the bottom of the screen and the others under "Daugiau". A signed-in member has "Mano veikla" before them all, in the menu and in
+/// the bar. "Artimiausi", "Svarstomi", "Pasiūlymai" and "Baigti" are views of
 /// "Projektai". Paths are site paths with or without the leading <c>/</c>, query and fragment ignored.
 /// </summary>
 public static class MenuSections
@@ -17,12 +18,12 @@ public static class MenuSections
     /// </summary>
     public static readonly IReadOnlyList<MenuItem> Items =
     [
+        new(ActivitySlug, AccountScreens.Activity, "Activity", MenuPlace.Member),
         new(ProjectsSlug, ProjectsHome, "Bills", MenuPlace.Bar),
         new(VotesSlug, VoteHistoryPath, "Votes", MenuPlace.Bar),
         new(MpsSlug, Mps, "Mps", MenuPlace.Bar),
         new(DigestsSlug, "/suvestines", "Digests", MenuPlace.Menu),
         new(StatisticsSlug, Statistics, "Statistics", MenuPlace.Menu),
-        new("activity", AccountScreens.Activity, "Activity", MenuPlace.Account),
         new("account", AccountScreens.Profile, "Account", MenuPlace.Account),
         new("methodology", "/metodika", "Methodology", MenuPlace.FooterAbout),
         new("import-log", Parliament.ImportLogRules.Path, "ImportLog", MenuPlace.FooterAbout),
@@ -34,6 +35,7 @@ public static class MenuSections
         new("support", "/parama", "Support", MenuPlace.FooterTakePart),
     ];
 
+    public const string ActivitySlug = "activity";
     public const string ProjectsSlug = "projects";
     public const string VotesSlug = "votes";
     public const string MpsSlug = "mps";
@@ -43,7 +45,7 @@ public static class MenuSections
     /// <summary>The items standing in one place, in their order.</summary>
     public static IEnumerable<MenuItem> In(MenuPlace place) => Items.Where(i => i.Place == place);
 
-    /// <summary>The menu's items in their order, the account item left out: the menu itself and the footer's group "Naršyti".</summary>
+    /// <summary>The menu's items in their order, what only a member has left out: the menu itself and the footer's group "Naršyti".</summary>
     public static readonly IReadOnlyList<MenuItem> Browse = [.. In(MenuPlace.Bar), .. In(MenuPlace.Menu)];
 
     /// <summary>Where "Projektai" leads: its first view, "Artimiausi", what is coming (design 8.21).</summary>
@@ -80,6 +82,7 @@ public static class MenuSections
             : Under(p, "seimas") ? ProjectsSlug
             : Under(p, "seimo-nariai") || Under(p, "p") || Under(p, "frakcijos") || Under(p, "komitetai") ? MpsSlug
             : Under(p, "suvestines") && !Under(p, "suvestines/nustatymai") && !Under(p, "suvestines/kopijos") ? DigestsSlug
+            : Under(p, AccountScreens.Activity.TrimStart('/')) ? ActivitySlug
             : p == Statistics.TrimStart('/') ? StatisticsSlug
             : null;
     }
@@ -115,13 +118,16 @@ public sealed record MenuItem(string Slug, string Path, string Key, MenuPlace Pl
 /// <summary>Where an item of the menu or the footer stands (design 8.21, 8.28.2).</summary>
 public enum MenuPlace
 {
+    /// <summary>First in the menu and in the phone's bar, for a signed-in member only.</summary>
+    Member,
+
     /// <summary>The menu and, on a phone, the bar at the bottom of the screen.</summary>
     Bar,
 
     /// <summary>The menu and, on a phone, "Daugiau".</summary>
     Menu,
 
-    /// <summary>In the account item, or the item itself (a member's; a visitor has "Prisijungti" there).</summary>
+    /// <summary>The account item itself (a member's; a visitor has "Prisijungti" there).</summary>
     Account,
 
     /// <summary>The footer's group "Apie".</summary>

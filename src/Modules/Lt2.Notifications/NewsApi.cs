@@ -35,6 +35,9 @@ public sealed record NewsItem(string Kind, DateTimeOffset At, string BillNumber,
     /// <summary>How many proposals were registered.</summary>
     public int Count { get; init; }
 
+    /// <summary>The first of the registered proposals that have a title, when the news is of a bill's proposals.</summary>
+    public IReadOnlyList<NamedProposal> Proposals { get; init; } = [];
+
     public ProposalNewsOf? Proposal { get; init; }
 
     /// <summary>The MP who answered.</summary>
@@ -54,6 +57,9 @@ public sealed record MpBallot(MpFacts Mp, string Choice);
 
 /// <summary>What became of a proposal the person supports, with the proposal's title.</summary>
 public sealed record ProposalNewsOf(string Title, bool ByAi, ProposalNewsLine Line);
+
+/// <summary>A registered proposal by its readable title.</summary>
+public sealed record NamedProposal(Guid Id, string Title, bool ByAi);
 
 /// <param name="Total">How many pieces of news the period holds.</param>
 /// <param name="FollowsAnything">Whether the person follows anything at all, for the words of an empty page.</param>

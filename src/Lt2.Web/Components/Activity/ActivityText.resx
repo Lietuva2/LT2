@@ -15,7 +15,7 @@
   <data name="Follows.ToNotices" xml:space="preserve"><value>Pasirinkti, apie ką pranešti →</value></data>
   <data name="ToAgenda" xml:space="preserve"><value>Artimiausi Seimo projektai →</value></data>
   <data name="Day.Today" xml:space="preserve"><value>Šiandien</value></data>
-  <data name="Day.Yesterday" xml:space="preserve"><value>Vakar, {0}</value></data>
+  <data name="Day.Yesterday" xml:space="preserve"><value>Vakar</value></data>
   <data name="News.NoFollows" xml:space="preserve"><value>Kol kas nieko nesekate. Kai seksite projektą, Seimo narį, organizaciją ar dalyvį, čia matysite, kas vyksta.</value></data>
   <data name="News.None" xml:space="preserve"><value>Per paskutines 30 dienų dėl to, ką sekate, nieko neįvyko.</value></data>
   <data name="Own.None" xml:space="preserve"><value>Čia matysite savo pozicijas, argumentus, komentarus ir pasiūlymus, kuriuos palaikote.</value></data>
@@ -25,25 +25,22 @@
   <data name="Head.voted" xml:space="preserve"><value>Seimas balsavo</value></data>
   <data name="Head.closed.rejected" xml:space="preserve"><value>Seimas projektą atmetė</value></data>
   <data name="Head.closed.withdrawn" xml:space="preserve"><value>Iniciatoriai projektą atsiėmė</value></data>
-  <data name="Head.proposals.One" xml:space="preserve"><value>Užregistruotas {0} pasiūlymas, kaip keisti projektą</value></data>
-  <data name="Head.proposals.Few" xml:space="preserve"><value>Užregistruoti {0} pasiūlymai, kaip keisti projektą</value></data>
-  <data name="Head.proposals.Many" xml:space="preserve"><value>Užregistruota {0} pasiūlymų, kaip keisti projektą</value></data>
+  <data name="Head.proposals.One" xml:space="preserve"><value>Užregistruotas {0} pasiūlymas</value></data>
+  <data name="Head.proposals.Few" xml:space="preserve"><value>Užregistruoti {0} pasiūlymai</value></data>
+  <data name="Head.proposals.Many" xml:space="preserve"><value>Užregistruota {0} pasiūlymų</value></data>
   <data name="Head.proposal" xml:space="preserve"><value>Pasiūlymas, kurį palaikote</value></data>
   <data name="Head.response" xml:space="preserve"><value>Seimo nario atsakymas</value></data>
   <data name="Head.statement" xml:space="preserve"><value>Organizacijos pozicija</value></data>
   <data name="Head.argument" xml:space="preserve"><value>Sekamo dalyvio argumentas</value></data>
+  <data name="Head.voted.consensus" xml:space="preserve"><value>Seimo sprendimas</value></data>
+  <data name="Argument.for" xml:space="preserve"><value>Už</value></data>
+  <data name="Argument.against" xml:space="preserve"><value>Prieš</value></data>
   <data name="Head.comment" xml:space="preserve"><value>Sekamo dalyvio komentaras</value></data>
   <data name="Head.commented" xml:space="preserve"><value>Komentaras po jūsų argumentu</value></data>
-  <data name="Planned" xml:space="preserve"><value>Planuojama {0}</value></data>
-  <data name="Vote.Counts" xml:space="preserve"><value>Už {0}, prieš {1}, susilaikė {2}</value></data>
-  <data name="Vote.Note" xml:space="preserve"><value>Seimo pastaba: {0}</value></data>
-  <data name="Vote.Mps" xml:space="preserve"><value>Kaip balsavo jūsų sekami Seimo nariai:</value></data>
+  <data name="Vote.Mps" xml:space="preserve"><value>Jūsų sekami Seimo nariai:</value></data>
   <data name="Vote.MoreMps" xml:space="preserve"><value>ir dar {0}</value></data>
-  <data name="Vote.Link" xml:space="preserve"><value>Kaip balsavo Seimas →</value></data>
   <data name="Closed.Source" xml:space="preserve"><value>Šaltinis</value></data>
-  <data name="Proposals.Link" xml:space="preserve"><value>Projekto pasiūlymai →</value></data>
-  <data name="Text.Link" xml:space="preserve"><value>Skaityti ir atsakyti →</value></data>
-  <data name="Own.TextLink" xml:space="preserve"><value>Rodyti projekto puslapyje →</value></data>
+  <data name="Proposals.Link" xml:space="preserve"><value>Visi projekto pasiūlymai →</value></data>
   <data name="Proposal.Opinion" xml:space="preserve"><value>Pagrindinio komiteto nuomonė: {0}.</value></data>
   <data name="Proposal.Withdrawn" xml:space="preserve"><value>Pasiūlymas atsiimtas.</value></data>
   <data name="Proposal.BillRejected" xml:space="preserve"><value>{0} Seimas projektą atmetė.</value></data>
@@ -67,7 +64,4 @@
   <data name="Own.Status.pending" xml:space="preserve"><value>Laukia moderatoriaus peržiūros</value></data>
   <data name="Own.Status.hidden" xml:space="preserve"><value>Paslėpė moderatorius</value></data>
   <data name="Own.Status.merged" xml:space="preserve"><value>Sujungtas su panašiu argumentu</value></data>
-  <data name="Own.Matters" xml:space="preserve"><value>Man svarbu: {0}</value></data>
-  <data name="Own.Agree" xml:space="preserve"><value>Sutinka: {0}</value></data>
-  <data name="Own.Comments" xml:space="preserve"><value>Komentarai: {0}</value></data>
 </root>

@@ -62,7 +62,7 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
 
     private static readonly (string, string)[] AccountLinks =
     [
-        ("/mano-veikla", "Mano veikla"), ("/paskyra", "Profilis"), ("/paskyra/pranesimai", "Pranešimai"), ("/paskyra/organizacijos", "Organizacijos"), ("/paskyra/saugumas", "Saugumas ir duomenys"),
+        ("/paskyra", "Profilis"), ("/paskyra/pranesimai", "Pranešimai"), ("/paskyra/organizacijos", "Organizacijos"), ("/paskyra/saugumas", "Saugumas ir duomenys"),
     ];
 
     private static readonly (string, string)[] ModerationLinks =
@@ -277,6 +277,32 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
 
         (await Header("/metodika")).ShouldNotContain("aria-current");
         (await Header("/")).ShouldNotContain("class=\"top__link\" aria-current", customMessage: "the logo is the way to the start page");
+    }
+
+    /// <summary>Owner, 2027-01-01 (design 8.21): a member has their own page first, in the menu and in the phone's bar; a visitor does not.</summary>
+    [Fact]
+    public async Task A_member_has_mano_veikla_first_in_the_menu_and_in_the_phones_bar()
+    {
+        using var visitor = NewBrowser();
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        async Task<string[]> Ids(string path) => [.. Regex.Matches(await member.Client.GetStringAsync(path), "<a class=\"(?:top__link|bar__item)\" href=\"[^\"]+\" id=\"([a-z-]+)\"").Select(m => m.Groups[1].Value)];
+
+        (await Ids("/projektai")).ShouldBe(
+        [
+            "nav-activity", "nav-projects", "nav-votes", "nav-mps", "nav-digests", "nav-statistics",
+            "bar-activity", "bar-projects", "bar-votes", "bar-mps",
+        ]);
+        var visited = await visitor.Client.GetStringAsync("/projektai");
+        visited.ShouldNotContain("nav-activity");
+        visited.ShouldNotContain("bar-activity");
+
+        foreach (var (path, mark) in new[] { ("/mano-veikla", "page"), ("/mano-veikla/veikla", "true"), ("/mano-veikla/sekimas", "true") })
+        {
+            var html = await member.Client.GetStringAsync(path);
+            html.ShouldContain($"id=\"nav-activity\" aria-current=\"{mark}\"", customMessage: path);
+            html.ShouldContain($"id=\"bar-activity\" aria-current=\"{mark}\"", customMessage: path);
+        }
     }
 
     /// <summary>Owner, 2026-12-28 (design 8.21): on a phone the first three sections stand at the bottom, the rest behind "Daugiau", without script.</summary>

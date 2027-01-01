@@ -42,7 +42,7 @@ internal sealed class NewsFeed(
         news.AddRange(await SupportedAsync(userId, numbers, since, now, cancellationToken));
 
         var ordered = FeedRules.Ordered(news, since, now);
-        var shown = await WithPeopleAsync(ordered.Take(take).ToList(), people, cancellationToken);
+        var shown = await WithPeopleAsync(await WithProposalsAsync(ordered.Take(take).ToList(), cancellationToken), people, cancellationToken);
         return new NewsPage(shown, ordered.Count, follows.Count > 0);
     }
 
@@ -65,8 +65,30 @@ internal sealed class NewsFeed(
         news.AddRange((await proposals.ListedSinceAsync(since, ct))
             .Where(p => followed.Contains(p.BillNumber) && FollowRules.ProposalIsNews(p.RegisteredOn, p.ListedAt))
             .GroupBy(p => (p.BillNumber, Day: VilniusTime.DateOf(p.ListedAt)))
-            .Select(g => new NewsItem(NewsKinds.Proposals, g.Max(p => p.ListedAt), g.Key.BillNumber, NewsTarget.Bill(g.Key.BillNumber)) { Count = g.Count() }));
+            .Select(g => new NewsItem(NewsKinds.Proposals, g.Max(p => p.ListedAt), g.Key.BillNumber, NewsTarget.Bill(g.Key.BillNumber)) 
+            {
+                Count = g.Count(),
+                // Named for the news shown (WithProposalsAsync).
+                Proposals = g.Select(p => new NamedProposal(p.Id, "", false)).ToList(),
+            }));
         return news;
+    }
+
+    /// <summary>The titles of the registered proposals, the first few of each piece of news that have one.</summary>
+    private async Task<List<NewsItem>> WithProposalsAsync(List<NewsItem> shown, CancellationToken ct)
+    {
+        var ids = shown.SelectMany(n => n.Proposals).Select(p => p.Id).ToList();
+        if (ids.Count == 0)
+        {
+            return shown;
+        }
+
+        var facts = (await proposals.OfIdsAsync(ids, ct)).ToDictionary(p => p.Id);
+        return shown.Select(n => n.Proposals.Count == 0 ? n : n with
+        {
+            Proposals = n.Proposals.Select(p => facts.GetValueOrDefault(p.Id)).Where(p => p?.Title is not null).Take(FeedRules.ProposalsNamed)
+                .Select(p => new NamedProposal(p!.Id, p.Title!, p.Source == DescriptionSources.Ai)).ToList(),
+        }).ToList();
     }
 
     /// <summary>MPs' answers on the followed bills, and the followed MPs' on any; never those of the MP the person speaks for.</summary>
@@ -175,6 +197,9 @@ internal static class FeedRules
 {
     /// <summary>How far back the news reach.</summary>
     public static readonly TimeSpan Period = TimeSpan.FromDays(30);
+
+    /// <summary>How many of a bill's registered proposals one piece of news names; the rest are on the bill's page.</summary>
+    public const int ProposalsNamed = 3;
 
     /// <summary>The news of the period, the newest first, in an order that stays the same from one reading to the next.</summary>
     public static IReadOnlyList<NewsItem> Ordered(IEnumerable<NewsItem> news, DateTimeOffset since, DateTimeOffset now) =>

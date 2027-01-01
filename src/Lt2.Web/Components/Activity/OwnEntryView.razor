@@ -1,43 +1,50 @@
 @using Lt2.Appeals
 @using Lt2.Vocabulary
-@using Lt2.Web.Client.Appeals
-@using Lt2.Web.Client.Organisations
+@using Lt2.Web.Client.Comments
 @inject IStringLocalizer<ActivityText> T
-@inject IStringLocalizer<AppealUi> L
+@inject Lt2.Web.Services.Islands Islands
 
-@* One thing the person did (design 8.35.2), as it stands. A text waiting for a moderator or hidden by one says so and has no link: it is not
+@* One thing the person did (design 8.35.2), as it stands, a text with its numbers and its comments to open. A text waiting for a moderator or hidden by one says so and has no link: it is not
    on the bill's page for others. *@
-<article class="feed__item" id="@Entry.ElementId">
-    <p class="feed__head"><b>@Head</b><span class="num"> · @Display.Time(Item.At)</span></p>
-    <BillLine Number="@Item.BillNumber" Title="@Entry.BillTitle" />
+<ActivityRow Id="@Entry.ElementId" Head="@Head" Time="Item.At" Number="@Item.BillNumber" Title="@Entry.BillTitle" Href="@Href" BroadInterest="Entry.BroadInterest"
+             Record="@(Item.Kind == OwnActivityKinds.Side ? Entry.Record : null)">
     @if (Item.Kind == OwnActivityKinds.Proposal)
     {
-        <p class="feed__fact"><a href="@BillTextLinks.ToProposal(Item.BillNumber, Item.Id)">@(Entry.ProposalTitle ?? T["Own.ProposalLink"])</a></p>
+        <p><a href="@BillTextLinks.ToProposal(Item.BillNumber, Item.Id)">@(Entry.ProposalTitle ?? T["Own.ProposalLink"])</a></p>
     }
     else if (Item.Text is { } text)
     {
-        <Lt2.Web.Client.Components.LongText Text="@text" BubbleClass="@Bubble" Links="@(Item.Kind == OwnActivityKinds.Comment)" Id="@($"{Entry.ElementId}-more")" />
+        <LongText Text="@text" BubbleClass="@Bubble" Links="@(Item.Kind == OwnActivityKinds.Comment)" Id="@($"{Entry.ElementId}-more")" />
         @if (Status is { } status)
         {
             <p class="small"><span class="tag">@status</span></p>
         }
         else
         {
-            <p class="small num">
-                @if (Counts.Count > 0)
-                {
-                    @(string.Join(" · ", Counts) + " · ")
-                }
-                <a href="@(Item.Kind == OwnActivityKinds.Comment ? BillTextLinks.ToComment(Item.BillNumber, Item.Id) : BillTextLinks.ToReason(Item.BillNumber, Item.Id))">@T["Own.TextLink"]</a>
-            </p>
+            <TextActions @key="Entry.ElementId" Place="@Entry.ElementId" Number="@Item.BillNumber" Kind="@(OnComment ? Item.On! : CommentKinds.Reason)" TargetId="@(OnComment ? Item.OnId : Item.Id)"
+                         Count="Item.Comments" MarkOn="Item.Id" OnComment="OnComment" Marks="Item.Marks"
+                         Moderator="Moderator" @rendermode="Islands.Mode" />
         }
     }
-</article>
+</ActivityRow>
 
 @code {
     [Parameter, EditorRequired] public Lt2.Web.Services.OwnEntry Entry { get; set; } = default!;
 
+    /// <summary>A moderator in a staff-passkey session.</summary>
+    [Parameter] public bool Moderator { get; set; }
+
+    private bool OnComment => Item.Kind == OwnActivityKinds.Comment;
+
     private OwnActivity Item => Entry.Item;
+
+    /// <summary>The title leads to the text on its bill's page, unless it is not shown there; else to the bill.</summary>
+    private string? Href => (Item.Kind, Status) switch
+    {
+        (OwnActivityKinds.Comment, null) => BillTextLinks.ToComment(Item.BillNumber, Item.Id),
+        (OwnActivityKinds.Argument, null) => BillTextLinks.ToReason(Item.BillNumber, Item.Id),
+        _ => null,
+    };
 
     private string Head => Item.Kind switch
     {
@@ -47,7 +54,7 @@
         _ => T["Own.Proposal"].Value,
     };
 
-    private string Bubble => Item.Kind == OwnActivityKinds.Argument ? "bubble bubble--nameless voice bubble--" + Item.Side : "bubble bubble--nameless";
+    private string Bubble => Item.Kind == OwnActivityKinds.Argument ? "bubble bubble--nameless voice bubble--" + Item.Side : "bubble bubble--people bubble--nameless comment__text";
 
     private string? Status => Item.Status switch
     {
@@ -56,23 +63,4 @@
         ReasonStatuses.Merged => T["Own.Status.merged"].Value,
         _ => null,
     };
-
-    private IReadOnlyList<string> Counts
-    {
-        get
-        {
-            var counts = new List<string>();
-            if (Item.Marks > 0)
-            {
-                counts.Add(T.Format(Item.Kind == OwnActivityKinds.Comment ? "Own.Agree" : "Own.Matters", Display.Number(Item.Marks)));
-            }
-
-            if (Item.Comments > 0)
-            {
-                counts.Add(T.Format("Own.Comments", Display.Number(Item.Comments)));
-            }
-
-            return counts;
-        }
-    }
 }
