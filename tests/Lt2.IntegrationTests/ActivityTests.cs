@@ -8,6 +8,7 @@ using Lt2.Api.Contracts.Me;
 using Lt2.Api.Contracts.Parliament;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.SharedKernel;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Lt2.IntegrationTests;
@@ -160,6 +161,52 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
         (await KeptAsync()).ShouldBe(1);
         await member.DeleteAccountAsync();
         (await KeptAsync()).ShouldBe(0);
+    }
+
+    /// <summary>Design 8.35.1: under the person's own news, or in place of none, what happens on open bills that are not theirs; followed, a bill is among their own.</summary>
+    [Fact]
+    public async Task Active_bills_the_member_does_not_follow_stand_under_their_own_news()
+    {
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        var (author, _) = await Factory.MemberAsync();
+        using var _a = author;
+        var moderator = (await ModeratorAsync()).Browser;
+        await Database.PrepareBillAsync(author, moderator, Bill, "for");
+        await Database.ExecuteAsync(
+            "UPDATE appeals.bill_record SET broad_interest = true, broad_interest_reason = 'Svarbu daugeliui.', broad_interest_by = 'ai', description = 'Aprašymas.' WHERE bill_number = @b", ("b", Bill));
+        await VoteAsync(Considered, DateTimeOffset.UtcNow.AddMinutes(-1), 80);
+
+        async Task<(string Own, string Active)> ReadAsync(string path = News)
+        {
+            Factory.Services.GetRequiredService<IMemoryCache>().Remove(Lt2.Notifications.Follows.ActiveBills.CacheKey);
+            var html = await PageAsync(member, path);
+            var at = html.IndexOf("id=\"active-feed\"", StringComparison.Ordinal);
+            return at < 0 ? (html, "") : (html[..at], html[at..]);
+        }
+
+        var (own, active) = await ReadAsync();
+        own.ShouldContain("Kol kas nieko nesekate.");
+        own.ShouldContain("Svarstomi projektai, kurių nesekate");
+        Entries(active, "active-").ShouldContain($"active-voted-{Considered}");
+        Entry(active, $"active-voted-{Considered}").ShouldContain("už 80 · prieš 15 · susilaikė 25");
+        active.ShouldContain($"id=\"follow-{Bill}\"");
+        active.ShouldContain($"id=\"home-for-active-bill-{Bill}\"");
+        Unseen(own + active).ShouldBeEmpty("they are not the person's news, so neither seen nor unseen");
+
+        // Of their own, it is there once; the filter of their own unread news has no others under it.
+        await member.FollowBillAsync(Bill);
+        (own, active) = await ReadAsync();
+        Entries(own, "news-").ShouldBe([$"news-voted-{Considered}"]);
+        active.ShouldNotContain(Bill);
+        await SeeAsync(member, Unseen(own));
+        (await ReadAsync(News + "?naujos=taip")).Active.ShouldBeEmpty();
+
+        // An end is the last thing of a bill: nothing is left to take part in.
+        await Database.UnfollowBillAsync(Bill);
+        (await ReadAsync()).Active.ShouldContain($"active-voted-{Considered}");
+        await Database.ExecuteAsync("UPDATE parliament.vote SET stage = 'Adoption' WHERE id = @v", ("v", Considered));
+        (await ReadAsync()).Active.ShouldNotContain(Bill);
     }
 
     /// <summary>Design 8.35.4: "Rodyti tik neskaitytas" leaves what has the mark, all of it open. What was seen goes with the next press or refresh, and stays only under "Rodyti daugiau".</summary>

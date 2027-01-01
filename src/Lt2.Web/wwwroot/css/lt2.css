@@ -2093,6 +2093,11 @@ main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
 .feed__item > .tl-item__side { padding-block-start: var(--sp-4); border-block-start: 1px solid var(--rule); }
 /* "Rodyti tik neskaitytas" stands on white under the views and at one place (owner, 2027-01-01): the top of the first bill's panel, whichever it is, and of
    the sheet that says there is nothing unread. It lies over that panel's upper edge and shadow, and its own shadow lies under the panel, so the two are one surface. */
+/* The active bills under the person's own news (design 8.35.1): a heading on the page's ground between the panels, and what stands over it when there is no news of their own. */
+.sheet > .feed-none:has(~ .feed) { background: var(--sheet); box-shadow: var(--lift); padding: clamp(1.125rem, 3vw, 2rem); }
+.feed-part { margin-block-start: var(--sp-5); display: grid; gap: var(--sp-1); }
+.feed-part > h2 { font-size: var(--fs-4); }
+.follow-here { margin-inline-start: auto; }
 .sheet:has(> .only-new > .tick) { padding-block-start: 0; }
 .only-new:has(> .tick) { padding-block: var(--sp-3); margin-block-end: calc(0px - var(--sp-3)); }
 .only-new:has(~ .feed) { --in: clamp(1.125rem, 3vw, 2rem); position: relative; margin-block-end: calc(-1px - var(--sp-5)); padding-inline: var(--in); background: var(--sheet); }

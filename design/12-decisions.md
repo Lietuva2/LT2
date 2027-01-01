@@ -837,6 +837,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - An MP's news are also about their proposals and the bills they initiated, not only their answers (8.35.1, 2027-01-01).
 - Which news a person has seen is kept for 30 days, seen being what stood on the screen; the unseen stand out in the feed and are what the emails list (8.35.4, 2027-01-01).
 - What is new in "Naujienos" and on a bill's page is one thing: what is seen in one is not new in the other (8.11.8, 8.35.4, 2027-01-01); the feed can show only the new, as the bill's page does.
+- Under the news of what one follows stand the active bills one does not follow, each with "Sekti", so the page is never empty (8.35.1, 2027-01-01).
 
 ## 8.36 Mentioning people
 

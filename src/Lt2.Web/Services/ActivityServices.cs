@@ -17,7 +17,7 @@ public sealed record BillEntry<T>(string Number, string Title, bool BroadInteres
 }
 
 /// <summary>One piece of news as "Naujienos" shows it (design 8.35.1).</summary>
-/// <param name="ElementId">Its element's id, unique on the page: <c>news-{kind}-{what it is about}</c>.</param>
+/// <param name="ElementId">Its element's id, unique on the page: <c>news-{kind}-{what it is about}</c>, of an active bill <c>active-…</c>.</param>
 /// <param name="Text">The argument, comment, position or answer it is about; null for news that is not a text.</param>
 /// <param name="CommentingMp">The MP in whose name a comment stands.</param>
 public sealed record NewsEntry(string ElementId, NewsItem Item, NewsText? Text, MpFacts? CommentingMp);
@@ -38,6 +38,9 @@ public sealed record NewsView(IReadOnlyList<BillEntry<NewsEntry>> Bills, bool Mo
 
     /// <inheritdoc cref="NewsPage.Visit"/>
     public DateTimeOffset Visit { get; init; }
+
+    /// <inheritdoc cref="NewsPage.Active"/>
+    public IReadOnlyList<BillEntry<NewsEntry>> Active { get; init; } = [];
 }
 
 /// <summary>One thing the person did as "Veikla" shows it (design 8.35.2).</summary>
@@ -67,22 +70,23 @@ internal sealed class ActivityReads(
 
         var ct = Cancelled;
         var page = await news.OfMemberAsync(userId, read, ct);
-        var items = page.Bills.SelectMany(b => b.Items).ToList();
+        var all = page.Bills.Concat(page.Active).ToList();
+        var items = all.SelectMany(b => b.Items).ToList();
         var texts = await activity.TextsAsync(userId, items.Where(IsText).Select(i => (i.Target.Kind, i.Target.TextId)).Distinct().ToList(), ct);
         var speaking = texts.Values.Where(t => t.Author?.SeimasPersonId is not null).Select(t => t.Author!.SeimasPersonId!.Value).Distinct().ToList();
         var speakers = speaking.Count == 0 ? new Dictionary<long, MpFacts>() : await mps.MpsAsync(speaking, ct);
-        var numbers = page.Bills.Select(b => b.BillNumber).ToList();
+        var numbers = all.Select(b => b.BillNumber).ToList();
         var rows = await RowsAsync(numbers, ct);
         var sides = await activity.SidesAsync(userId, numbers, ct);
         // Taking part closes with the Seimas's last word, which the record follows a little later (design 8.1).
         var ends = numbers.Count == 0 ? new Dictionary<string, BillEnd>() : await appeals.BillEndsAsync(numbers, ct);
         var ids = new ElementIds();
-        var bills = page.Bills
+        List<BillEntry<NewsEntry>> Entries(IEnumerable<BillFeedEntry<NewsItem>> of, string prefix) => of
             .Select(b => rows.Entry(b, b.Items
                 .Select(i => (Item: i, Text: IsText(i) ? texts.GetValueOrDefault(i.Target.TextId) : null))
                 .Where(e => e.Text is not null || !IsText(e.Item))
                 .Select(e => new NewsEntry(
-                    ids.Next("news-" + e.Item.Kind + "-" + e.Item.Target.Id),
+                    ids.Next(prefix + "-" + e.Item.Kind + "-" + e.Item.Target.Id),
                     e.Item,
                     e.Text,
                     e.Text?.Author?.SeimasPersonId is { } mp ? speakers.GetValueOrDefault(mp) : null))
@@ -90,7 +94,10 @@ internal sealed class ActivityReads(
                 sides is null || ends.ContainsKey(b.BillNumber) ? null : new ReaderSide(sides.GetValueOrDefault(b.BillNumber))) with { Initiated = page.Initiated.Contains(b.BillNumber) })
             .Where(b => b.Items.Count > 0)
             .ToList();
-        return new NewsView(bills, page.More, page.FollowsAnything, await ModeratorAsync(), page.OfMp) { Marks = page.Marks, OnlyNew = page.OnlyNew, Visit = page.Visit };
+        return new NewsView(Entries(page.Bills, "news"), page.More, page.FollowsAnything, await ModeratorAsync(), page.OfMp)
+        {
+            Marks = page.Marks, OnlyNew = page.OnlyNew, Visit = page.Visit, Active = Entries(page.Active, "active"),
+        };
     }
 
     public async Task<OwnView?> OwnAsync(int take)

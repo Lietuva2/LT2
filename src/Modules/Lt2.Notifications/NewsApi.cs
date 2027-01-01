@@ -91,6 +91,9 @@ public sealed record NewsPage(IReadOnlyList<BillFeedEntry<NewsItem>> Bills, bool
 
     /// <summary>When the visit began, for the page's links (<see cref="NewsRead.Visit"/>).</summary>
     public DateTimeOffset Visit { get; init; }
+
+    /// <summary>Open bills that are not the person's in any way, for after the last of <see cref="Bills"/>; neither seen nor unseen.</summary>
+    public IReadOnlyList<BillFeedEntry<NewsItem>> Active { get; init; } = [];
 }
 
 /// <summary>What of a member's news a page shows (design 8.35.1, 8.35.4).</summary>

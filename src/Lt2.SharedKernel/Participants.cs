@@ -201,6 +201,17 @@ public interface IBroadInterestMarks
     Task<IReadOnlySet<string>> MarkedAsync(CancellationToken cancellationToken);
 }
 
+/// <param name="BroadInterest">It is marked "Aktualus" (design 8.13.4).</param>
+/// <param name="Activity">How many take part, argue and follow, as "Projektai" orders its bills (design 8.12.5).</param>
+public sealed record OpenBill(string Number, bool BroadInterest, int Activity);
+
+/// <summary>The bills members may take part on, for the active bills under a member's news (design 8.35.1). Implemented by the Appeals module.</summary>
+public interface IOpenBills
+{
+    /// <summary>Of the given bills, those "Projektai" offers as open (design 8.12.1).</summary>
+    Task<IReadOnlyList<OpenBill>> AmongAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
+}
+
 /// <summary>Looks up bills by number. Implemented by the Parliament module.</summary>
 public interface IBillCatalogue
 {

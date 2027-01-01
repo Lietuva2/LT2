@@ -6,7 +6,7 @@
 
 @* Design 8.35: one entry a bill in the parts of every list's row (lt2.css, "The timeline"): its number, mark and readable title once, under them what
    happened on it, the newest first and the older folded, and its numbers, with "Prašau balsuoti" while it is open, in the side column. *@
-<ul class="feed" id="@Id">
+<ul class="feed" id="@Id" aria-labelledby="@LabelledBy">
     @foreach (var bill in Bills)
     {
         var place = $"{Prefix}-bill-{bill.Number}";
@@ -23,6 +23,10 @@
                     {
                         <span class="tag">@T["Initiated"]</span>
                     }
+                    @if (Follow)
+                    {
+                        <Lt2.Web.Client.Activity.FollowHere Number="@bill.Number" Title="@bill.Title" @rendermode="Islands.Mode" />
+                    }
                 </span>
                 <BillTitleLink Href="@Path(bill)" Title="@bill.Title" />
             </div>
@@ -36,7 +40,7 @@
                 @if (bill.Items.Count - first is var older and > 0)
                 {
                     <details class="more feed__older" id="@(place + "-older")">
-                        <summary class="linkish small">@T.Format(LithuanianCounts.Pick(older, Prefix + ".Older.One", Prefix + ".Older.Few", Prefix + ".Older.Many"), Display.Number(older))@(bill.Items.Skip(first).Count(i => IsNew?.Invoke(i) == true) is var fresh and > 0
+                        <summary class="linkish small">@T.Format(LithuanianCounts.Pick(older, Words + ".Older.One", Words + ".Older.Few", Words + ".Older.Many"), Display.Number(older))@(bill.Items.Skip(first).Count(i => IsNew?.Invoke(i) == true) is var fresh and > 0
                             ? " · " + T.Format(LithuanianCounts.Pick(fresh, "New.One", "New.Few", "New.Many"), Display.Number(fresh)) : null)</summary>
                         <ul class="feed__list">
                             @foreach (var item in bill.Items.Skip(first))
@@ -74,8 +78,14 @@
 
     [Parameter, EditorRequired] public string Id { get; set; } = "";
 
-    /// <summary>What the ids of the entries begin with, and the texts that count what is folded: "news" or "own".</summary>
+    /// <summary>What the ids of the entries begin with.</summary>
     [Parameter, EditorRequired] public string Prefix { get; set; } = "";
+
+    /// <summary>The texts that count what is folded: "news" or "own".</summary>
+    [Parameter, EditorRequired] public string Words { get; set; } = "";
+
+    /// <summary>The id of the heading that names the list, where it has one.</summary>
+    [Parameter] public string? LabelledBy { get; set; }
 
     /// <summary>In the order shown.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<BillEntry<TItem>> Bills { get; set; } = [];
@@ -84,6 +94,9 @@
 
     /// <summary>Whether a thing is marked "Neskaityta", to be counted where it is folded.</summary>
     [Parameter] public Func<TItem, bool>? IsNew { get; set; }
+
+    /// <summary>The bills are not followed: each can be from here.</summary>
+    [Parameter] public bool Follow { get; set; }
 
     /// <summary>Nothing is folded: the list has only what the person looks for.</summary>
     [Parameter] public bool Open { get; set; }
