@@ -55,7 +55,7 @@
                             }
                             else if (p.Mp.Sitting)
                             {
-                                <span class="tag tag--ink">@(OutsideFactions.Place(p.Memberships) ?? F.T["Ballots.NoFaction"])</span>
+                                <span class="tag tag--ink">@(p.Mp.OutsideFactions ?? F.T["Ballots.NoFaction"])</span>
                             }
                             @foreach (var body in _committees)
                             {

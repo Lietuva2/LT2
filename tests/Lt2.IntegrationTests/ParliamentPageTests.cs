@@ -56,6 +56,7 @@ public sealed partial class ParliamentPageTests(DatabaseFixture database) : ApiT
         }
 
         html.ShouldNotContain(">Jonas Petraitis</a>");
+        html.ShouldContain("<span class=\"small\">Mišri Seimo narių grupė</span>", Case.Sensitive, "an MP of no faction has the mixed group in its place");
 
         html.IndexOf("Dabartiniai Seimo nariai", StringComparison.Ordinal).ShouldBeLessThan(html.IndexOf("Buvę šios kadencijos Seimo nariai", StringComparison.Ordinal));
         html[html.IndexOf("Buvę šios kadencijos Seimo nariai", StringComparison.Ordinal)..].ShouldContain("Alksninis Tadas</a>");
@@ -151,6 +152,7 @@ public sealed partial class ParliamentPageTests(DatabaseFixture database) : ApiT
         try
         {
             (await OkAsync("/p/rasa-ievaite")).ShouldContain("<span class=\"tag tag--ink\">Seimo Pirmininkė</span>");
+            (await OkAsync("/seimo-nariai?q=ievaite")).ShouldContain("<span class=\"small\">Seimo Pirmininkė</span>");
         }
         finally
         {
@@ -167,6 +169,7 @@ public sealed partial class ParliamentPageTests(DatabaseFixture database) : ApiT
         try
         {
             (await OkAsync("/p/rasa-ievaite")).ShouldContain("<span class=\"tag tag--ink\">Be frakcijos</span>");
+            (await OkAsync("/seimo-nariai?q=ievaite")).ShouldContain("<span class=\"small\">Be frakcijos</span>");
         }
         finally
         {

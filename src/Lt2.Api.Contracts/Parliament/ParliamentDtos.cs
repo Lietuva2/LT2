@@ -11,7 +11,11 @@ public sealed record BodyLink(string Slug, string Name, string Kind);
 public sealed record MpLink(string Slug, string FirstName, string LastName);
 
 /// <param name="Sitting">False for a former MP (the mandate ended).</param>
-public sealed record MpListItem(string Slug, string FirstName, string LastName, string? Gender, bool Sitting, BodyLink? Faction, string? NominatingParty);
+public sealed record MpListItem(string Slug, string FirstName, string LastName, string? Gender, bool Sitting, BodyLink? Faction, string? NominatingParty)
+{
+    /// <summary>A sitting MP of no faction: the Speaker's post or the mixed group's name (design 7.3); null for any other MP, and when neither holds.</summary>
+    public string? OutsideFactions { get; init; }
+}
 
 public sealed record MpListResponse(IReadOnlyList<MpListItem> Items, int Total, string? NextCursor);
 

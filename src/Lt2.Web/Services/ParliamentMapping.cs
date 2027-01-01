@@ -52,7 +52,7 @@ internal static class ParliamentMapping
             s.Reply is { } r ? new DebateReplyResponse(r.Key, r.Mp?.ToResponse(), r.Name, r.Role, r.Text) : null)).ToList());
 
     public static MpListItem ToResponse(this MpSummary m) =>
-        new(m.Slug, m.FirstName, m.LastName, m.Gender, m.Sitting, m.Faction?.ToResponse(), m.NominatingParty);
+        new(m.Slug, m.FirstName, m.LastName, m.Gender, m.Sitting, m.Faction?.ToResponse(), m.NominatingParty) { OutsideFactions = m.OutsideFactions };
 
     public static MandateResponse ToResponse(this MandateInfo m) =>
         new(m.From, m.To, m.NominatingParty, m.ElectedHow, m.Constituency, m.TermsServed);

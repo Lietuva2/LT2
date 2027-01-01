@@ -368,7 +368,8 @@ Also: the list of MPs (`/seimo-nariai`: search by name, filter by faction and co
 mano", `mano=taip`, the MPs they follow, rendered by the server for them, 8.16.1; the filters beyond the search under
 "Filtrai", 8.12.5; under them, on the whole list, a row of the letters last names begin with, each leading to its group;
 a faction, a search or another list of fewer than 30 sitting MPs is one list without letters; a row is the name with the
-faction in small print, in two columns where there is room, and the whole row leads to the profile; the MPs who left
+faction in small print, or for a sitting MP of no faction what the profile's first tag says, in two columns where there
+is room, and the whole row leads to the profile; the MPs who left
 this term stand in a sheet of their own; `MpLetterRules`, pure: "Ą" stands under "A", "Y" under "I", while "Č", "Š" and
 "Ž" are letters of their own), faction and committee pages
 (`/frakcijos/{slug}`, `/komitetai/{slug}`), a vote page with the seat map rendered as SVG on the server
