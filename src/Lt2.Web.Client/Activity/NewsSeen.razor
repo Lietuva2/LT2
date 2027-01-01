@@ -3,64 +3,22 @@
 @inject IMyNewsApi News
 @inject IJSRuntime JS
 
-@* What of "Naujienos" stood on the screen (design 8.35.4): js/lt2-seen.js watches the page's rows with data-news and tells their codes, which go
-   to the server in parts. It shows nothing and says nothing when it fails: the news stay unseen and are told again. *@
+@* What of "Naujienos" stood on the screen (design 8.35.4, SeenWatch). It shows nothing. *@
 
 @code {
-    private DotNetObjectReference<NewsSeen>? _self;
-    private IJSObjectReference? _module;
+    private SeenWatch? _watch;
 
     /// <summary>The element the news are in.</summary>
     [Parameter, EditorRequired] public string Id { get; set; } = "";
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
+        if (firstRender)
         {
-            return;
-        }
-
-        try
-        {
-            _self = DotNetObjectReference.Create(this);
-            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/lt2-seen.js");
-            await _module.InvokeVoidAsync("watch", Id, _self, NewsSeenRequest.MaxCodes);
-        }
-        catch (JSException)
-        {
-            // The script did not load: nothing is marked as seen.
+            _watch = new SeenWatch(News, JS);
+            await _watch.RowsAsync(Id);
         }
     }
 
-    /// <summary>Called by js/lt2-seen.js; whether the server has them, so the script tells the rest again with the next ones.</summary>
-    [JSInvokable]
-    public async Task<bool> Seen(Guid[] codes)
-    {
-        try
-        {
-            return (await News.SeenAsync(new NewsSeenRequest { Codes = codes })).IsSuccess;
-        }
-        catch (HttpRequestException)
-        {
-            return false;
-        }
-    }
-
-    public async ValueTask DisposeAsync()
-    {
-        try
-        {
-            if (_module is not null)
-            {
-                await _module.InvokeVoidAsync("stop");
-                await _module.DisposeAsync();
-            }
-        }
-        catch (Exception ex) when (ex is JSException or JSDisconnectedException)
-        {
-            // The page is gone.
-        }
-
-        _self?.Dispose();
-    }
+    public ValueTask DisposeAsync() => _watch?.DisposeAsync() ?? ValueTask.CompletedTask;
 }

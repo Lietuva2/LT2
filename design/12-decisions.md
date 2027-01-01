@@ -361,7 +361,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   sekimas?", on a bill's, an MP's and an organisation's page "Dalintis" too, an icon at the line's right end, on a bill's with a moderator's "Moderuoti", a shield, beside it: over the right column on a wide screen, and under the tags on a narrow one (2026-12-30); the same compact follow control on a bill's, an MP's, an organisation's and a member's page and for
   "Nebesekti" in the account's list (8.11.2, 8.16.3, 2026-11-18).
 - What is new on followed bills (8.11.8): no server-side record of a visit on a page read; a statement or response edited
-  after the visit is new again, a restored argument or a withdrawn response is not; the member's own texts include their
+  after it was seen is new again, a restored argument or a withdrawn response is not; the member's own texts include their
   organisations' statements and comments and those of the MP they speak for; the counts stand only in "Jūsų projektai",
   the follow list and the member's marks in the timeline's rows; under "Rodyti tik naujus" an empty side column is left
   empty; only the responses shown are marked; each part carries its own "nauj-" ("3 nauji argumentai · 5 nauji
@@ -686,7 +686,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   and the privacy line, in the footer; the `List-Unsubscribe` headers are unchanged (8.24.1, 2026-11-17).
 - New arguments on followed bills cause no email; an email that goes anyway says how many there are (8.24.2, 2026-12-29). The
   designer's choices as built, for the owner to review: no switch of their own; at most ten bills, those with the most first; counted from
-  the last visit to the bill's page, each argument in one email.
+  the last visit to the bill's page that left nothing unseen, without those seen, each argument in one email.
 - In a member's email a line "text: https://…" is the text as a link, the address not printed under it; every link in
   the footer, the MP footer's included, is the footer's grey and underlined (8.11.2, 2026-11-17).
 
@@ -836,6 +836,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - It is a feed where one acts in place: marks an argument, agrees with a comment, comments and takes a side without leaving it (8.35.3, 2027-01-01).
 - An MP's news are also about their proposals and the bills they initiated, not only their answers (8.35.1, 2027-01-01).
 - Which news a person has seen is kept for 30 days, seen being what stood on the screen; the unseen stand out in the feed and are what the emails list (8.35.4, 2027-01-01).
+- What is new in "Naujienos" and on a bill's page is one thing: what is seen in one is not new in the other (8.11.8, 8.35.4, 2027-01-01); the feed can show only the new, as the bill's page does.
 
 ## 8.36 Mentioning people
 

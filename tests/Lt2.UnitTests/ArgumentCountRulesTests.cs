@@ -10,21 +10,24 @@ public sealed class ArgumentCountRulesTests
     private static readonly DateTimeOffset Now = new(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
     private static readonly Guid Reader = Guid.NewGuid();
     private static readonly Guid Other = Guid.NewGuid();
+    private static readonly HashSet<Guid> None = [];
 
     private static Follow Bill(string number, DateTimeOffset seen, DateTimeOffset? told = null) =>
         new() { UserId = Reader, Kind = "bill", Key = number, CreatedAt = Now.AddDays(-30), LastSeenAt = seen, ArgumentsToldAt = told };
 
     private static ILookup<string, PublishedArgument> Arguments(params (string Bill, int HoursAgo, Guid Author)[] arguments) =>
-        arguments.Select(a => new PublishedArgument(a.Bill, Now.AddHours(-a.HoursAgo), a.Author)).ToLookup(a => a.BillNumber);
+        arguments.Select(a => new PublishedArgument(Guid.NewGuid(), a.Bill, Now.AddHours(-a.HoursAgo), a.Author)).ToLookup(a => a.BillNumber);
 
     [Fact]
     public void Arguments_are_counted_from_the_last_visit_or_the_last_count_whichever_is_later_and_never_ones_own()
     {
         var arguments = Arguments(("XVP-1", 5, Other), ("XVP-1", 3, Other), ("XVP-1", 1, Other), ("XVP-1", 1, Reader));
-        ArgumentCountRules.Of(Reader, [Bill("XVP-1", Now.AddHours(-10))], arguments).Listed.ShouldBe([("XVP-1", 3)]);
-        ArgumentCountRules.Of(Reader, [Bill("XVP-1", Now.AddHours(-10), Now.AddHours(-4))], arguments).Listed.ShouldBe([("XVP-1", 2)]);
-        ArgumentCountRules.Of(Reader, [Bill("XVP-1", Now.AddHours(-2), Now.AddHours(-4))], arguments).Listed.ShouldBe([("XVP-1", 1)]);
-        ArgumentCountRules.Of(Reader, [Bill("XVP-1", Now)], arguments).Listed.ShouldBeEmpty("a bill with nothing new is not named");
+        ArgumentCountRules.Of(Reader, [Bill("XVP-1", Now.AddHours(-10))], arguments, None).Listed.ShouldBe([("XVP-1", 3)]);
+        ArgumentCountRules.Of(Reader, [Bill("XVP-1", Now.AddHours(-10), Now.AddHours(-4))], arguments, None).Listed.ShouldBe([("XVP-1", 2)]);
+        ArgumentCountRules.Of(Reader, [Bill("XVP-1", Now.AddHours(-2), Now.AddHours(-4))], arguments, None).Listed.ShouldBe([("XVP-1", 1)]);
+        ArgumentCountRules.Of(Reader, [Bill("XVP-1", Now)], arguments, None).Listed.ShouldBeEmpty("a bill with nothing new is not named");
+        ArgumentCountRules.Of(Reader, [Bill("XVP-1", Now.AddHours(-10))], arguments, arguments["XVP-1"].Take(1).Select(a => a.Id).ToHashSet()).Listed
+            .ShouldBe([("XVP-1", 2)], "one stood on the reader's screen");
     }
 
     [Fact]
@@ -32,12 +35,12 @@ public sealed class ArgumentCountRulesTests
     {
         var arguments = Arguments([("XVP-20", 1, Other), ("XVP-20", 1, Other), .. Enumerable.Range(10, 10).Select(n => ("XVP-" + n, 1, Other))]);
         var follows = Enumerable.Range(10, 11).Select(n => Bill("XVP-" + n, Now.AddDays(-1))).ToList();
-        var (listed, more) = ArgumentCountRules.Of(Reader, follows, arguments);
+        var (listed, more) = ArgumentCountRules.Of(Reader, follows, arguments, None);
         listed.Count.ShouldBe(10);
         listed[0].ShouldBe(("XVP-20", 2));
         listed[1].ShouldBe(("XVP-10", 1));
         more.ShouldBeTrue();
-        ArgumentCountRules.Of(Reader, follows.Take(10), arguments).More.ShouldBeFalse();
+        ArgumentCountRules.Of(Reader, follows.Take(10), arguments, None).More.ShouldBeFalse();
     }
 
     [Fact]

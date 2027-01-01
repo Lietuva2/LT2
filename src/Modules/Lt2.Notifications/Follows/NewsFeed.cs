@@ -19,54 +19,90 @@ internal sealed class NewsFeed(
 {
     private static readonly StringComparer LithuanianOrder = StringComparer.Create(CultureInfo.GetCultureInfo("lt-LT"), false);
 
-    public async Task<NewsPage> OfMemberAsync(Guid userId, int take, CancellationToken cancellationToken)
+    public async Task<NewsPage> OfMemberAsync(Guid userId, NewsRead read, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         var since = now - FeedRules.Period;
-        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var follows = await db.Follows.AsNoTracking().Where(f => f.UserId == userId).Select(f => new { f.Kind, f.Key }).ToListAsync(cancellationToken);
-        List<string> Keys(string kind) => follows.Where(f => f.Kind == kind).Select(f => f.Key).ToList();
-        var mp = (await links.SpeaksForAsync([userId], cancellationToken)).TryGetValue(userId, out var spokenFor) ? spokenFor : (long?)null;
-        var initiated = (mp is { } id ? await initiators.BillsOfAsync(id, cancellationToken) : []).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        // The MP's own bills are told of as followed ones are, without following them.
-        var numbers = Keys(FollowKinds.Bill).Union(initiated, StringComparer.OrdinalIgnoreCase).ToList();
-        var people = Keys(FollowKinds.Mp).Select(k => long.Parse(k, CultureInfo.InvariantCulture)).ToHashSet();
-
+        var reader = await ReaderAsync(userId, cancellationToken);
         var news = new List<NewsItem>();
-        if (numbers.Count > 0)
+        if (reader.Numbers.Count > 0)
         {
-            news.AddRange(await OfBillsAsync(numbers, since, now, cancellationToken));
+            news.AddRange(await OfBillsAsync(reader.Numbers, since, now, cancellationToken));
         }
 
-        news.AddRange(await ResponsesAsync(mp, numbers, people, since, now, cancellationToken));
-        news.AddRange(await StatementsAsync(Keys(FollowKinds.Organisation), initiated, since, cancellationToken));
-        news.AddRange(await MembersAsync(userId, Keys(FollowKinds.Member), since, cancellationToken));
-        news.AddRange((await comments.UnderArgumentsOfAsync(userId, since, cancellationToken))
-            .Select(c => new NewsItem(NewsKinds.Commented, c.At, c.BillNumber, NewsTarget.Of(NewsTargets.Comment, c.CommentId))));
-        news.AddRange(await MentionsAsync(userId, since, cancellationToken));
-        var made = new List<Guid>();
-        if (mp is { } speaking)
-        {
-            var own = await proposals.OfMpAsync(speaking, cancellationToken);
-            made.AddRange(own.Select(p => p.ProposalId));
-            news.AddRange(await BecameAsync(NewsKinds.OwnProposal, own.Select(p => (p.ProposalId, p.BillNumber)).ToList(), numbers, since, now, cancellationToken));
-            news.AddRange(await ToMpAsync(speaking, userId, made, since, cancellationToken));
-        }
-
+        news.AddRange(await TextsAsync(reader, since, now, cancellationToken));
+        var made = reader.Made.Select(p => p.ProposalId).ToList();
+        news.AddRange(await BecameAsync(NewsKinds.OwnProposal, reader.Made, reader.Numbers, since, now, cancellationToken));
         var supported = (await supporters.OfMemberAsync(userId, cancellationToken)).Where(p => !made.Contains(p.ProposalId)).Select(p => (p.ProposalId, p.BillNumber)).ToList();
-        news.AddRange(await BecameAsync(NewsKinds.Proposal, supported, numbers, since, now, cancellationToken));
+        news.AddRange(await BecameAsync(NewsKinds.Proposal, supported, reader.Numbers, since, now, cancellationToken));
 
         var seen = await seenNews.OfMemberAsync(userId, cancellationToken);
-        var ordered = FeedRules.Ordered(FeedRules.Once(news), since, now);
-        var (shown, more) = BillFeed.Of(ordered, n => n.BillNumber, take);
+        var visit = NewsSeenRules.VisitOf(read.Visit, now);
+        var before = NewsSeenRules.Before(seen, visit);
+        bool IsNew(NewsItem n) => NewsSeenRules.IsNew(n.Codes, before);
+        var ordered = FeedRules.Ordered(FeedRules.Once(news), since, now).ToList();
+        var onlyNew = read.OnlyNew && before.Count > 0;
+        var (shown, more) = BillFeed.Of(onlyNew ? ordered.Where(IsNew) : ordered, n => n.BillNumber, read.Take);
         // What only the shown news need is read for all of them at once.
-        var told = (await WithPeopleAsync(await WithProposalsAsync(shown.SelectMany(b => b.Items).ToList(), cancellationToken), people, cancellationToken))
+        var told = (await WithPeopleAsync(await WithProposalsAsync(shown.SelectMany(b => b.Items).ToList(), cancellationToken), reader.People, cancellationToken))
             .ToLookup(n => n.BillNumber, StringComparer.OrdinalIgnoreCase);
-        NewsItem Marked(NewsItem n) => n with { Unseen = NewsSeenRules.IsUnseen(n.Codes, seen), New = NewsSeenRules.IsNew(n.Codes, seen) };
-        return new NewsPage(shown.Select(b => b with { Items = told[b.BillNumber].Select(Marked).ToList() }).ToList(), more, follows.Count > 0) { OfMp = mp is not null, Initiated = initiated };
+        NewsItem Marked(NewsItem n) => n with { Unseen = NewsSeenRules.IsUnseen(n.Codes, seen.Keys.ToHashSet()), New = IsNew(n) };
+        return new NewsPage(shown.Select(b => b with { Items = told[b.BillNumber].Select(Marked).ToList() }).ToList(), more, reader.FollowsAnything)
+        {
+            OfMp = reader.Mp is not null, Initiated = reader.Initiated, AnyNew = ordered.Any(IsNew), OnlyNew = onlyNew, Visit = visit,
+        };
     }
 
+    public async Task<IReadOnlyList<UnseenText>> UnseenTextsOnAsync(Guid userId, string billNumber, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var news = await TextsAsync(await ReaderAsync(userId, cancellationToken), now - FeedRules.Period, now, cancellationToken);
+        var seen = (await seenNews.OfMemberAsync(userId, cancellationToken)).Keys.ToHashSet();
+        return news.Where(n => string.Equals(n.BillNumber, billNumber.Trim(), StringComparison.OrdinalIgnoreCase) && NewsSeenRules.IsUnseen(n.Codes, seen))
+            .DistinctBy(n => n.Target).Select(n => new UnseenText(n.Target.TextId, n.Codes)).ToList();
+    }
+
+    public async Task<SeenTexts> SeenTextsAsync(Guid userId, CancellationToken cancellationToken) => new(await seenNews.OfMemberAsync(userId, cancellationToken));
+
     public Task SeenAsync(Guid userId, IReadOnlyCollection<Guid> codes, CancellationToken cancellationToken) => seenNews.KeepAsync(userId, codes, cancellationToken);
+
+    /// <summary>Whom the news are for: what they follow, and the MP they speak for with what that MP made.</summary>
+    private sealed record Reader(Guid UserId, ILookup<string, string> Follows, long? Mp, HashSet<string> Initiated, List<(Guid ProposalId, string BillNumber)> Made)
+    {
+        public bool FollowsAnything => Follows.Count > 0;
+
+        /// <summary>The MP's own bills are told of as followed ones are, without following them.</summary>
+        public List<string> Numbers { get; } = Follows[FollowKinds.Bill].Union(Initiated, StringComparer.OrdinalIgnoreCase).ToList();
+
+        public HashSet<long> People { get; } = Follows[FollowKinds.Mp].Select(k => long.Parse(k, CultureInfo.InvariantCulture)).ToHashSet();
+    }
+
+    private async Task<Reader> ReaderAsync(Guid userId, CancellationToken ct)
+    {
+        await using var db = await contexts.CreateDbContextAsync(ct);
+        var follows = await db.Follows.AsNoTracking().Where(f => f.UserId == userId).Select(f => new { f.Kind, f.Key }).ToListAsync(ct);
+        var mp = (await links.SpeaksForAsync([userId], ct)).TryGetValue(userId, out var spokenFor) ? spokenFor : (long?)null;
+        var initiated = (mp is { } id ? await initiators.BillsOfAsync(id, ct) : []).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var made = mp is { } speaking ? (await proposals.OfMpAsync(speaking, ct)).Select(p => (p.ProposalId, p.BillNumber)).ToList() : [];
+        return new Reader(userId, follows.ToLookup(f => f.Kind, f => f.Key), mp, initiated, made);
+    }
+
+    /// <summary>The texts that are news to the reader, one in as many ways as it is (<see cref="FeedRules.Once"/>).</summary>
+    private async Task<List<NewsItem>> TextsAsync(Reader reader, DateTimeOffset since, DateTimeOffset now, CancellationToken ct)
+    {
+        var news = (await ResponsesAsync(reader.Mp, reader.Numbers, reader.People, since, now, ct)).ToList();
+        news.AddRange(await StatementsAsync(reader.Follows[FollowKinds.Organisation].ToList(), reader.Initiated, since, ct));
+        news.AddRange(await MembersAsync(reader.UserId, reader.Follows[FollowKinds.Member].ToList(), since, ct));
+        news.AddRange((await comments.UnderArgumentsOfAsync(reader.UserId, since, ct))
+            .Select(c => new NewsItem(NewsKinds.Commented, c.At, c.BillNumber, NewsTarget.Of(NewsTargets.Comment, c.CommentId))));
+        news.AddRange(await MentionsAsync(reader.UserId, since, ct));
+        if (reader.Mp is { } speaking)
+        {
+            news.AddRange(await ToMpAsync(speaking, reader.UserId, reader.Made.Select(p => p.ProposalId).ToList(), since, ct));
+        }
+
+        return news;
+    }
 
     /// <summary>What the Seimas and its committees did with the followed bills, and the proposals registered to change them.</summary>
     private async Task<List<NewsItem>> OfBillsAsync(List<string> numbers, DateTimeOffset since, DateTimeOffset now, CancellationToken ct)
@@ -126,7 +162,12 @@ internal sealed class NewsFeed(
         var onBills = numbers.ToHashSet(StringComparer.OrdinalIgnoreCase);
         return (await responses.AnnouncedAsync(since, now.AddSeconds(1), ct))
             .Where(r => r.SeimasPersonId != own && (onBills.Contains(r.BillNumber) || followed.Contains(r.SeimasPersonId)))
-            .Select(r => new NewsItem(NewsKinds.Response, r.AnnouncedAt, r.BillNumber, NewsTarget.Of(NewsTargets.Response, r.Id)) { SeimasPersonId = r.SeimasPersonId, Codes = [NewsCodes.Of(BillEventKinds.Response, r.BillNumber, FollowRules.ResponseKey(r.SeimasPersonId, r.AnnouncedAt))] });
+            .Select(r => new NewsItem(NewsKinds.Response, r.AnnouncedAt, r.BillNumber, NewsTarget.Of(NewsTargets.Response, r.Id))
+            {
+                SeimasPersonId = r.SeimasPersonId,
+                // As the emails know it, and as the bill's page does.
+                Codes = [NewsCodes.Of(BillEventKinds.Response, r.BillNumber, FollowRules.ResponseKey(r.SeimasPersonId, r.AnnouncedAt)), NewsCodes.Text(r.Id)],
+            });
     }
 
     /// <summary>The positions of the followed organisations, and every organisation's on the bills the MP initiated.</summary>

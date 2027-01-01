@@ -13,18 +13,34 @@
     <NeedsScript />
     @if (_view is { } view)
     {
-        @if (view.Bills.Count == 0)
+        @if (view.AnyNew || view.OnlyNew)
+        {
+            @* As on the bill's page (design 8.11.8), but the server keeps the news: the unseen may stand beyond the first bills. A button, so a press is enough. *@
+            <form class="only-new" method="get" action="@AccountScreens.Activity" data-enhance id="only-new-row">
+                <input type="hidden" name="nuo" value="@Visit(view)" />
+                @if (!view.OnlyNew)
+                {
+                    <input type="hidden" name="naujos" value="taip" />
+                }
+                <button class="tick" type="submit" role="checkbox" aria-checked="@(view.OnlyNew ? "true" : "false")" id="only-new"><span>@T["News.OnlyNew"]</span></button>
+            </form>
+        }
+        @if (view is { OnlyNew: true, Bills.Count: 0 })
+        {
+            <p id="news-none">@T["News.None.New"]</p>
+        }
+        else if (view.Bills.Count == 0)
         {
             <p id="news-none">@T[view.OfMp ? "News.None.Mp" : view.FollowsAnything ? "News.None" : "News.NoFollows"]</p>
             <p><a href="/darbotvarke">@T["ToAgenda"]</a></p>
         }
         else
         {
-            <ActivityFeed Id="news-feed" Prefix="news" Bills="view.Bills" IsNew="e => e.Item.New">
+            <ActivityFeed Id="news-feed" Prefix="news" Bills="view.Bills" IsNew="e => e.Item.New" Open="view.OnlyNew">
                 <NewsEntryView Entry="context" Moderator="view.Moderator" @key="context.ElementId" />
             </ActivityFeed>
             <Lt2.Web.Client.Activity.NewsSeen Id="news-feed" @rendermode="Islands.Mode" />
-            <Lt2.Web.Client.Components.ShowMore Id="news-more" Controls="news-feed" Href="@More(AccountScreens.Activity, view.More)" />
+            <Lt2.Web.Client.Components.ShowMore Id="news-more" Controls="news-feed" Href="@More(AccountScreens.Activity, view.More, (view.OnlyNew ? "&naujos=taip" : "") + "&nuo=" + Visit(view))" />
             @if (view.Bills.SelectMany(b => b.Items).Any(e => e.Item.Proposal is { ByAi: true } || e.Item.Proposals.Any(p => p.ByAi)))
             {
                 <p class="fine">@T["Proposals.ByAi"]</p>
@@ -36,9 +52,19 @@
 @code {
     private Lt2.Web.Services.NewsView? _view;
 
+    /// <summary>"Rodyti tik naujas" (design 8.35.4).</summary>
+    [SupplyParameterFromQuery(Name = "naujos")]
+    public string? OnlyNewFlag { get; set; }
+
+    /// <summary>When the visit began, in Unix milliseconds: the page's own links say it, so that what was seen meanwhile neither loses its mark nor goes from the list.</summary>
+    [SupplyParameterFromQuery(Name = "nuo")]
+    public string? Since { get; set; }
+
+    private static string Visit(Lt2.Web.Services.NewsView view) => view.Visit.ToUnixTimeMilliseconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     protected override async Task OnInitializedAsync()
     {
-        _view = await Reads.NewsAsync(Take);
+        _view = await Reads.NewsAsync(new(Take, OnlyNewFlag == "taip", NewsVisit.Of(Since)));
         if (_view is null)
         {
             ToSignIn();

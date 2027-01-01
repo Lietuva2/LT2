@@ -14,7 +14,7 @@ namespace Lt2.Web.Services;
 /// It is the one handler of <c>GET /me/bills</c> (<c>MyBillsEndpoint</c> and <see cref="ServerMyBillsApi"/> call it), which
 /// applies the members' policy to the current request itself (<c>auth.required</c>, <c>forbidden</c>); "seen" is the endpoint's write.
 /// </summary>
-internal sealed class MyBillsReads(IAppealsModule appeals, IFollows follows, IParticipants participants, IBillNews news, IHttpContextAccessor accessor)
+internal sealed class MyBillsReads(IAppealsModule appeals, IFollows follows, IParticipants participants, IBillNews news, INewsFeed feed, TimeProvider clock, IHttpContextAccessor accessor)
 {
     public async Task<Result<MyBillsResponse>> ReadAsync(IReadOnlyList<string> numbers, CancellationToken ct)
     {
@@ -40,9 +40,9 @@ internal sealed class MyBillsReads(IAppealsModule appeals, IFollows follows, IPa
         var facts = await participants.FindAsync(userId, ct);
         var consent = facts?.HasPositionConsent == true;
 
-        // Design 8.11.8: what is new on the asked bills the person follows, each since their last visit, in one read.
+        // Design 8.11.8: what is new on the asked bills the person follows, and has not stood on their screen, in one read.
         var since = asked.Where(followed.ContainsKey).ToDictionary(n => n, n => followed[n], StringComparer.Ordinal);
-        var counts = since.Count == 0 ? new Dictionary<string, BillNewsCounts>() : await news.CountsAsync(userId, since, ct);
+        var counts = since.Count == 0 ? new Dictionary<string, BillNewsCounts>() : await news.CountsAsync(userId, since, await feed.SeenTextsAsync(userId, ct), ct);
         var rows = new List<MyBillResponse>();
         foreach (var number in asked)
         {
@@ -58,24 +58,37 @@ internal sealed class MyBillsReads(IAppealsModule appeals, IFollows follows, IPa
     }
 
     /// <summary>
-    /// The person opened the bill's page (design 8.11.8): on a followed bill the moment is kept and the texts written after the one
-    /// before are answered by id; on another bill nothing is kept and nothing answered.
+    /// The person opened the bill's page (design 8.11.8): on a followed bill the texts new to them are answered by id, and with none the moment
+    /// is kept, so what has not stood on the screen stays new; on another bill nothing is kept. On either the page is told which texts to watch for
+    /// having been seen (8.35.4): the new ones and those in the person's news.
     /// </summary>
     public async Task<BillSeenResponse> SeenAsync(Guid userId, string number, CancellationToken ct)
     {
-        if (await follows.SeenBillAsync(userId, number, ct) is not { } since)
+        // Before the reads: what is written during them is new the next time.
+        var now = clock.GetUtcNow();
+        var inNews = (await feed.UnseenTextsOnAsync(userId, number, ct)).ToDictionary(t => t.Id, t => t.Codes);
+        if (!(await follows.FollowedBillsAsync(userId, ct)).TryGetValue(number.Trim().ToUpperInvariant(), out var since))
         {
-            return BillSeenResponse.NotFollowing;
+            return BillSeenResponse.NotFollowing with { Watch = inNews.Select(t => new WatchedTextResponse(t.Key, t.Value)).ToList() };
         }
 
-        var found = await news.OnBillAsync(userId, number, since, ct);
+        var found = await news.OnBillAsync(userId, number, since, await feed.SeenTextsAsync(userId, ct), ct);
+        if (!found.Any)
+        {
+            await follows.SeenBillAsync(userId, number, now, ct);
+        }
+
+        var fresh = found.Reasons.Concat(found.Comments.Select(c => c.Id)).Concat(found.Statements).Concat(found.Responses);
         return new BillSeenResponse(
             true,
             since,
             found.Reasons,
             found.Comments.Select(c => new NewCommentResponse(c.Id, c.TargetKind, c.TargetId)).ToList(),
             found.Statements,
-            found.Responses);
+            found.Responses)
+        {
+            Watch = fresh.Union(inNews.Keys).Select(id => new WatchedTextResponse(id, inNews.GetValueOrDefault(id) ?? [SeenTexts.CodeOf(id)])).ToList(),
+        };
     }
 
     /// <summary>The counts as the lists show them; null when nothing is new.</summary>

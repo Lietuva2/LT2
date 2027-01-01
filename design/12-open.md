@@ -155,10 +155,9 @@ without the hint.
 8. "Dalintis" on a computer copies the link instead of opening the system's share window. When a member's code does not work or cannot be
    read in two seconds, it shares the plain address and does not say why. If no: the reason in the line under it, as "Pakviesti kitus" does.
 
-**8.11.8 What is new since the last visit.** Built as proposed; "no" names what changes:
-1. A visit is the page's island running in the browser; a page read without script keeps nothing. If no: a server-side
-   record on GET, which is ruled out (12-decisions, 8.11.8).
-2. A bill's count goes away only when its page is opened, not when the list is seen.
+**8.11.8 What is new on a followed bill.** Built as proposed; "no" names what changes:
+1. A text stays new until it stood on the screen, at most 30 days, so a bill whose page was opened but not read through keeps its count in the lists. If no: opening the page ends all its marks.
+2. A bill's count goes away only as its texts are seen, not when the list is seen.
 3. The visit's write shares the limit of a page's own answers (`own-read`) rather than `Participation`, so reading pages
    never uses up the allowance for taking sides.
 
@@ -272,7 +271,8 @@ the site and the first notification work (owner, 2026-12-27).
 11. Who initiated a bill is shown nowhere but on the MP's own "Veikla". If no: on the bill's page as well, and on the MP's.
 12. The unseen have the tag "Nauja", since every heading is bold already. If no: another look.
 13. What was seen is left out of phone notifications too, and of "Iš karto". If no: out of the gathered emails alone.
-14. Opening the bill's page does not make its news seen. If no: it does.
+14. Votes, planned days and proposals are seen in "Naujienos" alone; opening the bill's page leaves their marks. If no: opening it ends them.
+15. "Rodyti tik naujas" is offered only while something is marked "Nauja". If no: always.
 
 **8.25 Public profiles.**
 - 8.25.1: "Apie mane" only with a public profile, one switch and one explanation (built so). Or: "Apie mane" shown in a
@@ -526,7 +526,7 @@ the site and the first notification work (owner, 2026-12-27).
   paskyrą." (`AppealUi` `Named.*`), the refusals (`ProblemText` `mention.*`, `mp-mention.*`, `member-mention.*`, `ValidationMessages` `PersonMentions.*`), "Leisti mane paminėti kitų tekstuose" with
   its hint, the consent's sentence and the text on switching the profile off (`UiText` `PublicProfile.Mentions*`, `.Consent`, `.OffText`), the privacy notice's sentence (`LegalText` `Privacy.Data.Fact12`) and the methodology's sentence on it (`AppealText` `Method.Comments.1`); the line in MPs' summaries
   (`EmailTemplates` `Digest.Texts*`).
-- 8.35: all of "Veikla" (`ActivityText`): the views "Naujienos", "Mano veikla" and "Ką seku", what each piece of news is called, the folds "Dar {n} įvykiai" and "Dar {n} įrašai" with "Ankstesni – projekto puslapyje →", the empty pages; "Kitų komentarų dar nėra." and "Šio komentaro nebėra." (`AppealUi` `Comments.NoneOther`, `Comments.Gone`); to an MP `News.Hint.Mp`, `News.None.Mp`, "Jūsų inicijuotas", "Komentaras po jūsų atsakymu", "Jūsų pasiūlymas", "Jus paminėjo", "Paminėtas jūsų pasiūlymas"; "Nauja" and "{n} nauji" on what has not been seen (8.35.4), with the sentence about it in the privacy notice (`LegalText`, "Sekimai") and the export.
+- 8.35: all of "Veikla" (`ActivityText`): the views "Naujienos", "Mano veikla" and "Ką seku", what each piece of news is called, the folds "Dar {n} įvykiai" and "Dar {n} įrašai" with "Ankstesni – projekto puslapyje →", the empty pages; "Kitų komentarų dar nėra." and "Šio komentaro nebėra." (`AppealUi` `Comments.NoneOther`, `Comments.Gone`); to an MP `News.Hint.Mp`, `News.None.Mp`, "Jūsų inicijuotas", "Komentaras po jūsų atsakymu", "Jūsų pasiūlymas", "Jus paminėjo", "Paminėtas jūsų pasiūlymas"; "Nauja" and "{n} nauji" on what has not been seen, "Rodyti tik naujas" and "Naujų įvykių nėra." (8.35.4), with the sentence about it in the privacy notice (`LegalText`, "Sekimai") and the export.
 - 8.23.10: "Jūsų vardas bus matomas prie šio komentaro. Patvirtinkite, kad sutinkate." (`ProblemText` `agreement.name-unconfirmed`; the site's pages ask instead of showing it).
 - 8.21: the footer heading "Naršyti" (`PageText` `Footer.Browse`). If no: "Puslapiai", "Skyriai" or "Lietuva 2.0".
 - 8.22.5, 8.11.5: the link-preview and share-link texts, "Dalintis", "Nuoroda nukopijuota.", "Nuoroda su jūsų kvietimo kodu nukopijuota." and "Nepavyko nukopijuoti. Nuoroda:"

@@ -34,6 +34,7 @@ internal sealed class FollowService(
 
     public async Task<MyFollows> MineAsync(Guid userId, CancellationToken cancellationToken)
     {
+        var now = clock.GetUtcNow();
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var follows = await db.Follows.AsNoTracking().Where(f => f.UserId == userId).OrderBy(f => f.CreatedAt).ToListAsync(cancellationToken);
         var numbers = follows.Where(f => f.Kind == FollowKinds.Bill).Select(f => f.Key).ToList();
@@ -53,7 +54,7 @@ internal sealed class FollowService(
                     facts.GetValueOrDefault(f.Key) ?? new BillFacts(f.Key, f.Key),
                     planned.GetValueOrDefault(f.Key),
                     votes.GetValueOrDefault(f.Key),
-                    f.LastSeenAt))
+                    FollowRules.NewSince(f.LastSeenAt, now)))
                 .ToList(),
             ids.Select(id => people.GetValueOrDefault(id)).OfType<MpFacts>().ToList(),
             organisationIds.Select(id => known.GetValueOrDefault(id)).OfType<OrganisationFacts>().ToList(),
@@ -96,29 +97,28 @@ internal sealed class FollowService(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var rows = await db.Follows.AsNoTracking().Where(f => f.UserId == userId && f.Kind == FollowKinds.Bill)
             .Select(f => new { f.Key, f.LastSeenAt }).ToListAsync(cancellationToken);
-        return rows.ToDictionary(r => r.Key, r => r.LastSeenAt, StringComparer.Ordinal);
+        var now = clock.GetUtcNow();
+        return rows.ToDictionary(r => r.Key, r => FollowRules.NewSince(r.LastSeenAt, now), StringComparer.Ordinal);
     }
 
-    public async Task<DateTimeOffset?> SeenBillAsync(Guid userId, string number, CancellationToken cancellationToken)
+    public async Task SeenBillAsync(Guid userId, string number, DateTimeOffset at, CancellationToken cancellationToken)
     {
         var key = number.Trim().ToUpperInvariant();
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        // The row locked, so two pages opened at once both answer a moment and the later one is kept.
+        // The row locked, so of two pages opened at once the later moment is kept.
         var follow = await db.Follows
             .FromSqlRaw("SELECT * FROM notify.follow WHERE user_id = {0} AND kind = {1} AND key = {2} FOR UPDATE", userId, FollowKinds.Bill, key)
             .FirstOrDefaultAsync(cancellationToken);
         if (follow is null)
         {
-            return null;
+            return;
         }
 
-        var previous = follow.LastSeenAt;
-        follow.LastSeenAt = FollowRules.Seen(previous, clock.GetUtcNow());
+        follow.LastSeenAt = FollowRules.Seen(follow.LastSeenAt, at);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return previous;
     }
 
     public async Task<Result<Unit>> FollowBillAsync(Guid userId, string number, CancellationToken cancellationToken)

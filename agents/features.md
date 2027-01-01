@@ -1507,12 +1507,11 @@ The line of what the approval changed, on the agenda page and the front page (de
   side, then `IFollows.FollowBillAsync`), on the bill's page and in a front-page row alike. The side is never refused or
   undone because the follow failed. Changing a side adds nothing, withdrawing it keeps the follow, "Nebesekti" keeps the
   side; sides from before were not backfilled. The follow row holds nothing about the side.
-- **What is new since the last visit (design 8.11.8, owner 2026-11-17).** A bill's follow keeps `last_seen_at` (from the
-  follow's own time; goes with the follow and the account, in the export; nothing for bills not followed or any other
-  page). The bill page's island `WhatsNew` (above the texts, nothing in the served HTML) sends one write once interactive,
-  `POST /me/bills/{number}/seen` (`MyBillsReads.SeenAsync`, `own-read` limit): on a followed bill it keeps now
-  (`FollowRules.Seen`) and answers the moment before with the new texts by id, on another bill nothing. What is new is
-  Appeals' `NewsRules` through `IBillNews` (SharedKernel): shown texts made public or changed after the moment, never hidden
+- **What is new on a followed bill (design 8.11.8, owner 2026-11-17, 2027-01-01).** A bill's follow keeps `last_seen_at` (from the
+  follow's own time; goes with the follow and the account, in the export). The bill page's island `WhatsNew` (above the texts, nothing in the served HTML) sends one write once interactive,
+  `POST /me/bills/{number}/seen` (`MyBillsReads.SeenAsync`, `own-read` limit): it answers the new texts by id, keeps the visit's moment only when there are none
+  (`FollowRules.Seen`, `NewSince`), and lists in `Watch` the texts, also of a bill not followed, whose bubbles `SeenWatch` watches (8.35.4, below). What is new is
+  Appeals' `NewsRules` through `IBillNews` (SharedKernel): shown texts made public or changed after the moment and not in the reader's `SeenTexts`, never hidden
   ones, never the member's own (their organisations' and their MP's included). `NewMark` shows "Nauja" (inside the islands,
   and as its own island on each server-rendered response); "Rodyti tik naujus" (a plain checkbox) leaves only new texts and
   those with new comments, their discussions open, the responses hidden by the stylesheet from `NewMark`'s `.new-out`
@@ -1960,5 +1959,6 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   `Initiated` reach the page as `NewsView.OfMp` and `BillEntry.Initiated`. `FeedRules.Once` orders the ways a text is told.
 - What was seen (8.35.4): `Follows/NewsSeen.cs` has the table, the pure `NewsCodes` and `NewsSeenRules`, and `NewsSeenStore`. A piece of news and the `BillEvent` that tells it must have the same
   code (`NewsItem.Codes`, `NewsCodes.Of`), so a new kind sets its codes in `NewsFeed` by the same key as its events; `NoticePass.Tells(userId, event, …)` or `HasSeen` leaves the seen out. The page marks an unseen
-  row with `data-news="{codes}"`; the island `Activity/NewsSeen` with `js/lt2-seen.js` watches those rows and posts the codes (`IMyNewsApi`). Nothing on the page changes by it.
+  row with `data-news="{codes}"`; the island `Activity/NewsSeen` watches those rows, and `WhatsNew` a bill's texts, through `SeenWatch` and `js/lt2-seen.js`, which posts the codes (`IMyNewsApi`). `SeenTexts` (SharedKernel) is the same record as Appeals
+  (`IBillNews`) asks it; an MP's answer has its event's code and its text's. "Rodyti tik naujas" is `NewsRead.OnlyNew`, a GET form with one `button.tick[role=checkbox]`; `nuo=` (`NewsVisit`) keeps a visit's marks. Nothing on the page changes by it.
 - Tests: `BillFeedTests`, `FeedRuleTests`, `TextActionsTests` (unit), `ActivityTests`, `RhythmKindsTests` (integration).
