@@ -42,15 +42,24 @@
             {
                 <Lt2.Web.Client.Components.NeedsScript />
             }
-            @* The MP's faction and committee links (design 7.3), then "Sekti" and the follower count (design 8.11.2), and "Dalintis" (design 8.11.5). *@
+            @* The MP's faction and committee links (design 7.3), then "Sekti" and the follower count (design 8.11.2), and "Dalintis" (design 8.11.5).
+               The first tag always says where a sitting MP is today: the faction, the Speaker's post, the mixed group, or "Be frakcijos" (owner, 2027-01-01). *@
             <div class="follow-line follow-line--cut">
                 <div class="row follow-line__what">
-                    @if (p.Memberships.Where(m => m.Current && m.Body.Kind is BodyKinds.Faction or BodyKinds.Committee).ToList() is { Count: > 0 } tags)
+                    @if (p.Mp.Sitting || _committees.Count > 0)
                     {
                         <p class="row">
-                            @foreach (var m in tags)
+                            @if (p.Mp is { Sitting: true, Faction: { } faction })
                             {
-                                <a class="tag @(m.Body.Kind == BodyKinds.Faction ? "tag--ink" : "")" href="/@(m.Body.Kind == BodyKinds.Faction ? "frakcijos" : "komitetai")/@m.Body.Slug">@m.Body.Name</a>
+                                <a class="tag tag--ink" href="/frakcijos/@faction.Slug">@faction.Name</a>
+                            }
+                            else if (p.Mp.Sitting)
+                            {
+                                <span class="tag tag--ink">@(p.Mp.OutsideFactions ?? F.T["Ballots.NoFaction"])</span>
+                            }
+                            @foreach (var body in _committees)
+                            {
+                                <a class="tag" href="/komitetai/@body.Slug">@body.Name</a>
                             }
                         </p>
                     }
@@ -246,6 +255,7 @@
     private MpProfileResponse? _mp;
     private DateTimeOffset? _updatedAt;
     private IReadOnlyList<MembershipResponse> _factionPeriods = [];
+    private IReadOnlyList<BodyLink> _committees = [];
 
     private MpProposalsResponse? _proposals;
 
@@ -270,6 +280,7 @@
         _proposals = (await Api.GetMpProposalsAsync(Slug, ProposalLimits.Of(ShownProposals))).Value;
         var today = Display.Today(Clock);
         _factionPeriods = FactionCoverage.PeriodsWhenIncomplete(_mp.Mandate, _mp.Memberships, today);
+        _committees = [.. _mp.Memberships.Where(m => m.Current && m.Body.Kind == BodyKinds.Committee).Select(m => m.Body)];
     }
 
     /// <summary>The period line; its own full stop is dropped when the last date already ends in one ("… 30 d.").</summary>

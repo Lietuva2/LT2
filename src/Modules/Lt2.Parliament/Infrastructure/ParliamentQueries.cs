@@ -962,6 +962,13 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
                             join p in db.People on m.PersonId equals p.Id
                             where m.TermId == termId
                             select new { p, m }).ToListAsync(cancellationToken);
+        var others = (await (from m in db.Memberships.AsNoTracking()
+                             join b in db.Bodies on m.BodyId equals b.Id
+                             where b.TermId == termId
+                                 && (m.Role == OutsideFactionsRule.Speaker || m.Role == OutsideFactionsRule.SpeakerFeminine
+                                     || (b.Kind == BodyKind.Group && b.Name.StartsWith(OutsideFactionsRule.MixedGroup)))
+                             select new { m.PersonId, Membership = new OtherMembership(b.Name, b.Kind, m.Role, m.From, m.To) }).ToListAsync(cancellationToken))
+            .ToLookup(o => o.PersonId, o => o.Membership);
         var factions = await (from m in db.Memberships.AsNoTracking()
                               join b in db.Bodies on m.BodyId equals b.Id
                               where b.TermId == termId && b.Kind == BodyKind.Faction
@@ -970,10 +977,13 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         var bodies = factions.Select(f => f.b).DistinctBy(b => b.Id).ToDictionary(b => b.Id);
         return people.ToDictionary(x => x.p.Id, x =>
         {
-            // A sitting MP's faction is today's, or none (the mixed group is not a faction); a former MP's, the last one.
+            // A sitting MP's faction is today's, or none (the mixed group is not a faction, so it has a field of its own); a former MP's, the last one.
             var sitting = CurrentTerm.IsSitting(x.m, today);
             var faction = FactionMembershipRule.Current(spans[x.p.Id], sitting, today);
-            return new MpSummary(x.p.Slug, x.p.FirstName, x.p.LastName, x.p.Gender, sitting, faction is { } id ? Ref(bodies[id]) : null, x.m.NominatingParty);
+            return new MpSummary(x.p.Slug, x.p.FirstName, x.p.LastName, x.p.Gender, sitting, faction is { } id ? Ref(bodies[id]) : null, x.m.NominatingParty)
+            {
+                OutsideFactions = sitting && faction is null ? OutsideFactionsRule.Place(others[x.p.Id], today) : null,
+            };
         });
     }
 

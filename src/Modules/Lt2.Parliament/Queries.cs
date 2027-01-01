@@ -12,7 +12,11 @@ public sealed record BodyRef(string Slug, string Name, string Kind);
 public sealed record MpRef(string Slug, string FirstName, string LastName);
 
 /// <param name="Sitting">The mandate has not ended; false means "former MP".</param>
-public sealed record MpSummary(string Slug, string FirstName, string LastName, string? Gender, bool Sitting, BodyRef? Faction, string? NominatingParty);
+public sealed record MpSummary(string Slug, string FirstName, string LastName, string? Gender, bool Sitting, BodyRef? Faction, string? NominatingParty)
+{
+    /// <summary>A sitting MP of no faction: the Speaker's post or the mixed group's name (design 7.3); null for any other MP, and when neither holds.</summary>
+    public string? OutsideFactions { get; init; }
+}
 
 public sealed record MpFilter(string? Faction = null, string? Committee = null, string? Query = null, string? Cursor = null, int Limit = 200)
 {

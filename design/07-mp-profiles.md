@@ -322,7 +322,10 @@ stands only on the profile, orders no list and is never added up per faction or 
 The profile is `/p/{slug}`.
 
 - Name, "Seimo narys" / "Seimo narė", or "Buvęs Seimo narys" / "Buvusi Seimo narė" when the mandate has ended; linked
-  tags for the current faction and committees; how elected, constituency, nominating party, terms served, mandate dates.
+  tags for the current faction and committees. The first tag always says where a sitting MP is today (owner,
+  2027-01-01): the faction; for an MP of the mixed group, "Mišri Seimo narių grupė" in the same look without a link (it
+  has no page); for the Speaker, who may belong to no faction, the post ("Seimo Pirmininkas"); for an MP with none of
+  these, "Be frakcijos". Then how elected, constituency, nominating party, terms served, mandate dates.
 - All current memberships with their roles under "Pareigos Seime", and former memberships with their dates.
 - Official contacts (the e-mail address as a link).
 - **Dalyvavimas balsavimuose:** of the recorded votes held during the MP's mandate, the share in which the MP voted for,
@@ -365,7 +368,8 @@ Also: the list of MPs (`/seimo-nariai`: search by name, filter by faction and co
 mano", `mano=taip`, the MPs they follow, rendered by the server for them, 8.16.1; the filters beyond the search under
 "Filtrai", 8.12.5; under them, on the whole list, a row of the letters last names begin with, each leading to its group;
 a faction, a search or another list of fewer than 30 sitting MPs is one list without letters; a row is the name with the
-faction in small print, in two columns where there is room, and the whole row leads to the profile; the MPs who left
+faction in small print, or for a sitting MP of no faction what the profile's first tag says, in two columns where there
+is room, and the whole row leads to the profile; the MPs who left
 this term stand in a sheet of their own; `MpLetterRules`, pure: "Ą" stands under "A", "Y" under "I", while "Č", "Š" and
 "Ž" are letters of their own), faction and committee pages
 (`/frakcijos/{slug}`, `/komitetai/{slug}`), a vote page with the seat map rendered as SVG on the server

@@ -178,6 +178,10 @@ else
                     {
                         <span class="small">@faction.Name</span>
                     }
+                    else if (mp.Sitting)
+                    {
+                        <span class="small">@(mp.OutsideFactions ?? F.T["Ballots.NoFaction"])</span>
+                    }
                 </li>
             }
         </ul>
