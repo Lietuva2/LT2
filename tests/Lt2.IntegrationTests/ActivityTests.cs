@@ -127,7 +127,7 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
 
         html = await PageAsync(member, News);
         Unseen(html).Count.ShouldBe(1);
-        Entry(html, $"news-voted-{Considered}").ShouldContain("tag--new\">Nauja</span>");
+        Entry(html, $"news-voted-{Considered}").ShouldContain("tag--new\">Neskaityta</span>");
         Entry(html, $"news-planned-{Bill}").ShouldNotContain("tag--new");
         Unseen(await PageAsync(other, News)).Count.ShouldBe(2, "what one has seen says nothing to another");
 
@@ -162,7 +162,7 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
         (await KeptAsync()).ShouldBe(0);
     }
 
-    /// <summary>Design 8.35.4: "Rodyti tik naujas" keeps what has the mark, all of it open, and what is seen meanwhile until the next visit.</summary>
+    /// <summary>Design 8.35.4: "Rodyti tik neskaitytas" keeps what has the mark, all of it open, and what is seen meanwhile until the next visit.</summary>
     [Fact]
     public async Task Only_the_new_news_can_be_shown()
     {
@@ -188,12 +188,12 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
         Entries(await PageAsync(member, News + "?naujos=taip&nuo=" + visit), "news-").ShouldBe([$"news-voted-{Considered}"], "seen during this visit");
         html = await PageAsync(member, News + "?naujos=taip");
         Entries(html, "news-").ShouldBeEmpty();
-        html.ShouldContain("Naujų įvykių nėra.");
+        html.ShouldContain("Neskaitytų naujienų nėra.");
         html.ShouldContain("id=\"only-new\"");
         (await PageAsync(member, News + "?nuo=ne-laikas")).ShouldNotContain("id=\"only-new\"");
     }
 
-    /// <summary>Design 8.35.4: one "Nauja" for the news and the bill's page, whether the person follows the bill or not.</summary>
+    /// <summary>Design 8.35.4: one "Neskaityta" for the news and the bill's page, whether the person follows the bill or not.</summary>
     [Fact]
     public async Task What_is_seen_on_the_bills_page_is_not_new_in_the_news_and_the_other_way()
     {

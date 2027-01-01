@@ -1268,20 +1268,20 @@
   <data name="Sides.Nobody" xml:space="preserve"><value>Dėl šio projekto dar niekas nenurodė, ko prašo Seimo narių.</value></data>
   <data name="Surge.NotInOlder" xml:space="preserve"><value>Jos neįtraukiamos skaičiuojant senesnes nei 30 dienų paskyras.</value></data>
   <data name="Surge.Note" xml:space="preserve"><value>Per pastarąsias {0} val. sukurtoms paskyroms tenka {1} % per tą laiką pateiktų pozicijų.</value></data>
-  <data name="News.Tag" xml:space="preserve"><value>Nauja</value></data>
-  <data name="News.OnlyNew" xml:space="preserve"><value>Rodyti tik naujus</value></data>
-  <data name="News.Reasons.One" xml:space="preserve"><value>{0} naujas argumentas</value></data>
-  <data name="News.Reasons.Few" xml:space="preserve"><value>{0} nauji argumentai</value></data>
-  <data name="News.Reasons.Many" xml:space="preserve"><value>{0} naujų argumentų</value></data>
-  <data name="News.Comments.One" xml:space="preserve"><value>{0} naujas komentaras</value></data>
-  <data name="News.Comments.Few" xml:space="preserve"><value>{0} nauji komentarai</value></data>
-  <data name="News.Comments.Many" xml:space="preserve"><value>{0} naujų komentarų</value></data>
-  <data name="News.Statements.One" xml:space="preserve"><value>{0} nauja organizacijos pozicija</value></data>
-  <data name="News.Statements.Few" xml:space="preserve"><value>{0} naujos organizacijų pozicijos</value></data>
-  <data name="News.Statements.Many" xml:space="preserve"><value>{0} naujų organizacijų pozicijų</value></data>
-  <data name="News.Responses.One" xml:space="preserve"><value>{0} naujas atsakymas</value></data>
-  <data name="News.Responses.Few" xml:space="preserve"><value>{0} nauji atsakymai</value></data>
-  <data name="News.Responses.Many" xml:space="preserve"><value>{0} naujų atsakymų</value></data>
+  <data name="News.Tag" xml:space="preserve"><value>Neskaityta</value></data>
+  <data name="News.OnlyNew" xml:space="preserve"><value>Rodyti tik neskaitytus</value></data>
+  <data name="News.Reasons.One" xml:space="preserve"><value>{0} neskaitytas argumentas</value></data>
+  <data name="News.Reasons.Few" xml:space="preserve"><value>{0} neskaityti argumentai</value></data>
+  <data name="News.Reasons.Many" xml:space="preserve"><value>{0} neskaitytų argumentų</value></data>
+  <data name="News.Comments.One" xml:space="preserve"><value>{0} neskaitytas komentaras</value></data>
+  <data name="News.Comments.Few" xml:space="preserve"><value>{0} neskaityti komentarai</value></data>
+  <data name="News.Comments.Many" xml:space="preserve"><value>{0} neskaitytų komentarų</value></data>
+  <data name="News.Statements.One" xml:space="preserve"><value>{0} neskaityta organizacijos pozicija</value></data>
+  <data name="News.Statements.Few" xml:space="preserve"><value>{0} neskaitytos organizacijų pozicijos</value></data>
+  <data name="News.Statements.Many" xml:space="preserve"><value>{0} neskaitytų organizacijų pozicijų</value></data>
+  <data name="News.Responses.One" xml:space="preserve"><value>{0} neskaitytas atsakymas</value></data>
+  <data name="News.Responses.Few" xml:space="preserve"><value>{0} neskaityti atsakymai</value></data>
+  <data name="News.Responses.Many" xml:space="preserve"><value>{0} neskaitytų atsakymų</value></data>
   <data name="Reasons.EndorseWhat" xml:space="preserve"><value>Kas yra „Man svarbu“?</value></data>
   <data name="Reasons.EndorseAnswer" xml:space="preserve"><value>Galite pažymėti bet kurios pusės argumentus, išskyrus savo. Sudarant suvestines skaičiuojamos tik žymos prie jūsų pasirinktą pusę palaikančių argumentų. Į suvestines Seimo nariams patenka daugiausia tokių žymų surinkę argumentai.</value></data>
   <data name="Admin.Setting.Digest:ReviewHours" xml:space="preserve"><value>Prieš kiek valandų parengti suvestinę</value></data>

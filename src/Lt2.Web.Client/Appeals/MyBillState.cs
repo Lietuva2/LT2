@@ -209,7 +209,7 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
     private readonly HashSet<string> onlyNew = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>
-    /// What is new on the bill to the person (design 8.11.8) changed, or "Rodyti tik naujus" was switched: every island of the
+    /// What is new on the bill to the person (design 8.11.8) changed, or "Rodyti tik neskaitytus" was switched: every island of the
     /// page showing that bill renders its marks and its filter again. The bill's number.
     /// </summary>
     public event Action<string>? NewsChanged;
@@ -220,16 +220,16 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
     /// </summary>
     public NewTexts? News(string number) => news.GetValueOrDefault(number);
 
-    /// <summary>The moment the person last opened the bill's page before this visit; what is newer is marked "Nauja".</summary>
+    /// <summary>The moment the person last opened the bill's page before this visit; what is newer is marked "Neskaityta".</summary>
     public DateTimeOffset? NewSince(string number) => News(number)?.Since;
 
-    /// <summary>"Rodyti tik naujus" is on for the bill: only on the page being read, never stored (design 8.22.1).</summary>
+    /// <summary>"Rodyti tik neskaitytus" is on for the bill: only on the page being read, never stored (design 8.22.1).</summary>
     public bool OnlyNew(string number) => onlyNew.Contains(number) && News(number) is { Any: true };
 
-    /// <summary>Whether a text (an argument, a statement, a response) stands while "Rodyti tik naujus" is as it is.</summary>
+    /// <summary>Whether a text (an argument, a statement, a response) stands while "Rodyti tik neskaitytus" is as it is.</summary>
     public bool Keeps(string number, Guid id) => !OnlyNew(number) || News(number)!.Keeps(id);
 
-    /// <summary>Whether a text is new to the person (a "Nauja" mark beside it).</summary>
+    /// <summary>Whether a text is new to the person (a "Neskaityta" mark beside it).</summary>
     public bool IsNew(string number, Guid id) => News(number)?.IsNew(id) == true;
 
     /// <summary>
@@ -254,7 +254,7 @@ public sealed class MyBillState(IAppealsApi appeals, IModerationApi moderation, 
         NewsChanged?.Invoke(number);
     }
 
-    /// <summary>"Rodyti tik naujus" switched on or off by the person.</summary>
+    /// <summary>"Rodyti tik neskaitytus" switched on or off by the person.</summary>
     public void ShowOnlyNew(string number, bool on)
     {
         if (on)

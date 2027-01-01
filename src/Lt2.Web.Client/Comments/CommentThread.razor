@@ -27,7 +27,7 @@
 <div class="discuss__panel comments stack stack--tight @(_held ? "feed__held" : null)" id="discussion-panel-@Key">
     @if (_newUnread is not null && MissesNew)
     {
-        @* Design 8.16.7: "Rodyti tik naujus" opened this discussion for a comment that could not be read; each discussion says its own. *@
+        @* Design 8.16.7: "Rodyti tik neskaitytus" opened this discussion for a comment that could not be read; each discussion says its own. *@
         <Messages Inline="true" Message="@_newUnread" />
     }
     @if (_thread is { } thread)
@@ -401,19 +401,19 @@
         || _thread?.Items.Any(c => c.Id == _editingComment || c.Id == _reporting || c.Id == _moderating) == true;
 
     /// <summary>
-    /// "Rodyti tik naujus" is on and this discussion holds a comment new to the reader (design 8.11.8): it is rendered open, as a
+    /// "Rodyti tik neskaitytus" is on and this discussion holds a comment new to the reader (design 8.11.8): it is rendered open, as a
     /// linked comment's is, by the person's own switch.
     /// </summary>
     private bool ShowsNew => !InRow && BillState.OnlyNew(Number) && BillState.News(Number)?.HasNewComments(TargetId) == true;
 
-    /// <summary>"Rodyti tik naujus" is on and a new comment of this discussion is not among the ones read.</summary>
+    /// <summary>"Rodyti tik neskaitytus" is on and a new comment of this discussion is not among the ones read.</summary>
     private bool MissesNew => ShowsNew && BillState.News(Number)!.CommentsByTarget[TargetId].Any(id => _thread?.Items.Any(i => i.Id == id) != true);
 
     /// <summary>Why the new comments could not be read, until a read succeeds.</summary>
     private string? _newUnread;
 
     /// <summary>
-    /// What is new arrived, or "Rodyti tik naujus" was switched: the marks are drawn again, and a discussion opened by the switch
+    /// What is new arrived, or "Rodyti tik neskaitytus" was switched: the marks are drawn again, and a discussion opened by the switch
     /// reads its comments through the last new one (new comments come last, and may stand beyond the first ten). A read that fails
     /// keeps what is shown and says so in the discussion; the next switching on reads again.
     /// </summary>

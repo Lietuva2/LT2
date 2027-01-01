@@ -935,7 +935,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   "Rodyti daugiau argumentų" under each column is `<ShowMore>` (`#reasons-more-{side}`, status `#reasons-more-{side}-shown`),
   the island's `MoreAsync` reads 20 more (`ReasonLimits.Step`) in place and focuses the first added without scrolling. The linked argument (`?argumentas=`), one a comment link or
   `?komentarai=` names, and the one just published are pinned first in their side (`ReasonPaging.Pin`), read alone when
-  their pages would not bring them; "Rodyti tik naujus" reads the new ones the pages lack (`NewTexts.Reasons`) and adds them
+  their pages would not bring them; "Rodyti tik neskaitytus" reads the new ones the pages lack (`NewTexts.Reasons`) and adds them
   last. The server renders the discussions of every argument it shows; one a later page brought reads its own on opening.
 - A "Man svarbu" moves nothing on the page: `RecordReasons` keeps the shown order
   after the person's own action (`ReasonPaging.Refresh`: each column read again through as many as it had read, the
@@ -1512,11 +1512,11 @@ The line of what the approval changed, on the agenda page and the front page (de
   `POST /me/bills/{number}/seen` (`MyBillsReads.SeenAsync`, `own-read` limit): it answers the new texts by id, keeps the visit's moment only when there are none
   (`FollowRules.Seen`, `NewSince`), and lists in `Watch` the texts, also of a bill not followed, whose bubbles `SeenWatch` watches (8.35.4, below). What is new is
   Appeals' `NewsRules` through `IBillNews` (SharedKernel): shown texts made public or changed after the moment and not in the reader's `SeenTexts`, never hidden
-  ones, never the member's own (their organisations' and their MP's included). `NewMark` shows "Nauja" (inside the islands,
-  and as its own island on each server-rendered response); "Rodyti tik naujus" (a plain checkbox) leaves only new texts and
+  ones, never the member's own (their organisations' and their MP's included). `NewMark` shows "Neskaityta" (inside the islands,
+  and as its own island on each server-rendered response); "Rodyti tik neskaitytus" (a plain checkbox) leaves only new texts and
   those with new comments, their discussions open, the responses hidden by the stylesheet from `NewMark`'s `.new-out`
   marker. "Jūsų projektai" and the follow list show the counts (`BillNewsCountsResponse`, `NewsLine` with `NumberForms`:
-  "3 nauji argumentai · 5 nauji komentarai"), one read per list.
+  "3 neskaityti argumentai · 5 neskaityti komentarai"), one read per list.
 - Taking, changing or withdrawing a side, following and unfollowing (bills, MPs, organisations), "Man svarbu", "Prašau aprašymo", changing
   the display name and the similar arguments asked before writing one (`FindSimilarReasonsEndpoint`) share one per-account request
   limit, `RateLimits:Participation` (60 a minute): a guard against a runaway script, not a rule. Writing, editing and withdrawing
@@ -1960,5 +1960,5 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
 - What was seen (8.35.4): `Follows/NewsSeen.cs` has the table, the pure `NewsCodes` and `NewsSeenRules`, and `NewsSeenStore`. A piece of news and the `BillEvent` that tells it must have the same
   code (`NewsItem.Codes`, `NewsCodes.Of`), so a new kind sets its codes in `NewsFeed` by the same key as its events; `NoticePass.Tells(userId, event, …)` or `HasSeen` leaves the seen out. The page marks an unseen
   row with `data-news="{codes}"`; the island `Activity/NewsSeen` watches those rows, and `WhatsNew` a bill's texts, through `SeenWatch` and `js/lt2-seen.js`, which posts the codes (`IMyNewsApi`). `SeenTexts` (SharedKernel) is the same record as Appeals
-  (`IBillNews`) asks it; an MP's answer has its event's code and its text's. "Rodyti tik naujas" is `NewsRead.OnlyNew`, a GET form with one `button.tick[role=checkbox]`; `nuo=` (`NewsVisit`) keeps a visit's marks. Nothing on the page changes by it.
+  (`IBillNews`) asks it; an MP's answer has its event's code and its text's. "Rodyti tik neskaitytas" is `NewsRead.OnlyNew`, a GET form with one `button.tick[role=checkbox]`; `nuo=` (`NewsVisit`) keeps a visit's marks. Nothing on the page changes by it.
 - Tests: `BillFeedTests`, `FeedRuleTests`, `TextActionsTests` (unit), `ActivityTests`, `RhythmKindsTests` (integration).

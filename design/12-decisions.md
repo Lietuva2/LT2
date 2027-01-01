@@ -363,8 +363,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - What is new on followed bills (8.11.8): no server-side record of a visit on a page read; a statement or response edited
   after it was seen is new again, a restored argument or a withdrawn response is not; the member's own texts include their
   organisations' statements and comments and those of the MP they speak for; the counts stand only in "Jūsų projektai",
-  the follow list and the member's marks in the timeline's rows; under "Rodyti tik naujus" an empty side column is left
-  empty; only the responses shown are marked; each part carries its own "nauj-" ("3 nauji argumentai · 5 nauji
+  the follow list and the member's marks in the timeline's rows; under "Rodyti tik neskaitytus" an empty side column is left
+  empty; only the responses shown are marked; each part carries its own "neskait-" ("3 neskaityti argumentai · 5 neskaityti
   komentarai"), statements reading "organizacijos pozicija" (2026-11-17; the timeline's rows 2026-11-19).
 - "Jūsų projektai" has no share line; the bill's page keeps it (8.11.5, 2026-11-19).
 - A bill's link can be shared from its page without taking a side first (8.11.5, 2026-12-29); the other pages about one thing have

@@ -14,8 +14,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Lt2.UnitTests.Components;
 
 /// <summary>
-/// What is new since the last visit on a followed bill (design 8.11.8): one write per page from the browser, "Nauja" beside what
-/// the server named new, and "Rodyti tik naujus", which leaves only the new texts and those with new comments, those discussions
+/// What is new since the last visit on a followed bill (design 8.11.8): one write per page from the browser, "Neskaityta" beside what
+/// the server named new, and "Rodyti tik neskaitytus", which leaves only the new texts and those with new comments, those discussions
 /// open, and shows everything again when switched off.
 /// </summary>
 public sealed class WhatsNewTests : BunitContext
@@ -73,11 +73,11 @@ public sealed class WhatsNewTests : BunitContext
         _myBills.Calls.ShouldBe(["SeenAsync"]);
         _myBills.Arguments[0][0].ShouldBe(Bill);
         Services.GetRequiredService<MyBillState>().NewSince(Bill).ShouldBe(LastVisit);
-        reasons.Find($"#reason-{Third} #new-{Third}").TextContent.ShouldBe("Nauja");
+        reasons.Find($"#reason-{Third} #new-{Third}").TextContent.ShouldBe("Neskaityta");
         reasons.FindAll($"#reason-{First} .tag--new").ShouldBeEmpty();
         reasons.FindAll($"#reason-{Second} .tag--new").ShouldBeEmpty("a new comment marks the comment, not its argument");
         toggle.Find("#only-new").GetAttribute("type").ShouldBe("checkbox");
-        toggle.Find("label[for=only-new]").TextContent.ShouldBe("Rodyti tik naujus");
+        toggle.Find("label[for=only-new]").TextContent.ShouldBe("Rodyti tik neskaitytus");
     }
 
     [Fact]
@@ -174,7 +174,7 @@ public sealed class WhatsNewTests : BunitContext
         var rendered = Render<CommentThread>(p => p.Add(c => c.Kind, "reason").Add(c => c.TargetId, Second).Add(c => c.Number, Bill)
             .Add(c => c.Thread, thread).Add(c => c.Count, 2).Add(c => c.PagePath, "/seimas/" + Bill));
 
-        rendered.Find($"#{CommentLimits.ElementId(NewComment)} .tag--new").TextContent.ShouldBe("Nauja");
+        rendered.Find($"#{CommentLimits.ElementId(NewComment)} .tag--new").TextContent.ShouldBe("Neskaityta");
         rendered.FindAll($"#{CommentLimits.ElementId(old)} .tag--new").ShouldBeEmpty();
     }
 
@@ -192,7 +192,7 @@ public sealed class WhatsNewTests : BunitContext
     };
 
     /// <summary>
-    /// Design 8.16.7: "Rodyti tik naujus" reads the comments up to the new one; a read that fails says so in the discussion, keeps the
+    /// Design 8.16.7: "Rodyti tik neskaitytus" reads the comments up to the new one; a read that fails says so in the discussion, keeps the
     /// comments shown, and the next switching on reads again.
     /// </summary>
     [Theory]
@@ -269,7 +269,7 @@ public sealed class WhatsNewTests : BunitContext
         state.SetNews(Bill, new NewTexts(new BillSeenResponse(true, LastVisit, [], [], [], [newResponse])));
         var fresh = Render<NewMark>(p => p.Add(c => c.Number, Bill).Add(c => c.Id, newResponse).Add(c => c.MarksOut, true));
         var seen = Render<NewMark>(p => p.Add(c => c.Number, Bill).Add(c => c.Id, oldResponse).Add(c => c.MarksOut, true));
-        fresh.Find(".tag--new").TextContent.ShouldBe("Nauja");
+        fresh.Find(".tag--new").TextContent.ShouldBe("Neskaityta");
         seen.FindAll(".new-out, .new-keep").ShouldBeEmpty("nothing is filtered until the person asks");
 
         state.ShowOnlyNew(Bill, true);

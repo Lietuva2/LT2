@@ -29,7 +29,7 @@ public sealed record NewsItem(string Kind, DateTimeOffset At, string BillNumber,
     /// <summary>It has not stood on the person's screen yet, or not all of it.</summary>
     public bool Unseen { get; init; }
 
-    /// <summary>It is marked "Nauja": unseen, by someone who has seen other news.</summary>
+    /// <summary>It is marked "Neskaityta": unseen, by someone who has seen other news.</summary>
     public bool New { get; init; }
 
     public PlannedDate? Planned { get; init; }
@@ -83,10 +83,10 @@ public sealed record NewsPage(IReadOnlyList<BillFeedEntry<NewsItem>> Bills, bool
     /// <summary>The bills that MP initiated, of any time.</summary>
     public IReadOnlySet<string> Initiated { get; init; } = new HashSet<string>();
 
-    /// <summary>Something of the period is marked "Nauja", on this page or beyond it.</summary>
+    /// <summary>Something of the period is marked "Neskaityta", on this page or beyond it.</summary>
     public bool AnyNew { get; init; }
 
-    /// <summary>The page has only what is marked "Nauja" (<see cref="NewsRead.OnlyNew"/>).</summary>
+    /// <summary>The page has only what is marked "Neskaityta" (<see cref="NewsRead.OnlyNew"/>).</summary>
     public bool OnlyNew { get; init; }
 
     /// <summary>When the visit began, for the page's links (<see cref="NewsRead.Visit"/>).</summary>
@@ -95,7 +95,7 @@ public sealed record NewsPage(IReadOnlyList<BillFeedEntry<NewsItem>> Bills, bool
 
 /// <summary>What of a member's news a page shows (design 8.35.1, 8.35.4).</summary>
 /// <param name="Take">How many bills, those with the newest news.</param>
-/// <param name="OnlyNew">Only what is marked "Nauja"; not heeded for who has seen nothing yet, and so has no marks.</param>
+/// <param name="OnlyNew">Only what is marked "Neskaityta"; not heeded for who has seen nothing yet, and so has no marks.</param>
 /// <param name="Visit">When the person opened the page this one goes on from, as its links say: what they have seen since is still marked. Null or over an hour old: this is a new visit.</param>
 public sealed record NewsRead(int Take, bool OnlyNew = false, DateTimeOffset? Visit = null);
 
