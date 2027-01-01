@@ -39,7 +39,7 @@ public sealed class NewTexts
     /// <summary>The new comments under each text.</summary>
     public IReadOnlyDictionary<Guid, IReadOnlyCollection<Guid>> CommentsByTarget { get; }
 
-    /// <summary>An argument, a statement, a response or a comment written since the last visit, not the person's own.</summary>
+    /// <summary>An argument, a statement, a response or a comment new to the person: not seen yet, never their own.</summary>
     public bool IsNew(Guid id) => texts.Contains(id) || comments.Contains(id);
 
     /// <summary>Whether the discussion under a text holds a new comment.</summary>

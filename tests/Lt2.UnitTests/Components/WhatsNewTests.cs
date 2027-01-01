@@ -50,6 +50,7 @@ public sealed class WhatsNewTests : BunitContext
         var myBills = DispatchProxy.Create<IMyBillsApi, ApiFake>();
         _myBills = (ApiFake)(object)myBills;
         Services.AddSingleton(myBills);
+        Services.AddSingleton(DispatchProxy.Create<IMyNewsApi, ApiFake>());
         _auth = AddAuthorization();
         _auth.SetAuthorized("narys@pavyzdys.test");
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));

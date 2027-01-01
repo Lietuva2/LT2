@@ -82,12 +82,36 @@ public sealed record NewsPage(IReadOnlyList<BillFeedEntry<NewsItem>> Bills, bool
 
     /// <summary>The bills that MP initiated, of any time.</summary>
     public IReadOnlySet<string> Initiated { get; init; } = new HashSet<string>();
+
+    /// <summary>Something of the period is marked "Nauja", on this page or beyond it.</summary>
+    public bool AnyNew { get; init; }
+
+    /// <summary>The page has only what is marked "Nauja" (<see cref="NewsRead.OnlyNew"/>).</summary>
+    public bool OnlyNew { get; init; }
+
+    /// <summary>When the visit began, for the page's links (<see cref="NewsRead.Visit"/>).</summary>
+    public DateTimeOffset Visit { get; init; }
 }
+
+/// <summary>What of a member's news a page shows (design 8.35.1, 8.35.4).</summary>
+/// <param name="Take">How many bills, those with the newest news.</param>
+/// <param name="OnlyNew">Only what is marked "Nauja"; not heeded for who has seen nothing yet, and so has no marks.</param>
+/// <param name="Visit">When the person opened the page this one goes on from, as its links say: what they have seen since is still marked. Null or over an hour old: this is a new visit.</param>
+public sealed record NewsRead(int Take, bool OnlyNew = false, DateTimeOffset? Visit = null);
+
+/// <summary>A text that is news to a member and has not stood on their screen, with the codes it is kept by once it has.</summary>
+public sealed record UnseenText(Guid Id, IReadOnlyList<Guid> Codes);
 
 public interface INewsFeed
 {
-    /// <summary>The last 30 days' news of what the member follows, writes about and supports, by bill: the <paramref name="take"/> bills with the newest.</summary>
-    Task<NewsPage> OfMemberAsync(Guid userId, int take, CancellationToken cancellationToken);
+    /// <summary>The last 30 days' news of what the member follows, writes about and supports, by bill.</summary>
+    Task<NewsPage> OfMemberAsync(Guid userId, NewsRead read, CancellationToken cancellationToken);
+
+    /// <summary>The texts on one bill that are in the member's news and unseen, whether they follow the bill or not: its page then tells which stood on the screen there (design 8.35.4).</summary>
+    Task<IReadOnlyList<UnseenText>> UnseenTextsOnAsync(Guid userId, string billNumber, CancellationToken cancellationToken);
+
+    /// <summary>What the member has seen, for whoever says which texts are new to them (design 8.11.8).</summary>
+    Task<SeenTexts> SeenTextsAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>These stood on the member's screen (design 8.35.4), by their <see cref="NewsItem.Codes"/>; kept 30 days.</summary>
     Task SeenAsync(Guid userId, IReadOnlyCollection<Guid> codes, CancellationToken cancellationToken);

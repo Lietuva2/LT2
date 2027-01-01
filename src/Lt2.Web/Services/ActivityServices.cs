@@ -28,7 +28,17 @@ public sealed record ReaderSide(string? Side);
 
 /// <param name="Moderator">A moderator in a staff-passkey session, whose discussions have the moderators' actions.</param>
 /// <param name="OfMp">The reader speaks for an MP, so the MP's own bills, proposals and answers are in the news too.</param>
-public sealed record NewsView(IReadOnlyList<BillEntry<NewsEntry>> Bills, bool More, bool FollowsAnything, bool Moderator, bool OfMp);
+public sealed record NewsView(IReadOnlyList<BillEntry<NewsEntry>> Bills, bool More, bool FollowsAnything, bool Moderator, bool OfMp)
+{
+    /// <inheritdoc cref="NewsPage.AnyNew"/>
+    public bool AnyNew { get; init; }
+
+    /// <inheritdoc cref="NewsPage.OnlyNew"/>
+    public bool OnlyNew { get; init; }
+
+    /// <inheritdoc cref="NewsPage.Visit"/>
+    public DateTimeOffset Visit { get; init; }
+}
 
 /// <summary>One thing the person did as "Veikla" shows it (design 8.35.2).</summary>
 /// <param name="ProposalTitle">The supported proposal's title, when it has one.</param>
@@ -48,7 +58,7 @@ internal sealed class ActivityReads(
     public async Task<Guid?> MemberAsync() =>
         accessor.HttpContext?.User.UserId() is { } id && await ServerStaff.IsAllowedAsync(accessor, Security.Policies.Member) ? id : null;
 
-    public async Task<NewsView?> NewsAsync(int take)
+    public async Task<NewsView?> NewsAsync(NewsRead read)
     {
         if (await MemberAsync() is not { } userId)
         {
@@ -56,7 +66,7 @@ internal sealed class ActivityReads(
         }
 
         var ct = Cancelled;
-        var page = await news.OfMemberAsync(userId, take, ct);
+        var page = await news.OfMemberAsync(userId, read, ct);
         var items = page.Bills.SelectMany(b => b.Items).ToList();
         var texts = await activity.TextsAsync(userId, items.Where(IsText).Select(i => (i.Target.Kind, i.Target.TextId)).Distinct().ToList(), ct);
         var speaking = texts.Values.Where(t => t.Author?.SeimasPersonId is not null).Select(t => t.Author!.SeimasPersonId!.Value).Distinct().ToList();
@@ -80,7 +90,7 @@ internal sealed class ActivityReads(
                 sides is null || ends.ContainsKey(b.BillNumber) ? null : new ReaderSide(sides.GetValueOrDefault(b.BillNumber))) with { Initiated = page.Initiated.Contains(b.BillNumber) })
             .Where(b => b.Items.Count > 0)
             .ToList();
-        return new NewsView(bills, page.More, page.FollowsAnything, await ModeratorAsync(), page.OfMp);
+        return new NewsView(bills, page.More, page.FollowsAnything, await ModeratorAsync(), page.OfMp) { AnyNew = page.AnyNew, OnlyNew = page.OnlyNew, Visit = page.Visit };
     }
 
     public async Task<OwnView?> OwnAsync(int take)

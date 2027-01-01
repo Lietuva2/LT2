@@ -9,8 +9,8 @@ using Lt2.IntegrationTests.Infrastructure;
 namespace Lt2.IntegrationTests;
 
 /// <summary>
-/// Design 8.11.8 over HTTP: a member's follow of a bill keeps when they last opened its page; the page's one write answers the
-/// moment before and what others wrote since (never the member's own, never a hidden text); the member's lists count it; nothing
+/// Design 8.11.8 over HTTP: a member's follow of a bill keeps when they last had nothing new on its page; the page's one write answers
+/// what others wrote since and has not stood on the member's screen (never the member's own, never a hidden text); the member's lists count it; nothing
 /// is kept for a bill not followed; the moment goes with the follow and with the account and is in the export; no served page
 /// holds any of it.
 /// </summary>
@@ -23,6 +23,12 @@ public sealed class BillNewsTests(DatabaseFixture database) : ApiTest(database)
         using var response = await browser.PostAsync(ApiRoutes.Me.BillSeenOf(bill));
         response.StatusCode.ShouldBe(HttpStatusCode.OK, await response.Content.ReadAsStringAsync());
         return (await response.ReadAsync<BillSeenResponse>())!;
+    }
+
+    private static async Task StoodOnScreenAsync(TestBrowser browser, IEnumerable<WatchedTextResponse> texts)
+    {
+        using var response = await browser.PostAsync(ApiRoutes.Me.NewsSeen, new NewsSeenRequest { Codes = texts.SelectMany(t => t.Codes).ToList() });
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent, await response.Content.ReadAsStringAsync());
     }
 
     private async Task<DateTime> LastSeenAsync(string email) =>
@@ -80,9 +86,21 @@ public sealed class BillNewsTests(DatabaseFixture database) : ApiTest(database)
         seen.Reasons.ShouldNotContain(ownReason);
         seen.Comments.ShouldNotContain(c => c.Id == ownComment || c.Id == hidden);
 
-        // Opened again: the moment moved to the first visit; nothing is new and the lists say nothing.
+        // What did not stand on the screen stays new, whatever the number of visits; what did is new no more, in the lists either.
+        seen.Watch.Select(w => w.Id).ShouldBe([bill.ReasonId, othersComment, bill.StatementId], ignoreOrder: true);
+        (await SeenAsync(reader)).Reasons.ShouldBe([bill.ReasonId]);
+        await StoodOnScreenAsync(reader, seen.Watch.Where(w => w.Id != bill.StatementId));
+        var left = await SeenAsync(reader);
+        (left.Reasons.Count, left.Comments.Count, left.Statements.Count).ShouldBe((0, 0, 1));
+        (await reader.GetJsonAsync<MyFollowsResponse>(FollowRoutes.Mine)).Bills.Single(b => b.Number == Bill).New.ShouldBe(new BillNewsCountsResponse(0, 0, 1, 0));
+        left.Since.ShouldBe(seen.Since);
+
+        // Opened with everything seen: the moment moves to this visit; nothing is new and the lists say nothing.
+        await StoodOnScreenAsync(reader, seen.Watch);
+        (await SeenAsync(reader)).Since.ShouldBe(seen.Since);
         var again = await SeenAsync(reader);
         again.Since!.Value.ShouldBeGreaterThan(seen.Since.Value);
+        again.Watch.ShouldBeEmpty();
         again.Reasons.ShouldBeEmpty();
         again.Comments.ShouldBeEmpty();
         again.Statements.ShouldBeEmpty();

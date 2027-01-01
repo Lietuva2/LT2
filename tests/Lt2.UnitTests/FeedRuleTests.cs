@@ -72,6 +72,18 @@ public sealed class FeedRuleTests
     }
 
     [Fact]
+    public void What_is_seen_during_a_visit_keeps_its_mark_until_the_next_one()
+    {
+        var (earlier, during) = (Guid.NewGuid(), Guid.NewGuid());
+        var visit = NewsSeenRules.VisitOf(null, Now);
+        var seen = new Dictionary<Guid, DateTimeOffset> { [earlier] = Now.AddDays(-1), [during] = Now.AddMinutes(2) };
+        NewsSeenRules.Before(seen, NewsSeenRules.VisitOf(visit, Now.AddMinutes(5))).ShouldBe([earlier], ignoreOrder: true);
+        NewsSeenRules.Before(seen, NewsSeenRules.VisitOf(null, Now.AddMinutes(5))).Count.ShouldBe(2);
+        NewsSeenRules.VisitOf(visit, Now.AddHours(2)).ShouldBe(NewsSeenRules.VisitOf(null, Now.AddHours(2)), "an address opened later is a new visit");
+        NewsSeenRules.VisitOf(Now.AddDays(1), Now).ShouldBe(visit);
+    }
+
+    [Fact]
     public void A_text_has_one_code_whatever_event_tells_it_and_another_bills_event_another_code()
     {
         var id = Guid.NewGuid();

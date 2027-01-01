@@ -481,10 +481,10 @@ public interface IMpMailAdministration
 }
 
 /// <summary>
-/// A bill the person follows, with its planned date or its last stage result, and when the person last opened its page (design
-/// 8.11.8: from the follow's own moment).
+/// A bill the person follows, with its planned date or its last stage result, and the moment after which its texts can be new to
+/// the person (design 8.11.8: from the follow's own moment).
 /// </summary>
-public sealed record FollowedBill(Lt2.SharedKernel.BillFacts Bill, Lt2.SharedKernel.PlannedDate? Planned, Lt2.SharedKernel.StageVoteFacts? LastStageResult, DateTimeOffset LastSeenAt);
+public sealed record FollowedBill(Lt2.SharedKernel.BillFacts Bill, Lt2.SharedKernel.PlannedDate? Planned, Lt2.SharedKernel.StageVoteFacts? LastStageResult, DateTimeOffset NewSince);
 
 /// <summary>The person's own follows (design 8.11.2, 8.14.14); there is no limit on how many.</summary>
 public sealed record MyFollows(
@@ -542,16 +542,16 @@ public interface IFollows
     Task<Lt2.SharedKernel.Result<bool>> IsFollowingAsync(Guid userId, string kind, string key, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The bills the person follows, in one read (design 8.7, the front page), each with when the person last opened its page
-    /// (design 8.11.8); their own only.
+    /// The bills the person follows, in one read (design 8.7, the front page), each with the moment after which its texts can be new to
+    /// them (design 8.11.8); their own only.
     /// </summary>
     Task<IReadOnlyDictionary<string, DateTimeOffset>> FollowedBillsAsync(Guid userId, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The person opened a bill's page (design 8.11.8): on a bill they follow, keeps now as the moment of their last visit and
-    /// answers the one before (at first the follow's own moment); on a bill they do not follow, stores nothing and answers null.
+    /// The person has nothing new on a bill they follow (design 8.11.8): only what is written after <paramref name="at"/>, when they opened its
+    /// page, can be. Never an earlier moment than the one kept; nothing for a bill they do not follow.
     /// </summary>
-    Task<DateTimeOffset?> SeenBillAsync(Guid userId, string number, CancellationToken cancellationToken);
+    Task SeenBillAsync(Guid userId, string number, DateTimeOffset at, CancellationToken cancellationToken);
 
     /// <summary>
     /// Follows a bill: <c>bill.not-found</c>, <c>member.required</c>; following again changes nothing. Also used by the host

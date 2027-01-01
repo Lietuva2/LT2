@@ -9,15 +9,15 @@ namespace Lt2.Appeals.Application;
 /// <see cref="IBillNews"/> (design 8.11.8): the texts a bill's page shows that were made public or changed after a member's last
 /// visit, by the rule of <see cref="NewsRules"/>: published arguments on a record that is open or closed, organisations'
 /// statements shown on the page, published MPs' responses, and published comments under a shown target; nothing on a bill
-/// whose record is hidden; never the member's own. The same reads serve the marks on one bill and the counts in the member's
+/// whose record is hidden; never the member's own, nor what stood on their screen since (8.35.4). The same reads serve the marks on one bill and the counts in the member's
 /// lists, in a fixed number of queries whatever the number of bills. Nothing here is stored or logged.
 /// </summary>
 internal sealed class BillNewsReads(IDbContextFactory<AppealsDb> contexts, IMpLinks links) : IBillNews
 {
-    public async Task<BillNews> OnBillAsync(Guid userId, string billNumber, DateTimeOffset since, CancellationToken cancellationToken)
+    public async Task<BillNews> OnBillAsync(Guid userId, string billNumber, DateTimeOffset since, SeenTexts seen, CancellationToken cancellationToken)
     {
         var number = AppealReads.NormaliseBillNumber(billNumber);
-        var items = await ReadAsync(userId, new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal) { [number] = since }, cancellationToken);
+        var items = await ReadAsync(userId, new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal) { [number] = since }, seen, cancellationToken);
         return new BillNews(
             items.Where(i => i.Kind == CommentKinds.Reason).Select(i => i.Id).ToList(),
             items.Where(i => i.Kind == Kinds.Comment).Select(i => new NewComment(i.Id, i.TargetKind!, i.TargetId!.Value)).ToList(),
@@ -25,7 +25,7 @@ internal sealed class BillNewsReads(IDbContextFactory<AppealsDb> contexts, IMpLi
             items.Where(i => i.Kind == CommentKinds.Response).Select(i => i.Id).ToList());
     }
 
-    public async Task<IReadOnlyDictionary<string, BillNewsCounts>> CountsAsync(Guid userId, IReadOnlyDictionary<string, DateTimeOffset> since, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<string, BillNewsCounts>> CountsAsync(Guid userId, IReadOnlyDictionary<string, DateTimeOffset> since, SeenTexts seen, CancellationToken cancellationToken)
     {
         var moments = new Dictionary<string, DateTimeOffset>(StringComparer.Ordinal);
         foreach (var (number, at) in since)
@@ -33,7 +33,7 @@ internal sealed class BillNewsReads(IDbContextFactory<AppealsDb> contexts, IMpLi
             moments[AppealReads.NormaliseBillNumber(number)] = at;
         }
 
-        var items = await ReadAsync(userId, moments, cancellationToken);
+        var items = await ReadAsync(userId, moments, seen, cancellationToken);
         return items.GroupBy(i => i.BillNumber, StringComparer.Ordinal).ToDictionary(
             g => g.Key,
             g => new BillNewsCounts(
@@ -59,12 +59,12 @@ internal sealed class BillNewsReads(IDbContextFactory<AppealsDb> contexts, IMpLi
                 join a in db.BillRecords.AsNoTracking().Shown() on r.RecordId equals a.Id
                 where r.Status == ReasonStatuses.Published && numbers.Contains(a.BillNumber)
                       && (r.FirstPublicAt ?? r.CreatedAt) > since && (r.FirstPublicAt ?? r.CreatedAt) <= until
-                select new PublishedArgument(a.BillNumber, r.FirstPublicAt ?? r.CreatedAt, r.AuthorUserId))
+                select new PublishedArgument(r.Id, a.BillNumber, r.FirstPublicAt ?? r.CreatedAt, r.AuthorUserId))
             .ToListAsync(cancellationToken);
     }
 
     /// <summary>The new texts on the bills, each since its own moment, the member's own left out.</summary>
-    private async Task<List<Item>> ReadAsync(Guid userId, IReadOnlyDictionary<string, DateTimeOffset> since, CancellationToken ct)
+    private async Task<List<Item>> ReadAsync(Guid userId, IReadOnlyDictionary<string, DateTimeOffset> since, SeenTexts seen, CancellationToken ct)
     {
         if (since.Count == 0)
         {
@@ -105,19 +105,20 @@ internal sealed class BillNewsReads(IDbContextFactory<AppealsDb> contexts, IMpLi
             .ToListAsync(ct);
         var shownTargets = await ShownTargetsAsync(db, comments.Select(c => (c.TargetKind, c.TargetId)).ToList(), ct);
 
-        bool New(string bill, DateTimeOffset at, DateTimeOffset? changed, bool own) =>
-            !hiddenBills.Contains(bill) && since.TryGetValue(bill, out var from) && NewsRules.IsNew(at, changed, from, own);
+        bool New(Guid id, string bill, DateTimeOffset at, DateTimeOffset? changed, bool own) =>
+            !hiddenBills.Contains(bill) && since.TryGetValue(bill, out var from) && NewsRules.IsNew(at, changed, from, own)
+            && !seen.Has(id, changed > at ? changed.Value : at);
 
         var items = new List<Item>();
-        items.AddRange(reasons.Where(r => New(r.BillNumber, r.At, r.EditedAt, r.AuthorUserId == userId))
+        items.AddRange(reasons.Where(r => New(r.Id, r.BillNumber, r.At, r.EditedAt, r.AuthorUserId == userId))
             .Select(r => new Item(CommentKinds.Reason, r.Id, r.BillNumber, null, null)));
-        items.AddRange(statements.Where(s => New(s.BillNumber, s.At, s.EditedAt, NewsRules.OwnStatement(s.WrittenByUserId, s.OrganisationId, userId, represented)))
+        items.AddRange(statements.Where(s => New(s.Id, s.BillNumber, s.At, s.EditedAt, NewsRules.OwnStatement(s.WrittenByUserId, s.OrganisationId, userId, represented)))
             .Select(s => new Item(CommentKinds.Statement, s.Id, s.BillNumber, null, null)));
-        items.AddRange(responses.Where(r => New(r.BillNumber, r.PublishedAt, r.EditedAt, NewsRules.OwnResponse(r.WrittenByUserId, r.SeimasPersonId, userId, speaksFor)))
+        items.AddRange(responses.Where(r => New(r.Id, r.BillNumber, r.PublishedAt, r.EditedAt, NewsRules.OwnResponse(r.WrittenByUserId, r.SeimasPersonId, userId, speaksFor)))
             .Select(r => new Item(CommentKinds.Response, r.Id, r.BillNumber, null, null)));
         items.AddRange(comments
             .Where(c => shownTargets.Contains(c.TargetId)
-                        && New(c.BillNumber, c.CreatedAt, c.EditedAt, NewsRules.OwnComment(c.AuthorUserId, c.OrganisationId, c.SeimasPersonId, userId, represented, speaksFor)))
+                        && New(c.Id, c.BillNumber, c.CreatedAt, c.EditedAt, NewsRules.OwnComment(c.AuthorUserId, c.OrganisationId, c.SeimasPersonId, userId, represented, speaksFor)))
             .OrderBy(c => c.CreatedAt).ThenBy(c => c.Id)
             .Select(c => new Item(Kinds.Comment, c.Id, c.BillNumber, c.TargetKind, c.TargetId)));
         return items;

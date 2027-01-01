@@ -14,7 +14,7 @@ namespace Lt2.Web.Services;
 /// current request themselves (<c>auth.required</c> without a session, <c>forbidden</c> without the policy); over HTTP the
 /// endpoint's <c>RequireAuthorization</c> answers first. The follows themselves are the endpoints' writes.
 /// </summary>
-internal sealed class FollowReads(IFollows follows, IBillNews news, Lt2.Appeals.IAppealsModule appeals, IFollowerCounts followers, IPushNotices phones, IHttpContextAccessor accessor)
+internal sealed class FollowReads(IFollows follows, IBillNews news, INewsFeed feed, Lt2.Appeals.IAppealsModule appeals, IFollowerCounts followers, IPushNotices phones, IHttpContextAccessor accessor)
 {
     public async Task<Result<MyFollowsResponse>> MineAsync(CancellationToken ct)
     {
@@ -30,9 +30,9 @@ internal sealed class FollowReads(IFollows follows, IBillNews news, Lt2.Appeals.
             ? new Dictionary<string, Lt2.Appeals.PlainTitleInfo>()
             : (await appeals.PlainTitlesAsync(mine.Bills.Select(b => b.Bill.Number).ToList(), ct)).ToDictionary(t => t.Key, t => t.Value);
 
-        // Design 8.11.8: what is new on each followed bill since the person last opened it, in one read for the whole list.
-        var since = mine.Bills.ToDictionary(b => b.Bill.Number, b => b.LastSeenAt, StringComparer.Ordinal);
-        var counts = since.Count == 0 ? new Dictionary<string, BillNewsCounts>() : await news.CountsAsync(userId, since, ct);
+        // Design 8.11.8: what is new on each followed bill to the person, in one read for the whole list.
+        var since = mine.Bills.ToDictionary(b => b.Bill.Number, b => b.NewSince, StringComparer.Ordinal);
+        var counts = since.Count == 0 ? new Dictionary<string, BillNewsCounts>() : await news.CountsAsync(userId, since, await feed.SeenTextsAsync(userId, ct), ct);
 
         // Design 8.11.2, "Seimas baigė svarstyti": how the Seimas finished each followed bill, by the rule taking part closes on.
         var ends = since.Count == 0 ? new Dictionary<string, Lt2.Appeals.BillEnd>() : await appeals.BillEndsAsync(since.Keys, ct);

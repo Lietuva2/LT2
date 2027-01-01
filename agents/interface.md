@@ -89,7 +89,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   into the page once per island). What an island carries from the server is `[PersistentState(AllowUpdates = true)]`: a state that comes with an enhanced navigation while WebAssembly runs reaches only such a property, and the island would otherwise read again what the server rendered; not where the value fills a form once on start (`MyProfile`, `IntroductionAdmin`, `PledgeAdmin`), and an island that grows its list in place takes the carried value only until it starts (`RecordReasons.CarriedColumns`); `CarriedStateTests` (architecture). **An action never reloads the page (owner, 2026-11-17):** on a bill's page the island
   that acted calls `MyBillState.Announce` (`byModerator` for a moderator's action) and the others read their part again
   (`Changed`), through the state's shared reads (`RecordAsync`, `MineAsync`: one request each for all the islands) and only
-  for what neither answer carries; what is new to the reader (design 8.11.8) is `MyBillState.News`/`NewSince`, set once per page by `WhatsNew`,
+  for what neither answer carries; what is new to the reader (design 8.11.8) is `MyBillState.News`, set once per page by `WhatsNew`,
   with "Rodyti tik naujus" as `OnlyNew`/`Keeps` and `NewsChanged` telling the islands; the voting sheet and its repeats before and after the arguments are islands on `LiveRecordBase` (`BillSides`,
   `BillSidesAgain`) that take the bill's live answer (`OnLiveAsync` reads more after it: `BillSides` asks
   `…/record/digests/next` when the threshold is first reached on the page); where the server's part of a page changes (a moderator's

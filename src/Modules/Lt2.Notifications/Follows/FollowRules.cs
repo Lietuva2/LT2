@@ -25,7 +25,13 @@ internal static class FollowRules
     public static readonly TimeSpan EventRetention = TimeSpan.FromDays(30);
 
     /// <summary>
-    /// A visit to a followed bill's page (design 8.11.8): the moment kept is now, never earlier than the one kept (two pages opened
+    /// From when a followed bill's texts can be new to the person (design 8.11.8): the moment kept, but no longer ago than what they saw
+    /// is kept (8.35.4), so nothing seen is new again when that record goes.
+    /// </summary>
+    public static DateTimeOffset NewSince(DateTimeOffset lastSeen, DateTimeOffset now) => lastSeen > now - NewsSeenRules.Kept ? lastSeen : now - NewsSeenRules.Kept;
+
+    /// <summary>
+    /// A visit to a followed bill's page that left nothing unseen (design 8.11.8): the moment kept is the visit's, never earlier than the one kept (two pages opened
     /// at once, or a clock behind), so what was new once never becomes new again.
     /// </summary>
     public static DateTimeOffset Seen(DateTimeOffset previous, DateTimeOffset now) => now > previous ? now : previous;

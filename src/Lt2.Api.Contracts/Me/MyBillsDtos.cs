@@ -14,7 +14,7 @@ public sealed record MyBillResponse(string Number, string? Side, bool Following,
 
 /// <summary>
 /// How many texts on a followed bill are new to the caller (design 8.11.8): arguments, comments, organisations' statements and
-/// MPs' responses made public or changed since they last opened its page; never their own.
+/// MPs' responses made public or changed since they last had nothing new on its page, and not seen since; never their own.
 /// </summary>
 public sealed record BillNewsCountsResponse(int Reasons, int Comments, int Statements, int Responses);
 
@@ -22,9 +22,15 @@ public sealed record BillNewsCountsResponse(int Reasons, int Comments, int State
 public sealed record NewCommentResponse(Guid Id, string TargetKind, Guid TargetId);
 
 /// <summary>
-/// <c>POST /api/v1/me/bills/{number}/seen</c> (design 8.11.8): the caller opened the bill's page. On a bill they follow the moment
-/// is kept and <c>Since</c> is the one before it, with the texts written after it by id (never their own); on a bill they do not
-/// follow nothing is kept, <c>Following</c> is false and the lists are empty.
+/// A text on the bill's page that is new to the caller or in their news, and has not stood on their screen: once it has, the page sends its
+/// codes to <c>POST /me/news/seen</c> (design 8.35.4).
+/// </summary>
+public sealed record WatchedTextResponse(Guid Id, IReadOnlyList<Guid> Codes);
+
+/// <summary>
+/// <c>POST /api/v1/me/bills/{number}/seen</c> (design 8.11.8): the caller opened the bill's page. On a bill they follow <c>Since</c> is the
+/// moment kept, with the texts written after it that they have not seen, by id (never their own); with none the moment of this visit is kept. On a
+/// bill they do not follow nothing is kept, <c>Following</c> is false and the lists are empty. <c>Watch</c> is for any bill.
 /// </summary>
 public sealed record BillSeenResponse(
     bool Following,
@@ -34,6 +40,9 @@ public sealed record BillSeenResponse(
     IReadOnlyList<Guid> Statements,
     IReadOnlyList<Guid> Responses)
 {
+    /// <summary>What the page watches for having stood on the screen.</summary>
+    public IReadOnlyList<WatchedTextResponse> Watch { get; init; } = [];
+
     public static readonly BillSeenResponse NotFollowing = new(false, null, [], [], [], []);
 }
 

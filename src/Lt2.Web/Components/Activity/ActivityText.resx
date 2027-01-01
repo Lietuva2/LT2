@@ -29,6 +29,8 @@
   <data name="Day.Yesterday" xml:space="preserve"><value>Vakar</value></data>
   <data name="News.NoFollows" xml:space="preserve"><value>Kol kas nieko nesekate. Kai seksite projektą, Seimo narį, organizaciją ar dalyvį, čia matysite, kas vyksta.</value></data>
   <data name="News.None" xml:space="preserve"><value>Per paskutines 30 dienų dėl to, ką sekate, nieko neįvyko.</value></data>
+  <data name="News.OnlyNew" xml:space="preserve"><value>Rodyti tik naujas</value></data>
+  <data name="News.None.New" xml:space="preserve"><value>Naujų įvykių nėra.</value></data>
   <data name="News.None.Mp" xml:space="preserve"><value>Per paskutines 30 dienų dėl jūsų inicijuotų projektų, jūsų pasiūlymų ir to, ką sekate, nieko neįvyko.</value></data>
   <data name="Initiated" xml:space="preserve"><value>Jūsų inicijuotas</value></data>
   <data name="Own.None" xml:space="preserve"><value>Čia matysite savo pozicijas, argumentus, komentarus ir pasiūlymus, kuriuos palaikote.</value></data>
