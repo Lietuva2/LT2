@@ -1210,6 +1210,10 @@ namespace Lt2.Identity.Infrastructure.Migrations
                         .HasColumnType("character varying(2000)")
                         .HasColumnName("locked_statement");
 
+                    b.Property<bool>("MentionsOff")
+                        .HasColumnType("boolean")
+                        .HasColumnName("mentions_off");
+
                     b.Property<bool>("NameConfirmed")
                         .HasColumnType("boolean")
                         .HasColumnName("name_confirmed");

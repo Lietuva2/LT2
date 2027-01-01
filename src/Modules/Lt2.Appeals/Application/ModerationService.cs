@@ -211,7 +211,7 @@ internal sealed class ModerationService(
                     .Select(c => AppealReads.ToInfo(c, names, endorsements))
                     .ToList(),
             r.CreatedAt,
-            recordOf[r.RecordId].Status) { Comments = comments.GetValueOrDefault(r.Id), Proposals = mentioned.ProposalsOf(r), Mps = mentioned.MpsOf(r) }).ToList();
+            recordOf[r.RecordId].Status) { Comments = comments.GetValueOrDefault(r.Id), Proposals = mentioned.ProposalsOf(r), Mps = mentioned.MpsOf(r), Members = mentioned.MembersOf(r) }).ToList();
     }
 
     public Task<Result<Unit>> KeepRecordAsync(Guid recordId, string? statement, StaffActor moderator, CancellationToken cancellationToken) =>

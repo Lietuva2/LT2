@@ -40,6 +40,12 @@ internal sealed class Comment : IMentioningText
     /// <summary>The MPs it mentions (design 8.36), by the Seimas person number, in the order its author chose them.</summary>
     public long[] MpIds { get; set; } = [];
 
+    /// <summary>
+    /// The members it mentions (design 8.36), by the public profile's id, in the order its author chose them. The id is retired when the
+    /// profile is switched off or the account deleted, so nothing here leads to the person any more.
+    /// </summary>
+    public string[] ProfileIds { get; set; } = [];
+
     /// <summary>See <see cref="CommentStatuses"/>.</summary>
     public string Status { get; set; } = CommentStatuses.Published;
 

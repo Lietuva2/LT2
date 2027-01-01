@@ -14,7 +14,7 @@ namespace Lt2.Notifications.Follows;
 internal sealed class NewsFeed(
     IDbContextFactory<NotificationsDb> contexts, IBillCatalogue bills, IPlannedAgenda agenda, ICommitteeAgenda committees, IRecordClosureFeed closures,
     IBillProposals proposals, IProposalSupporters supporters, IMpResponseFeed responses, IMpDirectory mps, IMpLinks links,
-    IOrganisationDirectory organisations, IPublicProfiles profiles, IMemberTexts texts, ICommentFeed comments, IBillInitiators initiators, IMpTextFeed mpTexts, IMpTags tags, NewsSeenStore seenNews,
+    IOrganisationDirectory organisations, IPublicProfiles profiles, IMemberTexts texts, ICommentFeed comments, IBillInitiators initiators, IMpTextFeed mpTexts, IMpTags tags, IMemberTags memberTags, NewsSeenStore seenNews,
     TimeProvider clock) : INewsFeed
 {
     private static readonly StringComparer LithuanianOrder = StringComparer.Create(CultureInfo.GetCultureInfo("lt-LT"), false);
@@ -43,6 +43,7 @@ internal sealed class NewsFeed(
         news.AddRange(await MembersAsync(userId, Keys(FollowKinds.Member), since, cancellationToken));
         news.AddRange((await comments.UnderArgumentsOfAsync(userId, since, cancellationToken))
             .Select(c => new NewsItem(NewsKinds.Commented, c.At, c.BillNumber, NewsTarget.Of(NewsTargets.Comment, c.CommentId))));
+        news.AddRange(await MentionsAsync(userId, since, cancellationToken));
         var made = new List<Guid>();
         if (mp is { } speaking)
         {
@@ -163,6 +164,13 @@ internal sealed class NewsFeed(
         });
     }
 
+    /// <summary>The texts that mention the member by their public profile (design 8.36), while others may; the profile says itself who that is.</summary>
+    private async Task<IEnumerable<NewsItem>> MentionsAsync(Guid userId, DateTimeOffset since, CancellationToken ct) =>
+        (await profiles.ForAccountsAsync([userId], ct)).GetValueOrDefault(userId) is { Mentionable: true } own
+            ? (await memberTags.OfProfileAsync(own.ProfileId, since, ct))
+                .Select(t => new NewsItem(NewsKinds.Mentioned, t.PublishedAt, t.BillNumber, NewsTarget.Of(t.Kind == MemberTextKinds.Comment ? NewsTargets.Comment : NewsTargets.Reason, t.TextId)))
+            : [];
+
     /// <summary>The comments under the MP's answers, and the texts that mention the MP or name the MP's proposals.</summary>
     private async Task<IEnumerable<NewsItem>> ToMpAsync(long mp, Guid userId, List<Guid> made, DateTimeOffset since, CancellationToken ct)
     {
@@ -255,7 +263,7 @@ internal static class FeedRules
             .Select(n => IsText(n) && told[n.Target].Proposals is { } named ? n with { Proposals = named } : n);
     }
 
-    private static readonly List<string> Telling = [NewsKinds.Commented, NewsKinds.AnswerCommented, NewsKinds.MpMentioned, NewsKinds.ProposalNamed, NewsKinds.Argument, NewsKinds.Comment];
+    private static readonly List<string> Telling = [NewsKinds.Commented, NewsKinds.AnswerCommented, NewsKinds.Mentioned, NewsKinds.MpMentioned, NewsKinds.ProposalNamed, NewsKinds.Argument, NewsKinds.Comment];
 
     private static bool IsText(NewsItem news) => Telling.Contains(news.Kind);
 

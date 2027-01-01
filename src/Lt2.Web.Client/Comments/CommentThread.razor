@@ -64,7 +64,7 @@
                             }
                         </p>
                         <LongText Text="@c.Text" BubbleClass="bubble bubble--people comment__text" Links="true" Id="@($"{id}-more")" />
-                        <MentionLines Number="@Number" Proposals="c.Proposals" Mps="c.Mps" Id="@($"{id}-about")" />
+                        <MentionLines Number="@Number" Proposals="c.Proposals" Mps="c.Mps" Members="c.Members" Id="@($"{id}-about")" />
                         @* Owner, 2026-11-30: one small line under the bubble, the voice's mark, the time and who agreed: "Sutinka: A, B
                            ir dar 5" by display names only (members without one are counted in "ir dar", never listed as
                            "Lietuva 2.0 dalyvis" again and again); "ir dar 5" opens the full list, oldest agreement first. With
@@ -145,7 +145,7 @@
                                         <p class="field__hint" id="@id-edit-hint">@L["Comments.Hint"]</p>
                                         <TextLeft Id="@($"{id}-edit-left")" Length="_editText.Length" Max="_maxLength" />
                                     </div>
-                                    <MentionPick Id="@($"{id}-edit-mention")" Number="@Number" TextId="@($"{id}-edit-text")" @bind-Proposals="_editProposals" @bind-Mps="_editMps" Disabled="Locked" />
+                                    <MentionPick Id="@($"{id}-edit-mention")" Number="@Number" TextId="@($"{id}-edit-text")" @bind-Proposals="_editProposals" @bind-Mps="_editMps" @bind-Members="_editMembers" Disabled="Locked" />
                                     <div class="row">
                                         <button type="submit" class="btn" id="@id-edit-save" disabled="@(Locked || string.IsNullOrWhiteSpace(_editText))">@L["Comments.Save"]</button>
                                         <button type="button" class="btn btn--plain" disabled="@Locked" @onclick="CancelEditing">@L["Cancel"]</button>
@@ -251,6 +251,7 @@
     /// <summary>The proposal the comment being written is about (design 8.33.7), when its author names one.</summary>
     private IReadOnlyList<NamedProposalResponse> _proposals = [];
     private IReadOnlyList<MentionedMpResponse> _mps = [];
+    private IReadOnlyList<MentionedMemberResponse> _members = [];
     private int? _maxLength;
     private Guid? _reporting;
     private Guid? _deleting;
@@ -396,7 +397,7 @@
 
     /// <summary>Something the person would lose with the row; an empty box that opened by itself is not.</summary>
     private bool HalfWritten =>
-        (_writing && (!string.IsNullOrWhiteSpace(_text) || _proposals.Count + _mps.Count > 0))
+        (_writing && (!string.IsNullOrWhiteSpace(_text) || _proposals.Count + _mps.Count + _members.Count > 0))
         || _thread?.Items.Any(c => c.Id == _editingComment || c.Id == _reporting || c.Id == _moderating) == true;
 
     /// <summary>
@@ -810,7 +811,7 @@
                 <TextLeft Id="@($"comment-left-{Key}")" Length="_text.Length" Max="_maxLength" />
                 <TextLayoutHint Id="@($"comment-layout-{Key}")" />
             </div>
-            <MentionPick Id="@($"comment-mention-{Key}")" Number="@Number" TextId="@($"comment-text-{Key}")" @bind-Proposals="_proposals" @bind-Mps="_mps" Disabled="Locked" />
+            <MentionPick Id="@($"comment-mention-{Key}")" Number="@Number" TextId="@($"comment-text-{Key}")" @bind-Proposals="_proposals" @bind-Mps="_mps" @bind-Members="_members" Disabled="Locked" />
             <div class="row">
                 <button type="submit" class="btn" id="comment-submit-@Key" disabled="@(Locked || string.IsNullOrWhiteSpace(_text))">@L["Comments.Submit"]</button>
                 <button type="button" class="btn btn--plain" disabled="@Locked" @onclick="() => { Cancel(); _focusBox = false; }">@L["Cancel"]</button>
@@ -850,12 +851,13 @@
         _text = "";
         _proposals = [];
         _mps = [];
+        _members = [];
         ClearErrors();
     }
 
     private Task SubmitAsync() => RunAsync(async () =>
     {
-        var request = new CommentRequest { Text = _text, ProposalIds = _proposals.Select(p => p.Id).ToList(), MpSlugs = _mps.Select(m => m.Slug).ToList() };
+        var request = new CommentRequest { Text = _text, ProposalIds = _proposals.Select(p => p.Id).ToList(), MpSlugs = _mps.Select(m => m.Slug).ToList(), ProfileIds = _members.Select(m => m.ProfileId).ToList() };
         var written = await Comments.WriteAsync(Kind, TargetId, request);
         if (!Succeeded(written, "text"))
         {
@@ -900,6 +902,7 @@
     private string _editText = "";
     private IReadOnlyList<NamedProposalResponse> _editProposals = [];
     private IReadOnlyList<MentionedMpResponse> _editMps = [];
+    private IReadOnlyList<MentionedMemberResponse> _editMembers = [];
 
     /// <summary>
     /// "Redaguoti" on one's own comment (design 8.23.3, owner 2026-11-17): only while the server says it may be edited (nobody said
@@ -915,6 +918,7 @@
         _editText = comment.Text;
         _editProposals = comment.Proposals;
         _editMps = comment.Mps;
+        _editMembers = comment.Members;
         _deleting = null;
         _reporting = null;
         ClearErrors();
@@ -926,13 +930,14 @@
         _editText = "";
         _editProposals = [];
         _editMps = [];
+        _editMembers = [];
         ClearErrors();
     }
 
     private Task SaveEditAsync(Guid id) => RunAsync(async () =>
     {
         var named = _editProposals.Count > 0 || Names(id);
-        var saved = await Comments.EditAsync(id, new CommentRequest { Text = _editText, ProposalIds = _editProposals.Select(p => p.Id).ToList(), MpSlugs = _editMps.Select(m => m.Slug).ToList() });
+        var saved = await Comments.EditAsync(id, new CommentRequest { Text = _editText, ProposalIds = _editProposals.Select(p => p.Id).ToList(), MpSlugs = _editMps.Select(m => m.Slug).ToList(), ProfileIds = _editMembers.Select(m => m.ProfileId).ToList() });
         if (!Succeeded(saved, "text"))
         {
             if (saved.Problem?.Code == "comment.reacted")
@@ -948,8 +953,8 @@
         if (_thread is { } shown)
         {
             // Saved: shown so in every row, whether or not the discussion can be read again.
-            var (text, proposals, mps) = (_editText.Trim(), _editProposals, _editMps);
-            _thread = shown with { Items = shown.Items.Select(c => c.Id == id ? c with { Text = text, Proposals = proposals, Mps = mps } : c).ToList() };
+            var (text, proposals, mps, members) = (_editText.Trim(), _editProposals, _editMps, _editMembers);
+            _thread = shown with { Items = shown.Items.Select(c => c.Id == id ? c with { Text = text, Proposals = proposals, Mps = mps, Members = members } : c).ToList() };
             State.Know(_thread);
         }
 

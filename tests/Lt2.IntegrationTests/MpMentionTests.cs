@@ -108,9 +108,9 @@ public sealed class MpMentionTests(DatabaseFixture database) : ApiTest(database)
 
         // On the page, without JavaScript.
         var html = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync($"/seimas/{Bill}?komentaras={comment:N}"));
-        html.ShouldContain($"id=\"reason-about-{reason}-mps\">Paminėta: <a href=\"/seimo-nariai/{uosyte}\">Laima Uosytė</a>, <a href=\"/seimo-nariai/{berzinyte}\">Eglė Beržinytė</a>");
-        html.ShouldContain($"id=\"comment-{comment:N}-about-mps\">Paminėta: <a href=\"/seimo-nariai/{berzinyte}\">");
-        html.ShouldNotContain($"id=\"reason-about-{plain}-mps\"");
+        html.ShouldContain($"id=\"reason-about-{reason}-people\">Paminėta: <a href=\"/seimo-nariai/{uosyte}\">Laima Uosytė</a>, <a href=\"/seimo-nariai/{berzinyte}\">Eglė Beržinytė</a>");
+        html.ShouldContain($"id=\"comment-{comment:N}-about-people\">Paminėta: <a href=\"/seimo-nariai/{berzinyte}\">");
+        html.ShouldNotContain($"id=\"reason-about-{plain}-people\"");
 
         // The author's own copy of their data.
         using var export = JsonDocument.Parse(await author.Client.GetStringAsync(ApiRoutes.Me.Export));

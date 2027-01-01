@@ -117,6 +117,9 @@ public sealed record NamedProposalResponse(Guid Id, string Title, IReadOnlyList<
 /// <summary>An MP an argument or a comment mentions (design 8.36), as the line under the text shows them: a link to the profile.</summary>
 public sealed record MentionedMpResponse(string Slug, string Name);
 
+/// <summary>A member with a public profile whom an argument or a comment mentions (design 8.36): a link to their page.</summary>
+public sealed record MentionedMemberResponse(string ProfileId, string Name);
+
 /// <summary>
 /// An argument. <c>AuthorProfileId</c> is the public profile id of an author who switched "Viešas profilis" on (design 8.25.4):
 /// the name links to <c>/nariai/{id}</c>; null for everyone else.
@@ -134,6 +137,9 @@ public sealed record ReasonResponse(Guid Id, string Side, string Text, string? A
 
     /// <summary>The MPs it mentions (design 8.36).</summary>
     public IReadOnlyList<MentionedMpResponse> Mps { get; init; } = [];
+
+    /// <summary>The members with a public profile it mentions (design 8.36).</summary>
+    public IReadOnlyList<MentionedMemberResponse> Members { get; init; } = [];
 }
 
 /// <summary>The card beside a public profile's name (design 8.25.4): once per person in a bill's answer; no follower number.</summary>
@@ -403,8 +409,11 @@ public sealed record ReasonRequest
     /// <summary>The proposals to the bill it is about (design 8.33.7), up to <see cref="ProposalMentionLimits.PerText"/>; none takes away those an edited argument had.</summary>
     public IReadOnlyList<Guid> ProposalIds { get; init; } = [];
 
-    /// <summary>The MPs it mentions (design 8.36), by their profiles' slugs, up to <see cref="MpMentionLimits.PerText"/>; none takes away those an edited text had.</summary>
+    /// <summary>The MPs it mentions (design 8.36), by their profiles' slugs; none takes away those an edited text had.</summary>
     public IReadOnlyList<string> MpSlugs { get; init; } = [];
+
+    /// <summary>The members it mentions (design 8.36), by the ids of their public profiles; with the MPs up to <see cref="PersonMentionLimits.PerText"/>.</summary>
+    public IReadOnlyList<string> ProfileIds { get; init; } = [];
 }
 
 /// <summary>A report (design 8.3, Digital Services Act notice and action) on a bill's description or an argument.</summary>

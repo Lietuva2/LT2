@@ -63,6 +63,9 @@ public sealed record QueueReasonResponse(
 
     /// <summary>The MPs it mentions (design 8.36).</summary>
     public IReadOnlyList<MentionedMpResponse> Mps { get; init; } = [];
+
+    /// <summary>The members with a public profile it mentions (design 8.36).</summary>
+    public IReadOnlyList<MentionedMemberResponse> Members { get; init; } = [];
 }
 
 /// <summary>

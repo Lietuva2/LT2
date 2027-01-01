@@ -49,6 +49,9 @@ public sealed record MyProfileResponse
 
     public bool SupporterShown { get; init; }
 
+    /// <summary>"Leisti mane paminėti" is ticked (design 8.36): it counts only while the profile is public.</summary>
+    public bool Mentions { get; init; } = true;
+
     /// <summary>The display name is the member's confirmed one (design 6.2): changing it by hand takes its mark away.</summary>
     public bool NameConfirmed { get; init; }
 }
@@ -81,6 +84,9 @@ public sealed record ProfileRequest
     /// <summary>"Rodyti „Rėmėjas“" (design 8.25.10): refused (<c>supporter.none</c>) for a member who has not supported.</summary>
     public bool SupporterShown { get; init; }
 
+    /// <summary>"Leisti mane paminėti" (design 8.36): others may mention the member while the profile is public. Unticked, no text shows that it did.</summary>
+    public bool Mentions { get; init; } = true;
+
     /// <summary>
     /// What the form was filled with when it was opened (design 8.28.5): a part sent as it was then was not touched, and stays as it is
     /// now, whatever it became meanwhile. Null: every part is meant as sent.
@@ -92,7 +98,10 @@ public sealed record ProfileRequest
 /// The "Profilis" form's parts as its page opened with them. A typed name replaces a confirmed one only when
 /// <c>NameConfirmed</c> and <c>DisplayName</c> say that the page knew of it, and so asked first; otherwise <c>name.confirmed</c>.
 /// </summary>
-public sealed record ProfileFormStart(string? DisplayName, bool NameConfirmed, string? About, bool Public, string? Party, bool PartyPublic, bool SupporterShown);
+public sealed record ProfileFormStart(string? DisplayName, bool NameConfirmed, string? About, bool Public, string? Party, bool PartyPublic, bool SupporterShown)
+{
+    public bool Mentions { get; init; } = true;
+}
 
 /// <summary>
 /// A member's public page (design 8.25.2): the display name, "Apie mane" and the number of followers; <c>Party</c> only while
@@ -137,7 +146,7 @@ public static class ProfileLimits
     /// The version of the "Viešas profilis" consent text the form shows (<c>UiText</c> <c>PublicProfile.Consent</c>); the same as
     /// <c>PublicProfileConsent.TextVersion</c> in SharedKernel (a unit test). A new wording gets a new version in both.
     /// </summary>
-    public const string ConsentVersion = "2026-12-30";
+    public const string ConsentVersion = "2027-01-01";
 
     /// <summary>The texts a member's page shows at first (design 8.25.2).</summary>
     public const int Page = 10;

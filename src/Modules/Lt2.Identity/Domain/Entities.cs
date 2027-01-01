@@ -72,6 +72,9 @@ internal sealed class Profile
     /// <summary>The member ticked "Rodyti „Rėmėjas“" (design 8.25.10): the public profile says so while it is public.</summary>
     public bool SupporterShown { get; set; }
 
+    /// <summary>The member unticked "Leisti mane paminėti" (design 8.36): others' texts cannot mention them, and those that did show it no more.</summary>
+    public bool MentionsOff { get; set; }
+
     /// <summary>The id of <c>/nariai/{id}</c> while the public profile is on (design 8.25.1); null while it is off.</summary>
     public string? PublicProfileId { get; set; }
 

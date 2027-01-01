@@ -92,7 +92,10 @@ internal sealed class ProfileHandlers(
             partyBefore is not null && isPublic && await PartySupportHandlers.ShownAsync(db, userId, cancellationToken),
             profile.SupporterSince is not null,
             profile.SupporterShown,
-            profile.NameConfirmed);
+            profile.NameConfirmed)
+        {
+            Mentions = !profile.MentionsOff,
+        };
         if (ProfileFormRules.Check(before, form, facts) is { Count: > 0 } refusals)
         {
             return Error.All(refusals);
@@ -159,6 +162,14 @@ internal sealed class ProfileHandlers(
             profile.SupporterShown = form.SupporterShown;
             await db.SaveChangesAsync(cancellationToken);
             await events.RecordAsync(dbTransaction, form.SupporterShown ? "profile.supporter-on" : "profile.supporter-off", userId, actor, null, null, cancellationToken);
+        }
+
+        // "Leisti mane paminėti" (design 8.36): a plain choice within the profile's consent; audited that it changed.
+        if (changes.Mentions)
+        {
+            profile.MentionsOff = !form.Mentions;
+            await db.SaveChangesAsync(cancellationToken);
+            await events.RecordAsync(dbTransaction, form.Mentions ? "profile.mentions-on" : "profile.mentions-off", userId, actor, null, null, cancellationToken);
         }
 
         await db.SaveChangesAsync(cancellationToken);
@@ -301,6 +312,9 @@ internal sealed class ProfileHandlers(
             shown,
             profile.SupporterSince is not null,
             profile.SupporterShown,
-            profile.NameConfirmed && await settings.ConfirmedNamesAsync(cancellationToken));
+            profile.NameConfirmed && await settings.ConfirmedNamesAsync(cancellationToken))
+        {
+            Mentions = !profile.MentionsOff,
+        };
     }
 }

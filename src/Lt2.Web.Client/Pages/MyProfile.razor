@@ -88,6 +88,18 @@
                         <FieldError Errors="Errors" Field="public" For="profile-public-switch" />
                     </div>
 
+                    @if (_public)
+                    {
+                        @* Design 8.36: part of what the profile's consent says; unticked, nobody can mention the member. *@
+                        <div class="field">
+                            <label class="check">
+                                <input type="checkbox" id="profile-mentions" @bind="_mentions" disabled="@Locked" aria-describedby="profile-mentions-hint" />
+                                <span>@L["PublicProfile.Mentions"]</span>
+                            </label>
+                            <p class="field__hint" id="profile-mentions-hint">@L["PublicProfile.MentionsHint"]</p>
+                        </div>
+                    }
+
                     @if (mine.Supporter)
                     {
                         @* Design 8.25.10: offered once money came in against one of the member's pledges; shown only while public. *@
@@ -225,6 +237,7 @@
     private bool _partyConsent;
     private bool _show;
     private bool _supporter;
+    private bool _mentions = true;
     private bool _mpAccount;
     private bool _afterRegistration;
     private bool _readConsent;
@@ -282,6 +295,7 @@
         _partyConsent = false;
         _show = mine?.PartyPublic ?? false;
         _supporter = mine?.SupporterShown ?? false;
+        _mentions = mine?.Mentions ?? true;
     }
 
     /// <summary>The state read again while the form is being filled: a part nobody touched shows what holds now, the rest stays as typed.</summary>
@@ -291,6 +305,7 @@
         _about = (_about ?? "") == (was.About ?? "") ? now.About : _about;
         _public = _public == was.ProfileId is not null ? now.ProfileId is not null : _public;
         _supporter = _supporter == was.SupporterShown ? now.SupporterShown : _supporter;
+        _mentions = _mentions == was.Mentions ? now.Mentions : _mentions;
 
         // The box goes with its party (design 8.25.9): one party shown elsewhere never ticks it beside another chosen here.
         var boxUntouched = _show == was.PartyPublic;
@@ -358,7 +373,8 @@
             PartyPublic = show,
             PartyPublicConsentVersion = show ? PartyPublicLimits.ConsentVersion : null,
             SupporterShown = was.Supporter && _supporter,
-            Start = new ProfileFormStart(was.DisplayName, was.NameConfirmed, was.About, was.ProfileId is not null, was.Party, was.PartyPublic, was.SupporterShown),
+            Mentions = _mentions,
+            Start = new ProfileFormStart(was.DisplayName, was.NameConfirmed, was.About, was.ProfileId is not null, was.Party, was.PartyPublic, was.SupporterShown) { Mentions = was.Mentions },
         };
 
         var saved = await Profiles.SaveAsync(request);

@@ -55,6 +55,12 @@ public interface IAppealsApi
     /// <summary>Public: one published argument and its bill (a link to it, <c>?argumentas=</c>); 404 <c>reason.not-found</c> for any other.</summary>
     Task<ApiResult<ReasonOnBillResponse>> GetReasonAsync(Guid reasonId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Design 8.36: the members the caller's text about the bill may mention: without <paramref name="words"/> those who wrote on it, the
+    /// latest first; with them, those whose names begin with the words, from <see cref="PersonMentionLimits.SearchFrom"/> letters on.
+    /// </summary>
+    Task<ApiResult<BillPeopleResponse>> GetPeopleAsync(string number, string? words = null, CancellationToken cancellationToken = default);
+
     /// <summary>The caller's own side, marks and arguments on this bill.</summary>
     Task<ApiResult<MyBillRecordResponse>> GetMineAsync(string number, CancellationToken cancellationToken = default);
 

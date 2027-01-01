@@ -13,7 +13,15 @@ internal sealed class PublicProfileDirectory(NpgsqlDataSource dataSource) : IPub
 {
     // Design 8.25.10: "Rėmėjas" only for a member who has supported and ticked it.
     private const string Columns =
-        "p.user_id, p.public_profile_id, p.display_name, p.about, p.about_hidden_at, p.public_since, (p.supporter_shown AND p.supporter_since IS NOT NULL), p.name_confirmed";
+        "p.user_id, p.public_profile_id, p.display_name, p.about, p.about_hidden_at, p.public_since, (p.supporter_shown AND p.supporter_since IS NOT NULL), p.name_confirmed, " + Mentionable;
+
+    /// <summary>Design 8.36: not switched off, under a consent whose text says that others may mention the person (the versions are dates).</summary>
+    private const string Mentionable =
+        $"""
+        (NOT p.mentions_off AND EXISTS (
+            SELECT 1 FROM identity.consent c
+            WHERE c.user_id = p.user_id AND c.kind = '{PublicProfileConsent.Kind}' AND c.withdrawn_at IS NULL AND c.text_version COLLATE "C" >= '{PublicProfileConsent.MentionsSince}'))
+        """;
 
     public async Task<IReadOnlyDictionary<Guid, PublicProfileFacts>> ForAccountsAsync(IReadOnlyCollection<Guid> userIds, CancellationToken cancellationToken)
     {
@@ -56,6 +64,33 @@ internal sealed class PublicProfileDirectory(NpgsqlDataSource dataSource) : IPub
         }
 
         return result;
+    }
+
+    public async Task<IReadOnlyList<PublicProfileFacts>> MentionableByNameAsync(IReadOnlyCollection<string> words, int take, CancellationToken cancellationToken)
+    {
+        var found = new List<PublicProfileFacts>();
+        if (words.Count == 0)
+        {
+            return found;
+        }
+
+        // The words are letters and digits only (PlainLetters.Words), so none is a pattern.
+        await using var command = dataSource.CreateCommand(
+            $"""
+            SELECT {Columns} FROM identity.profile p
+            WHERE p.public_profile_id IS NOT NULL AND p.display_name IS NOT NULL AND p.locked_at IS NULL AND {Mentionable}
+              AND ' ' || regexp_replace(translate(lower(p.display_name), 'ąčęėįšųūžĄČĘĖĮŠŲŪŽ', 'aceeisuuzaceeisuuz'), '[^[:alnum:]]+', ' ', 'g') LIKE ALL (@words)
+            ORDER BY p.display_name, p.public_profile_id LIMIT @take
+            """);
+        command.Parameters.AddWithValue("words", words.Select(w => $"% {w}%").ToArray());
+        command.Parameters.AddWithValue("take", take);
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken);
+        while (await reader.ReadAsync(cancellationToken))
+        {
+            found.Add(Read(reader));
+        }
+
+        return found;
     }
 
     public async Task<(ProfileIdState State, PublicProfileFacts? Profile)> FindAsync(string profileId, CancellationToken cancellationToken)
@@ -113,7 +148,10 @@ internal sealed class PublicProfileDirectory(NpgsqlDataSource dataSource) : IPub
             ProfileRules.ShownAbout(reader.IsDBNull(3) ? null : reader.GetString(3), reader.IsDBNull(4) ? null : reader.GetFieldValue<DateTimeOffset>(4)),
             reader.GetFieldValue<DateTimeOffset>(5),
             reader.GetBoolean(6),
-            reader.GetBoolean(7));
+            reader.GetBoolean(7))
+        {
+            Mentionable = reader.GetBoolean(8),
+        };
 }
 
 /// <summary><see cref="IMemberProfiles"/>: the person's own form and the moderators' side, in one place for the host.</summary>

@@ -837,13 +837,17 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - An MP's news are also about their proposals and the bills they initiated, not only their answers (8.35.1, 2027-01-01).
 - Which news a person has seen is kept for 30 days, seen being what stood on the screen; the unseen stand out in the feed and are what the emails list (8.35.4, 2027-01-01).
 
-## 8.36 Mentioning MPs
+## 8.36 Mentioning people
 
 - An argument or a comment can mention MPs, the bill's initiators first in the list, then the others; the mentioned MP finds the text in
   their own news (2027-01-01). The designer's choices as built, for the owner to review: one list with the proposals, the MPs first; five MPs a text at most;
   only sitting MPs; "@" writes the name as plain words, "Paminėta: …" standing under the text; no email or phone notification for a mention.
 - MPs' emails have one line with only the numbers of such texts (2027-01-01). The designer's choices as built: the summaries alone carry it, counted since that
   recipient's previous one; two numbers (mentioning the MP; about their bills and proposals); never in the public copy.
+- Anyone with a public profile can be mentioned too (2027-01-01), within limits he chose with it: those who wrote on the bill first, others found by
+  typing their name, no list of profiles to read through; a box of the person's own to refuse it; no email or phone notification; a sentence
+  in the public profile's consent, and nobody who agreed to an earlier text is mentioned until they accept this one. Built so, for review: three letters to search
+  by, ten found at a time, five people a text with the MPs.
 
 ## 9. Hosting
 

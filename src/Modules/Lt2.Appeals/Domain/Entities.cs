@@ -323,12 +323,14 @@ internal sealed class Position
     public DateTimeOffset MemberSince { get; set; }
 }
 
-/// <summary>An argument or a comment, which may mention proposals to its bill (design 8.33.7) and MPs (design 8.36).</summary>
+/// <summary>An argument or a comment, which may mention proposals to its bill (design 8.33.7), MPs and members with a public profile (design 8.36).</summary>
 internal interface IMentioningText
 {
     Guid[] ProposalIds { get; }
 
     long[] MpIds { get; }
+
+    string[] ProfileIds { get; }
 }
 
 /// <summary><c>appeals.reason</c>: a public argument for one side ("argumentas", design 5.3).</summary>
@@ -349,6 +351,12 @@ internal sealed class Reason : IMentioningText
 
     /// <summary>The MPs it mentions (design 8.36), by the Seimas person number, in the order its author chose them.</summary>
     public long[] MpIds { get; set; } = [];
+
+    /// <summary>
+    /// The members it mentions (design 8.36), by the public profile's id, in the order its author chose them. The id is retired when the
+    /// profile is switched off or the account deleted, so nothing here leads to the person any more.
+    /// </summary>
+    public string[] ProfileIds { get; set; } = [];
 
     /// <summary>See <see cref="ReasonStatuses"/>.</summary>
     public string Status { get; set; } = ReasonStatuses.Published;
