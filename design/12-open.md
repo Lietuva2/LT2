@@ -271,7 +271,7 @@ the site and the first notification work (owner, 2026-12-27).
 12. The unseen have the tag "Neskaityta", since every heading is bold already. If no: another look.
 13. What was seen is left out of phone notifications too, and of "Iš karto". If no: out of the gathered emails alone.
 14. Votes, planned days and proposals are seen in "Naujienos" alone; opening the bill's page leaves their marks. If no: opening it ends them.
-15. "Rodyti tik neskaitytas" is offered only while something is marked "Neskaityta". If no: always.
+15. "Rodyti tik neskaitytas" stands over the news also when nothing is unread, and then says so. If no: only while something is marked.
 
 **8.25 Public profiles.**
 - 8.25.1: "Apie mane" only with a public profile, one switch and one explanation (built so). Or: "Apie mane" shown in a

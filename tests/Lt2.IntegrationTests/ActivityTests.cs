@@ -162,7 +162,7 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
         (await KeptAsync()).ShouldBe(0);
     }
 
-    /// <summary>Design 8.35.4: "Rodyti tik neskaitytas" keeps what has the mark, all of it open, and what is seen meanwhile until the next visit.</summary>
+    /// <summary>Design 8.35.4: "Rodyti tik neskaitytas" leaves what has the mark, all of it open. What was seen goes with the next press or refresh, and stays only under "Rodyti daugiau".</summary>
     [Fact]
     public async Task Only_the_new_news_can_be_shown()
     {
@@ -179,18 +179,21 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
 
         var html = await PageAsync(member, News);
         html.ShouldContain("aria-checked=\"false\"");
-        var visit = VisitIn().Match(html).Groups[1].Value;
-        html = await PageAsync(member, News + "?naujos=taip&nuo=" + visit);
+        html.ShouldNotContain("name=\"nuo\"", Case.Sensitive, "a press of the filter is a new visit");
+        var visit = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        html = await PageAsync(member, News + "?naujos=taip");
         html.ShouldContain("aria-checked=\"true\"");
         Entries(html, "news-").ShouldBe([$"news-voted-{Considered}"]);
 
         await SeeAsync(member, Unseen(html));
-        Entries(await PageAsync(member, News + "?naujos=taip&nuo=" + visit), "news-").ShouldBe([$"news-voted-{Considered}"], "seen during this visit");
+        Entries(await PageAsync(member, News + FormattableString.Invariant($"?rodyti=30&naujos=taip&nuo={visit}")), "news-").ShouldBe([$"news-voted-{Considered}"], "\"Rodyti daugiau\" continues the visit");
         html = await PageAsync(member, News + "?naujos=taip");
         Entries(html, "news-").ShouldBeEmpty();
         html.ShouldContain("Neskaitytų naujienų nėra.");
         html.ShouldContain("id=\"only-new\"");
-        (await PageAsync(member, News + "?nuo=ne-laikas")).ShouldNotContain("id=\"only-new\"");
+        html = await PageAsync(member, News + "?nuo=ne-laikas");
+        html.ShouldContain("aria-checked=\"false\"", Case.Sensitive, "the filter can be put back when nothing is unread");
+        html.ShouldNotContain("tag--new");
     }
 
     /// <summary>Design 8.35.4: one "Neskaityta" for the news and the bill's page, whether the person follows the bill or not.</summary>
@@ -240,9 +243,6 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
             await mp.Browser.DeleteAccountAsync();
         }
     }
-
-    [GeneratedRegex("name=\"nuo\" value=\"([0-9]+)\"")]
-    private static partial Regex VisitIn();
 
     /// <summary>Design 8.35.4: every kind of news has one code on the page and in the emails.</summary>
     [Fact]

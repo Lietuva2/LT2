@@ -13,11 +13,11 @@
     <NeedsScript />
     @if (_view is { } view)
     {
-        @if (view.AnyNew || view.OnlyNew)
+        @if (view.Marks && (view.OnlyNew || view.Bills.Count > 0))
         {
-            @* As on the bill's page (design 8.11.8), but the server keeps the news: the unseen may stand beyond the first bills. A button, so a press is enough. *@
+            @* As on the bill's page (design 8.11.8), but the server keeps the news: the unseen may stand beyond the first bills. A button, so a press is enough.
+               Each press is a new visit: what has been seen by then is gone. *@
             <form class="only-new" method="get" action="@AccountScreens.Activity" data-enhance id="only-new-row">
-                <input type="hidden" name="nuo" value="@Visit(view)" />
                 @if (!view.OnlyNew)
                 {
                     <input type="hidden" name="naujos" value="taip" />
@@ -56,7 +56,10 @@
     [SupplyParameterFromQuery(Name = "naujos")]
     public string? OnlyNewFlag { get; set; }
 
-    /// <summary>When the visit began, in Unix milliseconds: the page's own links say it, so that what was seen meanwhile neither loses its mark nor goes from the list.</summary>
+    /// <summary>
+    /// When the visit began, in Unix milliseconds: "Rodyti daugiau" says it, so that what was seen meanwhile neither loses its mark nor goes from the
+    /// list the person is in. js/lt2-seen.js takes it out of the address, so the page read again is a new visit.
+    /// </summary>
     [SupplyParameterFromQuery(Name = "nuo")]
     public string? Since { get; set; }
 
