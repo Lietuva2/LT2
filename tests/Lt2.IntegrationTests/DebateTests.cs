@@ -296,10 +296,9 @@ public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), I
 
             var page = await PageAsync(visitor, $"/seimas/balsavimai/{Vote}");
             var section = Section(page, "debate-presenter");
-            section.ShouldContain("Seimo Pirmininko pavaduotoja");
+            section.ShouldContain($"{faction} · Seimo Pirmininko pavaduotoja");
             section.ShouldContain($"href=\"/p/{card.Mp!.Slug}\"");
-            section.ShouldContain(faction);
-            Section(page, "debate-for").ShouldContain("Atsakė · Seimo Pirmininko pavaduotoja");
+            Section(page, "debate-for").ShouldContain($"{faction} · Seimo Pirmininko pavaduotoja");
 
             // Someone who became an MP only later is not that day's MP.
             await ListAsAsync("Aurelija Kadagytė", null);
