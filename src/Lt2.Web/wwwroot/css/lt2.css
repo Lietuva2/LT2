@@ -502,6 +502,10 @@ lt2-logo-spin > svg { display: block; width: 100%; height: auto; }
 /* A tag that is a link keeps the tag's look: no link colour or underline until it is pointed at. */
 a.tag { text-decoration: none; }
 a.tag:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
+/* What a bill is about, under its title in a list (design 8.13.5): "#" says it is a link. */
+.hashtags { display: flex; flex-wrap: wrap; column-gap: var(--sp-3); }
+.hashtags a { padding-block: 0.125rem; color: inherit; text-decoration: none; }
+.hashtags a:hover { text-decoration: underline; }
 .tag--people { background: var(--leaf-tint); color: var(--leaf-ink); }
 .tag--brand { background: var(--brand-tint); color: var(--link); }
 .tag--ink { background: var(--ink); color: var(--sheet); }
@@ -1820,13 +1824,14 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
   .tl-item > .mine, .tl-item > :is(.mine, .mine-tag) ~ .tl-item__side { grid-column: auto; grid-row: auto; }
   .tl-item__side { max-width: 26rem; }
 }
-/* Two lists side by side (.lists--two: the front page, design 8.7; a bill's votes and summaries, 8.12.1; owner, 2026-12-29). In
+/* Two lists side by side (.lists--two: the front page, design 8.7; a bill's votes beside its summaries and similar bills, 8.12.1; owner, 2026-12-29). In
    half the width a day's head is the band above its rows and a row is one column, as on a narrow screen, but the numbers under
    the title stand beside each other ("Seimas" and "Dalyviai"; the bill's numbers and the sides to take), one under the other where a
    column has no room for two. While one of the front page's lists has no day (a recess) the other keeps the whole width. */
 @media (min-width: 54.01rem) {
   .lists--two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-5); align-items: start; }
-  .lists--two > .sheet {
+  .lists--two > .lists { gap: var(--sp-5); }
+  .lists--two > .sheet, .lists--two > .lists > .sheet {
     --list-head: calc(0.98 * var(--fs-4) + 2 * var(--sp-3) + 1px);
     --list-wrap: calc(0.98 * var(--fs-4) + 1.5 * var(--fs-2) + var(--sp-3));
   }

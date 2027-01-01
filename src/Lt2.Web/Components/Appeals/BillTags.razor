@@ -1,11 +1,14 @@
 @* Design 8.13.5: what a bill is about, each tag with the search for the bills that have it, whether "Aktualus" or not. *@
 @foreach (var tag in Tags)
 {
-    <a class="tag" href="@Href(tag)">#@tag</a>@(" ")
+    <a class="@(Quiet ? null : "tag")" href="@Href(tag)">#@tag</a>@(" ")
 }
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<string> Tags { get; set; } = [];
+
+    /// <summary>As words, not chips: under a title in a list, where the chips say the bill's stage and day.</summary>
+    [Parameter] public bool Quiet { get; set; }
 
     public static string Href(string tag) => "/projektai?aktualus=visi&q=" + Uri.EscapeDataString("#" + tag);
 }

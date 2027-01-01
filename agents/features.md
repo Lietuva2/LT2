@@ -1164,7 +1164,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   `IBillTextSource.ReadNoteAsync` gives the explanatory note (`AuthorKeywords` finds the authors' keywords in it) and the bill's "Susijęs projektas" list (`related_bills`, a package).
   `TagRules` holds a tag's form, its key (folded) and the answer's reading. `BillTags` is the module's one reading of them, the "#" search (called by `BillCards.SearchAsync`) and
   `ITagModeration`, under `AdvisoryLocks.TagsAsync`; renames in `appeals.tag_rename`. The page `Components/Appeals/TagsStaff.razor` (`/moderavimas/zymos`, `#bill-tags-form`, `#tag-rename-form`, `#tag-remove-form`) is forms alone over
-  `Services/TagStaff.cs`, no endpoint (an exception in `ModuleBoundaryTests`). `Components/Appeals/BillTags.razor` shows tags as links (`#bill-tags` on the bill's page).
+  `Services/TagStaff.cs`, no endpoint (an exception in `ModuleBoundaryTests`). `Components/Appeals/BillTags.razor` shows tags as links (`#bill-tags` on the bill's page; `Quiet`, as words, `#tags-{number}` on the rows of `/projektai`, from `BillListItemResponse.Tags`).
   The likeness is the pure `SimilarBillRules`; `Application/SimilarBills` (port `ISimilarBills`) keeps the tagged bills a minute (a test removes `SimilarBills.CacheKey`) with the committees from Parliament's
   `IBillCommittees`. The bill's page: `AppealsReads.SimilarAsync`, `GET /bills/{number}/similar`, `#similar-bills`. The feed: `NewsPage.Similar`, `#similar-feed`.
   Tests: `TagRuleTests`, `SimilarBillRuleTests` (unit), `BillTagTests`, `DescriptionSummaryTests` (integration).

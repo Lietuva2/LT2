@@ -133,6 +133,10 @@
                     }
                 </Tags>
                 <Details>
+                    @if (item.Tags.Count > 0)
+                    {
+                        <span class="hashtags small" id="tags-@item.Bill.Number"><BillTags Tags="item.Tags" Quiet="true" /></span>
+                    }
                     @if (Sort == "naujausia" && item.LastActivityAt is { } last)
                     {
                         @* Owner, 2026-11-17: in this order each row says when the bill last saw activity. *@

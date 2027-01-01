@@ -321,6 +321,9 @@ public sealed record BillListItemResponse(
     /// <summary>Whether the bill is marked "Aktualus", which its row shows (design 8.13.4); left out when it is not.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool BroadInterest { get; init; }
+
+    /// <summary>What the bill is about, which its row shows (design 8.13.5); none while it has no description or is not tagged.</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
 }
 
 /// <summary>

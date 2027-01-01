@@ -124,7 +124,9 @@ public sealed partial class BillTagTests(DatabaseFixture database) : ApiTest(dat
         (await FoundAsync(visitor, "#mokesčiai #rinkliavos")).ShouldBe([Second]);
         (await FoundAsync(visitor, "#mokesčiai " + First)).ShouldBe([First], "with other words");
         (await FoundAsync(visitor, "#nėra")).ShouldBeEmpty();
-        (await PageAsync(visitor, "/projektai?aktualus=visi&q=%23rinkliavos")).ShouldContain($"id=\"bill-{Second}\"");
+        var list = await PageAsync(visitor, "/projektai?aktualus=visi&q=%23rinkliavos");
+        list.ShouldContain($"id=\"bill-{Second}\"");
+        list.ShouldContain($"id=\"tags-{Second}\"", customMessage: "the row says what the bill is about");
     }
 
     [Fact]

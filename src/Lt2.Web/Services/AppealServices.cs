@@ -59,6 +59,7 @@ internal static class AppealMapping
         p.Items.Select(i => new BillListItemResponse(i.Id, new BillRefResponse(i.Bill.Number, i.Bill.Title, i.PlainTitle), i.Status, Map(i.Counts), Map(i.Threshold), Map(i.Planned), i.Arguments, i.LastActivityAt)
         {
             BroadInterest = i.BroadInterest,
+            Tags = i.Tags,
             End = i.End is { } end ? new BillEndResponse(end.Reason, end.Day) : null,
         }).ToList(),
         p.Total,

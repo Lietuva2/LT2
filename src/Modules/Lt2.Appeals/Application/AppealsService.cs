@@ -75,6 +75,7 @@ internal sealed class AppealsService(
                     state.Threshold, null, state.Arguments, PlainTitle: a.PlainTitle, BroadInterest: AppealReads.BroadInterestOf(a) is not null)
                 {
                     End = ends.GetValueOrDefault(a.BillNumber),
+                    Tags = BillTags.Of(a),
                 };
             }).ToList();
 
@@ -119,7 +120,10 @@ internal sealed class AppealsService(
         var page = ordered.Skip(Math.Min(offset, ordered.Count)).Take(size)
             .Select(r => new BillListItem(
                 r.Record?.Id, r.Bill, BillRecordStatuses.Open, r.State.Counts, r.State.Threshold, r.Planned, r.State.Arguments,
-                r.Record?.LastActivityAt, r.Record?.PlainTitle, r.Record is { } marks && AppealReads.BroadInterestOf(marks) is not null))
+                r.Record?.LastActivityAt, r.Record?.PlainTitle, r.Record is { } marks && AppealReads.BroadInterestOf(marks) is not null)
+            {
+                Tags = r.Record is { } tagged ? BillTags.Of(tagged) : [],
+            })
             .ToList();
 
         // The same search's count in the closed tab, counted in the database.

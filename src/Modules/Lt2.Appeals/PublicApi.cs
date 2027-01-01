@@ -210,6 +210,9 @@ public sealed record BillListItem(
 {
     /// <summary>How the Seimas finished the bill and on which day, on the closed tab; null on an open one.</summary>
     public BillEnd? End { get; init; }
+
+    /// <summary>What the bill is about (design 8.13.5), as its page shows it.</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
 }
 
 /// <summary>
