@@ -406,62 +406,73 @@ public sealed class RecordReasonsTests : BunitContext
     }
 
     /// <summary>
-    /// Design 8.33.7: whoever writes may mention proposals to the bill: one quiet button, only on a bill with described proposals, that
-    /// reads them when pressed and lists them with who made them; the text then says which. Whoever does not press it sends none.
+    /// Design 8.33.7, 8.36: whoever writes may mention MPs and proposals to the bill: one quiet button that reads them when pressed and
+    /// lists the MPs, the initiators first, then the proposals with who made them; the text then says which. Without described
+    /// proposals it offers the MPs alone. Whoever does not press it sends none.
     /// </summary>
     [Fact]
-    public void Writing_an_argument_may_mention_proposals_to_the_bill()
+    public void Writing_an_argument_may_mention_mps_and_proposals_to_the_bill()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
         var named = 0;
         var (open, decided) = OfferProposals(() => named++, offer: false);
         var reasons = Render<RecordReasons>(p => p.Add(c => c.Number, Bill));
         reasons.Find("#add-reason").Click();
-        reasons.FindAll("#reason-proposal-open").ShouldBeEmpty("no described proposals on the bill");
+        reasons.Find("#reason-mention-open").TextContent.ShouldBe("Paminėti Seimo narį", "no described proposals on the bill");
         reasons.Find("#write-reason button[type=button].btn--plain").Click();
 
         Services.GetRequiredService<MyBillState>().OfferProposals(Bill, any: true);
         reasons.Find("#add-reason").Click();
         _parliament.Calls.ShouldBeEmpty("nothing is read until it is asked for");
-        reasons.Find("#reason-proposal-open").TextContent.ShouldBe("Paminėti pasiūlymą");
-        reasons.Find("#reason-proposal-open").Click();
+        reasons.Find("#reason-mention-open").TextContent.ShouldBe("Paminėti Seimo narį arba pasiūlymą");
+        reasons.Find("#reason-mention-open").Click();
         reasons.WaitForAssertion(() => Options().ShouldBe(
-            ["Mažesnis tarifas|Ona Jonaitienė, Jonas Petraitis · 2026-11-10", "Didesnė riba|Pavyzdinė asociacija · 2026-11-10"], "the described ones, with who made them"));
-        reasons.FindAll("#reason-proposal-list [role=group]").Select(g => g.GetAttribute("aria-label")).ShouldBe(["Svarstomi", "Nebesvarstomi"]);
+            ["Ona Jonaitienė|Pilietinės sąjungos frakcija", "Jonas Petraitis", "Mažesnis tarifas|Ona Jonaitienė, Jonas Petraitis · 2026-11-10", "Didesnė riba|Pavyzdinė asociacija · 2026-11-10"],
+            "the initiator first; the described proposals, with who made them"));
+        reasons.FindAll("#reason-mention-list [role=group]").Select(g => g.GetAttribute("aria-label")).ShouldBe(["Projekto iniciatoriai", "Kiti Seimo nariai", "Svarstomi pasiūlymai", "Nebesvarstomi pasiūlymai"]);
 
         // By a word of the title or a maker's name, without the Lithuanian marks; Enter takes the marked one.
-        reasons.Find("#reason-proposal-search").Input("xyz");
-        reasons.FindAll("#reason-proposal-list").ShouldBeEmpty();
-        reasons.Find("#reason-proposal-found").TextContent.ShouldBe("Tokio pasiūlymo nėra.");
-        reasons.Find("#reason-proposal-search").Input("jonait");
+        reasons.Find("#reason-mention-search").Input("xyz");
+        reasons.FindAll("#reason-mention-list").ShouldBeEmpty();
+        reasons.Find("#reason-mention-found").TextContent.ShouldBe("Nieko nerasta.");
+        reasons.Find("#reason-mention-search").Input("tarif jonait");
         Options().ShouldBe(["Mažesnis tarifas|Ona Jonaitienė, Jonas Petraitis · 2026-11-10"]);
-        reasons.Find("#reason-proposal-search").KeyDown("Enter");
+        reasons.Find("#reason-mention-search").KeyDown("Enter");
         reasons.WaitForAssertion(() => Chosen().ShouldBe(["„Mažesnis tarifas“ (Ona Jonaitienė ir dar 1)"]));
-        reasons.FindAll("#reason-proposal-search").ShouldBeEmpty("chosen: the search closes");
+        reasons.FindAll("#reason-mention-search").ShouldBeEmpty("chosen: the search closes");
 
         // Another one: those chosen are left out of the list.
-        reasons.Find("#reason-proposal-open").TextContent.ShouldBe("Paminėti dar vieną pasiūlymą");
-        reasons.Find("#reason-proposal-open").Click();
-        Options().ShouldBe(["Didesnė riba|Pavyzdinė asociacija · 2026-11-10"]);
-        reasons.Find("#reason-proposal-list [role=option]").Click();
-        Chosen().Count.ShouldBe(2);
+        reasons.Find("#reason-mention-open").TextContent.ShouldBe("Paminėti dar");
+        reasons.Find("#reason-mention-open").Click();
+        Options().ShouldBe(["Ona Jonaitienė|Pilietinės sąjungos frakcija", "Jonas Petraitis", "Didesnė riba|Pavyzdinė asociacija · 2026-11-10"]);
+        reasons.Find($"#reason-mention-option-{decided}").Click();
+        reasons.FindAll("#reason-mention-seen").ShouldBeEmpty("no MP is mentioned yet");
+        reasons.Find("#reason-mention-open").Click();
+        reasons.Find("#reason-mention-search").Input("petrait");
+        reasons.Find("#reason-mention-search").KeyDown("Enter");
+        Chosen().ShouldBe(["Jonas Petraitis", "„Mažesnis tarifas“ (Ona Jonaitienė ir dar 1)", "„Didesnė riba“ (Pavyzdinė asociacija)"]);
+        reasons.Find("#reason-mention-seen").TextContent.ShouldContain("savo naujienose");
 
         reasons.Find("#reason-side-for").Change(true);
-        Sent(reasons).ProposalIds.ShouldBe([open, decided]);
+        var sent = Sent(reasons);
+        sent.ProposalIds.ShouldBe([open, decided]);
+        sent.MpSlugs.ShouldBe(["jonas-petraitis"]);
         named.ShouldBe(1, "the proposals' own list follows");
 
         reasons.Find("#add-reason").Click();
         reasons.Find("#reason-side-for").Change(true);
-        reasons.FindAll("#reason-proposal-chosen").ShouldBeEmpty("a new text starts without any");
-        Sent(reasons).ProposalIds.ShouldBeEmpty();
+        reasons.FindAll("#reason-mention-chosen").ShouldBeEmpty("a new text starts without any");
+        sent = Sent(reasons);
+        sent.ProposalIds.ShouldBeEmpty();
+        sent.MpSlugs.ShouldBeEmpty();
         named.ShouldBe(1);
 
-        List<string> Options() => reasons.FindAll("#reason-proposal-list [role=option]").Select(o => string.Join('|', o.Children.Select(c => c.TextContent.Trim()))).ToList();
-        List<string> Chosen() => reasons.FindAll("#reason-proposal-chosen li").Select(l => l.ChildNodes[0].TextContent.Trim()).ToList();
+        List<string> Options() => reasons.FindAll("#reason-mention-list [role=option]").Select(o => string.Join('|', o.Children.Select(c => c.TextContent.Trim()))).ToList();
+        List<string> Chosen() => reasons.FindAll("#reason-mention-chosen li").Select(l => l.ChildNodes[0].TextContent.Trim()).ToList();
     }
 
     /// <summary>
-    /// Owner, 2026-12-23: "@" in the text lists the proposals that the words after it mean (js/lt2-mention.js tells them); the one
+    /// Owner, 2026-12-23, 2027-01-01: "@" in the text lists the MPs and the proposals that the words after it mean (js/lt2-mention.js tells them); the one
     /// chosen by the keys is written into the text by its title and mentioned; "Neminėti" takes it back.
     /// </summary>
     [Fact]
@@ -476,30 +487,38 @@ public sealed class RecordReasonsTests : BunitContext
         script.VerifyInvoke("watch").Arguments[0].ShouldBe("reason-text");
         _parliament.Calls.ShouldBeEmpty("nothing is read until it is asked for");
 
-        var pick = reasons.FindComponent<ProposalPick>();
+        var pick = reasons.FindComponent<MentionPick>();
         await pick.InvokeAsync(() => pick.Instance.Typed(""));
-        reasons.FindAll("#reason-proposal-list [role=option]").Count.ShouldBe(2, "all of them right after the sign");
+        reasons.FindAll("#reason-mention-list [role=option]").Count.ShouldBe(4, "all of them right after the sign");
         await pick.InvokeAsync(() => pick.Instance.Typed("nieko tokio"));
-        reasons.FindAll("#reason-proposal-list, #reason-proposal-found").ShouldBeEmpty("an ordinary sign in a text: nothing is in the way");
+        reasons.FindAll("#reason-mention-list, #reason-mention-found").ShouldBeEmpty("an ordinary sign in a text: nothing is in the way");
         script.Invocations["suggest"][^1].Arguments[1].ShouldBeNull("the keys are the text's again");
 
+        await pick.InvokeAsync(() => pick.Instance.Typed("rib"));
         await pick.InvokeAsync(() => pick.Instance.Typed(""));
-        await pick.InvokeAsync(() => pick.Instance.Key("ArrowDown"));
-        reasons.Find("#reason-proposal-list [aria-selected=true]").Id.ShouldBe($"reason-proposal-option-{decided}");
-        script.Invocations["suggest"][^1].Arguments.ShouldBe(["reason-text", "reason-proposal-list", $"reason-proposal-option-{decided}"]);
+        await pick.InvokeAsync(() => pick.Instance.Key("ArrowUp"));
+        reasons.Find("#reason-mention-list [aria-selected=true]").Id.ShouldBe($"reason-mention-option-{decided}");
+        script.Invocations["suggest"][^1].Arguments.ShouldBe(["reason-text", "reason-mention-list", $"reason-mention-option-{decided}"]);
         await pick.InvokeAsync(() => pick.Instance.Key("Enter"));
         script.VerifyInvoke("insert").Arguments.ShouldBe(["reason-text", "„Didesnė riba“"]);
-        reasons.FindAll("#reason-proposal-list").ShouldBeEmpty();
-        reasons.Find("#reason-proposal-chosen").TextContent.ShouldContain("Didesnė riba");
+        reasons.FindAll("#reason-mention-list").ShouldBeEmpty();
+        reasons.Find("#reason-mention-chosen").TextContent.ShouldContain("Didesnė riba");
 
         // Once more: the title is written again, the mention stays one.
         await pick.InvokeAsync(() => pick.Instance.Typed("didesne"));
         await pick.InvokeAsync(() => pick.Instance.Key("Tab"));
         script.VerifyInvoke("insert", 2);
-        reasons.FindAll("#reason-proposal-chosen li").Count.ShouldBe(1);
+        reasons.FindAll("#reason-mention-chosen li").Count.ShouldBe(1);
 
-        reasons.Find($"#reason-proposal-remove-{decided}").Click();
-        reasons.FindAll("#reason-proposal-chosen").ShouldBeEmpty();
+        reasons.Find($"#reason-mention-remove-{decided}").Click();
+        reasons.FindAll("#reason-mention-chosen").ShouldBeEmpty();
+
+        // An MP's name goes in as it is, without quotation marks.
+        await pick.InvokeAsync(() => pick.Instance.Typed("petrait"));
+        reasons.Find("#reason-mention-list [aria-selected=true]").Id.ShouldBe("reason-mention-option-jonas-petraitis", "MPs stand before the proposals they made");
+        await pick.InvokeAsync(() => pick.Instance.Key("Enter"));
+        script.Invocations["insert"][^1].Arguments.ShouldBe(["reason-text", "Jonas Petraitis"]);
+        reasons.Find("#reason-mention-chosen").TextContent.ShouldContain("Jonas Petraitis");
     }
 
     private (Guid Open, Guid Decided) OfferProposals(Action? onNamed = null, bool offer = true)
@@ -516,6 +535,10 @@ public sealed class RecordReasonsTests : BunitContext
             {
                 Decided = [Proposal(decided, "Didesnė riba")], DecidedTotal = 1, Described = 2,
             }));
+        _parliament.On("GetBillMpsAsync", ApiResult<BillMpsResponse>.Ok(new(
+        [
+            new("ona-jonaitiene", "Ona", "Jonaitienė", "Pilietinės sąjungos frakcija", true), new("jonas-petraitis", "Jonas", "Petraitis", null, false),
+        ])));
         var state = Services.GetRequiredService<MyBillState>();
         state.ProposalNamed += _ => onNamed?.Invoke();
         state.OfferProposals(Bill, offer);
@@ -686,6 +709,7 @@ public sealed class RecordReasonsTests : BunitContext
     [Fact]
     public void A_similar_arguments_name_stands_above_its_bubble_and_man_svarbu_below()
     {
+        JSInterop.Mode = JSRuntimeMode.Loose;
         _appeals.On("GetRulesAsync", ApiResult<AppealRulesResponse>.Ok(new AppealRulesResponse(100, 100, 2000, 0, 0, 1500)));
         _appeals.On("FindSimilarAsync", ApiResult<IReadOnlyList<ReasonResponse>>.Ok([Reason(Second, 2)]));
         var reasons = Render<RecordReasons>(p => p.Add(c => c.Number, Bill));

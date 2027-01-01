@@ -519,7 +519,10 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.21: the menu's "Moderavimas": "Laukia peržiūros" and "Administravimas" (`PageText` `Nav.Queues`, `Nav.Administration`), and the
   account tabs' short word on a phone, "Saugumas"; the tabs "Organizacijos" and "Pranešimai" (`UiText` `Parts.Organisations`, `Parts.Notices`);
   the item "Veikla" (`UiText` `Menu.Activity*`).
-- 8.35: all of "Veikla" (`ActivityText`): the views "Naujienos", "Mano veikla" and "Ką seku", what each piece of news is called, the folds "Dar {n} įvykiai" and "Dar {n} įrašai" with "Ankstesni – projekto puslapyje →", the empty pages; "Kitų komentarų dar nėra." and "Šio komentaro nebėra." (`AppealUi` `Comments.NoneOther`, `Comments.Gone`); to an MP `News.Hint.Mp`, `News.None.Mp`, "Jūsų inicijuotas", "Komentaras po jūsų atsakymu", "Jūsų pasiūlymas", "Paminėtas jūsų pasiūlymas".
+- 8.36: mentioning MPs: the list's groups, the link and the search under the writing box, "Paminėta:", "Seimo narys tai matys savo naujienose, jei turi
+  paskyrą." (`AppealUi` `Named.*`), the refusals (`ProblemText` `mp-mention.*`, `ValidationMessages` `MpMentions.*`) and the methodology's sentence on it (`AppealText` `Method.Comments.1`); the line in MPs' summaries
+  (`EmailTemplates` `Digest.Texts*`).
+- 8.35: all of "Veikla" (`ActivityText`): the views "Naujienos", "Mano veikla" and "Ką seku", what each piece of news is called, the folds "Dar {n} įvykiai" and "Dar {n} įrašai" with "Ankstesni – projekto puslapyje →", the empty pages; "Kitų komentarų dar nėra." and "Šio komentaro nebėra." (`AppealUi` `Comments.NoneOther`, `Comments.Gone`); to an MP `News.Hint.Mp`, `News.None.Mp`, "Jūsų inicijuotas", "Komentaras po jūsų atsakymu", "Jūsų pasiūlymas", "Jus paminėjo", "Paminėtas jūsų pasiūlymas".
 - 8.23.10: "Jūsų vardas bus matomas prie šio komentaro. Patvirtinkite, kad sutinkate." (`ProblemText` `agreement.name-unconfirmed`; the site's pages ask instead of showing it).
 - 8.21: the footer heading "Naršyti" (`PageText` `Footer.Browse`). If no: "Puslapiai", "Skyriai" or "Lietuva 2.0".
 - 8.22.5, 8.11.5: the link-preview and share-link texts, "Dalintis", "Nuoroda nukopijuota.", "Nuoroda su jūsų kvietimo kodu nukopijuota." and "Nepavyko nukopijuoti. Nuoroda:"

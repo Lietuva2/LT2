@@ -357,6 +357,11 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("hidden_at");
 
+                    b.PrimitiveCollection<long[]>("MpIds")
+                        .IsRequired()
+                        .HasColumnType("bigint[]")
+                        .HasColumnName("mp_ids");
+
                     b.Property<Guid?>("OrganisationId")
                         .HasColumnType("uuid")
                         .HasColumnName("organisation_id");
@@ -408,6 +413,11 @@ namespace Lt2.Appeals.Infrastructure.Migrations
 
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("ix_comment_created_at");
+
+                    b.HasIndex("MpIds")
+                        .HasDatabaseName("ix_comment_mp_ids");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("MpIds"), "gin");
 
                     b.HasIndex("ProposalIds")
                         .HasDatabaseName("ix_comment_proposal_ids");
@@ -1336,6 +1346,11 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("merged_into_id");
 
+                    b.PrimitiveCollection<long[]>("MpIds")
+                        .IsRequired()
+                        .HasColumnType("bigint[]")
+                        .HasColumnName("mp_ids");
+
                     b.PrimitiveCollection<Guid[]>("ProposalIds")
                         .IsRequired()
                         .HasColumnType("uuid[]")
@@ -1376,6 +1391,11 @@ namespace Lt2.Appeals.Infrastructure.Migrations
 
                     b.HasIndex("MergedIntoId")
                         .HasDatabaseName("ix_reason_merged_into_id");
+
+                    b.HasIndex("MpIds")
+                        .HasDatabaseName("ix_reason_mp_ids");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("MpIds"), "gin");
 
                     b.HasIndex("ProposalIds")
                         .HasDatabaseName("ix_reason_proposal_ids");

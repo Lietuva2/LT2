@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Lt2.Api.Contracts;
 using Lt2.Api.Contracts.Appeals;
+using Lt2.Api.Contracts.Comments;
 using Lt2.Api.Contracts.Digests;
 using Lt2.Audit;
 using Lt2.Identity;
@@ -213,6 +214,77 @@ public sealed class MpSendingTests(DatabaseFixture database) : ApiTest(database)
         finally
         {
             await CleanUpAsync(admin);
+        }
+    }
+
+    /// <summary>
+    /// Design 8.36 (owner, 2027-01-01): an MP's summary says how many texts mention the MP and how many are about their bills and
+    /// proposals, since the summary before it; numbers alone, nothing in an email to an MP nobody wrote about, and nothing public.
+    /// </summary>
+    [Fact]
+    public async Task A_summary_tells_an_mp_how_many_texts_are_about_them_since_the_one_before()
+    {
+        await Database.ResetMpMailAsync();
+        var (_, admin, _, monday) = await SummaryWeekAsync(93);
+        try
+        {
+            await admin.IntroduceAsync();
+            await admin.SetFreshAsync("Digest:Sending", "automatic");
+            var (author, _) = await Factory.MemberAsync();
+            using var _a = author;
+            await Database.ExecuteAsync(
+                "INSERT INTO parliament.bill_initiator (bill_id, position, person_id) SELECT b.id, 1, p.id FROM parliament.bill b, parliament.person p WHERE b.number = @b AND p.seimas_person_id = @p",
+                ("b", AppealSteps.ThirdBill), ("p", MpSteps.Uosyte.SeimasPersonId));
+            var reason = (await author.AllReasonsAsync(AppealSteps.ThirdBill)).ShouldHaveSingleItem().Id;
+            async Task WriteAsync(DateTimeOffset at, params StandInMp[] mentioned)
+            {
+                var slugs = new List<string>();
+                foreach (var mp in mentioned)
+                {
+                    slugs.Add((await Database.SlugAsync(mp))!);
+                }
+
+                using var written = await author.PostAsync(CommentRoutes.ThreadOf("reason", reason), new CommentRequest { Text = "Slaptas klausimas Seimo nariui.", MpSlugs = slugs });
+                written.StatusCode.ShouldBe(HttpStatusCode.Created, await written.Content.ReadAsStringAsync());
+                await Database.ExecuteAsync("UPDATE appeals.comment SET created_at = @at WHERE id = @id", ("at", at.ToUniversalTime()), ("id", (await written.ReadAsync<CommentCreatedResponse>()).Id));
+            }
+
+            await WriteAsync(MpSendingSteps.At(monday.AddDays(-8), 12), MpSteps.Uosyte); // before the first one's seven days
+            await WriteAsync(MpSendingSteps.At(monday.AddDays(-2), 12), MpSteps.Uosyte, MpSteps.Berzinyte);
+            await WriteAsync(MpSendingSteps.At(monday.AddDays(-1), 12));
+            await WriteAsync(MpSendingSteps.At(monday.AddDays(1), 12), MpSteps.Berzinyte);
+
+            await Factory.RunDueAsync(MpSendingSteps.At(monday.AddDays(-1), 7, 5));
+            (await Factory.RunDueAsync(MpSendingSteps.At(monday, 7, 5))).Of("weekly").Status.ShouldBe("sent");
+            var first = await Database.MpMailAsync(kind: "email.mp-digest");
+            Texts(first, MpSteps.Uosyte).ShouldBe((monday.AddDays(-7), 1, 2));
+            Texts(first, MpSteps.Berzinyte).ShouldBe((monday.AddDays(-7), 1, 0));
+            Texts(first, MpSteps.Klevinskas).ShouldBeNull("nobody wrote about the MP");
+            first.ShouldAllBe(e => !e.Payload.GetRawText().Contains("Slaptas", StringComparison.Ordinal));
+            using var visitor = NewBrowser();
+            var copy = WebUtility.HtmlDecode(await visitor.Client.GetStringAsync("/suvestines/" + monday.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)));
+            copy.ShouldNotContain("mini:", customMessage: "the numbers are for the MP alone");
+
+            await Database.ExecuteAsync("DELETE FROM notify.outbox WHERE kind = 'email.mp-digest'");
+            await Database.PlanAsync(AppealSteps.ThirdBill, monday.AddDays(10));
+            await Factory.RunDueAsync(MpSendingSteps.At(monday.AddDays(6), 7, 5));
+            (await Factory.RunDueAsync(MpSendingSteps.At(monday.AddDays(7), 7, 5))).Of("weekly").Status.ShouldBe("sent");
+            var second = await Database.MpMailAsync(kind: "email.mp-digest");
+            Texts(second, MpSteps.Uosyte).ShouldBe((monday, 0, 1), "only what came after the first one");
+            Texts(second, MpSteps.Berzinyte).ShouldBe((monday, 1, 0));
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM parliament.bill_initiator WHERE bill_id = (SELECT id FROM parliament.bill WHERE number = @b)", ("b", AppealSteps.ThirdBill));
+            await CleanUpAsync(admin);
+        }
+
+        static (DateOnly Since, int Mentioning, int OnOwn)? Texts(List<OutboxMpMail> emails, StandInMp mp)
+        {
+            var payload = emails.Single(e => e.To == mp.Address).Payload;
+            return payload.TryGetProperty("texts", out var texts) && texts.ValueKind == JsonValueKind.Object
+                ? (DateOnly.Parse(texts.GetProperty("since").GetString()!, System.Globalization.CultureInfo.InvariantCulture), texts.GetProperty("mentioning").GetInt32(), texts.GetProperty("onOwn").GetInt32())
+                : null;
         }
     }
 

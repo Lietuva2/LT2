@@ -107,6 +107,23 @@ internal sealed class BillProposalReads(
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<long>>> MpsOfAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        if (ids.Count == 0)
+        {
+            return new Dictionary<Guid, IReadOnlyList<long>>();
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var rows = await (from a in db.BillProposalAuthors.AsNoTracking()
+                          join p in db.BillProposals on a.ProposalId equals p.Id
+                          join m in db.People on a.PersonId equals m.Id
+                          where ids.Contains(a.ProposalId) && p.GoneAt == null
+                          select new { a.ProposalId, m.SeimasPersonId })
+            .ToListAsync(cancellationToken);
+        return rows.GroupBy(r => r.ProposalId).ToDictionary(g => g.Key, g => (IReadOnlyList<long>)g.Select(r => r.SeimasPersonId).Distinct().ToList());
+    }
+
     public async Task<IReadOnlyDictionary<Guid, ProposalMakers>> MakersAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
     {
         if (ids.Count == 0)

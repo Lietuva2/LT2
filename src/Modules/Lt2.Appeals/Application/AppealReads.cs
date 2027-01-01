@@ -37,7 +37,7 @@ internal static class RecordQueries
 /// </summary>
 internal sealed class AppealReads(
     IParticipants participants, IPublicProfiles profiles, IBillCatalogue bills, IReadableTitles titles, ISettings settings, IAiAssistant assistant, IBillTextSource texts,
-    IBillProposals proposals, TimeProvider clock)
+    IBillProposals proposals, IMpDirectory mps, TimeProvider clock)
 {
     public async Task<int> MinimumAsync(CancellationToken ct) => await settings.GetAsync(SettingKeys.DigestThresholdMinimum, ct);
 
@@ -276,6 +276,15 @@ internal sealed class AppealReads(
     public async Task<IReadOnlyDictionary<Guid, ProposalTitle>> NamedProposalsAsync(IEnumerable<Guid[]> ids, CancellationToken ct) =>
         await proposals.TitlesAsync(ids.SelectMany(i => i).Distinct().ToList(), ct);
 
+    /// <summary>What the given texts mention, the proposals (design 8.33.7) and the MPs (design 8.36), read together.</summary>
+    public async Task<MentionedInTexts> MentionedAsync(IReadOnlyCollection<IMentioningText> texts, CancellationToken ct)
+    {
+        var people = texts.SelectMany(t => t.MpIds).Distinct().ToList();
+        return new MentionedInTexts(
+            await NamedProposalsAsync(texts.Select(t => t.ProposalIds), ct),
+            people.Count == 0 ? new Dictionary<long, MpFacts>() : await mps.MpsAsync(people, ct));
+    }
+
     /// <summary>
     /// The proposals a text on <paramref name="billNumber"/> names, each once (design 8.33.7): none, or up to
     /// <see cref="ProposalMentionLimits.PerText"/> (<c>proposal.too-many</c>) listed and described proposals to the same bill, still
@@ -293,13 +302,42 @@ internal sealed class AppealReads(
         return ids.All(id => found.GetValueOrDefault(id)?.BillNumber == billNumber) ? ids : Error.NotFound("proposal.not-found");
     }
 
+    /// <summary>
+    /// The MPs a text mentions, each once (design 8.36): none, or up to <see cref="MpMentionLimits.PerText"/>
+    /// (<c>mp-mention.too-many</c>) whose mandate has not ended; of an edited text also those it mentioned
+    /// <paramref name="already"/>. Anyone else is <c>mp-mention.not-found</c>.
+    /// </summary>
+    public async Task<Result<long[]>> MentionableMpsAsync(IReadOnlyList<string> slugs, long[] already, CancellationToken ct)
+    {
+        var wanted = slugs.Distinct(StringComparer.Ordinal).ToList();
+        if (wanted.Count == 0)
+        {
+            return Array.Empty<long>();
+        }
+
+        if (wanted.Count > MpMentionLimits.PerText)
+        {
+            return Error.Validation("mp-mention.too-many");
+        }
+
+        var found = (await mps.SittingMpsAsync(ct)).Where(m => wanted.Contains(m.Slug)).Select(m => (m.Slug, m.SeimasPersonId)).ToList();
+        if (found.Count < wanted.Count && already.Length > 0)
+        {
+            found = found.Union((await mps.MpsAsync(already, ct)).Values.Select(m => (m.Slug, m.SeimasPersonId))).ToList();
+        }
+
+        var ids = wanted.SelectMany(slug => found.Where(m => m.Slug == slug).Select(m => m.SeimasPersonId).Take(1)).ToArray();
+        return ids.Length == wanted.Count ? ids : Error.NotFound("mp-mention.not-found");
+    }
+
     public static ReasonInfo ToInfo(
         Reason r, IReadOnlyDictionary<Guid, string?> names, IReadOnlyDictionary<Guid, int> endorsements, IReadOnlyDictionary<Guid, PublicProfileFacts>? profiles = null,
-        IReadOnlyDictionary<Guid, ProposalTitle>? named = null) =>
+        MentionedInTexts? mentioned = null) =>
         new(r.Id, r.Side, r.Text, names.GetValueOrDefault(r.AuthorUserId), endorsements.GetValueOrDefault(r.Id), r.Status, r.CreatedAt,
             profiles?.GetValueOrDefault(r.AuthorUserId)?.ProfileId)
         {
-            Proposals = named.Of(r.ProposalIds),
+            Proposals = mentioned?.ProposalsOf(r) ?? [],
+            Mps = mentioned?.MpsOf(r) ?? [],
         };
 
     /// <summary>The bill's record (open, closed or hidden), at most one (design 8.12.1); null while the bill has none.</summary>
@@ -311,6 +349,15 @@ internal sealed class AppealReads(
     }
 
     public static string NormaliseBillNumber(string number) => number.Trim().ToUpperInvariant();
+}
+
+/// <summary>What a page of texts mentions, as read by <see cref="AppealReads.MentionedAsync"/>; each text's own in its order, those that can be shown.</summary>
+internal sealed record MentionedInTexts(IReadOnlyDictionary<Guid, ProposalTitle> Proposals, IReadOnlyDictionary<long, MpFacts> Mps)
+{
+    public IReadOnlyList<ProposalTitle> ProposalsOf(IMentioningText text) => Proposals.Of(text.ProposalIds);
+
+    public IReadOnlyList<MpFacts> MpsOf(IMentioningText text) =>
+        text.MpIds.Length == 0 ? [] : text.MpIds.Select(id => Mps.GetValueOrDefault(id)).OfType<MpFacts>().ToList();
 }
 
 internal static class NamedProposals

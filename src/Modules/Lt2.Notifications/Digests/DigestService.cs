@@ -29,6 +29,7 @@ internal sealed class DigestService(
     MpSender sender,
     MailKeys keys,
     MailLocks locks,
+    IMpTags tags,
     TimeProvider clock) : IDigests
 {
     /// <summary>Summaries are made one at a time, so the weekly ceiling, "one urgent a week" and one send hold (design 6.8).</summary>
@@ -1022,6 +1023,8 @@ internal sealed class DigestService(
                     .Select(p => (p.Mp.SeimasPersonId, TokenKinds.ExtraStop, p.Pref!.ExtraGeneration))),
             ct);
         var emails = new List<OutboxMessage>();
+        var members = await links.OfficeMembersAsync(plan.Select(p => p.Mp.SeimasPersonId).Distinct().ToList(), ct);
+        var texts = await TextsAsync(db, plan, members, now, ct);
         foreach (var p in plan)
         {
             var json = partyJson(p.Mp.Slug);
@@ -1043,7 +1046,8 @@ internal sealed class DigestService(
                 emails.Add(MpSender.Message(
                     MpMailKinds.Digest,
                     Email(info, p.Mp, p.Address!, Recipients.Official, bill => party.FirstOrDefault(x => x.BillNumber == bill), responses, committees,
-                        MpMailPaths.Preferences(token), MpMailPaths.OneClick(token), null, new DeliveryRef(run.Id, p.Mp.Slug, Recipients.Official))));
+                        MpMailPaths.Preferences(token), MpMailPaths.OneClick(token), null, new DeliveryRef(run.Id, p.Mp.Slug, Recipients.Official))
+                        with { Texts = texts(p.Mp.SeimasPersonId, Recipients.Official, Guid.Empty) }));
             }
             else if (official == DeliveryStatuses.Introduced)
             {
@@ -1062,12 +1066,13 @@ internal sealed class DigestService(
                     emails.Add(MpSender.Message(
                         MpMailKinds.Digest,
                         Email(info, p.Mp, extraAddress, Recipients.Extra, bill => party.FirstOrDefault(x => x.BillNumber == bill), responses, committees,
-                            null, null, MpMailPaths.StopCopies(stop), new DeliveryRef(run.Id, p.Mp.Slug, Recipients.Extra))));
+                            null, null, MpMailPaths.StopCopies(stop), new DeliveryRef(run.Id, p.Mp.Slug, Recipients.Extra))
+                            with { Texts = texts(p.Mp.SeimasPersonId, Recipients.Extra, Guid.Empty) }));
                 }
             }
         }
 
-        await OfficeCopiesAsync(db, run, info, plan, partyJson, responses, committees, emails, ct);
+        await OfficeCopiesAsync(db, run, info, plan, members, partyJson, texts, responses, committees, emails, ct);
         await sender.EnqueueManyAsync(db, emails, ct);
         run.Status = DigestRunStatuses.Sent;
         run.SentCount = plan.Count(p => p.Official == DeliveryStatuses.Queued);
@@ -1086,11 +1091,10 @@ internal sealed class DigestService(
     /// one-click stop. Not counted as MPs anywhere public.
     /// </summary>
     private async Task OfficeCopiesAsync(
-        NotificationsDb db, DigestRun run, DigestRunInfo info, IReadOnlyList<PlannedDelivery> plan, Func<string, string> partyJson,
-        IReadOnlyList<MpStance> responses, CommitteeView committees, List<OutboxMessage> emails, CancellationToken ct)
+        NotificationsDb db, DigestRun run, DigestRunInfo info, IReadOnlyList<PlannedDelivery> plan, IReadOnlyList<OfficeMemberAddress> members, Func<string, string> partyJson,
+        Func<long, string, Guid, MpDigestTexts?> texts, IReadOnlyList<MpStance> responses, CommitteeView committees, List<OutboxMessage> emails, CancellationToken ct)
     {
         var byPerson = plan.GroupBy(p => p.Mp.SeimasPersonId).ToDictionary(g => g.Key, g => g.First());
-        var members = await links.OfficeMembersAsync(byPerson.Keys.ToList(), ct);
         if (members.Count == 0)
         {
             return;
@@ -1131,8 +1135,39 @@ internal sealed class DigestService(
             emails.Add(MpSender.Message(
                 MpMailKinds.Digest,
                 Email(info, p.Mp, member.Email, Recipients.Office, bill => party.FirstOrDefault(x => x.BillNumber == bill), responses, committees,
-                    null, MpMailPaths.OneClick(token), MpMailPaths.StopCopies(token), new DeliveryRef(run.Id, p.Mp.Slug, Recipients.Office, member.UserId))));
+                    null, MpMailPaths.OneClick(token), MpMailPaths.StopCopies(token), new DeliveryRef(run.Id, p.Mp.Slug, Recipients.Office, member.UserId))
+                    with { Texts = texts(member.SeimasPersonId, Recipients.Office, member.UserId) }));
         }
+    }
+
+    /// <summary>
+    /// The line of numbers of each recipient's email (design 8.36), by the MP, the recipient's kind and an office member's account: what was
+    /// written about the MP since the last summary that recipient got, or in the last <see cref="SendingRules.TextsBefore"/> for a first one. Each
+    /// has their own: a copy's reader may have had a summary the MP chose not to get.
+    /// </summary>
+    private async Task<Func<long, string, Guid, MpDigestTexts?>> TextsAsync(
+        NotificationsDb db, IReadOnlyList<PlannedDelivery> plan, IReadOnlyList<OfficeMemberAddress> members, DateTimeOffset now, CancellationToken ct)
+    {
+        var mpIds = plan.Select(p => p.Mp.SeimasPersonId).Distinct().ToList();
+        var last = (await (from d in db.DigestDeliveries
+                           join r in db.DigestRuns on d.RunId equals r.Id
+                           where mpIds.Contains(d.SeimasPersonId) && r.Kind != SendingRules.Introduction && r.Status == DigestRunStatuses.Sent && r.SentAt != null
+                                 && (d.Status == DeliveryStatuses.Queued || d.Status == DeliveryStatuses.Sent)
+                           group r by new { d.SeimasPersonId, d.Recipient, d.OfficeUserId } into g
+                           select new { g.Key, At = g.Max(r => r.SentAt)!.Value }).ToListAsync(ct))
+            .ToDictionary(x => (x.Key.SeimasPersonId, x.Key.Recipient, x.Key.OfficeUserId), x => x.At);
+        MpTextsSince Asked(long mp, string recipient, Guid member) =>
+            new(mp, last.TryGetValue((mp, recipient, member), out var at) ? at : now.ToUniversalTime() - SendingRules.TextsBefore);
+        var counts = await tags.CountsAsync(
+            plan.Where(p => p.Official == DeliveryStatuses.Queued).Select(p => Asked(p.Mp.SeimasPersonId, Recipients.Official, Guid.Empty))
+                .Concat(plan.Where(p => p.Extra == DeliveryStatuses.Queued).Select(p => Asked(p.Mp.SeimasPersonId, Recipients.Extra, Guid.Empty)))
+                .Concat(members.Select(m => Asked(m.SeimasPersonId, Recipients.Office, m.UserId)))
+                .ToHashSet(),
+            now,
+            ct);
+        return (mp, recipient, member) => counts.TryGetValue(Asked(mp, recipient, member), out var n) && !n.None
+            ? new MpDigestTexts(VilniusTime.DateOf(Asked(mp, recipient, member).Since), n.Mentioning, n.OnOwn)
+            : null;
     }
 
     /// <summary>The kind an office member's stop token is derived under: per account, so each member has their own.</summary>

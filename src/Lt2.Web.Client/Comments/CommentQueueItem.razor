@@ -20,7 +20,7 @@
         <span class="small num">@Display.DayTime(Item.CreatedAt)</span>
     </div>
     <TypedText Text="@Item.Text" Class="voice typed" />
-    <NamedProposalLine Number="@Item.Bill.Number" Proposals="Item.Proposals" Id="@($"queue-comment-about-{Item.Id:N}")" />
+    <MentionLines Number="@Item.Bill.Number" Proposals="Item.Proposals" Mps="Item.Mps" Id="@($"queue-comment-about-{Item.Id:N}")" />
     <Reports Items="Item.Reports" />
     @if (Item.HiddenAt is { } hiddenAt)
     {

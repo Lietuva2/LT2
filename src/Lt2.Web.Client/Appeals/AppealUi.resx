@@ -1610,19 +1610,28 @@
 <data name="Proposal.Support.Of" xml:space="preserve"><value>Palaikau: {0}</value></data>
 <data name="Named.About" xml:space="preserve"><value>Apie pasiūlymą:</value></data>
 <data name="Named.AboutMany" xml:space="preserve"><value>Apie pasiūlymus:</value></data>
-<data name="Named.Open" xml:space="preserve"><value>Paminėti pasiūlymą</value></data>
-<data name="Named.OpenMore" xml:space="preserve"><value>Paminėti dar vieną pasiūlymą</value></data>
+<data name="Named.Mps" xml:space="preserve"><value>Paminėta:</value></data>
+<data name="Named.Open" xml:space="preserve"><value>Paminėti Seimo narį arba pasiūlymą</value></data>
+<data name="Named.OpenMps" xml:space="preserve"><value>Paminėti Seimo narį</value></data>
+<data name="Named.OpenMore" xml:space="preserve"><value>Paminėti dar</value></data>
 <data name="Named.OrType" xml:space="preserve"><value>arba tekste rašykite @</value></data>
-<data name="Named.Label" xml:space="preserve"><value>Kurį pasiūlymą paminėti?</value></data>
-<data name="Named.Search" xml:space="preserve"><value>Žodis arba siūlytojo pavardė</value></data>
-<data name="Named.List" xml:space="preserve"><value>Projekto pasiūlymai</value></data>
-<data name="Named.NoneFound" xml:space="preserve"><value>Tokio pasiūlymo nėra.</value></data>
-<data name="Named.MoreFound" xml:space="preserve"><value>Rodoma {0} iš {1}. Rašykite žodį arba siūlytojo pavardę.</value></data>
+<data name="Named.Label" xml:space="preserve"><value>Ką paminėti?</value></data>
+<data name="Named.Search" xml:space="preserve"><value>Seimo nario pavardė arba pasiūlymo žodis</value></data>
+<data name="Named.SearchMps" xml:space="preserve"><value>Seimo nario pavardė</value></data>
+<data name="Named.List" xml:space="preserve"><value>Seimo nariai ir pasiūlymai</value></data>
+<data name="Named.ListMps" xml:space="preserve"><value>Seimo nariai</value></data>
+<data name="Named.NoneFound" xml:space="preserve"><value>Nieko nerasta.</value></data>
+<data name="Named.MoreFound" xml:space="preserve"><value>Rodoma {0} iš {1}. Rašykite pavardę arba žodį.</value></data>
 <data name="Named.Full" xml:space="preserve"><value>Viename tekste galima paminėti iki {0} pasiūlymų.</value></data>
-<data name="Named.Chosen" xml:space="preserve"><value>Minimi pasiūlymai</value></data>
-<data name="Named.Considered" xml:space="preserve"><value>Svarstomi</value></data>
-<data name="Named.Decided" xml:space="preserve"><value>Nebesvarstomi</value></data>
+<data name="Named.FullMps" xml:space="preserve"><value>Viename tekste galima paminėti iki {0} Seimo narių.</value></data>
+<data name="Named.Chosen" xml:space="preserve"><value>Kas minima</value></data>
+<data name="Named.MpsSee" xml:space="preserve"><value>Seimo narys tai matys savo naujienose, jei turi paskyrą.</value></data>
+<data name="Named.Initiators" xml:space="preserve"><value>Projekto iniciatoriai</value></data>
+<data name="Named.OtherMps" xml:space="preserve"><value>Kiti Seimo nariai</value></data>
+<data name="Named.Considered" xml:space="preserve"><value>Svarstomi pasiūlymai</value></data>
+<data name="Named.Decided" xml:space="preserve"><value>Nebesvarstomi pasiūlymai</value></data>
 <data name="Named.Remove" xml:space="preserve"><value>Neminėti</value></data>
+<data name="Named.RemoveMp" xml:space="preserve"><value>Neminėti: {0}</value></data>
 <data name="Named.RemoveOne" xml:space="preserve"><value>Neminėti pasiūlymo „{0}“</value></data>
 <data name="Mentions.Arguments" xml:space="preserve"><value>Aptariama argumentuose ({0})</value></data>
 <data name="Mentions.Comments" xml:space="preserve"><value>Aptariama komentaruose ({0})</value></data>

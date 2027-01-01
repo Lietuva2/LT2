@@ -55,6 +55,9 @@ public sealed record ReasonInfo(Guid Id, string Side, string Text, string? Autho
 
     /// <summary>The proposals it is about (design 8.33.7), those that can be shown.</summary>
     public IReadOnlyList<ProposalTitle> Proposals { get; init; } = [];
+
+    /// <summary>The MPs it mentions (design 8.36).</summary>
+    public IReadOnlyList<MpFacts> Mps { get; init; } = [];
 }
 
 /// <summary>The card beside the name of a member with a public profile (design 8.25.4): once per person per bill's answer.</summary>
@@ -321,7 +324,8 @@ public sealed record AppealRulesInfo(int ThresholdDefault, int ThresholdMinimum,
 }
 
 /// <param name="ProposalIds">The proposals to the bill it is about (design 8.33.7), up to <see cref="ProposalMentionLimits.PerText"/>.</param>
-public sealed record NewReason(string Side, string Text, IReadOnlyList<Guid> ProposalIds);
+/// <param name="MpSlugs">The MPs it mentions (design 8.36), by their profiles' addresses, up to <see cref="MpMentionLimits.PerText"/>.</param>
+public sealed record NewReason(string Side, string Text, IReadOnlyList<Guid> ProposalIds, IReadOnlyList<string> MpSlugs);
 
 /// <summary>A new argument: <c>pending</c> when pre-screening flagged it for a moderator, otherwise <c>published</c>.</summary>
 public sealed record ReasonCreated(Guid Id, string Status);
@@ -395,6 +399,9 @@ public sealed record QueueReason(
 
     /// <summary>The proposals it is about (design 8.33.7), those that can be shown.</summary>
     public IReadOnlyList<ProposalTitle> Proposals { get; init; } = [];
+
+    /// <summary>The MPs it mentions (design 8.36).</summary>
+    public IReadOnlyList<MpFacts> Mps { get; init; } = [];
 }
 
 /// <summary>

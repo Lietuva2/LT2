@@ -90,10 +90,12 @@ internal static class DemoProposals
             about.ProposalIds = [family];
         }
 
+        // Design 8.36: the second one puts its question to an MP as well, one of those who made the first proposal.
+        const long jonasPetraitis = 99000001;
         var comments = new (int N, int Author, Guid[] About, string Text)[]
         {
             (1, 2, [family], "Su šiuo pakeitimu projektas būtų priimtinas: vienkartinis verslo pardavimas nėra nuolatinės pajamos."),
-            (2, 3, [family], "Dešimties metų riba per griežta, daug įmonių gyvuoja trumpiau. Gal pakaktų penkerių?"),
+            (2, 3, [family], "Dešimties metų riba per griežta, daug įmonių gyvuoja trumpiau. Jonas Petraitis, gal pakaktų penkerių?"),
             (3, 1, [later, family], "Metai pasiruošti būtų naudingi ir buhalteriams, ir „Sodrai“. O kartu su lengvata šeimos verslui projektas būtų visai kitas."),
         };
         foreach (var (n, author, named, text) in comments)
@@ -104,7 +106,7 @@ internal static class DemoProposals
                 db.Comments.Add(new Comment
                 {
                     Id = id, TargetKind = CommentKinds.Reason, TargetId = reasons[0].Id, BillNumber = DemoAppeal.Bill, SpeaksAs = CommentVoices.Person,
-                    AuthorUserId = DemoAppeal.OrganisationMember(author), Text = text, ProposalIds = named, CreatedAt = now.AddHours(-20 + n),
+                    AuthorUserId = DemoAppeal.OrganisationMember(author), Text = text, ProposalIds = named, MpIds = n == 2 ? [jonasPetraitis] : [], CreatedAt = now.AddHours(-20 + n),
                 });
             }
         }

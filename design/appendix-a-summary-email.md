@@ -14,7 +14,7 @@ characters is cut with "…" and followed by "Visas argumentas: {link}" to it on
 organisations' line (8.14.4) has one sentence per stance with organisations named ("Organizacijos, prašančios balsuoti
 už: …", "… prieš: …", "Pastabų atsiuntė: …"), each name's address to its statement on its own line under it; in the HTML
 part the names are the links; a bill with no organisation named has no line. Then the supported proposals (8.33.5), and under
-each side's count the proposal it supports most; a bill without enough support for any has neither.
+each side's count the proposal it supports most; a bill without enough support for any has neither. The line after the bills (8.36) leaves out a number that is 0, and is not there when both are.
 
 ```
 Tema: Lietuva 2.0 suvestinė Seimo nariams, 2026-09-21
@@ -47,6 +47,8 @@ Priėmimas · planuojama rugsėjo 24 d.
   Jūsų atsakymas: balsuosiu prieš (2026-09-18). Keisti arba papildyti: https://lietuva2.lt/seimas/XVP-0412
 
 XVP-1811 · …
+
+Dalyvių argumentai ir komentarai, paskelbti nuo 2026-09-14. Jus mini: 3. Apie jūsų inicijuotus projektus arba jūsų pasiūlymus: 14.
 
 Tai nėra reprezentatyvi apklausa: skaičiai rodo Lietuva 2.0 dalyvių nuomonę, o jie dalyvauja savo noru.
 Ta pati suvestinė viešai: https://lietuva2.lt/suvestines/2026-09-21

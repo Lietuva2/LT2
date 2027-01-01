@@ -25,6 +25,9 @@ internal static class SendingRules
     public const int CancelStatementMinimum = 20;
     public const string Introduction = "introduction";
 
+    /// <summary>How far back the line of numbers in a recipient's first summary counts (design 8.36); later ones count since the one before.</summary>
+    public static readonly TimeSpan TextsBefore = TimeSpan.FromDays(7);
+
     /// <summary>The lock while no introduction letter has been sent (design 8.19.1).</summary>
     public const string NoIntroduction = "no-introduction";
 

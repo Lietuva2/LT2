@@ -5,25 +5,34 @@
 @inject IJSRuntime JS
 @inject MyBillState State
 
-@* Under the writing box of an argument or a comment (design 8.33.7), for whoever writes about proposals to the bill: typing "@" in
-   the text (js/lt2-mention.js) or pressing "Paminėti pasiūlymą" lists them with who made them; the ones chosen stand below by
-   title, each with its "Neminėti". Not there at all on a bill without described proposals. The proposals are read only then. *@
-@if (Value.Count > 0)
+@* Under the writing box of an argument or a comment: typing "@" in the text (js/lt2-mention.js) or pressing "Paminėti Seimo narį"
+   lists the MPs, the bill's initiators first (design 8.36), and the proposals to the bill with who made them (design 8.33.7); the
+   ones chosen stand below, each with its "Neminėti". A bill without described proposals has the MPs alone. Both are read only then. *@
+@if (Proposals.Count + Mps.Count > 0)
 {
     <ul class="small stack stack--tight" id="@(Id + "-chosen")" aria-label="@L["Named.Chosen"]">
-        @foreach (var named in Value)
+        @foreach (var mp in Mps)
+        {
+            <li @key="mp.Slug">@mp.Name
+                <button type="button" class="linkish" id="@($"{Id}-remove-{mp.Slug}")" aria-label="@L.Format("Named.RemoveMp", mp.Name)" disabled="@Disabled" @onclick="() => RemoveAsync(mp)">@L["Named.Remove"]</button></li>
+        }
+        @foreach (var named in Proposals)
         {
             <li @key="named.Id">„@named.Title“ (@ProposalWords.Makers(L, named.Authors, named.Institution, 1))
-                <button type="button" class="linkish" id="@($"{Id}-remove-{named.Id}")" aria-label="@L.Format("Named.RemoveOne", named.Title)" disabled="@Disabled" @onclick="() => RemoveAsync(named.Id)">@L["Named.Remove"]</button></li>
+                <button type="button" class="linkish" id="@($"{Id}-remove-{named.Id}")" aria-label="@L.Format("Named.RemoveOne", named.Title)" disabled="@Disabled" @onclick="() => RemoveAsync(named)">@L["Named.Remove"]</button></li>
         }
     </ul>
+}
+@if (Mps.Count > 0)
+{
+    <p class="fine" id="@(Id + "-seen")">@L["Named.MpsSee"]</p>
 }
 @if (_searching)
 {
     <div class="field">
         <label for="@(Id + "-search")">@L["Named.Label"]</label>
         @* "form" names no form on purpose: Enter in this field chooses a proposal and does not publish the text. *@
-        <input class="input" type="text" id="@(Id + "-search")" form="@(Id + "-no-form")" placeholder="@L["Named.Search"]" autocomplete="off" role="combobox" aria-autocomplete="list"
+        <input class="input" type="text" id="@(Id + "-search")" form="@(Id + "-no-form")" placeholder="@L[WithProposals ? "Named.Search" : "Named.SearchMps"]" autocomplete="off" role="combobox" aria-autocomplete="list"
                aria-expanded="@(Listed ? "true" : "false")" aria-controls="@ListId" aria-activedescendant="@ActiveId" value="@_words" disabled="@Disabled" @ref="_search"
                @oninput="@(e => Find(e.Value?.ToString() ?? ""))" @onkeydown="@(e => KeyAsync(e.Key))" />
     </div>
@@ -31,9 +40,24 @@
 @if (Listed)
 {
     @* The press must not take the focus, and the caret with it, out of the text. *@
-    <div class="suggest @(_searching ? null : "suggest--text")" id="@ListId" @key="_searching" role="listbox" aria-label="@L["Named.List"]" @onmousedown:preventDefault>
-        @Group(L["Named.Considered"], open: true)
-        @Group(L["Named.Decided"], open: false)
+    <div class="suggest @(_searching ? null : "suggest--text")" id="@ListId" @key="_searching" role="listbox" aria-label="@L[WithProposals ? "Named.List" : "Named.ListMps"]" @onmousedown:preventDefault>
+        @foreach (var group in _found.GroupBy(c => c.Group))
+        {
+            var label = Label(group.Key);
+            <div role="group" aria-label="@label" @key="group.Key">
+                <div class="suggest__group fine" aria-hidden="true">@label</div>
+                @foreach (var c in group)
+                {
+                    <div class="suggest__item" role="option" id="@OptionId(c.Key)" aria-selected="@(_found[_active].Key == c.Key ? "true" : "false")" @key="c.Key" @onclick="() => ChooseAsync(c)">
+                        <span>@c.Title</span>
+                        @if (c.Fine.Length > 0)
+                        {
+                            <span class="fine">@c.Fine</span>
+                        }
+                    </div>
+                }
+            </div>
+        }
     </div>
 }
 @if (_words is not null && _choices is not null && Found is { } found)
@@ -44,13 +68,20 @@
 {
     <p><button type="button" class="linkish small" id="@(Id + "-cancel")" @onclick="CloseSearch">@L["Cancel"]</button></p>
 }
-else if (Value.Count >= ProposalMentionLimits.PerText)
+else
 {
-    <p class="fine" id="@(Id + "-full")">@L.Format("Named.Full", Display.Number(ProposalMentionLimits.PerText))</p>
-}
-else if (State.OffersProposals(Number))
-{
-    <p><button type="button" class="linkish small" id="@(Id + "-open")" disabled="@(Disabled || Locked)" @ref="_button" @onclick="OpenAsync">@L[Value.Count == 0 ? "Named.Open" : "Named.OpenMore"]</button> <span class="fine">@L["Named.OrType"]</span></p>
+    @if (!MpsFit)
+    {
+        <p class="fine" id="@(Id + "-full-mps")">@L.Format("Named.FullMps", Display.Number(MpMentionLimits.PerText))</p>
+    }
+    @if (!ProposalsFit)
+    {
+        <p class="fine" id="@(Id + "-full")">@L.Format("Named.Full", Display.Number(ProposalMentionLimits.PerText))</p>
+    }
+    @if (MoreFit)
+    {
+        <p><button type="button" class="linkish small" id="@(Id + "-open")" disabled="@(Disabled || Locked)" @ref="_button" @onclick="OpenAsync">@L[Proposals.Count + Mps.Count > 0 ? "Named.OpenMore" : WithProposals ? "Named.Open" : "Named.OpenMps"]</button> <span class="fine">@L["Named.OrType"]</span></p>
+    }
 }
 <Messages Message="@Message" Info="@Info" />
 
@@ -64,25 +95,33 @@ else if (State.OffersProposals(Number))
     [Parameter, EditorRequired] public string TextId { get; set; } = "";
 
     /// <summary>The proposals the text mentions, in the order they were chosen.</summary>
-    [Parameter, EditorRequired] public IReadOnlyList<NamedProposalResponse> Value { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<NamedProposalResponse> Proposals { get; set; } = [];
 
-    [Parameter] public EventCallback<IReadOnlyList<NamedProposalResponse>> ValueChanged { get; set; }
+    [Parameter] public EventCallback<IReadOnlyList<NamedProposalResponse>> ProposalsChanged { get; set; }
+
+    /// <summary>The MPs the text mentions, in the order they were chosen.</summary>
+    [Parameter, EditorRequired] public IReadOnlyList<MentionedMpResponse> Mps { get; set; } = [];
+
+    [Parameter] public EventCallback<IReadOnlyList<MentionedMpResponse>> MpsChanged { get; set; }
 
     /// <summary>The box is sending its text.</summary>
     [Parameter] public bool Disabled { get; set; }
 
-    private IReadOnlyList<ProposalChoice>? _choices;
+    private IReadOnlyList<MentionChoice>? _choices;
+
+    /// <summary>The proposals are among <see cref="_choices"/>: the page may tell that the bill has any after the first read.</summary>
+    private bool _proposalsRead;
     private Task? _reading;
 
     /// <summary>What is looked for: typed after "@", or in the search field; null while nothing is.</summary>
     private string? _words;
     private bool _searching;
-    private List<ProposalChoice> _found = [];
+    private List<MentionChoice> _found = [];
     private int _foundInAll;
     private int _active;
 
     private IJSObjectReference? _module;
-    private DotNetObjectReference<ProposalPick>? _self;
+    private DotNetObjectReference<MentionPick>? _self;
     private bool _watching;
     private (string? List, string? Option) _told;
 
@@ -95,9 +134,25 @@ else if (State.OffersProposals(Number))
 
     private bool Listed => _words is not null && _found.Count > 0;
 
-    private string? ActiveId => Listed ? OptionId(_found[_active].Named.Id) : null;
+    private string? ActiveId => Listed ? OptionId(_found[_active].Key) : null;
 
-    private string OptionId(Guid proposal) => $"{Id}-option-{proposal}";
+    private string OptionId(string key) => $"{Id}-option-{key}";
+
+    private bool WithProposals => State.OffersProposals(Number);
+
+    private bool MpsFit => Mps.Count < MpMentionLimits.PerText;
+
+    private bool ProposalsFit => Proposals.Count < ProposalMentionLimits.PerText;
+
+    private bool MoreFit => MpsFit || (WithProposals && ProposalsFit);
+
+    private string Label(MentionGroup group) => group switch
+    {
+        MentionGroup.Initiators => L["Named.Initiators"],
+        MentionGroup.Mps => L[_choices!.Any(c => c.Group == MentionGroup.Initiators) ? "Named.OtherMps" : "Named.ListMps"],
+        MentionGroup.Considered => L["Named.Considered"],
+        _ => L["Named.Decided"],
+    };
 
     private string? Found => _found.Count == 0
         ? _searching ? L["Named.NoneFound"].Value : null
@@ -111,7 +166,7 @@ else if (State.OffersProposals(Number))
             return;
         }
 
-        if (!_watching && State.OffersProposals(Number))
+        if (!_watching)
         {
             _watching = true;
             _self = DotNetObjectReference.Create(this);
@@ -134,7 +189,7 @@ else if (State.OffersProposals(Number))
         else if (_focusButton && !_searching)
         {
             _focusButton = false;
-            await (Value.Count < ProposalMentionLimits.PerText ? FocusAsync(_button) : ScriptAsync("focus", TextId));
+            await (MoreFit ? FocusAsync(_button) : ScriptAsync("focus", TextId));
         }
     }
 
@@ -212,7 +267,7 @@ else if (State.OffersProposals(Number))
                 break;
             case "Enter" when Listed:
             case "Tab" when Listed && !_searching:
-                await ChooseAsync(_found[_active].Named);
+                await ChooseAsync(_found[_active]);
                 break;
         }
     }
@@ -234,10 +289,10 @@ else if (State.OffersProposals(Number))
         Find(null);
     }
 
-    /// <summary>The bill's proposals, read once; a failure is said in the message and tried again at the next press or letter.</summary>
+    /// <summary>The MPs and the bill's proposals, read once; a failure is said in the message and tried again at the next press or letter.</summary>
     private async Task ChoicesAsync()
     {
-        if (_choices is null)
+        if (_choices is null || (WithProposals && !_proposalsRead))
         {
             _reading ??= ReadAsync();
             await _reading;
@@ -247,16 +302,19 @@ else if (State.OffersProposals(Number))
 
     private async Task ReadAsync()
     {
-        var read = await StartReadAsync(() => Parliament.GetBillProposalsAsync(Number, ProposalLimits.Max));
-        if (Succeeded(read))
+        var withProposals = WithProposals;
+        var mps = StartReadAsync(() => Parliament.GetBillMpsAsync(Number));
+        var proposals = withProposals ? StartReadAsync(() => Parliament.GetBillProposalsAsync(Number, ProposalLimits.Max)) : null;
+        if (Succeeded(await mps) && (proposals is null || Succeeded(await proposals)))
         {
-            _choices = ProposalChoices.Of(read.Value!);
+            _choices = [.. MentionChoices.Of((await mps).Value!), .. proposals is null ? [] : MentionChoices.Of(L, (await proposals).Value!)];
+            _proposalsRead = withProposals;
         }
     }
 
     /// <summary>
-    /// The first proposals the words mean, the first of them marked. In the search field those already chosen are left out; after "@"
-    /// they stay, since the text may say the title once more, but a text that mentions as many as it may finds only them.
+    /// The first the words mean, the first of them marked. In the search field those already chosen are left out; after "@" they stay,
+    /// since the text may name them once more, but of a kind the text mentions as many of as it may it finds only those.
     /// </summary>
     private void Find(string? words)
     {
@@ -264,14 +322,19 @@ else if (State.OffersProposals(Number))
         _active = 0;
         var may = words is null || _choices is null ? [] : _choices.Where(c =>
         {
-            var chosen = Value.Any(v => v.Id == c.Named.Id);
-            return _searching ? !chosen : chosen || Value.Count < ProposalMentionLimits.PerText;
+            var chosen = Chosen(c);
+            return _searching ? !chosen && Fits(c) : chosen || Fits(c);
         });
-        var found = ProposalChoices.Matching(may, words ?? "");
-        (_found, _foundInAll) = (found.Take(ProposalChoices.Shown).ToList(), found.Count);
+        var found = MentionChoices.Matching(may, words ?? "");
+        (_found, _foundInAll) = (MentionChoices.First(found).ToList(), found.Count);
     }
 
-    private async Task ChooseAsync(NamedProposalResponse proposal)
+    private bool Chosen(MentionChoice choice) =>
+        choice.Mp is { } mp ? Mps.Any(m => m.Slug == mp.Slug) : Proposals.Any(p => p.Id == choice.Proposal!.Id);
+
+    private bool Fits(MentionChoice choice) => choice.Mp is null ? ProposalsFit : MpsFit;
+
+    private async Task ChooseAsync(MentionChoice choice)
     {
         if (_searching)
         {
@@ -280,38 +343,35 @@ else if (State.OffersProposals(Number))
         else
         {
             Find(null);
-            await ScriptAsync("insert", TextId, $"„{proposal.Title}“");
+            await ScriptAsync("insert", TextId, choice.Written);
         }
 
-        if (Value.All(v => v.Id != proposal.Id) && Value.Count < ProposalMentionLimits.PerText)
+        if (Chosen(choice) || !Fits(choice))
         {
-            await ValueChanged.InvokeAsync([.. Value, proposal]);
+            return;
+        }
+
+        if (choice.Mp is { } mp)
+        {
+            await MpsChanged.InvokeAsync([.. Mps, mp]);
+        }
+        else
+        {
+            await ProposalsChanged.InvokeAsync([.. Proposals, choice.Proposal!]);
         }
     }
 
-    private async Task RemoveAsync(Guid proposal)
+    private async Task RemoveAsync(NamedProposalResponse proposal)
     {
         _focusButton = !_searching;
-        await ValueChanged.InvokeAsync(Value.Where(v => v.Id != proposal).ToList());
+        await ProposalsChanged.InvokeAsync(Proposals.Where(p => p.Id != proposal.Id).ToList());
     }
 
-    private RenderFragment Group(string label, bool open) => __builder =>
+    private async Task RemoveAsync(MentionedMpResponse mp)
     {
-        if (_found.Any(c => c.Open == open))
-        {
-            <div role="group" aria-label="@label">
-                <div class="suggest__group fine" aria-hidden="true">@label</div>
-                @foreach (var c in _found.Where(c => c.Open == open))
-                {
-                    var marked = _found[_active].Named.Id == c.Named.Id;
-                    <div class="suggest__item" role="option" id="@OptionId(c.Named.Id)" aria-selected="@(marked ? "true" : "false")" @key="c.Named.Id" @onclick="() => ChooseAsync(c.Named)">
-                        <span>@c.Named.Title</span>
-                        <span class="fine">@ProposalWords.Makers(L, c.Named.Authors, c.Named.Institution) · @Display.Day(c.RegisteredOn)</span>
-                    </div>
-                }
-            </div>
-        }
-    };
+        _focusButton = !_searching;
+        await MpsChanged.InvokeAsync(Mps.Where(m => m.Slug != mp.Slug).ToList());
+    }
 
     public async ValueTask DisposeAsync()
     {
