@@ -276,7 +276,7 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
         using var _c = commenter;
         var first = await commenter.CommentOkAsync("reason", argument, "Pirmas komentaras.");
         await Database.ExecuteAsync(
-            "INSERT INTO appeals.comment SELECT (jsonb_populate_record(c, jsonb_build_object('id', gen_random_uuid(), 'created_at', c.created_at + n * interval '1 millisecond'))).* FROM appeals.comment c, generate_series(1, 20) n WHERE c.id = @id",
+            "INSERT INTO appeals.comment SELECT (jsonb_populate_record(c, jsonb_build_object('id', gen_random_uuid(), 'created_at', c.created_at - n * interval '1 millisecond'))).* FROM appeals.comment c, generate_series(1, 20) n WHERE c.id = @id",
             ("id", first));
 
         var html = await PageAsync(author, News);
