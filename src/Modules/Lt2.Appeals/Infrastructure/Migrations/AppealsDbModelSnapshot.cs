@@ -410,12 +410,6 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_comment");
 
-                    b.HasIndex("AuthorUserId")
-                        .HasDatabaseName("ix_comment_author_user_id");
-
-                    b.HasIndex("BillNumber")
-                        .HasDatabaseName("ix_comment_bill_number");
-
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("ix_comment_created_at");
 
@@ -433,6 +427,17 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .HasDatabaseName("ix_comment_proposal_ids");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("ProposalIds"), "gin");
+
+                    b.HasIndex("TargetId")
+                        .HasDatabaseName("ix_comment_target_id");
+
+                    NpgsqlIndexBuilderExtensions.IncludeProperties(b.HasIndex("TargetId"), new[] { "Status" });
+
+                    b.HasIndex("AuthorUserId", "CreatedAt")
+                        .HasDatabaseName("ix_comment_author_user_id_created_at");
+
+                    b.HasIndex("BillNumber", "CreatedAt")
+                        .HasDatabaseName("ix_comment_bill_number_created_at");
 
                     b.HasIndex("TargetKind", "TargetId", "CreatedAt")
                         .HasDatabaseName("ix_comment_target_kind_target_id_created_at");
@@ -1421,6 +1426,9 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .HasDatabaseName("ix_reason_proposal_ids");
 
                     NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("ProposalIds"), "gin");
+
+                    b.HasIndex("AuthorUserId", "FirstPublicAt")
+                        .HasDatabaseName("ix_reason_author_user_id_first_public_at");
 
                     b.HasIndex("RecordId", "AuthorUserId")
                         .HasDatabaseName("ix_reason_record_id_author_user_id");
