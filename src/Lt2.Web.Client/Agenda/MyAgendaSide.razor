@@ -124,10 +124,13 @@
         }
     }
 
-    /// <summary>The bill's live numbers from its public answer; a failed read keeps the numbers shown.</summary>
+    private int _reads;
+
+    /// <summary>The bill's live numbers from its public answer; a failed read, or one answered after a later one was sent, keeps those shown.</summary>
     private async Task ReadLiveAsync()
     {
-        if (await Components.SharedRead.QuietAsync(async () => (await Appeals.GetRecordAsync(Number)).Value) is { } live)
+        var read = ++_reads;
+        if (await Components.SharedRead.QuietAsync(async () => (await Appeals.GetRecordAsync(Number)).Value) is { } live && read == _reads)
         {
             _live = LiveFigures.Of(live, Record);
         }

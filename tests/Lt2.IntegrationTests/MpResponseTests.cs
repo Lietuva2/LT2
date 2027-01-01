@@ -562,6 +562,19 @@ public sealed class MpResponseTests(DatabaseFixture database) : ApiTest(database
             var all = await PartAsync(visitor, $"/seimas/{Listed}?atsakymai=45");
             Shown(all).ShouldBe(45);
             all.ShouldNotContain("id=\"responses-more\"");
+
+            // A link to one answer shows the list through it, wherever it stands by now; a hidden one is not looked for.
+            var eleventh = view.Items[10].Response.Id;
+            var linked = await PartAsync(visitor, $"/seimas/{Listed}?atsakymas={eleventh:N}");
+            Shown(linked).ShouldBe(11);
+            linked.ShouldContain($"id=\"response-{eleventh:D}\"");
+            await Database.ExecuteAsync("UPDATE appeals.mp_response SET stance = 'undecided' WHERE id = @id", ("id", eleventh));
+            var at = (await visitor.ResponsesAsync(Listed)).Items.ToList().FindIndex(i => i.Response.Id == eleventh);
+            at.ShouldBeGreaterThan(20);
+            Shown(await PartAsync(visitor, $"/seimas/{Listed}?atsakymas={eleventh:N}")).ShouldBe(at + 1);
+            await Database.ExecuteAsync("UPDATE appeals.mp_response SET status = 'hidden', hidden_at = now() WHERE id = @id", ("id", eleventh));
+            Shown(await PartAsync(visitor, $"/seimas/{Listed}?atsakymas={eleventh:N}")).ShouldBe(10);
+
             foreach (var bad in new[] { "abc", "999", "5", "-1", "20.5" })
             {
                 Shown(await PartAsync(visitor, $"/seimas/{Listed}?atsakymai={bad}")).ShouldBe(10, bad);

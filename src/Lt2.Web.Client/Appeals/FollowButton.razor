@@ -5,6 +5,7 @@
 @inject Lt2.Api.Contracts.Follows.IFollowsApi Follows
 @inject IProfilesApi Profiles
 @inject IJSRuntime JS
+@inject Lt2.Web.Client.Components.PageScope Page
 
 @* "Sekti" / "Nebesekti" a bill, an MP (design 8.11.2), an organisation (design 8.14.14, stage B) or a member with a public
    profile (design 8.25.5). Private: who follows what is shown to nobody. One compact line under the page's title (owner,
@@ -153,6 +154,7 @@
     private Task ToggleAsync() => RunAsync(async () =>
     {
         var follow = Following != true;
+        var page = Page.Number;
         var result = (Kind, follow) switch
         {
             (Mp, true) => await Follows.FollowMpAsync(Key),
@@ -175,7 +177,7 @@
         _followers = Math.Max(0, (Followers ?? 0) + _moved);
         if (follow && Kind == Bill)
         {
-            await JS.OfferInstallAsync();
+            await JS.OfferInstallAsync(Page, page);
         }
     });
 }

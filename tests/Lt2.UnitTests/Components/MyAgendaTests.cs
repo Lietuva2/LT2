@@ -671,6 +671,32 @@ public sealed class MyAgendaTests : BunitContext
         _appeals.Calls.ShouldBe(["GetRecordAsync"], "the side is the same: the numbers are not read again");
     }
 
+    /// <summary>Two sides taken one after the other: the numbers asked for after the first may come after those of the second.</summary>
+    [Fact]
+    public async Task Numbers_that_come_late_do_not_replace_those_of_a_later_side()
+    {
+        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
+        _bills.OnEach("GetAsync", Answer(consent: true, new MyBillResponse(Other, null, true)), Answer(consent: true, new MyBillResponse(Other, "for", true)), Answer(consent: true, new MyBillResponse(Other, "against", true)));
+        var (early, late) = (new TaskCompletionSource<ApiResult<BillRecordResponse>>(), new TaskCompletionSource<ApiResult<BillRecordResponse>>());
+        var second = Task.FromResult(ApiResult<BillRecordResponse>.Ok(Live(Other, 0, 1)));
+        var state = Services.GetRequiredService<MyAgendaState>();
+        var planned = Side(Other, "news-committee");
+        var voted = Render<LiveFigures>(p => p.Add(c => c.Number, Other).Add(c => c.Place, "news-voted").Add(c => c.Record, NobodyYet));
+        _appeals.OnEachTask("GetRecordAsync", early.Task, late.Task, second, second);
+
+        await voted.InvokeAsync(state.RefreshAsync);
+        voted.WaitForAssertion(() => _appeals.Calls.CountOf("GetRecordAsync").ShouldBe(2, "each row asked"));
+        await voted.InvokeAsync(state.RefreshAsync);
+        voted.WaitForAssertion(() => voted.Find("#home-counts-news-voted").TextContent.ShouldContain("1 prieš"));
+        planned.WaitForAssertion(() => planned.Find("#home-counts-news-committee").TextContent.ShouldContain("1 prieš"));
+
+        early.SetResult(ApiResult<BillRecordResponse>.Ok(Live(Other, 1, 0)));
+        late.SetResult(ApiResult<BillRecordResponse>.Ok(Live(Other, 1, 0)));
+        Settle();
+        voted.Find("#home-counts-news-voted").TextContent.ShouldContain("1 prieš");
+        planned.Find("#home-counts-news-committee").TextContent.ShouldContain("1 prieš");
+    }
+
     [Fact]
     public void The_other_button_changes_the_side_and_the_pressed_one_takes_it_back()
     {

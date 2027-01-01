@@ -11,7 +11,7 @@
    The line right above the bubble is always the name, where the bubble's tail points (owner, 2026-11-18; design 8.16.3):
    on the profile the bill heads the item, then the stance as a small line above the name, then the name ("Nauja" beside
    it), the bubble, and under it the faction, the mark and the dates. *@
-<article class="said said--mp" aria-label="@Label">
+<article class="said said--mp" aria-label="@Label" id="@ElementId">
     @if (Bill is { } bill)
     {
         <p class="row statement__bill">
@@ -134,6 +134,9 @@
 
     /// <summary>On the bill's page: "Nauja" beside a response the reader has not seen (design 8.11.8), an island.</summary>
     [Parameter] public RenderFragment? Mark { get; set; }
+
+    /// <summary>On the bill's page: where a link to this response lands (<see cref="BillTextLinks.ResponseElement"/>).</summary>
+    [Parameter] public string? ElementId { get; set; }
 
     /// <summary>The start of the item's own element ids, unique on the page.</summary>
     [Parameter] public string IdPrefix { get; set; } = "";

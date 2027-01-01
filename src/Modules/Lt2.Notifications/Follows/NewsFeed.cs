@@ -41,7 +41,7 @@ internal sealed class NewsFeed(
             .Select(c => new NewsItem(NewsKinds.Commented, c.At, c.BillNumber, NewsTarget.Of(NewsTargets.Comment, c.CommentId))));
         news.AddRange(await SupportedAsync(userId, numbers, since, now, cancellationToken));
 
-        var ordered = FeedRules.Ordered(news, since, now);
+        var ordered = FeedRules.Ordered(FeedRules.Once(news), since, now);
         var shown = await WithPeopleAsync(await WithProposalsAsync(ordered.Take(take).ToList(), cancellationToken), people, cancellationToken);
         return new NewsPage(shown, ordered.Count, follows.Count > 0);
     }
@@ -167,10 +167,11 @@ internal sealed class NewsFeed(
     {
         var answering = shown.Where(n => n.SeimasPersonId is not null).Select(n => n.SeimasPersonId!.Value).ToHashSet();
         var voted = shown.Where(n => n.Vote is { HasResult: true, IsConsensus: false }).Select(n => n.Vote!.VoteId).Distinct().ToList();
+        // None of the followed MPs may have a ballot in a vote: they did not take part, as the vote's email says (design 8.11.2).
         var ballots = voted.Count == 0 || followed.Count == 0
             ? new Dictionary<long, IReadOnlyDictionary<long, string>>()
             : await bills.ChoicesAsync(voted, followed, ct);
-        var asked = answering.Concat(ballots.Count == 0 ? [] : followed).Distinct().ToList();
+        var asked = answering.Concat(voted.Count == 0 ? [] : followed).Distinct().ToList();
         if (asked.Count == 0)
         {
             return shown;
@@ -181,10 +182,10 @@ internal sealed class NewsFeed(
         return shown.Select(n => n switch
         {
             { SeimasPersonId: { } id } => n with { Mp = people.GetValueOrDefault(id), Faction = factions.GetValueOrDefault(id) },
-            { Vote: { HasResult: true } vote } when ballots.TryGetValue(vote.VoteId, out var of) => n with
+            { Vote: { HasResult: true, IsConsensus: false } vote } => n with
             {
                 Mps = followed.Where(people.ContainsKey)
-                    .Select(id => new MpBallot(people[id], of.GetValueOrDefault(id, BallotChoices.DidNotVote)))
+                    .Select(id => new MpBallot(people[id], ballots.GetValueOrDefault(vote.VoteId)?.GetValueOrDefault(id) ?? BallotChoices.DidNotVote))
                     .OrderBy(b => b.Mp.LastName, LithuanianOrder).ThenBy(b => b.Mp.FirstName, LithuanianOrder).ToList(),
             },
             _ => n,
@@ -200,6 +201,13 @@ internal static class FeedRules
 
     /// <summary>How many of a bill's registered proposals one piece of news names; the rest are on the bill's page.</summary>
     public const int ProposalsNamed = 3;
+
+    /// <summary>A followed member's comment under the person's own argument is one piece of news, the one that says whose argument it is under.</summary>
+    public static IEnumerable<NewsItem> Once(IReadOnlyCollection<NewsItem> news)
+    {
+        var under = news.Where(n => n.Kind == NewsKinds.Commented).Select(n => n.Target).ToHashSet();
+        return news.Where(n => n.Kind != NewsKinds.Comment || !under.Contains(n.Target));
+    }
 
     /// <summary>The news of the period, the newest first, in an order that stays the same from one reading to the next.</summary>
     public static IReadOnlyList<NewsItem> Ordered(IEnumerable<NewsItem> news, DateTimeOffset since, DateTimeOffset now) =>

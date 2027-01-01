@@ -45,6 +45,16 @@ public static class BillTextLinks
     /// </summary>
     public static string ToStatement(string billNumber, Guid statementId) => Page(billNumber) + "#" + StatementElement(statementId);
 
+    /// <summary>The page's parameter naming the linked answer of an MP.</summary>
+    public const string ResponseParameter = "atsakymas";
+
+    /// <summary>The element id of an MP's answer in "Seimo narių atsakymai" on the bill's page (design 8.5.6), wherever it stands in the list.</summary>
+    public static string ResponseElement(Guid responseId) => "response-" + responseId.ToString("D", CultureInfo.InvariantCulture);
+
+    /// <summary><c>/seimas/{number}?atsakymas={id}#response-{id}</c>: shown even beyond the first ten.</summary>
+    public static string ToResponse(string billNumber, Guid responseId) =>
+        Page(billNumber) + "?" + ResponseParameter + "=" + responseId.ToString("N", CultureInfo.InvariantCulture) + "#" + ResponseElement(responseId);
+
     /// <summary>
     /// The element ids of "Pasiūlymai, kaip keisti projektą" on the bill's page (design 8.33.1): the section, which an MP's
     /// profile links to, and the list inside its closed part, whose fragment opens it.

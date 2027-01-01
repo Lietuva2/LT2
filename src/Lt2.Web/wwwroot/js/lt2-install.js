@@ -28,8 +28,12 @@
   // The browser's own install window, while it may still be opened (once).
   var prompt = null;
 
-  // The page where the person just followed a bill or took a side.
+  // The page where the person just followed a bill or took a side, until they leave it.
   var offered = null;
+
+  function here() {
+    return location.pathname + location.search;
+  }
 
   // Where the focus was before it went into the line; it goes back there.
   var before = null;
@@ -56,7 +60,7 @@
     document.querySelectorAll('[data-install-for]').forEach(function (part) { part.hidden = part.getAttribute('data-install-for') !== kind; });
     document.querySelectorAll('[data-install-item]').forEach(function (item) { item.hidden = !can; });
     document.querySelectorAll('[data-install-offer]').forEach(function (offer) {
-      var on = can && offered === location.pathname && !closed();
+      var on = can && offered === here() && !closed();
       var focused = !on && offer.contains(document.activeElement);
       offer.hidden = !on;
       if (focused && before && before.isConnected) before.focus({ preventScroll: true });
@@ -99,7 +103,7 @@
     show: show,
     // The person's own press followed a bill or took a side on one (FollowButton.razor, SideButtons.razor).
     offer: function () {
-      offered = location.pathname;
+      offered = here();
       show();
     },
   };
@@ -142,7 +146,11 @@
     if (dialog && dialog.open) dialog.close();
   });
 
-  if (window.Blazor && typeof window.Blazor.addEventListener === 'function') window.Blazor.addEventListener('enhancedload', show);
+  // Another page has come (or the same one, read again in place): the offer belongs to the visit it was made on and does not wait for a return.
+  if (window.Blazor && typeof window.Blazor.addEventListener === 'function') window.Blazor.addEventListener('enhancedload', function () {
+    if (offered !== here()) offered = null;
+    show();
+  });
 
   // Opened in a tab while already installed: Chrome on Android says so (the manifest names itself in related_applications).
   if (typeof navigator.getInstalledRelatedApps === 'function') {

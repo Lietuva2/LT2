@@ -3,6 +3,7 @@
 @implements IDisposable
 @inject IAppealsApi Appeals
 @inject IJSRuntime JS
+@inject Lt2.Web.Client.Components.PageScope Page
 @inject SideWrites Writes
 
 @* The two buttons that take a side for a signed-in member, on the bill's page and in a list's row alike (design 8.12.1, 8.7).
@@ -168,6 +169,7 @@
     {
         // The button is disabled while the action runs, which takes the focus from it: it gets it back once it is enabled.
         _refocus = side;
+        var page = Page.Number;
         var result = await Appeals.TakePositionAsync(Number, new PositionRequest { Side = side });
         if (result.Problem?.Code == "consent.required")
         {
@@ -181,7 +183,7 @@
         if (Succeeded(result))
         {
             await OnChanged.InvokeAsync();
-            await JS.OfferInstallAsync();
+            await JS.OfferInstallAsync(Page, page);
         }
     }
 

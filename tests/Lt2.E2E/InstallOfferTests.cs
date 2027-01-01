@@ -141,6 +141,26 @@ public sealed class InstallOfferTests : E2ETest
         await Assertions.Expect(offer).ToBeInViewportAsync(new() { Ratio = 1 });
     }
 
+    /// <summary>The offer belongs to the visit on which the person pressed: it does not wait for them to come back.</summary>
+    [E2EFact]
+    public async Task Leaving_the_page_ends_the_offer_and_a_new_press_makes_it_again()
+    {
+        await using var context = await PhoneAsync(Android);
+        var page = await MemberOnAsync(context);
+        var offer = page.Locator("#install-offer");
+        await FollowAsync(page);
+        await Assertions.Expect(offer).ToBeVisibleAsync();
+        await page.Locator("#bar-bills").TapAsync();
+        await Assertions.Expect(page).ToHaveURLAsync(E2ESteps.Base + "/projektai");
+        await Assertions.Expect(offer).ToBeHiddenAsync();
+        await page.GoBackAsync();
+        await Assertions.Expect(page.Locator("#follow-toggle-bill")).ToBeEnabledAsync(new() { Timeout = E2ESteps.Slow });
+        await Assertions.Expect(offer).ToBeHiddenAsync();
+        await FollowAsync(page, follow: false);
+        await FollowAsync(page);
+        await Assertions.Expect(offer).ToBeVisibleAsync();
+    }
+
     [E2EFact]
     public async Task On_a_computer_and_in_another_apps_browser_nothing_is_offered()
     {

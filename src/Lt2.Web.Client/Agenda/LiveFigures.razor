@@ -10,6 +10,7 @@
 @code {
     private AgendaRecordResponse? _live;
     private string? _side;
+    private int _reads;
 
     [Parameter, EditorRequired] public string Number { get; set; } = "";
 
@@ -47,7 +48,8 @@
         }
 
         _side = side;
-        if (await Components.SharedRead.QuietAsync(async () => (await Appeals.GetRecordAsync(Number)).Value) is { } live)
+        var read = ++_reads;
+        if (await Components.SharedRead.QuietAsync(async () => (await Appeals.GetRecordAsync(Number)).Value) is { } live && read == _reads)
         {
             _live = Of(live, Record);
             StateHasChanged();
