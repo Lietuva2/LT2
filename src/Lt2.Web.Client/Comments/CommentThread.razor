@@ -198,12 +198,12 @@
                 }
             </ul>
         }
-        @if (thread.Count > thread.Items.Count && CommentPaging.More(thread.Items.Count, thread.Count) is { } more)
+        @if (OthersOf(thread.Count) > listed.Count && CommentPaging.More(thread.Items.Count, thread.Count) is { } more)
         {
             @* The shared "show more" (owner, 2026-11-19): without script, and before the island runs, a link to this page with 20
                more of this discussion (?komentarai=); once the island runs it reads the next 20 from the API and adds them in
                place, focusing the first added without scrolling. "Rodyti daugiau komentarų": a long comment has its own "Rodyti daugiau". *@
-            <ShowMore Id="@($"comments-more-{Key}")" StatusId="@($"comments-shown-{Key}")" Shown="thread.Items.Count" Total="thread.Count" Text="@L["Comments.More"]"
+            <ShowMore Id="@($"comments-more-{Key}")" StatusId="@($"comments-shown-{Key}")" Shown="listed.Count" Total="OthersOf(thread.Count)" Text="@L["Comments.More"]"
                       Controls="@($"comments-{Key}")" Href="@CommentPaging.Address(PagePath, TargetId, more)"
                       OnMore="MoreAsync" />
         }
@@ -230,6 +230,13 @@
 
     /// <summary>This discussion changed something itself and reads what it shows on its own.</summary>
     private bool _reloading;
+
+    /// <summary>Counts the readings of the discussion after an action, so a late answer does not replace a later one's.</summary>
+    private int _reads;
+
+    /// <summary>How many comments another row says the discussion has, until the page is read again.</summary>
+    private int? _told;
+    private int _given;
     private string _text = "";
 
     /// <summary>The proposal the comment being written is about (design 8.33.7), when its author names one.</summary>
@@ -288,7 +295,10 @@
     private string Key => Place + TargetId.ToString("N");
 
     /// <summary>"Komentarai (n)": the shown comments, from the thread once it is read.</summary>
-    private int ShownCount => (_thread?.Count ?? Count) - (InRow && Marked is not null ? 1 : 0);
+    private int ShownCount => OthersOf(_thread?.Count ?? _told ?? Count);
+
+    /// <summary>A discussion's comments without the one whose row it stands in.</summary>
+    private int OthersOf(int count) => Math.Max(0, count - (InRow && Marked is not null ? 1 : 0));
 
     /// <summary>The comments to list: under a comment's own row of the news, the others.</summary>
     private IReadOnlyList<CommentResponse> Listed(CommentThreadResponse thread) =>
@@ -300,6 +310,11 @@
     /// </summary>
     protected override void OnParametersSet()
     {
+        if (_given != Count)
+        {
+            (_given, _told) = (Count, null);
+        }
+
         if (_thread is null && Thread is not null)
         {
             _thread = Thread;
@@ -315,6 +330,7 @@
         State.Changed += OnChanged;
         if (RendererInfo.IsInteractive)
         {
+            State.Reread += OnReread;
             BillState.NewsChanged += OnNewsChanged;
         }
 
@@ -342,7 +358,21 @@
     public void Dispose()
     {
         State.Changed -= OnChanged;
+        State.Reread -= OnReread;
         BillState.NewsChanged -= OnNewsChanged;
+    }
+
+    /// <summary>The same discussion in another row has another number of comments now; one not opened yet says it too.</summary>
+    private void OnReread(CommentsReread read)
+    {
+        if (InRow && _thread is null && read.Thread.TargetId == TargetId)
+        {
+            _ = InvokeAsync(() =>
+            {
+                _told = read.Thread.Count;
+                StateHasChanged();
+            });
+        }
     }
 
     /// <summary>
@@ -419,7 +449,9 @@
             if (reread && _thread is { } thread)
             {
                 // The same discussion may be open in another row, where something was written, deleted or agreed with.
-                _thread = (await SharedRead.QuietAsync(async () => (await Comments.GetThreadAsync(Kind, TargetId, thread.Items.Count + (thread.Items.Count < thread.Count ? 0 : 1))).Value)) ?? _thread;
+                var read = ++_reads;
+                var now = await SharedRead.QuietAsync(async () => (await Comments.GetThreadAsync(Kind, TargetId, thread.Items.Count + (thread.Items.Count < thread.Count ? 0 : 1))).Value);
+                _thread = read == _reads ? now ?? _thread : _thread;
             }
 
             StateHasChanged();
@@ -494,7 +526,7 @@
             Items = [.. shown.Items, .. added],
             Cards = (shown.Cards ?? []).Concat(next.Cards ?? []).DistinctBy(c => c.ProfileId).ToList(),
         };
-        if (added.FirstOrDefault() is { } first)
+        if (added.FirstOrDefault(c => !InRow || c.Id != Marked) is { } first)
         {
             _focusable.Add(first.Id);
             _focusAdded = first.Id;
@@ -862,23 +894,30 @@
         Named(named);
     });
 
-    private Task AgreeAsync(Guid id, bool agreed)
+    private Task AgreeAsync(Guid id, bool agreed) => RunAsync(async () =>
     {
-        // The first "Sutinku" anywhere asks first that the name will be visible (design 8.23.10).
-        if (!agreed && _mine is { AgreedBefore: false })
+        if (!agreed)
         {
-            _confirming = id;
-            return Task.CompletedTask;
+            // As it is now, not as this discussion last read it: the caller's only "Sutinku" may have been taken back on another bill.
+            if (await State.MineAsync(Number) is not { } mine)
+            {
+                Message = L["Error.Network"];
+                return;
+            }
+
+            if (!mine.AgreedBefore)
+            {
+                // The first "Sutinku" anywhere asks first that the name will be visible (design 8.23.10).
+                _confirming = id;
+                return;
+            }
         }
 
-        return RunAsync(async () =>
+        if (Succeeded(agreed ? await State.RemoveAgreementAsync(id) : await Comments.AgreeAsync(id)))
         {
-            if (Succeeded(agreed ? await Comments.RemoveAgreementAsync(id) : await Comments.AgreeAsync(id)))
-            {
-                await ReloadCoreAsync(all: false);
-            }
-        });
-    }
+            await ReloadCoreAsync(all: false);
+        }
+    });
 
     private Task AgreeConfirmedAsync(Guid id) => RunAsync(async () =>
     {
@@ -913,7 +952,14 @@
         _reloading = true;
         State.Forget(Number);
         _reloading = false;
-        _thread = (await Comments.GetThreadAsync(Kind, TargetId, shown is > 0 ? shown : null)).Value ?? _thread;
+        var read = ++_reads;
+        if ((await Comments.GetThreadAsync(Kind, TargetId, shown is > 0 ? shown : null)).Value is { } thread)
+        {
+            var before = _thread;
+            _thread = read == _reads ? thread : _thread;
+            State.Tell(before, thread);
+        }
+
         if (_signedIn)
         {
             _mine = await State.MineAsync(Number);

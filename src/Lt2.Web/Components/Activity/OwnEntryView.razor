@@ -14,7 +14,14 @@
     }
     else if (Item.Text is { } text)
     {
-        <LongText Text="@text" BubbleClass="@Bubble" Links="@(Item.Kind == OwnActivityKinds.Comment)" Id="@($"{Entry.ElementId}-more")" />
+        @if (OnComment && Status is null)
+        {
+            <CommentBubble @key="Entry.ElementId" CommentId="Item.Id" Text="@text" BubbleClass="@Bubble" Id="@($"{Entry.ElementId}-more")" @rendermode="Islands.Mode" />
+        }
+        else
+        {
+            <LongText Text="@text" BubbleClass="@Bubble" Links="OnComment" Id="@($"{Entry.ElementId}-more")" />
+        }
         @if (Status is { } status)
         {
             <p class="small"><span class="tag">@status</span></p>

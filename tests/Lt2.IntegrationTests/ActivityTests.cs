@@ -184,6 +184,16 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
             Mark(Entry(await PageAsync(author, News), $"news-commented-{comment:N}")).ShouldBe(("button", "true", "Sutinku · 1"));
             Entry(html, Entries(html, "news-response-").ShouldHaveSingleItem()).ShouldContain("class=\"discuss\"");
 
+            // The answer's row leads to the answer itself.
+            var answer = Entries(html, "news-response-").ShouldHaveSingleItem()["news-response-".Length..];
+            html.ShouldContain($"/seimas/{Bill}?atsakymas={answer}#response-{Guid.ParseExact(answer, "N"):D}");
+
+            // The commenter followed as well: one comment is still one piece of news.
+            var pieces = Entries(html, "news-").Count;
+            await author.FollowMemberAsync((await commenter.SavedProfileAsync(null, true)).ProfileId.ShouldNotBeNull());
+            Entries(await PageAsync(author, News), "news-").Count(e => e.EndsWith($"{comment:N}", StringComparison.Ordinal)).ShouldBe(1);
+            Entries(await PageAsync(author, News), "news-").Count.ShouldBe(pieces);
+
             // The MP follows the bill too, and is not told of their own answer.
             (await PageAsync(mp.Browser, News)).ShouldNotContain("Pritariu tikslui, bet ne priemonei.");
 
@@ -375,6 +385,8 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
             "INSERT INTO appeals.comment SELECT (jsonb_populate_record(c, jsonb_build_object('id', gen_random_uuid(), 'created_at', c.created_at - n * interval '1 millisecond'))).* FROM appeals.comment c, generate_series(1, 20) n WHERE c.id = @id",
             ("id", first));
 
+        // The commenter is followed too: each comment is counted once.
+        await author.FollowMemberAsync((await commenter.SavedProfileAsync(null, true)).ProfileId.ShouldNotBeNull());
         var html = await PageAsync(author, News);
         Entries(html, "news-").Count.ShouldBe(20);
         html.ShouldContain("href=\"/mano-veikla?rodyti=40\" id=\"news-more\"");
@@ -384,6 +396,29 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
         var own = await PageAsync(commenter, Own);
         Entries(own, "own-").Count.ShouldBe(20);
         own.ShouldContain("href=\"/mano-veikla/veikla?rodyti=40\" id=\"own-more\"");
+    }
+
+    /// <summary>Design 8.11.2: a followed MP without a ballot did not take part, also when none of the followed has one.</summary>
+    [Fact]
+    public async Task A_vote_names_the_followed_MPs_also_when_none_of_them_has_a_ballot()
+    {
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        await member.FollowBillAsync(Bill);
+        await member.FollowMpAsync(ReasonsToComeSteps.Petraitis);
+        await VoteAsync(Considered, _started.AddDays(-2), 80);
+        await VoteAsync(Long, _started.AddDays(-3), 66);
+        async Task<string> VotedAsync(long id) => Entry(await PageAsync(member, News), $"news-voted-{id}");
+
+        (await VotedAsync(Considered)).ShouldContain("Jonas Petraitis</a> <span class=\"choice choice--absent\">Nebalsavo</span>");
+        await Database.AddBallotAsync(Long, await PetraitisAsync(), "Against");
+        (await VotedAsync(Considered)).ShouldContain("Nebalsavo");
+        (await VotedAsync(Long)).ShouldContain("<span class=\"choice choice--against\">Prieš</span>");
+
+        await Database.ExecuteAsync("UPDATE parliament.vote SET is_consensus = true WHERE id = @v", ("v", Considered));
+        (await VotedAsync(Considered)).ShouldNotContain("Jonas Petraitis");
+        await Database.ExecuteAsync("UPDATE parliament.vote SET is_consensus = false, has_result = false WHERE id = @v", ("v", Considered));
+        (await VotedAsync(Considered)).ShouldNotContain("Jonas Petraitis");
     }
 
     private Task<long> PetraitisAsync() =>

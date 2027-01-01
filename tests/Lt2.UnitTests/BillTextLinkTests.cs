@@ -31,6 +31,7 @@ public sealed class BillTextLinkTests
     {
         BillTextLinks.ToComment("XVP-0412", Comment).ShouldBe($"/seimas/XVP-0412?komentaras={Comment:N}#comment-{Comment:N}");
         BillTextLinks.ToReason("XVP-0412", Comment).ShouldBe($"/seimas/XVP-0412?argumentas={Comment:N}#reason-{Comment:D}");
+        BillTextLinks.ToResponse("XVP-0412", Comment).ShouldBe($"/seimas/XVP-0412?atsakymas={Comment:N}#response-{Comment:D}");
         CommentLimits.ElementId(Comment).ShouldBe(BillTextLinks.CommentElement(Comment));
     }
 

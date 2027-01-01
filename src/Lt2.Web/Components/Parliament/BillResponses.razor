@@ -31,7 +31,7 @@ else if (_view is { Items.Count: > 0 } view)
             {
                 var item = view.Items[i];
                 <li id="@ResponsePaging.ItemId(i + 1)">
-                    <MpResponseItem Response="item.Response" Mp="item.Mp" IdPrefix="@($"response-{i + 1}-")"
+                    <MpResponseItem Response="item.Response" Mp="item.Mp" ElementId="@BillTextLinks.ResponseElement(item.Response.Id)" IdPrefix="@($"response-{i + 1}-")"
                                     Mark="@(item.Response.Status == ResponseStatuses.Published ? Mark(item.Response.Id) : null)">
                         @if (_threads.GetValueOrDefault(item.Response.Id) is { } thread)
                         {
@@ -76,6 +76,9 @@ else if (_view is { Items.Count: > 0 } view)
 
     [SupplyParameterFromQuery(Name = MpResponseLimits.ShowParameter)] public string? Show { get; set; }
 
+    /// <summary>A link to one answer (<c>?atsakymas=</c>, design 8.5.6), made by <c>BillTextLinks.ToResponse</c>.</summary>
+    [SupplyParameterFromQuery(Name = BillTextLinks.ResponseParameter)] public string? LinkedResponse { get; set; }
+
     /// <summary>"Rodyti daugiau komentarų" (design 8.23.14).</summary>
     [SupplyParameterFromQuery(Name = CommentLimits.ShowParameter)] public string? CommentsShown { get; set; }
 
@@ -88,7 +91,7 @@ else if (_view is { Items.Count: > 0 } view)
     private Dictionary<Guid, CommentThreadResponse> _threads = [];
 
     /// <summary>The page with the responses' paging kept, for the comments' own "Rodyti daugiau komentarų".</summary>
-    private string PagePath => Path + (string.IsNullOrEmpty(Show) ? "" : "?" + MpResponseLimits.ShowParameter + "=" + Uri.EscapeDataString(Show));
+    private string PagePath => ResponsePaging.Address(Path, _shown > MpResponseLimits.First ? _shown : null);
 
     private string Path => "/seimas/" + Uri.EscapeDataString(Number);
 
@@ -99,9 +102,11 @@ else if (_view is { Items.Count: > 0 } view)
         _view = (await Responses.GetOnBillAsync(Number)).Value;
         _shown = _view is null ? 0 : Math.Min(ResponsePaging.Shown(Show, _view.Items.Count), _view.Items.Count);
 
-        // A link to a comment under a response beyond the first ten shows the responses through it (design 8.23.6).
-        if (_view is not null && Linked is { Kind: CommentKinds.Response } linked
-            && _view.Items.ToList().FindIndex(i => i.Response.Id == linked.TargetId) is var at and >= 0)
+        // A link to a response beyond the first ten, or to a comment under one, shows the responses through it (design 8.5.6, 8.23.6).
+        // One the moderators hid has nothing to show and is not looked for.
+        var through = Linked is { Kind: CommentKinds.Response } linked ? linked.TargetId : BillTextLinks.Parse(LinkedResponse);
+        if (_view is not null && through is { } id
+            && _view.Items.ToList().FindIndex(i => i.Response.Id == id && i.Response.Status is not ResponseStatuses.Hidden) is var at and >= 0)
         {
             _shown = Math.Max(_shown, at + 1);
         }

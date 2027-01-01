@@ -1475,7 +1475,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   example), `PhoneNoticesTests` (unit), `PushScriptTests` (architecture), `PhoneNoticeTests` (integration, with stand-in push services).
 - **Installing the site on a phone (design 8.34.3; owner, 2026-12-31).** `js/lt2-install.js` shows what the server renders hidden for a member:
   `[data-install-item]` (`#nav-install` in `AccountMenu`), `Components/Layout/InstallOffer.razor` (`#install-offer`, in the layout;
-  `FollowButton` after a bill's "Sekti" and `SideButtons` after a side is taken call `InstallOffers.OfferInstallAsync`), `InstallPart` (`#install-part`, the end
+  `FollowButton` after a bill's "Sekti" and `SideButtons` after a side is taken call `InstallOffers.OfferInstallAsync` with the `PageScope.Number` of the press, so a late answer offers nothing on the next page), `InstallPart` (`#install-part`, the end
   of `Hello`) and `InstallSteps.razor` (`dialog#install-steps`, in the layout). It keeps the browser's `beforeinstallprompt` until a press opens it, else shows the steps; `[data-install-for="apple|android"]` picks the texts. Tests: `FollowerLineTests` (unit), `BrowserStorageTests`
   (architecture), `NavigationTests` (integration), `InstallOfferTests` (E2E, with an invented install event).
 - **The stop link (design 8.24.1, owner 2026-11-17; what one press stops is the designer's proposal awaiting the owner).**
@@ -1791,7 +1791,7 @@ outbox kind `email.comment-notice` alone, its own part of the gathered email; sw
 `comments`, the last on "Pranešimai"). A person's name links to their public profile when they have one (8.25.4).
 A link to a comment or an argument (design 8.23.6, the designer's proposal of 2026-11-17) is made only by `BillTextLinks`
 (`ToComment`, `ToReason`; in Lt2.Vocabulary): `?komentaras={id}#comment-{id}` or
-`?argumentas={id}#reason-{id}`. `BillPage` resolves the comment once (`GET /comments/{id}/place`, public, one 404
+`?argumentas={id}#reason-{id}`; `ToResponse` is `?atsakymas={id}#response-{id}`, read by `BillResponses` itself. `BillPage` resolves the comment once (`GET /comments/{id}/place`, public, one 404
 `comment.not-found` for hidden and unknown) and hands `Linked` to `RecordReasons`, `OrganisationPositions` and
 `BillResponses` as a parameter (so an island starts in the same state): the target is shown even beyond its side's first
 page (first in its side's column) or the responses' paging, its "Komentarai" open through the linked one on the thread's own pages, 10 then +20 (`BillTextLinks.ShownThrough`,
@@ -1937,7 +1937,9 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   the numbers and the reader's own mark (`OwnMark`, from `IMemberActivity.TextsAsync`), so it asks nothing until pressed. It holds a `CommentThread` with `Place`,
   the prefix that keeps its ids apart from another thread's of the same page, makes it read on the first opening, and leaves out the comment of the row
   (`Marked`). `MyAgendaSide` is the sides' column, given the reader's side (`Mine`) on this page alone; `LiveFigures` the numbers of a row without buttons.
-  All of them follow `MyAgendaState.Changed` and `CommentState.Changed`, so rows of one bill agree. The islands are keyed by the row's id: "Rodyti daugiau" keeps a half-written comment.
+  All of them follow `MyAgendaState.Changed` and `CommentState.Changed`, so rows of one bill agree. A comment's text in its own row is the island
+  `CommentBubble`: `CommentState.Reread` tells it, and the unopened discussions' counts, what an edit, a deletion or a moderator's hiding in another
+  row did (`.feed__gone` takes the row away). Never `Navigation.Refresh()` here: when the list has moved, it recreates the islands and loses what is half written. The islands are keyed by the row's id: "Rodyti daugiau" keeps a half-written comment.
 - Codes: `ActivityCodes.cs` (`NewsKinds`, `NewsTargets`, `OwnActivityKinds`). A new kind of news needs its source in `NewsFeed`, its `Head.{kind}` text and
   its facts in `NewsEntryView`.
 - Tests: `FeedRuleTests`, `TextActionsTests` (unit), `ActivityTests` (integration).

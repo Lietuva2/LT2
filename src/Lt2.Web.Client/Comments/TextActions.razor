@@ -229,7 +229,7 @@
     {
         if (_given)
         {
-            if (Succeeded(await Comments.RemoveAgreementAsync(MarkOn!.Value)))
+            if (Succeeded(await CommentState.RemoveAgreementAsync(MarkOn!.Value)))
             {
                 AgreementSaved(given: false);
             }

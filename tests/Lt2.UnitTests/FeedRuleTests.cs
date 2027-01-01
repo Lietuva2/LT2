@@ -1,6 +1,7 @@
 using Lt2.Notifications;
 using Lt2.Notifications.Follows;
 using Lt2.SharedKernel;
+using Lt2.Vocabulary;
 
 namespace Lt2.UnitTests;
 
@@ -30,6 +31,19 @@ public sealed class FeedRuleTests
         var newest = Item("voted", Now.AddHours(-1), "XVP-0618");
         FeedRules.Ordered([three, two, one, newest], Now.AddDays(-30), Now).ShouldBe([newest, one, two, three]);
         FeedRules.Ordered([one, two, newest, three], Now.AddDays(-30), Now).ShouldBe([newest, one, two, three]);
+    }
+
+    /// <summary>A followed member's comment under the person's own argument comes from both sources.</summary>
+    [Fact]
+    public void One_comment_is_one_piece_of_news_and_two_things_about_one_proposal_are_two()
+    {
+        var (comment, another, proposal) = (NewsTarget.Of(NewsTargets.Comment, Guid.NewGuid()), NewsTarget.Of(NewsTargets.Comment, Guid.NewGuid()), NewsTarget.Of(NewsTargets.Proposal, Guid.NewGuid()));
+        NewsItem[] news =
+        [
+            new(NewsKinds.Comment, Now, "XVP-0412", comment), new(NewsKinds.Commented, Now, "XVP-0412", comment), new(NewsKinds.Comment, Now, "XVP-0412", another),
+            new(NewsKinds.Proposal, Now, "XVP-0412", proposal), new(NewsKinds.Proposal, Now.AddDays(-1), "XVP-0412", proposal),
+        ];
+        FeedRules.Once(news).ShouldBe([news[1], news[2], news[3], news[4]], "the one under the person's argument stays, as that");
     }
 
     [Fact]

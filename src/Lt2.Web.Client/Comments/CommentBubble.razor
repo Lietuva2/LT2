@@ -1,0 +1,66 @@
+@implements IDisposable
+@inject CommentState State
+
+@* A comment's text in a row of its own in "Mano veikla" (design 8.35.3). The same comment may stand in a discussion opened in another row, where
+   it is edited, deleted or hidden: its text here follows, and a row whose comment is gone goes too (lt2.css, .feed__gone). The page is not read again
+   for it: a list that has moved meanwhile would cost the person what they have half written in another row. *@
+@if (_gone)
+{
+    <span class="feed__gone" hidden></span>
+}
+else
+{
+    <LongText Text="@(_text ?? Text)" BubbleClass="@BubbleClass" Links="true" Id="@Id" />
+}
+
+@code {
+    private string? _text;
+    private string? _given;
+    private bool _gone;
+
+    [Parameter, EditorRequired] public Guid CommentId { get; set; }
+
+    [Parameter, EditorRequired] public string Text { get; set; } = "";
+
+    [Parameter] public string BubbleClass { get; set; } = "";
+
+    /// <summary>See <see cref="LongText.Id"/>.</summary>
+    [Parameter] public string? Id { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (RendererInfo.IsInteractive)
+        {
+            State.Reread += OnReread;
+        }
+    }
+
+    /// <summary>The page read anew ("Rodyti daugiau") gives the text as it is then.</summary>
+    protected override void OnParametersSet()
+    {
+        if (_given != Text)
+        {
+            (_given, _text) = (Text, null);
+        }
+    }
+
+    public void Dispose() => State.Reread -= OnReread;
+
+    private void OnReread(CommentsReread read)
+    {
+        if (read.Gone.Contains(CommentId))
+        {
+            _gone = true;
+        }
+        else if (read.Thread.Items.FirstOrDefault(c => c.Id == CommentId) is { } now)
+        {
+            _text = now.Text;
+        }
+        else
+        {
+            return;
+        }
+
+        _ = InvokeAsync(StateHasChanged);
+    }
+}

@@ -61,7 +61,14 @@
                 <div class="said">
                     <p class="row statement__who">@Name@if (Side is { } side)
                         {<span class="@OrganisationWords.StanceClass(text.Side ?? "")">@side</span>}</p>
-                    <LongText Text="@text.Text" BubbleClass="@Bubble(text)" Links="@(Item.Target.Kind == NewsTargets.Comment)" Id="@($"{Entry.ElementId}-more")" />
+                    @if (Item.Target.Kind == NewsTargets.Comment)
+                    {
+                        <CommentBubble @key="Entry.ElementId" CommentId="text.Id" Text="@text.Text" BubbleClass="@Bubble(text)" Id="@($"{Entry.ElementId}-more")" @rendermode="Islands.Mode" />
+                    }
+                    else
+                    {
+                        <LongText Text="@text.Text" BubbleClass="@Bubble(text)" Id="@($"{Entry.ElementId}-more")" />
+                    }
                     @if (By is { } by)
                     {
                         <div class="said__by">
@@ -200,7 +207,7 @@
         NewsTargets.Reason => BillTextLinks.ToReason(Item.BillNumber, Item.Target.TextId),
         NewsTargets.Comment => BillTextLinks.ToComment(Item.BillNumber, Item.Target.TextId),
         NewsTargets.Statement => BillTextLinks.ToStatement(Item.BillNumber, Item.Target.TextId),
-        NewsTargets.Response => $"/seimas/{Uri.EscapeDataString(Item.BillNumber)}#responses",
+        NewsTargets.Response => BillTextLinks.ToResponse(Item.BillNumber, Item.Target.TextId),
         _ => null,
     };
 

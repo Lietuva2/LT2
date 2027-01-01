@@ -47,6 +47,7 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
 
     private int _sent;
     private int _latestSent;
+    private int _refreshed;
     private Task<IReadOnlyList<MyAgendaRow>?>? _panel;
     private int _page;
 
@@ -112,8 +113,10 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
             _panel = null;
             var numbers = _asked.Keys.ToList();
             var (forPage, sent) = (_page, ++_sent);
-            if (await SharedRead.QuietAsync(() => FetchAsync(numbers)) is { } fresh && forPage == _page)
+            if (await SharedRead.QuietAsync(() => FetchAsync(numbers)) is { } fresh && forPage == _page && sent > _refreshed)
             {
+                // Of two presses in different rows, the later reading stands, whichever is answered first.
+                _refreshed = sent;
                 var read = Task.FromResult<MyAgendaAnswer?>(fresh);
                 foreach (var number in numbers)
                 {

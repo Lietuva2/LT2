@@ -8,7 +8,9 @@ namespace Lt2.Web.Client.Components;
 /// </summary>
 internal static class InstallOffers
 {
-    public static Task OfferInstallAsync(this IJSRuntime js) => CallAsync(js, "lt2Install.offer");
+    /// <summary>Offered on the page where the person pressed (<paramref name="pressedOn"/>, <see cref="PageScope.Number"/>); not once they have left it.</summary>
+    public static Task OfferInstallAsync(this IJSRuntime js, PageScope page, int pressedOn) =>
+        page.Number == pressedOn ? CallAsync(js, "lt2Install.offer") : Task.CompletedTask;
 
     /// <summary>What an island has just put in the page is shown where the site can be installed.</summary>
     public static Task ShowInstallAsync(this IJSRuntime js) => CallAsync(js, "lt2Install.show");
