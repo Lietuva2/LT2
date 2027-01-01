@@ -69,11 +69,20 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
     private static async Task<string> PageAsync(TestBrowser browser, string path) =>
         WebUtility.HtmlDecode(await browser.Client.GetStringAsync(path, TestContext.Current.CancellationToken));
 
+    /// <summary>One entry's HTML, to the next one or the end of the list.</summary>
+    private static string Entry(string html, string id)
+    {
+        var from = html.IndexOf($"<li class=\"tl-item feed__item\" id=\"{id}\"", StringComparison.Ordinal);
+        from.ShouldBeGreaterThan(0, id);
+        var next = html.IndexOf("<li class=\"tl-item feed__item\"", from + 1, StringComparison.Ordinal);
+        return html[from..(next < 0 ? html.Length : next)];
+    }
+
     /// <summary>The kinds of the entries on a page, in their order.</summary>
     private static List<string> Entries(string html, string prefix) =>
         EntryId().Matches(html).Select(m => m.Groups[1].Value).Where(id => id.StartsWith(prefix, StringComparison.Ordinal)).ToList();
 
-    [GeneratedRegex("<article class=\"feed__item\" id=\"([^\"]+)\"")]
+    [GeneratedRegex("<li class=\"tl-item feed__item\" id=\"([^\"]+)\"")]
     private static partial Regex EntryId();
 
     [Fact]
@@ -109,7 +118,14 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
         Entries(html, "news-").ShouldBe([$"news-argument-{argument:N}", $"news-planned-{Bill}", $"news-voted-{Considered}"]);
         html.ShouldContain(Title);
         html.ShouldContain("Šiandien");
-        html.ShouldContain("Už 80, prieš 15, susilaikė 25");
+        // The Seimas's result as in every list: the numbers, the bar and the participants' numbers of the bill beside them (design 8.35).
+        var voted = Entry(html, $"news-voted-{Considered}");
+        voted.ShouldContain("už 80 · prieš 15 · susilaikė 25");
+        voted.ShouldContain("class=\"tl-block tl-block--seimas\"");
+        voted.ShouldContain("class=\"tl-block tl-block--members\"");
+        voted.Split("<svg class=\"splitbar").Length.ShouldBe(3, "two bars");
+        // A planned bill's sides are taken in the row.
+        Entry(html, $"news-planned-{Bill}").ShouldContain($"id=\"home-for-news-planned-{Bill}\"");
         html.ShouldContain("Jonas Petraitis</a> <span class=\"choice choice--against\">Prieš</span>");
         html.ShouldContain($"/seimas/balsavimai/{Considered}");
         html.ShouldContain("Eglė Beržinytė");
@@ -158,6 +174,15 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
             html.ShouldContain("Seimo nario atsakymas");
             html.ShouldContain("Vytautas Klevinskas");
             html.ShouldContain("Pritariu tikslui, bet ne priemonei.");
+
+            // The comment can be agreed with and answered in its row; the answer under the same argument is counted there (8.35.3).
+            var row = Entry(html, $"news-commented-{comment:N}");
+            Mark(row).ShouldBe(("button", "false", "Sutinku"));
+            row.ShouldContain($"id=\"discussion-news-commented-{comment:N}-{argument:N}\"");
+            row.ShouldContain("Komentarai</span> <span class=\"num\">(1)</span>", customMessage: "the others of its discussion");
+            (await author.SendAsync(HttpMethod.Put, CommentRoutes.AgreementOf(comment))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            Mark(Entry(await PageAsync(author, News), $"news-commented-{comment:N}")).ShouldBe(("button", "true", "Sutinku · 1"));
+            Entry(html, Entries(html, "news-response-").ShouldHaveSingleItem()).ShouldContain("class=\"discuss\"");
 
             // The MP follows the bill too, and is not told of their own answer.
             (await PageAsync(mp.Browser, News)).ShouldNotContain("Pritariu tikslui, bet ne priemonei.");
@@ -209,7 +234,8 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
 
             var html = await PageAsync(member, News);
             Entries(html, "news-").ShouldBe([$"news-committee-{Bill}", $"news-statement-{statement.Id:N}", $"news-proposal-{Id(1):N}", $"news-proposals-{Bill}"], ignoreOrder: true);
-            html.ShouldContain("Užregistruoti 2 pasiūlymai, kaip keisti projektą");
+            html.ShouldContain("Užregistruoti 2 pasiūlymai");
+            html.ShouldContain("Mažesnis tarifas parduodant šeimos verslą", Case.Sensitive, "the registered proposals are named");
             html.ShouldContain("Seimas pasiūlymui nepritarė.");
             html.ShouldContain("Prašo balsuoti už");
             html.ShouldContain("Asociacija pritaria pataisai");
@@ -254,7 +280,10 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
         html.ShouldContain("Prašote balsuoti prieš");
         html.ShouldContain("Mažesnis tarifas parduodant šeimos verslą");
         html.ShouldContain("Pasiūlymų pavadinimus sukūrė DI");
-        html.ShouldContain("Komentarai: 1");
+        var argued = Entry(html, $"own-argument-{argument:N}");
+        argued.ShouldContain("Komentarai</span> <span class=\"num\">(1)</span>");
+        argued.ShouldNotContain("-mark\"", Case.Sensitive, "one's own argument takes no mark from oneself, and nobody else marked it");
+        argued.ShouldContain($"/seimas/{Bill}?argumentas={argument:N}#reason-{argument:D}");
         Entries(await PageAsync(other, Own), "own-").ShouldBeEmpty();
 
         (await member.TakeSideAsync(Bill, "for")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
@@ -263,6 +292,73 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
         changed.ShouldNotContain("Prašote balsuoti prieš");
         Entries(changed, "own-side-").Count.ShouldBe(1);
     }
+
+    [Fact]
+    public async Task A_followed_members_argument_is_marked_in_the_news_and_the_page_says_whether_the_mark_counts()
+    {
+        var moderator = (await ModeratorAsync()).Browser;
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        var (other, _) = await Factory.MemberAsync();
+        using var _o = other;
+        var (written, _, profile) = await Factory.PublicMemberAsync("Eglė Beržinytė");
+        using var _w = written;
+        await Database.PrepareBillAsync(written, moderator, Bill, "for");
+        var argument = (await written.RecordAsync(Bill)).Reasons.ShouldHaveSingleItem().Id;
+        await member.FollowMemberAsync(profile);
+        await other.FollowMemberAsync(profile);
+        async Task<(string, string, string)> MarkAsync(TestBrowser browser) => Mark(Entry(await PageAsync(browser, News), $"news-argument-{argument:N}"));
+
+        (await MarkAsync(member)).ShouldBe(("button", "false", "Man svarbu · 0"));
+        (await member.TakeSideAsync(Bill, "for")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await member.SendAsync(HttpMethod.Put, AppealRoutes.EndorsementOf(argument))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await MarkAsync(member)).ShouldBe(("button", "true", "Man svarbu · 1"));
+        (await MarkAsync(other)).ShouldBe(("button", "false", "Man svarbu · 1"), "nobody is shown another's mark as their own");
+
+        // With the other side the mark stays and does not count, as on the bill's page.
+        (await member.TakeSideAsync(Bill, "against")).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await MarkAsync(member)).ShouldBe(("button", "true", "Man svarbu · 0"));
+        (await PageAsync(member, News)).ShouldContain("Jūsų palaikymas neskaičiuojamas: prašote balsuoti prieš.");
+
+        // An MP's own account takes no part (design 8.5.4): the numbers alone, and no sides in a planned bill's row.
+        using var mp = await Factory.MpAccountAsync(MpSteps.Klevinskas);
+        try
+        {
+            await mp.Browser.FollowMemberAsync(profile);
+            await mp.Browser.FollowBillAsync(Bill);
+            await Database.PlanAsync(Bill, VilniusTime.DateOf(_started).AddDays(14), "adoption");
+            var (element, _, words) = await MarkAsync(other);
+            (element, words).ShouldBe(("button", "Man svarbu · 0"));
+            var page = await PageAsync(mp.Browser, News);
+            Entry(page, $"news-argument-{argument:N}").ShouldNotContain("aria-pressed");
+            var planned = Entry(page, $"news-planned-{Bill}");
+            planned.ShouldContain($"id=\"home-counts-news-planned-{Bill}\"");
+            planned.ShouldNotContain("home-for-");
+
+            // A member's side is in the page as served, which is theirs alone.
+            await member.FollowBillAsync(Bill);
+            Entry(await PageAsync(member, News), $"news-planned-{Bill}").ShouldContain($"id=\"home-against-news-planned-{Bill}\" aria-pressed=\"true\"");
+        }
+        finally
+        {
+            await mp.Browser.DeleteAccountAsync();
+        }
+
+        // Nothing is marked on a closed bill.
+        await Database.ExecuteAsync("UPDATE appeals.bill_record SET status = 'closed', closed_at = now() WHERE bill_number = @b", ("b", Bill));
+        Entry(await PageAsync(member, News), $"news-argument-{argument:N}").ShouldNotContain("aria-pressed");
+    }
+
+    /// <summary>A row's mark: what element it is, whether it is pressed, and its words.</summary>
+    private static (string Element, string Pressed, string Words) Mark(string entry)
+    {
+        var mark = MarkButton().Match(entry);
+        mark.Success.ShouldBeTrue(entry);
+        return (mark.Groups[1].Value, mark.Groups[2].Value, WebUtility.HtmlDecode(mark.Groups[3].Value).Trim());
+    }
+
+    [GeneratedRegex("<(button|span) class=\"mark act__item num\"[^>]*?(?:aria-pressed=\"(true|false)\"[^>]*)?>.*?</svg><span>([^<]*)</span>", RegexOptions.Singleline)]
+    private static partial Regex MarkButton();
 
     [Fact]
     public async Task More_of_the_news_are_a_press_away()

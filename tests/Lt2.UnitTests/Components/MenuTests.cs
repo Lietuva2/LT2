@@ -82,7 +82,8 @@ public sealed class MenuTests : BunitContext
 
         Names(MenuSections.In(MenuPlace.Bar)).ShouldBe(["Projektai", "Balsavimai", "Seimo nariai"], "the phone's bar, before \"Daugiau\"");
         Names(MenuSections.In(MenuPlace.Menu)).ShouldBe(["Suvestinės", "Statistika"], "under \"Daugiau\" on a phone");
-        Names(MenuSections.In(MenuPlace.Account)).ShouldBe(["Mano veikla", "Paskyra"]);
+        Names(MenuSections.In(MenuPlace.Account)).ShouldBe(["Paskyra"]);
+        Names(MenuSections.In(MenuPlace.Member)).ShouldBe(["Mano veikla"], "before the others, for a signed-in member");
         Names(MenuSections.Browse).ShouldBe(["Projektai", "Balsavimai", "Seimo nariai", "Suvestinės", "Statistika"]);
         Names(MenuSections.In(MenuPlace.FooterAbout)).ShouldBe(["Metodika", "Seimo duomenys", "Moderavimo taisyklės", "Naudojimo taisyklės", "Privatumas"]);
         Names(MenuSections.In(MenuPlace.FooterTakePart)).ShouldBe(["Organizacijos", "Atsiliepimai", "Paremkite"]);

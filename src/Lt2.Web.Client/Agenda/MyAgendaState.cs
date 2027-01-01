@@ -100,6 +100,9 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
         ForgetEarlierPage();
         if (_asked.Count == 0)
         {
+            // The page grew in place ("Rodyti daugiau") and nothing was asked since: each row that is still there asks for its own again.
+            _panel = null;
+            Changed?.Invoke();
             return;
         }
 
@@ -255,7 +258,12 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
     public void SetConsent(bool given)
     {
         ForgetEarlierPage();
-        if (_latest is { } latest && latest.HasPositionConsent != given)
+        if (_latest is null)
+        {
+            // Nothing read for this page yet, which grew in place: the rows ask the server, which knows.
+            Changed?.Invoke();
+        }
+        else if (_latest is { } latest && latest.HasPositionConsent != given)
         {
             // Newer than any answer still on its way: only a request sent after this one replaces it.
             _latest = latest with { HasPositionConsent = given };

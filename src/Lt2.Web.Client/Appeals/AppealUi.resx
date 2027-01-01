@@ -1195,6 +1195,7 @@
   <data name="Comments.Title" xml:space="preserve"><value>Komentarai</value></data>
   <data name="Comments.Title.Count" xml:space="preserve"><value>Komentarai ({0})</value></data>
   <data name="Comments.None" xml:space="preserve"><value>Komentarų dar nėra.</value></data>
+  <data name="Comments.NoneOther" xml:space="preserve"><value>Kitų komentarų dar nėra.</value></data>
   <data name="Comments.NoName" xml:space="preserve"><value>Lietuva 2.0 dalyvis</value></data>
   <data name="Comments.Mark.Organisation" xml:space="preserve"><value>Organizacija</value></data>
   <data name="Comments.Mark.Mp" xml:space="preserve"><value>Seimo narys arba jo biuras</value></data>

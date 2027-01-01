@@ -1858,7 +1858,7 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 
 /* ---------- The menu, the account item, the footer and the tabs (design 8.21) ---------- */
 
-/* The header is one line at every width: the logo with its name, the menu's five links from 48rem up, and "Prisijungti" or
+/* The header is one line at every width: the logo with its name, the menu's links from 48rem up, and "Prisijungti" or
    "Paskyra". Under 48rem the links stand in the bar at the bottom of the screen (.bar). These rules replace the wrapping
    header above. */
 .top { flex-wrap: nowrap; gap: var(--sp-3); }
@@ -1873,9 +1873,11 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
   .top__brand { font-size: 1.5rem; gap: var(--sp-2); }
   .top__brand svg { width: 2.25rem; }
 }
+/* A member's six links and an MP's "Kreipimaisi" in the narrowest window that has them. */
+@media (min-width: 48rem) and (max-width: 53.99rem) { .top__nav { column-gap: var(--sp-3); } }
 @media (max-width: 47.99rem) { .top__link { display: none; } }
 
-/* The phone's bar (PhoneBar.razor, design 8.21): four equal places at the bottom edge, an icon over a word, the current one in
+/* The phone's bar (PhoneBar.razor, design 8.21): equal places at the bottom edge (four, five for a member), an icon over a word, the current one in
    the links' green with a line at its top. --bar is its height: what floats at the bottom of the screen stands above it and
    the page ends with room for it. */
 :root { --bar: 0px; }
@@ -1887,7 +1889,7 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
   html { scroll-padding-block-end: calc(var(--bar) + var(--sp-3)); }
   .bar {
     position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 30;
-    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
     block-size: var(--bar); padding-block-end: env(safe-area-inset-bottom, 0px);
     background: var(--sheet); border-block-start: 1px solid var(--rule);
   }
@@ -1940,17 +1942,17 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
 /* Only "Moderavimas" has the green line of a section one is in; the person's own item has none, their panel marks the screen
    (owner, 2026-12-31). */
 .account__toggle--staff[aria-current], .account[open] > .account__toggle--staff[aria-current] { border-bottom-color: var(--link); }
-/* In a narrow window (under 60rem) a drawn person stands for the name, which is then the panel's first line; a long name is cut on the
-   button. "Moderavimas" keeps its word on a phone and is a shield between the two, where the five links leave it no room. */
+/* In a narrow window (under 68rem) a drawn person stands for the name, which is then the panel's first line; a long name is cut on the
+   button. "Moderavimas" keeps its word on a phone and is a shield between the two, where the links leave it no room. */
 .account__toggle .icon { display: none; inline-size: 1.375rem; block-size: 1.375rem; }
 .account__toggle--person .account__word { max-inline-size: 10rem; overflow: hidden; text-overflow: ellipsis; }
 .account__name { padding: 0 var(--sp-4) var(--sp-2); border-block-end: 1px solid var(--rule); font-weight: 700; overflow-wrap: anywhere; }
-@media (min-width: 60rem) { .account__name { display: none; } }
-@media (max-width: 59.99rem) {
+@media (min-width: 68rem) { .account__name { display: none; } }
+@media (max-width: 67.99rem) {
   .account__toggle--person .icon { display: block; }
   .account__toggle--person .account__word { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-@media (min-width: 48rem) and (max-width: 59.99rem) {
+@media (min-width: 48rem) and (max-width: 67.99rem) {
   .account__toggle--staff .icon { display: block; }
   .account__toggle--staff .account__word { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); }
 }
@@ -2061,18 +2063,36 @@ main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
 @media (max-width: 47.99rem) { .account-views__rest { display: none; } }
 /* The four first words are as wide as the smallest phones (320 px). */
 @media (max-width: 21.99rem) { .account-views { font-size: 0.8125rem; } }
-/* "Mano veikla" (design 8.35): what happened, day by day, each thing between thin lines. */
-.feed { display: flex; flex-direction: column; gap: var(--sp-5); }
-.feed p { max-width: none; }
-.feed__day { margin: 0 0 var(--sp-3); font-size: var(--fs-3); }
-.feed__item { display: flex; flex-direction: column; gap: var(--sp-2); padding-block: var(--sp-4); border-block-start: 1px solid var(--rule); max-inline-size: 46rem; }
-.feed__item:last-child { padding-block-end: 0; }
+/* "Mano veikla" (design 8.35): the timeline's days and rows (above), with what happened before a row's tags. A row without numbers, a
+   text in its bubble, takes the whole width, its words a readable line long. */
+.feed .tl-item__main:only-child { grid-column: 1 / -1; }
+.feed .tl-item__main { max-inline-size: 38rem; }
 .feed__head { font-size: var(--fs-1); color: var(--ink-2); }
 .feed__head b { color: var(--ink); }
-.feed__bill { font-weight: 700; overflow-wrap: anywhere; }
-.feed__bill .small { font-weight: 400; white-space: nowrap; }
-.feed__mps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--sp-1); }
 .feed .said { margin-block-start: var(--sp-1); }
+.feed__mps { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
+.feed__mps ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); gap: var(--sp-1) var(--sp-5); }
+.feed__mps li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--sp-2); }
+.feed__mps a { font-weight: 700; color: var(--ink); }
+.feed__proposals { margin: 0; padding-inline-start: 1.1em; display: grid; gap: var(--sp-1); }
+.feed__date { align-items: baseline; }
+.feed__date b { font: 800 var(--fs-4)/1 var(--font-display); }
+/* What happened on a line of its own over the tags on a phone, so they always start at the edge. */
+@media (max-width: 47.99rem) { .feed__head { flex: 1 0 100%; } }
+/* On a wide screen: what follows the numbers stands under the title, beside them; all rows' numbers are one column; and a row with sides to
+   take has the participants' numbers right under the buttons, as no result of the Seimas stands at their left here. */
+@media (min-width: 54.01rem) {
+  .feed .tl-item:has(> .feed__after) { grid-template-rows: auto 1fr; }
+  .feed .tl-item:has(> .feed__after) > .tl-item__side { grid-column: 2; grid-row: 1 / span 2; }
+  .feed .tl-item > .feed__after { grid-column: 1; grid-row: 2; align-self: start; margin-block-start: calc(var(--sp-2) - var(--sp-3)); }
+  .feed .tl-item:has(.tl-ask):not(.lists--two *) { grid-template-columns: minmax(0, 1fr) minmax(0, 17rem); grid-template-rows: auto 1fr; }
+  .feed .tl-item:has(.tl-ask):not(.lists--two *) > .tl-item__main { grid-row: 1 / span 2; }
+  .feed .tl-item:has(.tl-ask):not(.lists--two *) .tl-ask { grid-row: 1; }
+  .feed .tl-item:has(.tl-ask):not(.lists--two *) .tl-block { grid-row: 2; align-self: start; }
+}
+/* A text's row of actions (design 8.35.3) has no "⋯", so "Komentarai" keeps its word on a phone too, on the bubble's left edge. */
+.feed .discuss__word { position: static; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; }
+.feed .act > .discuss:first-child { margin-inline-start: calc(0px - var(--sp-1)); }
 .part-box { position: relative; font-size: var(--fs-1); }
 .part-box > summary {
   display: flex; align-items: center; gap: var(--sp-1); list-style: none; cursor: pointer; font-weight: 700; background: var(--sheet);

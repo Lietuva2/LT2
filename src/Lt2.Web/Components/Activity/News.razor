@@ -5,9 +5,11 @@
 @inject IStringLocalizer<ActivityText> T
 
 @* "Naujienos" of "Mano veikla" (design 8.35.1): what happened in the last 30 days to what the person follows, under their arguments and to
-   the proposals they support. Server-rendered, read afresh each time, readable without JavaScript. *@
+   the proposals they support. Server-rendered, read afresh each time, readable without JavaScript;
+   the rows of actions under the texts and the sides of a planned bill are islands (8.35.3). *@
 <ActivityHead Current="@AccountScreens.Activity" Hint="@T["News.Hint"]" />
 <section class="sheet stack" aria-label="@T["View.News"]" id="news">
+    <NeedsScript />
     @if (_view is { } view)
     {
         @if (view.Entries.Count == 0)
@@ -18,10 +20,10 @@
         else
         {
             <ActivityFeed Id="news-feed" Entries="view.Entries" At="e => e.Item.At">
-                <NewsEntryView Entry="context" @key="context.ElementId" />
+                <NewsEntryView Entry="context" Moderator="view.Moderator" @key="context.ElementId" />
             </ActivityFeed>
             <Lt2.Web.Client.Components.ShowMore Id="news-more" Controls="news-feed" Href="@More(AccountScreens.Activity, view.Shown < view.Total)" />
-            @if (view.Entries.Any(e => e.Item.Proposal is { ByAi: true }))
+            @if (view.Entries.Any(e => e.Item.Proposal is { ByAi: true } || e.Item.Proposals.Any(p => p.ByAi)))
             {
                 <p class="fine">@T["Proposals.ByAi"]</p>
             }

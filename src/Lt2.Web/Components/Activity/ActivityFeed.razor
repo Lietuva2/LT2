@@ -1,17 +1,20 @@
 @typeparam TEntry
 @inject IStringLocalizer<ActivityText> T
+@inject Formats F
 @inject TimeProvider Clock
 
-@* Design 8.35: things that happened, the newest first, under the day of each. *@
-<div class="feed" id="@Id">
+@* Design 8.35: things that happened, the newest first, under the day of each, in the day blocks of the history of votes. *@
+<div class="stack feed" id="@Id">
     @foreach (var day in Entries.GroupBy(e => Display.DayOf(At(e))))
     {
-        <section class="feed__part" aria-labelledby="@($"day-{Display.Day(day.Key)}")">
-            <h2 class="feed__day num" id="@($"day-{Display.Day(day.Key)}")">@Name(day.Key)</h2>
-            @foreach (var entry in day)
-            {
-                @ChildContent(entry)
-            }
+        <section class="tl-day tl-past" aria-label="@F.Date(day.Key)" id="day-@Display.Day(day.Key)">
+            <TimelineDate Label="@Name(day.Key)" Day="day.Key" />
+            <ul class="tl-items">
+                @foreach (var entry in day)
+                {
+                    @ChildContent(entry)
+                }
+            </ul>
         </section>
     }
 </div>
@@ -26,9 +29,10 @@
 
     [Parameter, EditorRequired] public RenderFragment<TEntry> ChildContent { get; set; } = default!;
 
+    /// <summary>"Šiandien", "Vakar", else the year, over the date in words.</summary>
     private string Name(DateOnly day)
     {
         var today = Display.Today(Clock);
-        return day == today ? T["Day.Today"] : day == today.AddDays(-1) ? T.Format("Day.Yesterday", Display.Day(day)) : Display.Day(day);
+        return day == today ? T["Day.Today"] : day == today.AddDays(-1) ? T["Day.Yesterday"] : F.T.Format("Votes.Year", day.Year);
     }
 }

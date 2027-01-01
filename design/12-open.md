@@ -262,6 +262,11 @@ the site and the first notification work (owner, 2026-12-27).
 1. The news reach 30 days back, also to before the person began to follow. If no: another number, or only from the follow on.
 2. They hold every kind, whatever is ticked on "Pranešimai". If no: only the ticked kinds.
 3. A side is shown at the day it was last changed, without what it was. If no: sides are left out of "Veikla".
+4. A vote has two bars, the Seimas's and the participants' on that bill, as on "Balsavimai". If no: the Seimas's alone.
+5. Supporting a proposal stays on the bill's page; the news name up to three proposals and lead there. If no: "Palaikau" beside each name.
+6. The menu's word is "Veikla" on a computer as on a phone, though the page is "Mano veikla": the whole name does not fit beside an MP's or a moderator's
+   items. If no: the whole name where it fits.
+7. An MP's own account finds its comments under "Veikla", not its answers, which are on "Kreipimaisi". If no: the answers as well.
 
 **8.25 Public profiles.**
 - 8.25.1: "Apie mane" only with a public profile, one switch and one explanation (built so). Or: "Apie mane" shown in a
@@ -510,8 +515,8 @@ the site and the first notification work (owner, 2026-12-27).
   on that page the lead, "Laukia atsakymo", "Jūsų atsakymai", "Keisti" and "Oficialus pavadinimas: …" (`AppealUi` `MpBills.*`).
 - 8.21: the menu's "Moderavimas": "Laukia peržiūros" and "Administravimas" (`PageText` `Nav.Queues`, `Nav.Administration`), and the
   account tabs' short word on a phone, "Saugumas"; the tabs "Organizacijos" and "Pranešimai" (`UiText` `Parts.Organisations`, `Parts.Notices`);
-  the item "Mano veikla" (`UiText` `Menu.Activity*`).
-- 8.35: all of "Mano veikla" (`ActivityText`): the views "Naujienos", "Veikla" and "Ką seku", what each piece of news is called, the empty pages.
+  the item "Veikla" (`UiText` `Menu.Activity*`).
+- 8.35: all of "Mano veikla" (`ActivityText`): the views "Naujienos", "Veikla" and "Ką seku", what each piece of news is called, the empty pages; "Kitų komentarų dar nėra." (`AppealUi` `Comments.NoneOther`).
 - 8.21: the footer heading "Naršyti" (`PageText` `Footer.Browse`). If no: "Puslapiai", "Skyriai" or "Lietuva 2.0".
 - 8.22.5, 8.11.5: the link-preview and share-link texts, "Dalintis", "Nuoroda nukopijuota." and "Nepavyko nukopijuoti. Nuoroda:"
   (`PageText` `Share.*`) among them.

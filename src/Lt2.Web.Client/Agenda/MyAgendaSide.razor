@@ -14,7 +14,7 @@
 
    Part of the row's island (MyAgendaItem), rendered straight into the row. While the server prerenders and before the island
    has started the numbers are the page's and nothing is pressed: the same HTML for every member, nothing of the member's own
-   in it. *@
+   in it. Only "Mano veikla", the member's own page, gives the side with it (Mine). *@
 <div class="tl-item__side" id="home-side-@Place">
     @Above
     <RecordFigures Record="Shown" Id="@Place" />
@@ -24,7 +24,7 @@
         <div class="tl-ask">
             <span class="small">@L["Agenda.Ask"]</span>
             <SideButtons Number="@Number" Row="true" Class="tl-ask__sides" ButtonClass="cta" IdPrefix="@($"home-{Place}-")" ButtonId="@(side => $"home-{side}-{Place}")"
-                         Mine="@_mine?.Side" HasConsent="@_answer?.HasPositionConsent" Waiting="@(_answer is null && _reading)"
+                         Mine="@(_answer is null ? Mine : _mine?.Side)" HasConsent="@_answer?.HasPositionConsent" Waiting="@(_answer is null && _reading)"
                          OnChanged="AfterChangeAsync" OnConsent="State.SetConsent" />
         </div>
     }
@@ -48,6 +48,15 @@
     /// (design 8.7, owner 2026-12-01); none when not given.
     /// </summary>
     [Parameter] public RenderFragment? Above { get; set; }
+
+    /// <summary>
+    /// The side the member asks for, only on a page that is the member's own ("Mano veikla", design 8.35.3); every other page is the
+    /// same for everybody and leaves it out, and the browser reads it.
+    /// </summary>
+    [Parameter] public string? Mine { get; set; }
+
+    /// <summary>The member's press was in this row, which reads the numbers itself.</summary>
+    private bool _acting;
 
     private AgendaRecordResponse Shown => _live ?? Record;
 
@@ -88,31 +97,39 @@
 
     private void OnChanged() => _ = InvokeAsync(async () =>
     {
+        var before = _mine?.Side;
         await ReadAsync();
         StateHasChanged();
+        if (!_acting && _mine?.Side != before)
+        {
+            // Taken in another row of the same bill (two days of the agenda, two pieces of news): its numbers are this row's too.
+            await ReadLiveAsync();
+            StateHasChanged();
+        }
     });
 
     /// <summary>The bill's live numbers from its public answer, and the member's own answer read again for every island.</summary>
     private async Task AfterChangeAsync()
     {
-        await ReadLiveAsync();
-        await State.RefreshAsync();
-        await ReadAsync();
+        _acting = true;
+        try
+        {
+            await ReadLiveAsync();
+            await State.RefreshAsync();
+            await ReadAsync();
+        }
+        finally
+        {
+            _acting = false;
+        }
     }
 
     /// <summary>The bill's live numbers from its public answer; a failed read keeps the numbers shown.</summary>
     private async Task ReadLiveAsync()
     {
-        try
+        if (await Components.SharedRead.QuietAsync(async () => (await Appeals.GetRecordAsync(Number)).Value) is { } live)
         {
-            if ((await Appeals.GetRecordAsync(Number)).Value is { } live)
-            {
-                _live = new AgendaRecordResponse(live.Id, live.Status, live.Counts, live.Threshold) { Arguments = Record.Arguments };
-            }
-        }
-        catch (HttpRequestException)
-        {
-            // The page's copy stays; the next action reads again.
+            _live = LiveFigures.Of(live, Record);
         }
     }
 }

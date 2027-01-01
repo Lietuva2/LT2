@@ -1,0 +1,17 @@
+@inject IStringLocalizer<ActivityText> T
+@inject IStringLocalizer<PageText> P
+@inject Formats F
+
+@* The coming day of a planned bill, under its title: the words of a planned day's head on the agenda (TimelineDate). *@
+<p class="row feed__date">
+    <span class="label">@P["Agenda.Planned"]</span>
+    <b>@F.DayMonth(Day)</b>
+    <span class="small num">@F.Weekday(Day)@(At is { } at ? ", " + Display.Time(at) : null)</span>
+</p>
+
+@code {
+    [Parameter, EditorRequired] public DateOnly Day { get; set; }
+
+    /// <summary>When the committee's sitting starts, once the open data says it.</summary>
+    [Parameter] public DateTimeOffset? At { get; set; }
+}
