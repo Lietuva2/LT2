@@ -184,7 +184,7 @@ public sealed class MyAgendaTests : BunitContext
         var page = Page(panel: false, new Row(Followed, "2026-11-19-XVP-0533"), new Row(Sided, "2026-11-19-XVP-0412"));
 
         var news = page.Find("#home-new-2026-11-19-XVP-0533");
-        news.TextContent.ShouldBe("1 naujas argumentas · 3 nauji komentarai");
+        news.TextContent.ShouldBe("1 neskaitytas argumentas · 3 neskaityti komentarai");
         news.GetAttribute("href").ShouldBe("/seimas/XVP-0533");
         MarkOf(page, "2026-11-19-XVP-0412").FindAll("a").ShouldBeEmpty("nothing new, no line");
         _bills.Calls.ShouldBe(["GetAsync"], "the marks share the page's one answer");

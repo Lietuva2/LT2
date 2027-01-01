@@ -112,15 +112,15 @@ public sealed class BillNewsRuleTests
         NumberForms.Of(n).ShouldBe(form);
 
     [Theory]
-    [InlineData(1, 0, 0, 0, "1 naujas argumentas")]
-    [InlineData(3, 5, 0, 0, "3 nauji argumentai · 5 nauji komentarai")]
-    [InlineData(10, 21, 0, 0, "10 naujų argumentų · 21 naujas komentaras")]
-    [InlineData(0, 12, 1, 0, "12 naujų komentarų · 1 nauja organizacijos pozicija")]
-    [InlineData(0, 0, 2, 0, "2 naujos organizacijų pozicijos")]
-    [InlineData(0, 0, 15, 0, "15 naujų organizacijų pozicijų")]
-    [InlineData(0, 0, 0, 1, "1 naujas atsakymas")]
-    [InlineData(0, 0, 0, 4, "4 nauji atsakymai")]
-    [InlineData(0, 0, 0, 30, "30 naujų atsakymų")]
+    [InlineData(1, 0, 0, 0, "1 neskaitytas argumentas")]
+    [InlineData(3, 5, 0, 0, "3 neskaityti argumentai · 5 neskaityti komentarai")]
+    [InlineData(10, 21, 0, 0, "10 neskaitytų argumentų · 21 neskaitytas komentaras")]
+    [InlineData(0, 12, 1, 0, "12 neskaitytų komentarų · 1 neskaityta organizacijos pozicija")]
+    [InlineData(0, 0, 2, 0, "2 neskaitytos organizacijų pozicijos")]
+    [InlineData(0, 0, 15, 0, "15 neskaitytų organizacijų pozicijų")]
+    [InlineData(0, 0, 0, 1, "1 neskaitytas atsakymas")]
+    [InlineData(0, 0, 0, 4, "4 neskaityti atsakymai")]
+    [InlineData(0, 0, 0, 30, "30 neskaitytų atsakymų")]
     public void The_lists_say_what_is_new_with_each_kinds_number_form(int reasons, int comments, int statements, int responses, string expected) =>
         NewsLine.Of(Localizer(), new BillNewsCountsResponse(reasons, comments, statements, responses)).ShouldBe(expected);
 

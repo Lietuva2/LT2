@@ -2092,7 +2092,7 @@ main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
 .feed__older > p { padding-block: var(--sp-4); border-block-start: 1px solid var(--rule); }
 .feed__item > .tl-item__side { padding-block-start: var(--sp-4); border-block-start: 1px solid var(--rule); }
 /* What happened, the stage and the day on one line that breaks after a "·" on a phone; the day at the right edge where there is room. */
-/* "Rodyti tik naujas", on the ground between the views and the first entry. */
+/* "Rodyti tik neskaitytas", on the ground between the views and the first entry. */
 .only-new:has(> .tick) { margin-block: var(--sp-3) calc(0px - var(--sp-2)); }
 .feed__head { font-size: var(--fs-1); color: var(--ink-2); }
 .feed__head b, .feed__head a { color: var(--ink); font-weight: 700; }
@@ -2352,7 +2352,7 @@ main > :has(> .share-line:last-child) + * { margin-block-start: calc(var(--sp-2)
 .said--hidden, .comment--hidden { opacity: 0.6; }
 .said--hidden .bubble, .comment--hidden .bubble, .said--waiting .bubble { border-style: dashed; }
 .hidden-why { color: var(--ink-2); }
-/* Design 8.11.8: under "Rodyti tik naujus" a server-rendered response that is neither new nor has new comments leaves, and the
+/* Design 8.11.8: under "Rodyti tik neskaitytus" a server-rendered response that is neither new nor has new comments leaves, and the
    responses' part with it when none stands (NewMark leaves the markers; the islands filter their own lists). */
 #responses-list > li:has(.new-out) { display: none; }
 #responses:has(.new-out):not(:has(.new-keep)) { display: none; }

@@ -209,8 +209,8 @@ public sealed class BillNewsTests(DatabaseFixture database) : ApiTest(database)
         {
             page.ShouldNotContain("tag--new");
             page.ShouldNotContain("only-new");
-            page.ShouldNotContain("Rodyti tik naujus");
-            page.ShouldNotContain(">Nauja<");
+            page.ShouldNotContain("Rodyti tik neskaitytus");
+            page.ShouldNotContain(">Neskaityta<");
         }
 
         (await LastSeenAsync(readerEmail)).ShouldBe(before, "reading the page keeps nothing: only the island's write does");

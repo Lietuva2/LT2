@@ -90,7 +90,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   that acted calls `MyBillState.Announce` (`byModerator` for a moderator's action) and the others read their part again
   (`Changed`), through the state's shared reads (`RecordAsync`, `MineAsync`: one request each for all the islands) and only
   for what neither answer carries; what is new to the reader (design 8.11.8) is `MyBillState.News`, set once per page by `WhatsNew`,
-  with "Rodyti tik naujus" as `OnlyNew`/`Keeps` and `NewsChanged` telling the islands; the voting sheet and its repeats before and after the arguments are islands on `LiveRecordBase` (`BillSides`,
+  with "Rodyti tik neskaitytus" as `OnlyNew`/`Keeps` and `NewsChanged` telling the islands; the voting sheet and its repeats before and after the arguments are islands on `LiveRecordBase` (`BillSides`,
   `BillSidesAgain`) that take the bill's live answer (`OnLiveAsync` reads more after it: `BillSides` asks
   `…/record/digests/next` when the threshold is first reached on the page); where the server's part of a page changes (a moderator's
   action, an organisation's profile, an MP's response) the island calls `Navigation.Refresh()`, which reads the page again in

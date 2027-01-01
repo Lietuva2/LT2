@@ -59,7 +59,7 @@ internal static class NewsSeenRules
         seen.Where(s => s.Value < visit).Select(s => s.Key).ToHashSet();
 
     /// <summary>
-    /// Whether "Nauja" stands beside a piece of news: none of it has been seen, and something else has. On the first visit everything
+    /// Whether "Neskaityta" stands beside a piece of news: none of it has been seen, and something else has. On the first visit everything
     /// would have it, which would say nothing.
     /// </summary>
     public static bool IsNew(IReadOnlyCollection<Guid> codes, IReadOnlySet<Guid> seen)

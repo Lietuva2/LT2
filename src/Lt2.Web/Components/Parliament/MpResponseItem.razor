@@ -9,7 +9,7 @@
    Hidden: "Atsakymas paslėptas moderatorių" and the moderator's statement. Earlier versions behind "Ankstesnės versijos", each with
    what it changed (owner, 2026-11-18).
    The line right above the bubble is always the name, where the bubble's tail points (owner, 2026-11-18; design 8.16.3):
-   on the profile the bill heads the item, then the stance as a small line above the name, then the name ("Nauja" beside
+   on the profile the bill heads the item, then the stance as a small line above the name, then the name ("Neskaityta" beside
    it), the bubble, and under it the faction, the mark and the dates. *@
 <article class="said said--mp" aria-label="@Label" id="@ElementId">
     @if (Bill is { } bill)
@@ -132,7 +132,7 @@
     /// <summary>On the profile: the MP's name, shown (not linked) right above the bubble, where its tail points.</summary>
     [Parameter] public string? AuthorName { get; set; }
 
-    /// <summary>On the bill's page: "Nauja" beside a response the reader has not seen (design 8.11.8), an island.</summary>
+    /// <summary>On the bill's page: "Neskaityta" beside a response the reader has not seen (design 8.11.8), an island.</summary>
     [Parameter] public RenderFragment? Mark { get; set; }
 
     /// <summary>On the bill's page: where a link to this response lands (<see cref="BillTextLinks.ResponseElement"/>).</summary>
