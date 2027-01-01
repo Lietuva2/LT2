@@ -154,5 +154,6 @@
   <data name="Search.Clear" xml:space="preserve"><value>Išvalyti</value></data>
   <data name="Share.Button" xml:space="preserve"><value>Dalintis</value></data>
   <data name="Share.Copied" xml:space="preserve"><value>Nuoroda nukopijuota.</value></data>
+  <data name="Share.CopiedWithCode" xml:space="preserve"><value>Nuoroda su jūsų kvietimo kodu nukopijuota.</value></data>
   <data name="Share.Failed" xml:space="preserve"><value>Nepavyko nukopijuoti. Nuoroda:</value></data>
 </root>

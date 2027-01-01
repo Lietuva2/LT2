@@ -23,8 +23,8 @@
 <data name="SignIn.OtherAccountNamed" xml:space="preserve"><value>Prisijungėte kaip kitas dalyvis: {0}.</value></data>
 <data name="SignIn.Continue" xml:space="preserve"><value>Tęsti</value></data>
   <data name="MyInvitation.Title" xml:space="preserve"><value>Jūsų kvietimo kodas</value></data>
-<data name="MyInvitation.Lead" xml:space="preserve"><value>Pakvieskite kitus: nuoroda atveria registraciją su jūsų kodu, o kodą galima įvesti ir ranka.</value></data>
-<data name="MyInvitation.LeadLink" xml:space="preserve"><value>Pakvieskite kitus: nuoroda atveria registraciją su jūsų kodu.</value></data>
+<data name="MyInvitation.Lead" xml:space="preserve"><value>Pakvieskite kitus: nuoroda atveria registraciją su jūsų kodu, o kodą galima įvesti ir ranka. Jis pridedamas ir prie nuorodų, kuriomis pasidalijate paspaudę „Dalintis“.</value></data>
+<data name="MyInvitation.LeadLink" xml:space="preserve"><value>Pakvieskite kitus: nuoroda atveria registraciją su jūsų kodu. Jis pridedamas ir prie nuorodų, kuriomis pasidalijate paspaudę „Dalintis“.</value></data>
 <data name="MyInvitation.Code" xml:space="preserve"><value>Kodas:</value></data>
 <data name="MyInvitation.Count" xml:space="preserve"><value>Su jūsų kodu užsiregistravo: {0}.</value></data>
 <data name="MyInvitation.Private" xml:space="preserve"><value>Rodomas tik bendras registracijų skaičius. Kas ir kada užsiregistravo, nematysite.</value></data>

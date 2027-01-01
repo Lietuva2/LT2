@@ -368,7 +368,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   komentarai"), statements reading "organizacijos pozicija" (2026-11-17; the timeline's rows 2026-11-19).
 - "Jūsų projektai" has no share line; the bill's page keeps it (8.11.5, 2026-11-19).
 - A bill's link can be shared from its page without taking a side first (8.11.5, 2026-12-29); the other pages about one thing have
-  the same icon, "Dalintis", at one small distance right above the page's first part, and lists have none (8.11.5, 2026-12-30).
+  the same icon, "Dalintis", at one small distance right above the page's first part, and lists have none (8.11.5, 2026-12-30). A signed-in member's shared link carries their
+  invitation code, a visitor's is the plain address (8.11.5, 2027-01-01).
 
 ## 8.12 One object: every bill is open
 

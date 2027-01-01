@@ -1517,7 +1517,8 @@ The line of what the approval changed, on the agenda page and the front page (de
 - "Dalintis" under the title of a page about one thing (owner, 2026-12-29 and 2026-12-30; which pages: design 8.11.5):
   `Components/Layout/ShareButton.razor` (`#share`, server-rendered, for everyone; in `.follow-line__do`, or `.share-line` on a page without
   that line) with `js/lt2-share.js`: `navigator.share` on a touch screen, else the clipboard, else the address shown. It shares
-  `data-share`, the thing's plain path, never the address bar's. Presses are numbered (`lt2Share.begin`, shared with "Pakviesti kitus"): only the last
+  `data-share`, the thing's plain path, never the address bar's; in a signed-in session `data-share-code` names `/me/invitation`, which the
+  script asks at the press to put `#kodas=…` after the path (the plain path when it has no usable code or is late). Presses are numbered (`lt2Share.begin`, shared with "Pakviesti kitus"): only the last
   one copies or opens the sheet, and `lt2Share.drop` ends a promised copy whose link never came. `VisitorIslandTests`, `LinkPreviewTests` (what is shared is what the
   preview shows), `ShareButtonTests` (E2E).
 - The share line, "Pakviesti kitus" (owner, 2026-11-17: "Facebook only shows the 'Prisijungti' page"): the bill's own address with the
