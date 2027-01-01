@@ -184,13 +184,13 @@
         ? Statements is { } s && Standing(s).Any()
         : Statements is { Items.Count: > 0 } || (_signedIn && Mine is { Count: > 0 });
 
-    /// <summary>"Rodyti tik naujus" is on (design 8.11.8): only new statements and those whose discussion has new comments stand.</summary>
+    /// <summary>"Rodyti tik neskaitytus" is on (design 8.11.8): only new statements and those whose discussion has new comments stand.</summary>
     private bool OnlyNew => BillState.OnlyNew(Number);
 
     private IEnumerable<BillStatementResponse> Standing(BillStatementsResponse statements) =>
         statements.Items.Where(i => BillState.Keeps(Number, i.Statement.Id));
 
-    /// <summary>"Nauja" beside a statement new to the reader (design 8.11.8).</summary>
+    /// <summary>"Neskaityta" beside a statement new to the reader (design 8.11.8).</summary>
     private RenderFragment Mark(Guid id) => @<Lt2.Web.Client.Appeals.NewMark Number="@Number" Id="id" />;
 
     /// <summary>"Atsiimti" and its confirmation where the statement's form is not open to this session (design 6.2).</summary>
@@ -275,7 +275,7 @@
         BillState.NewsChanged -= OnNewsChanged;
     }
 
-    /// <summary>What is new arrived, or "Rodyti tik naujus" was switched (design 8.11.8): the list is drawn again.</summary>
+    /// <summary>What is new arrived, or "Rodyti tik neskaitytus" was switched (design 8.11.8): the list is drawn again.</summary>
     private void OnNewsChanged(string number)
     {
         if (string.Equals(number, Number, StringComparison.OrdinalIgnoreCase))

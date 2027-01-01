@@ -25,7 +25,7 @@ public sealed class NewTexts
     }
 
     /// <summary>
-    /// The arguments "Rodyti tik naujus" keeps: new ones and those whose discussion holds a new comment. The page reads those its
+    /// The arguments "Rodyti tik neskaitytus" keeps: new ones and those whose discussion holds a new comment. The page reads those its
     /// pages have not brought yet (owner, 2026-11-19: the arguments come a page at a time).
     /// </summary>
     public IReadOnlyList<Guid> Reasons { get; }
@@ -33,7 +33,7 @@ public sealed class NewTexts
     /// <summary>The moment the person last opened the page before this visit.</summary>
     public DateTimeOffset? Since { get; }
 
-    /// <summary>Anything new at all: only then is "Rodyti tik naujus" offered.</summary>
+    /// <summary>Anything new at all: only then is "Rodyti tik neskaitytus" offered.</summary>
     public bool Any => texts.Count > 0 || comments.Count > 0;
 
     /// <summary>The new comments under each text.</summary>
@@ -45,6 +45,6 @@ public sealed class NewTexts
     /// <summary>Whether the discussion under a text holds a new comment.</summary>
     public bool HasNewComments(Guid targetId) => discussions.Contains(targetId);
 
-    /// <summary>Under "Rodyti tik naujus" a text stands when it is new itself or its discussion holds a new comment.</summary>
+    /// <summary>Under "Rodyti tik neskaitytus" a text stands when it is new itself or its discussion holds a new comment.</summary>
     public bool Keeps(Guid id) => texts.Contains(id) || discussions.Contains(id);
 }

@@ -82,7 +82,7 @@
 
     [Parameter, EditorRequired] public RenderFragment<TItem> ChildContent { get; set; } = default!;
 
-    /// <summary>Whether a thing is marked "Nauja", to be counted where it is folded.</summary>
+    /// <summary>Whether a thing is marked "Neskaityta", to be counted where it is folded.</summary>
     [Parameter] public Func<TItem, bool>? IsNew { get; set; }
 
     /// <summary>Nothing is folded: the list has only what the person looks for.</summary>

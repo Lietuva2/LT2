@@ -29,7 +29,7 @@ public enum NumberForm
 }
 
 /// <summary>
-/// What is new on a followed bill as the member's lists say it (design 8.11.8): "3 nauji argumentai · 5 nauji komentarai", the
+/// What is new on a followed bill as the member's lists say it (design 8.11.8): "3 neskaityti argumentai · 5 neskaityti komentarai", the
 /// kinds with something new only, in the order arguments, comments, organisations' statements, MPs' responses.
 /// </summary>
 public static class NewsLine

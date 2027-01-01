@@ -9,7 +9,7 @@ namespace Lt2.Web.Client.Appeals;
 /// from the API, in place, or without script by the page's address (<c>?argumentai-uz=22</c>, <see cref="ReasonLimits.Parameter"/>).
 /// A column is kept as a <see cref="ReasonPageResponse"/>: its <c>Items</c> in the order shown, its side's <c>Total</c>, and its
 /// <c>NextCursor</c>, where the next page of the server's order starts. An argument shown out of that order (a linked one, one just
-/// published, a new one under "Rodyti tik naujus") is "pinned": it stands where it was put and a later page that brings it again
+/// published, a new one under "Rodyti tik neskaitytus") is "pinned": it stands where it was put and a later page that brings it again
 /// adds nothing twice.
 /// </summary>
 public static class ReasonPaging
@@ -88,7 +88,7 @@ public static class ReasonPaging
     /// <summary>
     /// The column with one argument first (the one just published, owner 2026-11-17; a linked one, design 8.12.1): moved there
     /// when the column shows it, put there otherwise. With <paramref name="first"/> false it is only added, last, when not shown
-    /// (a new one under "Rodyti tik naujus").
+    /// (a new one under "Rodyti tik neskaitytus").
     /// </summary>
     public static ReasonPageResponse Pin(ReasonPageResponse column, ReasonResponse reason, IReadOnlyList<AuthorCardResponse>? cards = null, bool first = true)
     {

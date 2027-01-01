@@ -137,7 +137,7 @@
         <div class="pair pair--reasons">
             @foreach (var side in Sides.All)
             {
-                // Owner, 2026-11-19: each side is a column read a page at a time (ReasonPaging); under "Rodyti tik naujus" (design
+                // Owner, 2026-11-19: each side is a column read a page at a time (ReasonPaging); under "Rodyti tik neskaitytus" (design
                 // 8.11.8) only new arguments and those whose discussion has new comments, all of them (read when switched on).
                 var column = Column(side);
                 var shown = column.Items.Where(r => State.Keeps(Number, r.Id)).ToList();
@@ -603,10 +603,10 @@
 
     private void OnConsentTold(bool given) => Mine = Mine is null ? null : Mine with { HasPositionConsent = given };
 
-    /// <summary>"Rodyti tik naujus" is on (design 8.11.8): the page being read only, never stored.</summary>
+    /// <summary>"Rodyti tik neskaitytus" is on (design 8.11.8): the page being read only, never stored.</summary>
     private bool OnlyNew => State.OnlyNew(Number);
 
-    /// <summary>What is new arrived, or "Rodyti tik naujus" was switched (design 8.11.8): the arguments are drawn again.</summary>
+    /// <summary>What is new arrived, or "Rodyti tik neskaitytus" was switched (design 8.11.8): the arguments are drawn again.</summary>
     private void OnNewsChanged(string number)
     {
         if (string.Equals(number, Number, StringComparison.OrdinalIgnoreCase))
@@ -775,7 +775,7 @@
     });
 
     /// <summary>
-    /// "Rodyti tik naujus" switched on (design 8.11.8): the new arguments and those with new comments that the pages have not
+    /// "Rodyti tik neskaitytus" switched on (design 8.11.8): the new arguments and those with new comments that the pages have not
     /// brought yet are read one by one and added at the end of their side's column.
     /// </summary>
     private async Task ReadNewAsync()
@@ -833,7 +833,7 @@
     /// <summary>
     /// The caller's own arguments of one side that nobody else sees, hidden (owner, 2026-11-17) or waiting for a moderator
     /// (design 8.3), from the never-cached answer and only once the island runs, so the served HTML stays the same for everyone;
-    /// not under "Rodyti tik naujus". A record hidden as a whole shows none.
+    /// not under "Rodyti tik neskaitytus". A record hidden as a whole shows none.
     /// </summary>
     private IEnumerable<ReasonResponse> Own(string status, string side) =>
         RendererInfo.IsInteractive && !OnlyNew && Record?.Status is BillRecordStatuses.Open or BillRecordStatuses.Closed && Mine is { } mine
