@@ -612,7 +612,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - The account area is four screens, `/paskyra` ("Profilis": the name, "Apie mane", "Viešas profilis", party support, the MP part, the
   invitation code), `/paskyra/pranesimai` (what to be told, by email and on a phone, and how often, 2026-12-31), `/paskyra/organizacijos` (in place of "Dalyvavimas", 2026-12-31) and `/paskyra/saugumas`, with the row of parts as navigation; `/sveiki` is
   gone, with no redirect (2026-11-16).
-- What a member follows is not an account screen: it is a view of the page "Mano veikla" (8.35), which is a signed-in member's first menu item, "Veikla", on a computer and in the phone's bar (2027-01-01).
+- What a member follows is not an account screen: it is a view of the page "Veikla" (8.35), which is a signed-in member's first menu item on a computer and in the phone's bar (2027-01-01).
 - The menu has one level: "Projektai" (its views "Artimiausi", "Svarstomi", "Pasiūlymai", "Baigti"), "Balsavimai", "Seimo nariai",
   "Suvestinės", "Statistika"; on a phone the first three and "Daugiau" stand in a bar at the bottom of the screen, all of "Daugiau" in one look (8.21, 2026-12-28).
 - The account item in the menu is the person's own name, a drawn person in a narrow window; it holds the four account screens and, by name, the organisations the person represents (2026-12-31); the screens are also tabs in one row on their pages, by their first words on a
@@ -827,9 +827,10 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - On a phone the site offers a member to install it, right after they follow a bill or take a side on one, in one closable line, and
   always from the account menu and "Profilis"; where no button can open the phone's own window, it shows the steps (8.34.3, 2026-12-31).
 
-## 8.35 "Mano veikla"
+## 8.35 "Veikla"
 
-- One page of a member's own with three views, "Naujienos" (the news of what they follow), "Veikla" (what they did) and "Ką seku" (2026-12-31).
+- One page of a member's own with three views, "Naujienos" (the news of what they follow), "Mano veikla" (what they did) and "Ką seku" (2026-12-31); the page is named "Veikla", as its menu item (2027-01-01).
+- A bill is one entry with everything that happened on it, not a row under each day, and is clearly apart from the next on a phone (2027-01-01).
 - What happened looks as it does in the other lists: a vote of the Seimas has its bar there too (2027-01-01).
 - It is a feed where one acts in place: marks an argument, agrees with a comment, comments and takes a side without leaving it (8.35.3, 2027-01-01).
 

@@ -19,16 +19,16 @@ public static class AccountScreens
     public const string Security = "/paskyra/saugumas";
 
     /// <summary>
-    /// "Mano veikla" (design 8.35): the news of what the person follows. A page of its own in the account item, not one of the screens
+    /// "Veikla" (design 8.35): the news of what the person follows. A page of its own in the account item, not one of the screens
     /// (owner, 2026-12-31).
     /// </summary>
-    public const string Activity = "/mano-veikla";
+    public const string Activity = "/veikla";
 
-    /// <summary>"Veikla" of "Mano veikla": what the person did.</summary>
-    public const string OwnActivity = Activity + "/veikla";
+    /// <summary>"Mano veikla" of "Veikla": what the person did.</summary>
+    public const string OwnActivity = Activity + "/mano";
 
     /// <summary>
-    /// "Ką seku" of "Mano veikla": what the person follows (design 8.11.2). "Jūsų projektai" and the emails that count new arguments link here.
+    /// "Ką seku" of "Veikla": what the person follows (design 8.11.2). "Jūsų projektai" and the emails that count new arguments link here.
     /// </summary>
     public const string Follows = Activity + "/sekimas";
 

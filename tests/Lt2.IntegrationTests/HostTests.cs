@@ -148,9 +148,9 @@ public sealed class HostTests(DatabaseFixture database) : ApiTest(database)
     /// <summary>Design 8.21: a visitor sent to sign in from an account screen comes back to it (the page after the "#").</summary>
     [Theory]
     [InlineData("/paskyra", "%2Fpaskyra")]
-    [InlineData("/mano-veikla", "%2Fmano-veikla")]
-    [InlineData("/mano-veikla/veikla", "%2Fmano-veikla%2Fveikla")]
-    [InlineData("/mano-veikla/sekimas", "%2Fmano-veikla%2Fsekimas")]
+    [InlineData("/veikla", "%2Fveikla")]
+    [InlineData("/veikla/mano", "%2Fveikla%2Fmano")]
+    [InlineData("/veikla/sekimas", "%2Fveikla%2Fsekimas")]
     [InlineData("/paskyra/pranesimai", "%2Fpaskyra%2Fpranesimai")]
     [InlineData("/paskyra/organizacijos", "%2Fpaskyra%2Forganizacijos")]
     [InlineData("/paskyra/saugumas", "%2Fpaskyra%2Fsaugumas")]
@@ -176,7 +176,7 @@ public sealed class HostTests(DatabaseFixture database) : ApiTest(database)
     {
         var (member, _) = await Factory.MemberAsync();
         using var _m = member;
-        foreach (var path in new[] { "/darbotvarke", "/paskyra", "/mano-veikla", "/mano-veikla/veikla", "/mano-veikla/sekimas", "/paskyra/pranesimai", "/paskyra/organizacijos", "/paskyra/saugumas" })
+        foreach (var path in new[] { "/darbotvarke", "/paskyra", "/veikla", "/veikla/mano", "/veikla/sekimas", "/paskyra/pranesimai", "/paskyra/organizacijos", "/paskyra/saugumas" })
         {
             using var page = await member.Client.GetAsync(path);
             page.StatusCode.ShouldBe(HttpStatusCode.OK, path);

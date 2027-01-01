@@ -618,57 +618,37 @@ public sealed class MyAgendaTests : BunitContext
         panel.WaitForAssertion(() => panel.FindAll("#my-agenda li").Select(li => li.Id).ShouldBe(["my-agenda-XVP-0412", "my-agenda-XVP-0618"]));
     }
 
-    /// <summary>Design 8.35.3: two pieces of news about one bill (or two days of its agenda) are two rows; what is taken in one shows in both.</summary>
+    /// <summary>Design 8.7: two days of a bill's agenda are two rows; what is taken in one shows in both.</summary>
     [Fact]
     public void A_side_taken_in_one_row_shows_with_its_numbers_in_the_bills_other_row_too()
     {
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
         _bills.OnEach("GetAsync", Answer(consent: true), Answer(consent: true, new MyBillResponse(Other, "for", true)));
-        var page = Page(panel: false, new Row(Other, "news-planned", NobodyYet), new Row(Other, "news-committee", NobodyYet));
-        var other = SideOf(page, "news-committee");
-        other.FindAll("#home-counts-news-committee").ShouldBeEmpty();
+        var page = Page(panel: false, new Row(Other, "2026-11-19-XVP-0618", NobodyYet), new Row(Other, "2026-11-24-XVP-0618", NobodyYet));
+        var other = SideOf(page, "2026-11-24-XVP-0618");
+        other.FindAll("#home-counts-2026-11-24-XVP-0618").ShouldBeEmpty();
 
-        SideOf(page, "news-planned").Find("#home-for-news-planned").Click();
+        SideOf(page, "2026-11-19-XVP-0618").Find("#home-for-2026-11-19-XVP-0618").Click();
 
-        other.WaitForAssertion(() => other.Find("#home-for-news-committee").GetAttribute("aria-pressed").ShouldBe("true"));
-        other.WaitForAssertion(() => other.Find("#home-counts-news-committee").TextContent.ShouldContain("1"));
+        other.WaitForAssertion(() => other.Find("#home-for-2026-11-24-XVP-0618").GetAttribute("aria-pressed").ShouldBe("true"));
+        other.WaitForAssertion(() => other.Find("#home-counts-2026-11-24-XVP-0618").TextContent.ShouldContain("1"));
         _appeals.Calls.ShouldBe(["TakePositionAsync", "GetRecordAsync", "GetRecordAsync"], ignoreOrder: true, customMessage: "each row reads the numbers once");
     }
 
-    /// <summary>"Rodyti daugiau" of "Mano veikla" grows the page in place: its rows stay, and still tell each other.</summary>
+    /// <summary>"Rodyti daugiau" may grow a page in place: its rows stay, and still tell each other.</summary>
     [Fact]
     public void After_the_page_grew_in_place_a_side_taken_in_one_row_still_shows_in_the_other()
     {
         SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
         _bills.OnEach("GetAsync", Answer(consent: true), Answer(consent: true, new MyBillResponse(Other, "for", true)));
-        var page = Page(panel: false, new Row(Other, "news-planned", NobodyYet), new Row(Other, "news-committee", NobodyYet));
-        var other = SideOf(page, "news-committee");
-        Services.GetRequiredService<NavigationManager>().NavigateTo("/mano-veikla?rodyti=40");
+        var page = Page(panel: false, new Row(Other, "2026-11-19-XVP-0618", NobodyYet), new Row(Other, "2026-11-24-XVP-0618", NobodyYet));
+        var other = SideOf(page, "2026-11-24-XVP-0618");
+        Services.GetRequiredService<NavigationManager>().NavigateTo("/projektai?rodyti=40");
 
-        SideOf(page, "news-planned").Find("#home-for-news-planned").Click();
+        SideOf(page, "2026-11-19-XVP-0618").Find("#home-for-2026-11-19-XVP-0618").Click();
 
-        other.WaitForAssertion(() => other.Find("#home-for-news-committee").GetAttribute("aria-pressed").ShouldBe("true"));
-        other.WaitForAssertion(() => other.Find("#home-counts-news-committee").TextContent.ShouldContain("1"));
-    }
-
-    /// <summary>Design 8.35.3: a vote's row has no buttons, yet its participants' numbers are those of the bill's other rows.</summary>
-    [Fact]
-    public async Task The_numbers_of_a_row_without_buttons_follow_a_side_taken_in_another_row()
-    {
-        SetRendererInfo(new RendererInfo("WebAssembly", isInteractive: true));
-        _bills.OnEach("GetAsync", Answer(consent: true, new MyBillResponse(Other, null, true)), Answer(consent: true, new MyBillResponse(Other, "for", true)));
-        var state = Services.GetRequiredService<MyAgendaState>();
-        var voted = Render<LiveFigures>(p => p.Add(c => c.Number, Other).Add(c => c.Place, "news-voted").Add(c => c.Record, NobodyYet));
-        voted.Markup.Trim().ShouldBeEmpty();
-        _bills.Calls.Count.ShouldBe(0, "nothing asked at the start");
-
-        await voted.InvokeAsync(() => state.MineAsync(Other));
-        await voted.InvokeAsync(state.RefreshAsync);
-        voted.WaitForAssertion(() => voted.Find("#home-counts-news-voted").TextContent.ShouldContain("1"));
-        _appeals.Calls.ShouldBe(["GetRecordAsync"]);
-
-        await voted.InvokeAsync(state.RefreshAsync);
-        _appeals.Calls.ShouldBe(["GetRecordAsync"], "the side is the same: the numbers are not read again");
+        other.WaitForAssertion(() => other.Find("#home-for-2026-11-24-XVP-0618").GetAttribute("aria-pressed").ShouldBe("true"));
+        other.WaitForAssertion(() => other.Find("#home-counts-2026-11-24-XVP-0618").TextContent.ShouldContain("1"));
     }
 
     /// <summary>Two sides taken one after the other: the numbers asked for after the first may come after those of the second.</summary>
@@ -680,21 +660,21 @@ public sealed class MyAgendaTests : BunitContext
         var (early, late) = (new TaskCompletionSource<ApiResult<BillRecordResponse>>(), new TaskCompletionSource<ApiResult<BillRecordResponse>>());
         var second = Task.FromResult(ApiResult<BillRecordResponse>.Ok(Live(Other, 0, 1)));
         var state = Services.GetRequiredService<MyAgendaState>();
-        var planned = Side(Other, "news-committee");
-        var voted = Render<LiveFigures>(p => p.Add(c => c.Number, Other).Add(c => c.Place, "news-voted").Add(c => c.Record, NobodyYet));
+        var planned = Side(Other, "2026-11-24-XVP-0618");
+        var voted = Side(Other, "2026-11-24-XVP-0618b");
         _appeals.OnEachTask("GetRecordAsync", early.Task, late.Task, second, second);
 
         await voted.InvokeAsync(state.RefreshAsync);
         voted.WaitForAssertion(() => _appeals.Calls.CountOf("GetRecordAsync").ShouldBe(2, "each row asked"));
         await voted.InvokeAsync(state.RefreshAsync);
-        voted.WaitForAssertion(() => voted.Find("#home-counts-news-voted").TextContent.ShouldContain("1 prieš"));
-        planned.WaitForAssertion(() => planned.Find("#home-counts-news-committee").TextContent.ShouldContain("1 prieš"));
+        voted.WaitForAssertion(() => voted.Find("#home-counts-2026-11-24-XVP-0618b").TextContent.ShouldContain("1 prieš"));
+        planned.WaitForAssertion(() => planned.Find("#home-counts-2026-11-24-XVP-0618").TextContent.ShouldContain("1 prieš"));
 
         early.SetResult(ApiResult<BillRecordResponse>.Ok(Live(Other, 1, 0)));
         late.SetResult(ApiResult<BillRecordResponse>.Ok(Live(Other, 1, 0)));
         Settle();
-        voted.Find("#home-counts-news-voted").TextContent.ShouldContain("1 prieš");
-        planned.Find("#home-counts-news-committee").TextContent.ShouldContain("1 prieš");
+        voted.Find("#home-counts-2026-11-24-XVP-0618b").TextContent.ShouldContain("1 prieš");
+        planned.Find("#home-counts-2026-11-24-XVP-0618").TextContent.ShouldContain("1 prieš");
     }
 
     [Fact]

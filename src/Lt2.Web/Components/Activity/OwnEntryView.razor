@@ -6,8 +6,7 @@
 
 @* One thing the person did (design 8.35.2), as it stands, a text with its numbers and its comments to open. A text waiting for a moderator or hidden by one says so and has no link: it is not
    on the bill's page for others. *@
-<ActivityRow Id="@Entry.ElementId" Head="@Head" Time="Item.At" Number="@Item.BillNumber" Title="@Entry.BillTitle" Href="@Href" BroadInterest="Entry.BroadInterest"
-             Record="@(Item.Kind == OwnActivityKinds.Side ? Entry.Record : null)" MayGo="OnComment && Status is null">
+<ActivityEvent Id="@Entry.ElementId" Head="@Head" Href="@Href" At="Item.At" Timed="true" MayGo="OnComment && Status is null">
     @if (Item.Kind == OwnActivityKinds.Proposal)
     {
         <p><a href="@BillTextLinks.ToProposal(Item.BillNumber, Item.Id)">@(Entry.ProposalTitle ?? T["Own.ProposalLink"])</a></p>
@@ -33,7 +32,7 @@
                          Moderator="Moderator" @rendermode="Islands.Mode" />
         }
     }
-</ActivityRow>
+</ActivityEvent>
 
 @code {
     [Parameter, EditorRequired] public Lt2.Web.Services.OwnEntry Entry { get; set; } = default!;
@@ -45,7 +44,7 @@
 
     private OwnActivity Item => Entry.Item;
 
-    /// <summary>The title leads to the text on its bill's page, unless it is not shown there; else to the bill.</summary>
+    /// <summary>The text on its bill's page, unless it is not shown there.</summary>
     private string? Href => (Item.Kind, Status) switch
     {
         (OwnActivityKinds.Comment, null) => BillTextLinks.ToComment(Item.BillNumber, Item.Id),

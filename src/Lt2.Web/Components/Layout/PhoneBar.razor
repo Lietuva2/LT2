@@ -11,7 +11,7 @@
         {
             @* A fifth of a phone's width has no room for "Mano". *@
             <a class="bar__item" href="@item.Path" id="@("bar-" + item.Slug)" aria-current="@MenuSections.CurrentMark(item, Path)">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@Icon(item.Slug)" /></svg>@U["Menu.Activity.Short"]
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="@Icon(item.Slug)" /></svg>@U["Menu.Activity"]
             </a>
         }
     </AuthorizeView>

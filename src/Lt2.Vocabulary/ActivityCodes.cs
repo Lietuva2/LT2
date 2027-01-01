@@ -1,4 +1,4 @@
-// The codes of "Mano veikla" (design 8.35): what its news and a member's own activity are made of.
+// The codes of "Veikla" (design 8.35): what its news and a member's own activity are made of.
 namespace Lt2.Vocabulary;
 
 /// <summary>What happened, in "Naujienos" (design 8.35.1).</summary>
@@ -66,7 +66,7 @@ public static class NewsTargets
     public const string Comment = "comment";
 }
 
-/// <summary>What a member did, in "Veikla" (design 8.35.2).</summary>
+/// <summary>What a member did, in "Mano veikla" (design 8.35.2).</summary>
 public static class OwnActivityKinds
 {
     /// <summary>The side the member asks for on a bill now.</summary>

@@ -1,6 +1,8 @@
+using Lt2.SharedKernel;
+
 namespace Lt2.Appeals;
 
-// Design 8.35: "Mano veikla". A member's own activity goes to that member alone; the texts of the news are only what their
+// Design 8.35: "Veikla". A member's own activity goes to that member alone; the texts of the news are only what their
 // bills' pages show everybody.
 
 /// <summary>
@@ -35,7 +37,9 @@ public sealed record OwnActivity(string Kind, Guid Id, string BillNumber, DateTi
     public int Comments { get; init; }
 }
 
-public sealed record OwnActivityPage(IReadOnlyList<OwnActivity> Items, bool More);
+/// <param name="Bills">One entry a bill, the one with the newest thing first.</param>
+/// <param name="More">The member did something on more bills.</param>
+public sealed record OwnActivityPage(IReadOnlyList<BillFeedEntry<OwnActivity>> Bills, bool More);
 
 /// <summary>A text as its bill's page shows it, for a member's news (design 8.35.1).</summary>
 /// <param name="Side">An argument's side, or the stance of a statement or a response.</param>
@@ -61,7 +65,7 @@ public sealed record ReaderMark(bool Given, bool Counted, string? Side);
 public interface IMemberActivity
 {
     /// <summary>
-    /// What the member did and stands now, the newest first: the sides they ask for, their arguments (waiting and hidden ones too,
+    /// What the member did and stands now, by bill, the <paramref name="take"/> bills with the newest: the sides they ask for, their arguments (waiting and hidden ones too,
     /// which only they see), the comments they wrote in any voice, and the proposals they support; nothing on a bill whose record
     /// the moderators hid.
     /// </summary>

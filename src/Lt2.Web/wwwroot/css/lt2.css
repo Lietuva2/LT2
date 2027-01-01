@@ -105,6 +105,8 @@
   --cut: 1.375rem;      /* the corner cut of a sheet */
   --cut-s: 0.5rem;      /* the corner cut of a portrait; the bubbles' radius */
   --measure: 38rem;     /* longest line of running text */
+  /* Under a panel that stands on the page's ground. On the dark ground a shadow hardly shows, so there it has a thin edge too. */
+  --lift: 0 1px 2px rgb(21 32 26 / 0.12), 0 0.375rem 1rem rgb(21 32 26 / 0.12);
   --page: 72rem;
 
   color-scheme: light;
@@ -121,6 +123,7 @@
     --action: #2a7d45; --action-hover: #2e8449; --action-ink: #ffffff; --link: #82d196;
     --for: #217740; --for-tint: #23462d; --against: #b4433f; --against-tint: #59302d;
     --abstain: #7a857f; --absent: #38433d;
+    --lift: 0 0 0 1px var(--rule), 0 0.375rem 1rem rgb(0 0 0 / 0.6);
     --note-bg: #3a2f10; --note-ink: #f3d58a; --error: #f2a39c; --focus: #ffb000;
 
     --badge-0-bg: #233a5a; --badge-0-ink: #cfe0fa;
@@ -144,6 +147,7 @@
   --action: #2a7d45; --action-hover: #2e8449; --action-ink: #ffffff; --link: #82d196;
   --for: #217740; --for-tint: #23462d; --against: #b4433f; --against-tint: #59302d;
   --abstain: #7a857f; --absent: #38433d;
+  --lift: 0 0 0 1px var(--rule), 0 0.375rem 1rem rgb(0 0 0 / 0.6);
   --note-bg: #3a2f10; --note-ink: #f3d58a; --error: #f2a39c; --focus: #ffb000;
 
   --badge-0-bg: #233a5a; --badge-0-ink: #cfe0fa;
@@ -461,7 +465,7 @@ lt2-logo-spin > svg { display: block; width: 100%; height: auto; }
   background: var(--sheet); color: var(--ink); cursor: pointer;
 }
 .date-pick[hidden] { display: none; }
-.date-pick:hover:not(:disabled) { background: var(--brand-tint); }
+@media (hover: hover) and (pointer: fine) { .date-pick:hover:not(:disabled) { background: var(--brand-tint); } }
 .date-pick:disabled { cursor: not-allowed; }
 .field--error .date-pick { border-color: var(--error); }
 .date-pick__native { position: absolute; left: 0; top: 0; margin: 0; padding: 0; border: 0; opacity: 0; pointer-events: none; }
@@ -912,7 +916,7 @@ body > .page { width: 100%; }
   padding-inline: calc(var(--sp-3) - 3px) var(--sp-3); border-inline-start: 3px solid transparent;
   font-weight: 600; color: var(--ink); text-decoration: none; white-space: nowrap;
 }
-:is(.sort-box__list > li, .part-box__list) > a:hover { background: var(--slate-tint); }
+@media (hover: hover) and (pointer: fine) { :is(.sort-box__list > li, .part-box__list) > a:hover { background: var(--slate-tint); } }
 :is(.sort-box__list > li, .part-box__list) > a:focus-visible { outline-offset: -3px; }
 :is(.sort-box__list > li, .part-box__list) > b { font-weight: 700; background: var(--sheet-2); border-inline-start-color: var(--brand); }
 :is(.sort-box__list > li, .part-box__list) > span { color: var(--ink-3); }
@@ -928,7 +932,7 @@ body > .page { width: 100%; }
   content: ""; width: 0.45rem; height: 0.45rem; margin-top: -0.2rem;
   border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg);
 }
-.filters__toggle:hover { box-shadow: inset 0 0 0 2px var(--ink); }
+@media (hover: hover) and (pointer: fine) { .filters__toggle:hover { box-shadow: inset 0 0 0 2px var(--ink); } }
 .filters__more[open] > .filters__toggle { background: var(--sheet); box-shadow: none; }
 .filters__more[open] > .filters__toggle::after { margin-top: 0.2rem; transform: rotate(-135deg); }
 /* Opened, "Filtrai" turns into the panel's tab: the same white, touching it. In the panel the fields share a row and the
@@ -1142,7 +1146,7 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
 .name-mark { display: inline-flex; color: var(--brand); }
 .name-mark .hint__trigger--icon { color: inherit; }
 .icon__cut { stroke: var(--sheet); }
-.hint__trigger--icon:hover { background: var(--brand-tint); }
+@media (hover: hover) and (pointer: fine) { .hint__trigger--icon:hover { background: var(--brand-tint); } }
 .hint:has(.hint__panel:popover-open) .hint__trigger--icon { background: var(--brand-tint); }
 .hint__panel {
   inline-size: max-content; max-inline-size: min(22rem, 100vw - 1rem); max-block-size: calc(100vh - 1rem);
@@ -1294,7 +1298,7 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
 }
 .switch__half + .switch__half { border-inline-start: 2px solid var(--ink); }
 .switch__input { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.switch__half:hover { background: var(--slate-tint); }
+@media (hover: hover) and (pointer: fine) { .switch__half:hover { background: var(--slate-tint); } }
 .switch__half--for:has(.switch__input:checked) { background: var(--for); color: var(--on-vote); }
 .switch__half--against:has(.switch__input:checked) { background: var(--against); color: var(--on-vote); }
 .switch__half--plain:has(.switch__input:checked) { background: var(--action); color: var(--action-ink); }
@@ -1385,7 +1389,7 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
 /* The first "Man svarbu" has the "i" beside it: its box touches its neighbours' and covers neither. */
 .act > .hint--icon { margin-inline: -0.25rem; }
 .act > .hint--icon ~ .act__more { margin-inline-start: -0.25rem; }
-.act__more:hover { color: var(--ink); background: var(--slate-tint); }
+@media (hover: hover) and (pointer: fine) { .act__more:hover { color: var(--ink); background: var(--slate-tint); } }
 /* The <details> is an ordinary flex item holding only its summary: no display: contents, which browsers treat differently
    on <details>. */
 .discuss { flex: none; }
@@ -1918,7 +1922,7 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
   display: flex; align-items: center; min-block-size: 2.75rem; margin-inline: calc(-1 * var(--sp-3));
   padding-inline: calc(var(--sp-3) - 3px) var(--sp-3); border-inline-start: 3px solid transparent; color: var(--ink); text-decoration: none;
 }
-.bar__links a:hover { background: var(--slate-tint); }
+@media (hover: hover) and (pointer: fine) { .bar__links a:hover { background: var(--slate-tint); } }
 :is(.bar__links, .top__nav .account__links) a[aria-current] { font-weight: 700; background: var(--sheet-2); border-inline-start-color: var(--brand); }
 
 /* "Paskyra": a disclosure (no script needed); the panel lies over the page under the item, at its right edge, at a readable
@@ -2001,7 +2005,7 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
    current one underlined like the menu's current item. */
 .project-tabs { gap: var(--sp-2) var(--sp-5); font-weight: 600; }
 .project-tabs a { color: var(--ink); text-decoration: none; padding-block: var(--sp-1); border-bottom: 4px solid transparent; }
-.project-tabs a:hover { border-bottom-color: var(--slate); }
+@media (hover: hover) and (pointer: fine) { .project-tabs a:hover { border-bottom-color: var(--slate); } }
 .project-tabs a[aria-current="page"] { border-bottom-color: var(--link); }
 /* The moderators' tabs (design 8.3, owner 2026-11-25): the same links in one row, the work lists, then after a gap
    and a thin rule the reference lists; under 54rem the row scrolls sideways, the groups kept apart (from 54rem it wraps,
@@ -2047,7 +2051,8 @@ main > .page-head + .list-tabs { margin-block-start: calc(var(--sp-5) - var(--sp
 .views { display: flex; gap: var(--sp-1); font-size: var(--fs-1); font-weight: 600; }
 .views > *, .part-box > summary { padding: var(--sp-3) var(--sp-4); line-height: 1.3; border-block-start: 3px solid transparent; white-space: nowrap; }
 .views a { color: var(--ink-2); text-decoration: none; background: color-mix(in srgb, var(--sheet) 45%, transparent); }
-.views a:hover { color: var(--ink); background: color-mix(in srgb, var(--sheet) 80%, transparent); }
+/* Not on a touch screen, where :hover stays on the tab last tapped after another is open (owner, 2027-01-01). */
+@media (hover: hover) and (pointer: fine) { .views a:hover { color: var(--ink); background: color-mix(in srgb, var(--sheet) 80%, transparent); } }
 .views b { background: var(--sheet); border-block-start-color: var(--brand); }
 /* The account's screens (design 8.21; owner, 2026-12-31): the same tabs, standing on the screen's one sheet, whose parts (.part) are
    set apart by a thin line. */
@@ -2063,12 +2068,28 @@ main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
 @media (max-width: 47.99rem) { .account-views__rest { display: none; } }
 /* The four first words are as wide as the smallest phones (320 px). */
 @media (max-width: 21.99rem) { .account-views { font-size: 0.8125rem; } }
-/* "Mano veikla" (design 8.35): the timeline's days and rows (above), with what happened before a row's tags. A row without numbers, a
-   text in its bubble, takes the whole width, its words a readable line long. */
-.feed .tl-item__main:only-child { grid-column: 1 / -1; }
-.feed .tl-item__main { max-inline-size: 38rem; }
+/* "Veikla" (design 8.35): each bill is a panel of its own on the page's ground (owner, 2027-01-01), its parts those of the lists' rows (above):
+   the title, what happened on it one under another between thin lines, and its numbers with the sides to take, at the end on a narrow screen and
+   beside the rest on a wide one, where they stay in sight while a long entry is read. */
+.sheet:has(> .feed) { background: none; padding: 0; }
+/* The open tab lies over the first panel's shadow and edge, so the two stay one surface. */
+.list-tabs:has(+ .sheet > .feed) .views > b { position: relative; }
+.feed { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); }
+.feed__item { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; background: var(--sheet); box-shadow: var(--lift); padding: clamp(1.125rem, 3vw, 2rem); scroll-margin-top: var(--list-landing); }
+.feed .tl-item__title { font-size: var(--fs-3); line-height: 1.25; }
+.feed__events { margin-block-start: var(--sp-4); min-width: 0; }
+.feed__list { list-style: none; margin: 0; padding: 0; }
+.feed__event { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; padding-block: var(--sp-4); border-block-start: 1px solid var(--rule); scroll-margin-top: var(--list-landing); }
+.feed__older > summary { padding-block: var(--sp-4); border-block-start: 1px solid var(--rule); }
+.feed__older > p { padding-block: var(--sp-4); border-block-start: 1px solid var(--rule); }
+.feed__item > .tl-item__side { padding-block-start: var(--sp-4); border-block-start: 1px solid var(--rule); }
+/* What happened, the stage and the day on one line that breaks after a "·" on a phone; the day at the right edge where there is room. */
 .feed__head { font-size: var(--fs-1); color: var(--ink-2); }
-.feed__head b { color: var(--ink); }
+.feed__head b, .feed__head a { color: var(--ink); font-weight: 700; }
+.feed__when { white-space: nowrap; }
+.feed__what::after { content: " ·"; }
+/* The line over it says it is the Seimas's. */
+.feed .tl-block--seimas > .label { display: none; }
 .feed .said { margin-block-start: var(--sp-1); }
 .feed__mps { display: flex; flex-direction: column; gap: var(--sp-1); min-width: 0; }
 .feed__mps ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); gap: var(--sp-1) var(--sp-5); }
@@ -2077,25 +2098,23 @@ main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
 .feed__proposals { margin: 0; padding-inline-start: 1.1em; display: grid; gap: var(--sp-1); }
 .feed__date { align-items: baseline; }
 .feed__date b { font: 800 var(--fs-4)/1 var(--font-display); }
-/* What happened on a line of its own over the tags on a phone, so they always start at the edge. */
-@media (max-width: 47.99rem) { .feed__head { flex: 1 0 100%; } }
-/* On a wide screen: what follows the numbers stands under the title, beside them; all rows' numbers are one column; and a row with sides to
-   take has the participants' numbers right under the buttons, as no result of the Seimas stands at their left here. */
+@media (min-width: 40rem) {
+  .feed__head { display: flex; justify-content: space-between; gap: var(--sp-4); }
+  .feed__what::after { content: none; }
+}
 @media (min-width: 54.01rem) {
-  .feed .tl-item:has(> .feed__after) { grid-template-rows: auto 1fr; }
-  .feed .tl-item:has(> .feed__after) > .tl-item__side { grid-column: 2; grid-row: 1 / span 2; }
-  .feed .tl-item > .feed__after { grid-column: 1; grid-row: 2; align-self: start; margin-block-start: calc(var(--sp-2) - var(--sp-3)); }
-  .feed .tl-item:has(.tl-ask):not(.lists--two *) { grid-template-columns: minmax(0, 1fr) minmax(0, 17rem); grid-template-rows: auto 1fr; }
-  .feed .tl-item:has(.tl-ask):not(.lists--two *) > .tl-item__main { grid-row: 1 / span 2; }
-  .feed .tl-item:has(.tl-ask):not(.lists--two *) .tl-ask { grid-row: 1; }
-  .feed .tl-item:has(.tl-ask):not(.lists--two *) .tl-block { grid-row: 2; align-self: start; }
+  .feed__item { grid-template-columns: minmax(0, 38rem) minmax(0, 17rem); grid-template-rows: auto 1fr; justify-content: space-between; column-gap: var(--sp-5); }
+  .feed__item > .feed__events { grid-column: 1; }
+  .feed__item > .tl-item__side { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: var(--sp-5); padding-block-start: 0; border: 0; }
+  .feed__list:last-child > .feed__event:last-child, .feed__older:not([open]) > summary { padding-block-end: 0; }
 }
 /* A text's row of actions (design 8.35.3) has no "⋯", so "Komentarai" keeps its word on a phone too, on the bubble's left edge. */
 .feed .discuss__word { position: static; inline-size: auto; block-size: auto; overflow: visible; clip-path: none; }
 .feed .act > .discuss:first-child { margin-inline-start: calc(0px - var(--sp-1)); }
 /* A comment deleted or hidden from another row (CommentBubble.razor, .feed__there until then): its row goes, unless something is half written in
-   it (.feed__held, CommentThread.razor), and so does a day with nothing left. */
-.feed__item:has(.feed__gone):not(:has(.feed__held)), .tl-day:has(.feed__gone):not(:has([data-stays], .feed__there, .feed__held)) { display: none; }
+   it (.feed__held, CommentThread.razor), and so does a fold or a bill with nothing left. */
+.feed__event:has(.feed__gone):not(:has(.feed__held)), .feed__older:has(.feed__gone):not(:has([data-stays], .feed__there, .feed__held)),
+.feed__item:has(.feed__gone):not(:has([data-stays], .feed__there, .feed__held)) { display: none; }
 .part-box { position: relative; font-size: var(--fs-1); }
 .part-box > summary {
   display: flex; align-items: center; gap: var(--sp-1); list-style: none; cursor: pointer; font-weight: 700; background: var(--sheet);

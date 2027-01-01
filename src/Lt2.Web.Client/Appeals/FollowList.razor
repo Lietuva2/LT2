@@ -3,7 +3,7 @@
 @inherits InteractiveBase<AppealUi>
 @inject IFollowsApi Follows
 
-@* The list on "Ką seku" of "Mano veikla" (design 8.11.2, 8.14.14): the followed bills with their planned date or last stage result,
+@* The list on "Ką seku" of "Veikla" (design 8.11.2, 8.14.14): the followed bills with their planned date or last stage result,
    the followed MPs, organisations and members, each with "Nebesekti". The person's own data only; what is told about them is
    chosen on "Pranešimai" (NoticeChoices). *@
 <section class="stack" aria-labelledby="follows-title" id="followed-items">
@@ -109,7 +109,8 @@
     {
         <li @key="b.Number">
             <div class="rows__main">
-                <a href="/seimas/@Uri.EscapeDataString(b.Number)"><span class="num">@b.Number</span> · @b.Title</a>
+                <span class="row"><a class="tag tag--ink num" href="/seimas/@Uri.EscapeDataString(b.Number)">@b.Number</a></span>
+                <BillTitleLink Href="@($"/seimas/{Uri.EscapeDataString(b.Number)}")" Title="@b.Title" PlainTitle="@b.PlainTitle" />
                 <span class="small num" id="follows-state-@b.Number">
                     @if (b.Finished is { } end)
                     {

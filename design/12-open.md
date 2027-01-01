@@ -258,15 +258,15 @@ for the lawyer).
 To check before it is relied on: a real iPhone (added to the home screen, by the steps of 8.34.3), and the phone's own install window opened by "Įdiegti" on a real Android phone, from the trial. On a real Android phone installing
 the site and the first notification work (owner, 2026-12-27).
 
-**8.35 "Mano veikla".** Built as proposed; "no" names what changes:
+**8.35 "Veikla".** Built as proposed; "no" names what changes:
 1. The news reach 30 days back, also to before the person began to follow. If no: another number, or only from the follow on.
 2. They hold every kind, whatever is ticked on "Pranešimai". If no: only the ticked kinds.
-3. A side is shown at the day it was last changed, without what it was. If no: sides are left out of "Veikla".
-4. A vote has two bars, the Seimas's and the participants' on that bill, as on "Balsavimai". If no: the Seimas's alone.
-5. Supporting a proposal stays on the bill's page; the news name up to three proposals and lead there. If no: "Palaikau" beside each name.
-6. The menu's word is "Veikla" on a computer as on a phone, though the page is "Mano veikla": the whole name does not fit beside an MP's or a moderator's
-   items. If no: the whole name where it fits.
-7. An MP's own account finds its comments under "Veikla", not its answers, which are on "Kreipimaisi". If no: the answers as well.
+3. A side is shown at the day it was last changed, without what it was. If no: sides are left out of "Mano veikla".
+4. Three things of a bill are open and the older ones folded, 50 at most. If no: another number.
+5. "Mano veikla" is one entry a bill as well. If no: under the days, the newest first.
+6. "Už" and "Prieš" stand in the entry of every open bill, not only of a planned one. If no: of a planned one alone.
+7. Supporting a proposal stays on the bill's page; the news name up to three proposals and lead there. If no: "Palaikau" beside each name.
+8. An MP's own account finds its comments under "Mano veikla", not its answers, which are on "Kreipimaisi". If no: the answers as well.
 
 **8.25 Public profiles.**
 - 8.25.1: "Apie mane" only with a public profile, one switch and one explanation (built so). Or: "Apie mane" shown in a
@@ -516,7 +516,7 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.21: the menu's "Moderavimas": "Laukia peržiūros" and "Administravimas" (`PageText` `Nav.Queues`, `Nav.Administration`), and the
   account tabs' short word on a phone, "Saugumas"; the tabs "Organizacijos" and "Pranešimai" (`UiText` `Parts.Organisations`, `Parts.Notices`);
   the item "Veikla" (`UiText` `Menu.Activity*`).
-- 8.35: all of "Mano veikla" (`ActivityText`): the views "Naujienos", "Veikla" and "Ką seku", what each piece of news is called, the empty pages; "Kitų komentarų dar nėra." and "Šio komentaro nebėra." (`AppealUi` `Comments.NoneOther`, `Comments.Gone`).
+- 8.35: all of "Veikla" (`ActivityText`): the views "Naujienos", "Mano veikla" and "Ką seku", what each piece of news is called, the folds "Dar {n} įvykiai" and "Dar {n} įrašai" with "Ankstesni – projekto puslapyje →", the empty pages; "Kitų komentarų dar nėra." and "Šio komentaro nebėra." (`AppealUi` `Comments.NoneOther`, `Comments.Gone`).
 - 8.23.10: "Jūsų vardas bus matomas prie šio komentaro. Patvirtinkite, kad sutinkate." (`ProblemText` `agreement.name-unconfirmed`; the site's pages ask instead of showing it).
 - 8.21: the footer heading "Naršyti" (`PageText` `Footer.Browse`). If no: "Puslapiai", "Skyriai" or "Lietuva 2.0".
 - 8.22.5, 8.11.5: the link-preview and share-link texts, "Dalintis", "Nuoroda nukopijuota." and "Nepavyko nukopijuoti. Nuoroda:"

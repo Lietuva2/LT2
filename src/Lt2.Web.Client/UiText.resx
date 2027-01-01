@@ -255,8 +255,7 @@
   <data name="Menu.Statistics.Line" xml:space="preserve"><value>Kiek projektų sulaukė dalyvių ir dėl kurių projektų dalyvių daugumos pozicija sutapo su Seimo daugumos balsais.</value></data>
   <data name="Menu.Account" xml:space="preserve"><value>Paskyra</value></data>
   <data name="Menu.Account.Line" xml:space="preserve"><value>Jūsų profilis, pranešimai, organizacijos ir duomenys.</value></data>
-  <data name="Menu.Activity" xml:space="preserve"><value>Mano veikla</value></data>
-  <data name="Menu.Activity.Short" xml:space="preserve"><value>Veikla</value></data>
+  <data name="Menu.Activity" xml:space="preserve"><value>Veikla</value></data>
   <data name="Menu.Activity.Line" xml:space="preserve"><value>Naujienos apie tai, ką sekate, jūsų pozicijos ir tekstai.</value></data>
   <data name="Menu.Methodology" xml:space="preserve"><value>Metodika</value></data>
   <data name="Menu.Methodology.Line" xml:space="preserve"><value>Iš kur duomenys, kaip skaičiuojama ir kas matoma viešai.</value></data>

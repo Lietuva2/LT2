@@ -7,7 +7,7 @@
 @inject NavigationManager Navigation
 
 @* Design 8.21: the menu has one level: the logo, "Projektai", "Balsavimai", "Seimo nariai", "Suvestinės", "Statistika", and
-   "Prisijungti" or the account item; a member has "Mano veikla" before them all. Under 48rem the links are hidden here and stand in
+   "Prisijungti" or the account item; a member has "Veikla" before them all. Under 48rem the links are hidden here and stand in
    the bar at the bottom of the screen (PhoneBar, at the page's end), so the header keeps the logo with its name and the last item.
    What has no place in the menu is in the footer. *@
 <header class="page top">
@@ -16,7 +16,7 @@
         <AuthorizeView Context="member">
             @foreach (var item in MenuSections.In(MenuPlace.Member))
             {
-                <a class="top__link" href="@item.Path" id="@("nav-" + item.Slug)" aria-current="@MenuSections.CurrentMark(item, Path)">@U["Menu.Activity.Short"]</a>
+                <a class="top__link" href="@item.Path" id="@("nav-" + item.Slug)" aria-current="@MenuSections.CurrentMark(item, Path)">@U["Menu.Activity"]</a>
             }
         </AuthorizeView>
         @foreach (var item in MenuSections.Browse)

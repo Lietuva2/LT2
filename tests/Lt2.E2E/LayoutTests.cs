@@ -39,7 +39,7 @@ public sealed class LayoutTests(LayoutTests.ModeratorFixture moderator) : E2ETes
         var profileId = System.Text.Json.JsonDocument.Parse(body).RootElement.GetProperty("address").GetString()!;
         await page.SetViewportSizeAsync(390, 900);
         Directory.CreateDirectory(Shots);
-        foreach (var path in new[] { "/paskyra", "/mano-veikla", "/mano-veikla/veikla", "/mano-veikla/sekimas", "/paskyra/pranesimai", "/paskyra/organizacijos", "/paskyra/saugumas", profileId })
+        foreach (var path in new[] { "/paskyra", "/veikla", "/veikla/mano", "/veikla/sekimas", "/paskyra/pranesimai", "/paskyra/organizacijos", "/paskyra/saugumas", profileId })
         {
             await page.GotoAsync(Base + path);
             await page.WaitForLoadStateAsync(LoadState.NetworkIdle);

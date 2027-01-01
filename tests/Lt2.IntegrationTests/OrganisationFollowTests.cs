@@ -90,7 +90,7 @@ public sealed class OrganisationFollowTests(DatabaseFixture database) : ApiTest(
         var profile = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/o/" + created.Slug));
         profile.ShouldContain("id=\"follow-organisation\"");
         await FollowAsync(member, created.Slug);
-        var account = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/mano-veikla/sekimas"));
+        var account = WebUtility.HtmlDecode(await member.Client.GetStringAsync("/veikla/sekimas"));
         account.ShouldContain("id=\"follows-organisations\"");
         account.ShouldContain(created.Slug);
         (await member.Client.GetStringAsync("/paskyra/pranesimai")).ShouldContain("id=\"notice-statements\"");

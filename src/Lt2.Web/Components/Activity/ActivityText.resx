@@ -4,16 +4,23 @@
 <resheader name="version"><value>2.0</value></resheader>
 <resheader name="reader"><value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
 <resheader name="writer"><value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value></resheader>
-  <data name="Title" xml:space="preserve"><value>Mano veikla</value></data>
-  <data name="Views" xml:space="preserve"><value>Mano veiklos dalys</value></data>
+  <data name="Title" xml:space="preserve"><value>Veikla</value></data>
+  <data name="Views" xml:space="preserve"><value>Veiklos dalys</value></data>
   <data name="View.News" xml:space="preserve"><value>Naujienos</value></data>
-  <data name="View.Own" xml:space="preserve"><value>Veikla</value></data>
+  <data name="View.Own" xml:space="preserve"><value>Mano veikla</value></data>
   <data name="View.Follows" xml:space="preserve"><value>Ką seku</value></data>
   <data name="News.Hint" xml:space="preserve"><value>Paskutinių 30 dienų įvykiai: dėl jūsų sekamų projektų, Seimo narių, organizacijų ir dalyvių, po jūsų argumentais ir dėl pasiūlymų, kuriuos palaikote. Šį puslapį matote tik jūs.</value></data>
   <data name="Own.Hint" xml:space="preserve"><value>Jūsų pozicijos, argumentai, komentarai ir pasiūlymai, kuriuos palaikote. Šį puslapį matote tik jūs.</value></data>
   <data name="Follows.Hint" xml:space="preserve"><value>Jūsų sekami projektai, Seimo nariai, organizacijos ir dalyviai. Šį puslapį matote tik jūs.</value></data>
   <data name="Follows.ToNotices" xml:space="preserve"><value>Pasirinkti, apie ką pranešti →</value></data>
   <data name="ToAgenda" xml:space="preserve"><value>Artimiausi Seimo projektai →</value></data>
+  <data name="news.Older.One" xml:space="preserve"><value>Dar {0} įvykis</value></data>
+  <data name="news.Older.Few" xml:space="preserve"><value>Dar {0} įvykiai</value></data>
+  <data name="news.Older.Many" xml:space="preserve"><value>Dar {0} įvykių</value></data>
+  <data name="own.Older.One" xml:space="preserve"><value>Dar {0} įrašas</value></data>
+  <data name="own.Older.Few" xml:space="preserve"><value>Dar {0} įrašai</value></data>
+  <data name="own.Older.Many" xml:space="preserve"><value>Dar {0} įrašų</value></data>
+  <data name="Older.OnBill" xml:space="preserve"><value>Ankstesni – projekto puslapyje →</value></data>
   <data name="Day.Today" xml:space="preserve"><value>Šiandien</value></data>
   <data name="Day.Yesterday" xml:space="preserve"><value>Vakar</value></data>
   <data name="News.NoFollows" xml:space="preserve"><value>Kol kas nieko nesekate. Kai seksite projektą, Seimo narį, organizaciją ar dalyvį, čia matysite, kas vyksta.</value></data>

@@ -10,40 +10,37 @@ internal sealed class MemberActivity(IDbContextFactory<AppealsDb> contexts, Appe
 {
     public async Task<OwnActivityPage> OfMemberAsync(Guid userId, int take, CancellationToken cancellationToken)
     {
-        // Of each kind as many of the newest as the page can take, then the newest of them all.
-        var wanted = take + 1;
+        // Which bills come first depends on everything the member did, so all of it is read without its texts; then the texts of what is shown.
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var records = db.BillRecords.AsNoTracking().Shown();
         var sides = await (from p in db.Positions.AsNoTracking()
                            join a in records on p.RecordId equals a.Id
                            where p.UserId == userId
-                           orderby p.ChangedAt descending
                            select new { a.BillNumber, p.Side, p.ChangedAt })
-            .Take(wanted).ToListAsync(cancellationToken);
+            .ToListAsync(cancellationToken);
         var arguments = await (from r in db.Reasons.AsNoTracking()
                                join a in records on r.RecordId equals a.Id
                                where r.AuthorUserId == userId
-                               orderby r.CreatedAt descending, r.Id descending
-                               select new { r.Id, a.BillNumber, r.Side, r.Text, r.Status, r.CreatedAt })
-            .Take(wanted).ToListAsync(cancellationToken);
+                               select new { r.Id, a.BillNumber, r.Side, r.Status, r.CreatedAt })
+            .ToListAsync(cancellationToken);
         var proposals = await (from s in db.ProposalSupports.AsNoTracking()
                                join a in records on s.RecordId equals a.Id
                                where s.UserId == userId
-                               orderby s.CreatedAt descending, s.ProposalId
                                select new { s.ProposalId, a.BillNumber, s.CreatedAt })
-            .Take(wanted).ToListAsync(cancellationToken);
-        var comments = await CommentsAsync(db, userId, wanted, cancellationToken);
+            .ToListAsync(cancellationToken);
+        var comments = await CommentsAsync(db, userId, cancellationToken);
 
-        var items = sides.Select(s => new OwnActivity(OwnActivityKinds.Side, Guid.Empty, s.BillNumber, s.ChangedAt) { Side = s.Side })
-            .Concat(arguments.Select(r => new OwnActivity(OwnActivityKinds.Argument, r.Id, r.BillNumber, r.CreatedAt) { Side = r.Side, Text = r.Text, Status = r.Status }))
-            .Concat(comments.Select(c => new OwnActivity(OwnActivityKinds.Comment, c.Id, c.BillNumber, c.CreatedAt) { On = c.TargetKind, OnId = c.TargetId, Voice = c.SpeaksAs, Text = c.Text, Status = c.Status }))
-            .Concat(proposals.Select(s => new OwnActivity(OwnActivityKinds.Proposal, s.ProposalId, s.BillNumber, s.CreatedAt)))
-            .OrderByDescending(i => i.At)
-            .ThenBy(i => i.Kind, StringComparer.Ordinal)
-            .ThenByDescending(i => i.Id)
-            .Take(wanted)
-            .ToList();
-        return new OwnActivityPage(await WithCountsAsync(db, items.Take(take).ToList(), cancellationToken), items.Count > take);
+        var (bills, more) = BillFeed.Of(
+            sides.Select(s => new OwnActivity(OwnActivityKinds.Side, Guid.Empty, s.BillNumber, s.ChangedAt) { Side = s.Side })
+                .Concat(arguments.Select(r => new OwnActivity(OwnActivityKinds.Argument, r.Id, r.BillNumber, r.CreatedAt) { Side = r.Side, Status = r.Status }))
+                .Concat(comments.Select(c => new OwnActivity(OwnActivityKinds.Comment, c.Id, c.BillNumber, c.CreatedAt) { On = c.TargetKind, OnId = c.TargetId, Voice = c.SpeaksAs, Status = c.Status }))
+                .Concat(proposals.Select(s => new OwnActivity(OwnActivityKinds.Proposal, s.ProposalId, s.BillNumber, s.CreatedAt)))
+                .OrderByDescending(i => i.At)
+                .ThenBy(i => i.Kind, StringComparer.Ordinal)
+                .ThenByDescending(i => i.Id),
+            i => i.BillNumber, take);
+        var told = (await WithTextsAsync(db, bills.SelectMany(b => b.Items).ToList(), cancellationToken)).ToLookup(i => i.BillNumber, StringComparer.OrdinalIgnoreCase);
+        return new OwnActivityPage(bills.Select(b => b with { Items = told[b.BillNumber].ToList() }).ToList(), more);
     }
 
     public async Task<IReadOnlyDictionary<Guid, NewsText>> TextsAsync(Guid reader, IReadOnlyCollection<(string Kind, Guid Id)> texts, CancellationToken cancellationToken)
@@ -197,32 +194,33 @@ internal sealed class MemberActivity(IDbContextFactory<AppealsDb> contexts, Appe
             : await db.CommentAgreements.AsNoTracking().Where(a => comments.Contains(a.CommentId))
                 .GroupBy(a => a.CommentId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(g => g.Key, g => g.Count, ct);
 
-    /// <summary>The newest comments the account wrote: the shown ones, and the hidden ones, which only their writer sees.</summary>
-    private static async Task<List<Comment>> CommentsAsync(AppealsDb db, Guid userId, int wanted, CancellationToken ct)
+    /// <summary>The comments the account wrote, without their texts: the shown ones, and the hidden ones, which only their writer sees.</summary>
+    private static async Task<List<Comment>> CommentsAsync(AppealsDb db, Guid userId, CancellationToken ct)
     {
-        var query = db.Comments.AsNoTracking().Where(c => c.AuthorUserId == userId).OrderByDescending(c => c.CreatedAt).ThenByDescending(c => c.Id);
-        var found = new List<Comment>();
-        for (var offset = 0; found.Count < wanted; offset += wanted)
-        {
-            var batch = await query.Skip(offset).Take(wanted).ToListAsync(ct);
-            var shown = (await MemberTexts.ShownOfAsync(db, batch, ct)).Select(c => c.Id).ToHashSet();
-            var hidden = batch.Where(c => c.Status == CommentStatuses.Hidden).ToList();
-            var numbers = hidden.Select(c => c.BillNumber).Distinct().ToList();
-            var hiddenBills = numbers.Count == 0
-                ? []
-                : await db.BillRecords.AsNoTracking().Where(a => numbers.Contains(a.BillNumber) && a.Status == BillRecordStatuses.Rejected).Select(a => a.BillNumber).ToListAsync(ct);
-            found.AddRange(batch.Where(c => shown.Contains(c.Id) || (c.Status == CommentStatuses.Hidden && !hiddenBills.Contains(c.BillNumber))));
-            if (batch.Count < wanted)
-            {
-                break;
-            }
-        }
-
-        return found.Take(wanted).ToList();
+        var all = await db.Comments.AsNoTracking().Where(c => c.AuthorUserId == userId)
+            .Select(c => new Comment { Id = c.Id, BillNumber = c.BillNumber, TargetKind = c.TargetKind, TargetId = c.TargetId, SpeaksAs = c.SpeaksAs, Status = c.Status, CreatedAt = c.CreatedAt })
+            .ToListAsync(ct);
+        var shown = (await MemberTexts.ShownOfAsync(db, all, ct)).Select(c => c.Id).ToHashSet();
+        var numbers = all.Where(c => c.Status == CommentStatuses.Hidden).Select(c => c.BillNumber).Distinct().ToList();
+        var hiddenBills = numbers.Count == 0
+            ? []
+            : await db.BillRecords.AsNoTracking().Where(a => numbers.Contains(a.BillNumber) && a.Status == BillRecordStatuses.Rejected).Select(a => a.BillNumber).ToListAsync(ct);
+        return all.Where(c => shown.Contains(c.Id) || (c.Status == CommentStatuses.Hidden && !hiddenBills.Contains(c.BillNumber))).ToList();
     }
 
-    private static async Task<IReadOnlyList<OwnActivity>> WithCountsAsync(AppealsDb db, List<OwnActivity> items, CancellationToken ct)
+    /// <summary>The texts of the arguments and comments, and the numbers of the published ones.</summary>
+    private static async Task<IReadOnlyList<OwnActivity>> WithTextsAsync(AppealsDb db, List<OwnActivity> items, CancellationToken ct)
     {
+        List<Guid> Of(string kind) => items.Where(i => i.Kind == kind).Select(i => i.Id).ToList();
+        var (written, said) = (Of(OwnActivityKinds.Argument), Of(OwnActivityKinds.Comment));
+        var texts = written.Count == 0
+            ? []
+            : await db.Reasons.AsNoTracking().Where(r => written.Contains(r.Id)).Select(r => new { r.Id, r.Text }).ToDictionaryAsync(r => r.Id, r => r.Text, ct);
+        foreach (var c in said.Count == 0 ? [] : await db.Comments.AsNoTracking().Where(c => said.Contains(c.Id)).Select(c => new { c.Id, c.Text }).ToListAsync(ct))
+        {
+            texts[c.Id] = c.Text;
+        }
+
         var arguments = items.Where(i => i is { Kind: OwnActivityKinds.Argument, Status: ReasonStatuses.Published }).ToList();
         var comments = items.Where(i => i is { Kind: OwnActivityKinds.Comment, Status: CommentStatuses.Published }).ToList();
         var marks = await AppealReads.EndorsementCountsAsync(db, arguments.Select(i => i.Id).ToList(), ct);
@@ -230,6 +228,7 @@ internal sealed class MemberActivity(IDbContextFactory<AppealsDb> contexts, Appe
         var under = await CommentCountsAsync(db, arguments.Select(i => i.Id).Concat(comments.Select(i => i.OnId)).Distinct().ToList(), ct);
         return items.Select(i => i with
         {
+            Text = texts.GetValueOrDefault(i.Id),
             Marks = marks.TryGetValue(i.Id, out var m) ? m : agreed.GetValueOrDefault(i.Id),
             Comments = under.GetValueOrDefault(i.Kind == OwnActivityKinds.Comment ? i.OnId : i.Id),
         }).ToList();

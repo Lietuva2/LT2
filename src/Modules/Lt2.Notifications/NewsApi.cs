@@ -3,7 +3,7 @@ using Lt2.SharedKernel;
 
 namespace Lt2.Notifications;
 
-// Design 8.35.1: "Naujienos" of "Mano veikla", one member's own news. The bills' titles and the texts are joined by the host.
+// Design 8.35.1: "Naujienos" of "Veikla", one member's own news. The bills' titles and the texts are joined by the host.
 
 /// <summary>What a piece of news is about: a kind of <see cref="NewsTargets"/> and the id it has there.</summary>
 public sealed record NewsTarget(string Kind, string Id)
@@ -61,12 +61,13 @@ public sealed record ProposalNewsOf(string Title, bool ByAi, ProposalNewsLine Li
 /// <summary>A registered proposal by its readable title.</summary>
 public sealed record NamedProposal(Guid Id, string Title, bool ByAi);
 
-/// <param name="Total">How many pieces of news the period holds.</param>
+/// <param name="Bills">One entry a bill, the one with the newest news first.</param>
+/// <param name="More">The period has news of more bills.</param>
 /// <param name="FollowsAnything">Whether the person follows anything at all, for the words of an empty page.</param>
-public sealed record NewsPage(IReadOnlyList<NewsItem> Items, int Total, bool FollowsAnything);
+public sealed record NewsPage(IReadOnlyList<BillFeedEntry<NewsItem>> Bills, bool More, bool FollowsAnything);
 
 public interface INewsFeed
 {
-    /// <summary>The newest <paramref name="take"/> pieces of the last 30 days' news of what the member follows, writes about and supports.</summary>
+    /// <summary>The last 30 days' news of what the member follows, writes about and supports, by bill: the <paramref name="take"/> bills with the newest.</summary>
     Task<NewsPage> OfMemberAsync(Guid userId, int take, CancellationToken cancellationToken);
 }

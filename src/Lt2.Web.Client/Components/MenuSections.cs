@@ -3,7 +3,7 @@ namespace Lt2.Web.Client.Components;
 /// <summary>
 /// Design 8.21: the items of the menu and the footer, and which menu item a page belongs to. The menu has one level: "Projektai",
 /// "Balsavimai", "Seimo nariai", "Suvestinės" and "Statistika" stand in it as links; on a phone the first three stand in the bar at
-/// the bottom of the screen and the others under "Daugiau". A signed-in member has "Mano veikla" before them all, in the menu and in
+/// the bottom of the screen and the others under "Daugiau". A signed-in member has "Veikla" before them all, in the menu and in
 /// the bar. "Artimiausi", "Svarstomi", "Pasiūlymai" and "Baigti" are views of
 /// "Projektai". Paths are site paths with or without the leading <c>/</c>, query and fragment ignored.
 /// </summary>

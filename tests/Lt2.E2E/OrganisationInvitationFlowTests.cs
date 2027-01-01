@@ -199,7 +199,7 @@ public sealed class OrganisationInvitationFlowTests(AdministratorFixture adminis
             await Assertions.Expect(follow).ToHaveTextAsync("Nebesekti");
 
             // "Ką seku" lists it, and "Pranešimai" has the switches.
-            await m.GotoAsync($"{Base}/mano-veikla/sekimas");
+            await m.GotoAsync($"{Base}/veikla/sekimas");
             await Assertions.Expect(m.Locator("#follows-organisations")).ToContainTextAsync(name, new() { Timeout = E2ESteps.Slow });
             await m.GotoAsync($"{Base}/paskyra/pranesimai#follow-notices");
             await Assertions.Expect(m.Locator("#notice-statements")).ToBeCheckedAsync(new() { Timeout = E2ESteps.Slow });
