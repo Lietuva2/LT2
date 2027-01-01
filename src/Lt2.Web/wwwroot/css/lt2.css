@@ -1486,9 +1486,8 @@ a.mark:hover { text-decoration: underline; text-underline-offset: 3px; }
   }
 }
 .debate__source { gap: var(--sp-2) var(--sp-4); }
-/* The presenters, the sides and those on no side stand apart from each other, and a post carries no square: the square is a side's or a ballot's mark. */
+/* The presenters, the sides and those on no side stand apart from each other. */
 .debate__apart { margin-block-start: var(--sp-3); padding-block-start: var(--sp-5); border-block-start: 2px solid var(--rule); }
-.debate__post { font-weight: 700; }
 /* On the bill's page each debate stands under its vote, apart from the one before it (design 8.29.5). */
 .debate + .debate { padding-block-start: var(--sp-6); border-block-start: 2px solid var(--rule); }
 /* The answer to a speaker's question, in the asker's card: set in with a rule, as a comment under an argument. */

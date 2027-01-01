@@ -126,6 +126,20 @@ public sealed class DebateRulesTests
         DebateRules.BallotIsSide(VoteKind.Procedural).ShouldBeTrue();
     }
 
+    [Theory]
+    [InlineData("Finansų viceministrė", false, null, "Finansų viceministrė")]
+    [InlineData("Kancleris, Lietuvos Respublikos Seimas", false, null, "Kancleris, Lietuvos Respublikos Seimas")]
+    [InlineData("Komiteto pirmininkas, Audito komitetas, Lietuvos Respublikos Seimas", true, null, "Komiteto pirmininkas, Audito komitetas")]
+    [InlineData("Komiteto pirmininkas, Audito komitetas", true, "Seimo Pirmininko pavaduotojas", "Komiteto pirmininkas, Audito komitetas")]
+    [InlineData(", , Lietuvos Respublikos Seimas", true, "Seimo Pirmininko pavaduotoja", "Seimo Pirmininko pavaduotoja")]
+    [InlineData(null, true, "Seimo Pirmininko pavaduotoja", "Seimo Pirmininko pavaduotoja")]
+    [InlineData(null, true, null, null)]
+    [InlineData(" ", false, null, null)]
+    public void A_presenters_post_is_the_one_given_otherwise_an_mps_post_in_the_seimas_leadership(string? given, bool isMp, string? leadership, string? post)
+    {
+        DebateRules.Post(given, isMp, leadership).ShouldBe(post);
+    }
+
     [Fact]
     public void The_limits_of_the_form_and_the_module_are_the_same()
     {

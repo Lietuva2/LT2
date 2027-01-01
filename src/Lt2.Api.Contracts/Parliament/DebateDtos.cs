@@ -13,7 +13,7 @@ public sealed record DebateResponse(
     DateTimeOffset? From, DateTimeOffset? To, string? StenogramUrl, string? Source, DateTimeOffset? WrittenAt, IReadOnlyList<DebateSpeakerResponse> Speakers);
 
 /// <summary>
-/// One speaker's card (design 8.29.3): the MP (null for anyone else), the name and the post as given, the faction of their
+/// One speaker's card (design 8.29.3): the MP (null for anyone else), the name, a presenter's post, the faction of their
 /// ballot at this vote; the column (<c>DebateColumns</c>), what the line above the name says (<c>DebatePlaceBases</c>, with
 /// the ballot (<c>BallotChoices</c>) for <c>ballot</c>); the motive (<c>DebateMotives</c>) and the summary when written; how
 /// many speeches the person made; and what they were answered, when they were (design 8.29.2, "The answer").
@@ -24,9 +24,9 @@ public sealed record DebateSpeakerResponse(
 
 /// <summary>
 /// The answer under a speaker's summary: who gave it (another speaker's key, or "name:" and the name of someone the open data
-/// does not list), the MP when it is one, the name, the post of a listed speaker who is not an MP, and what they said.
+/// does not list), the MP when it is one, the name, a presenter's post, the faction of an MP's ballot at this vote, and what they said.
 /// </summary>
-public sealed record DebateReplyResponse(string Key, MpLink? Mp, string Name, string? Role, string Text);
+public sealed record DebateReplyResponse(string Key, MpLink? Mp, string Name, string? Role, string? FactionLabel, string Text);
 
 /// <summary>
 /// The debates on a bill that have summaries (design 8.29.5), as its page's closed section says them: how many, how many

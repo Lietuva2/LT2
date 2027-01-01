@@ -174,8 +174,8 @@ public sealed record DebateInfo(
     DateTimeOffset? From, DateTimeOffset? To, string? StenogramUrl, string? Source, DateTimeOffset? WrittenAt, IReadOnlyList<DebateSpeakerInfo> Speakers);
 
 /// <summary>
-/// One speaker of a debate (design 8.29.3): the MP (null for anyone else, or an MP the import does not know), the name and
-/// post as given, the faction of their ballot at this vote, where the card stands (<c>DebateColumns</c>,
+/// One speaker of a debate (design 8.29.3): the MP (null for anyone else, or an MP the import does not know; a presenter
+/// by name), the name as given, a presenter's post (<c>DebateRules.Post</c>), the faction of their ballot at this vote, where the card stands (<c>DebateColumns</c>,
 /// <c>DebatePlaceBases</c>, the ballot for the basis <c>ballot</c>), the motive and the summary when written, and what they
 /// were answered, when they were.
 /// </summary>
@@ -184,10 +184,10 @@ public sealed record DebateSpeakerInfo(
     int Speeches, DebateReplyInfo? Reply = null);
 
 /// <summary>
-/// The answer a speaker was given (design 8.29.2): who gave it (<paramref name="Key"/>, the MP when it is one, the name, and the
-/// post of a listed speaker who is not an MP) and what they said.
+/// The answer a speaker was given (design 8.29.2): who gave it (<paramref name="Key"/>, the MP when it is one, the name, a
+/// presenter's post, and the faction of an MP's ballot at this vote) and what they said.
 /// </summary>
-public sealed record DebateReplyInfo(string Key, MpRef? Mp, string Name, string? Role, string Text);
+public sealed record DebateReplyInfo(string Key, MpRef? Mp, string Name, string? Role, string? FactionLabel, string Text);
 
 /// <summary>Which votes the history lists (design 8.18).</summary>
 public enum VoteHistoryKind

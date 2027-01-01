@@ -2,8 +2,7 @@
 @inject IStringLocalizer<AppealUi> L
 
 @* One speaker's card in a debate (design 8.29.3): the line above the name says where its column came from (the
-   motive the stenogram records, the MP's ballot, or the post of someone who is not an MP), so the bubble's tail points at the
-   name; then the summary, when there is one; and under a question its answer, with who gave it. The card of the one who
+   motive the stenogram records, or the MP's ballot; a presenter has none), beside the name the faction and a presenter's post; then the summary, when there is one; and under a question its answer, with who gave it. The card of the one who
    answered says that the answers stand there. *@
 <article class="said" id="@($"{Id}-speaker-{Anchor}")">
     @if (Line() is { } line)
@@ -19,9 +18,9 @@
         {
             <b class="statement__name">@Speaker.Name</b>
         }
-        @if (Speaker.FactionLabel is { } faction)
+        @if (Beside(Speaker.FactionLabel, Speaker.Role) is { } about)
         {
-            <span class="small statement__role">@faction</span>
+            <span class="small statement__role">@about</span>
         }
     </p>
     @if (Speaker.Text is { } text)
@@ -35,7 +34,7 @@
     @if (Speaker.Reply is { } reply)
     {
         <div class="said debate__reply">
-            <p class="said__side debate__replied">@(reply.Role is { } role ? L["Debate.RepliedBy"] + " · " + role : L["Debate.RepliedBy"])</p>
+            <p class="said__side debate__replied">@L["Debate.RepliedBy"]</p>
             <p class="row statement__who">
                 @if (reply.Mp is { } who && who.Slug.Length > 0)
                 {
@@ -44,6 +43,10 @@
                 else
                 {
                     <b class="statement__name">@reply.Name</b>
+                }
+                @if (Beside(reply.FactionLabel, reply.Role) is { } aboutReplier)
+                {
+                    <span class="small statement__role">@aboutReplier</span>
                 }
             </p>
             <p class="bubble voice debate__text">@reply.Text</p>
@@ -67,7 +70,10 @@
     {
         DebatePlaceBases.Motive => (L["Debate.Motive." + Speaker.Column], ChoiceMarks.Class(Speaker.Column)),
         DebatePlaceBases.Ballot when Speaker.Choice is { } choice => (L["Debate.Ballot." + choice], ChoiceMarks.Class(choice)),
-        DebatePlaceBases.Role when Speaker.Role is { } role => (role, "debate__post"),
         _ => null,
     };
+
+    /// <summary>What stands beside a name: an MP's faction, a presenter's post, or both ("LSDPF · Komiteto pirmininkas, Audito komitetas").</summary>
+    private static string? Beside(string? faction, string? post) =>
+        string.Join(" · ", new[] { faction, post }.Where(s => !string.IsNullOrWhiteSpace(s))) is { Length: > 0 } about ? about : null;
 }

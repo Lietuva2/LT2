@@ -190,9 +190,9 @@ public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), I
         debate.Speakers.Select(s => (s.Key, s.Reply)).ShouldBe(
         [
             (Expert, null),
-            (Azuolaitis, new DebateReplyResponse(Expert, null, "Laura Žukienė", "Finansų viceministrė", "Atsakė, kad planuojama nuo sausio 1 d.")),
+            (Azuolaitis, new DebateReplyResponse(Expert, null, "Laura Žukienė", "Finansų viceministrė", null, "Atsakė, kad planuojama nuo sausio 1 d.")),
             (Pusinskiene, null),
-            (Petraitis, new DebateReplyResponse("name:R. Mockutė", null, "R. Mockutė", null, "Atsakė, kad komitetas pritarė.")),
+            (Petraitis, new DebateReplyResponse("name:R. Mockutė", null, "R. Mockutė", null, null, "Atsakė, kad komitetas pritarė.")),
         ]);
 
         var page = await PageAsync(visitor, $"/seimas/balsavimai/{Vote}");
@@ -248,6 +248,68 @@ public sealed class DebateTests(DatabaseFixture database) : ApiTest(database), I
         presenter.ShouldContain("Laura Žukienė");
         presenter.ShouldContain("Finansų viceministrė");
         presenter.ShouldNotContain("choice--remarks");
+    }
+
+    [Fact]
+    public async Task An_mp_the_data_lists_by_name_as_a_presenter_has_the_profile_the_faction_and_the_post()
+    {
+        const string presenter = "name:Ona Jonaitienė";
+        var membership = Guid.NewGuid();
+        Task ListAsAsync(string name, string? role) => Database.ExecuteAsync(
+            "UPDATE parliament.speech SET speaker_name = @n, speaker_role = @r WHERE id IN (99200001, 99200003)", ("n", name), ("r", (object?)role ?? DBNull.Value));
+        using var moderator = await ModeratorAsync();
+        using var visitor = NewBrowser();
+        try
+        {
+            await ListAsAsync("Ona Jonaitienė", ", , Lietuvos Respublikos Seimas");
+            await Database.ExecuteAsync(
+                """
+                INSERT INTO parliament.membership (id, person_id, body_id, role, "from", "to")
+                SELECT @id, p.id, (SELECT id FROM parliament.body LIMIT 1), 'Seimo Pirmininko pavaduotoja', '2025-09-11', NULL
+                FROM parliament.person p WHERE p.seimas_person_id = 99000005
+                """,
+                ("id", membership));
+            using (var saved = await moderator.Browser.SendAsync(HttpMethod.Put, ParliamentRoutes.VoteDebateOf(Vote), new DebateSaveRequest
+            {
+                Speakers =
+                [
+                    new DebateSpeakerSave { Key = presenter, Text = "Pristatė pataisą." },
+                    new DebateSpeakerSave { Key = Azuolaitis, Text = "Klausė, kada pataisa įsigalios.", RepliedBy = presenter, Reply = "Atsakė, kad sausį." },
+                    new DebateSpeakerSave { Key = Petraitis, Text = "Klausė komiteto nuomonės.", RepliedBy = "name:Eglė Beržinytė", Reply = "Atsakė, kad komitetas pritarė." },
+                ],
+            }))
+            {
+                saved.StatusCode.ShouldBe(HttpStatusCode.NoContent, await saved.Content.ReadAsStringAsync());
+            }
+
+            var vote = await GetAsync<VoteResponse>(visitor, ParliamentRoutes.VoteById(Vote));
+            var speakers = vote.Debate.ShouldNotBeNull().Speakers;
+            var faction = vote.Ballots.Single(b => b.Mp.LastName == "Jonaitienė").FactionLabel.ShouldNotBeNull();
+            var card = speakers[0];
+            (card.Key, card.Column, card.Basis, card.Choice, card.Role, card.FactionLabel, card.Mp?.LastName)
+                .ShouldBe((presenter, "presenter", "role", null, "Seimo Pirmininko pavaduotoja", faction, "Jonaitienė"));
+            var reply = speakers.Single(s => s.Key == Azuolaitis).Reply.ShouldNotBeNull();
+            (reply.Role, reply.FactionLabel, reply.Mp).ShouldBe((card.Role, faction, card.Mp));
+            var unlisted = speakers.Single(s => s.Key == Petraitis).Reply.ShouldNotBeNull("someone the data leaves out, named from the stenogram");
+            (unlisted.Role, unlisted.Mp?.LastName).ShouldBe((null, "Beržinytė"));
+            unlisted.FactionLabel.ShouldBe(vote.Ballots.Single(b => b.Mp.LastName == "Beržinytė").FactionLabel);
+
+            var page = await PageAsync(visitor, $"/seimas/balsavimai/{Vote}");
+            var section = Section(page, "debate-presenter");
+            section.ShouldContain($"{faction} · Seimo Pirmininko pavaduotoja");
+            section.ShouldContain($"href=\"/p/{card.Mp!.Slug}\"");
+            Section(page, "debate-for").ShouldContain($"{faction} · Seimo Pirmininko pavaduotoja");
+
+            // Someone who became an MP only later is not that day's MP.
+            await ListAsAsync("Aurelija Kadagytė", null);
+            var later = (await GetAsync<VoteResponse>(visitor, ParliamentRoutes.VoteById(Vote))).Debate.ShouldNotBeNull().Speakers[0];
+            (later.Name, later.Mp, later.FactionLabel, later.Role).ShouldBe(("Aurelija Kadagytė", null, null, null));
+        }
+        finally
+        {
+            await ListAsAsync("Laura Žukienė", "Finansų viceministrė");
+            await Database.ExecuteAsync("DELETE FROM parliament.membership WHERE id = @id", ("id", membership));
+        }
     }
 
     [Fact]

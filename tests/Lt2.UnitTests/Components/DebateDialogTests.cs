@@ -59,7 +59,7 @@ public sealed class DebateDialogTests : BunitContext
     [InlineData(ByName, "Jonas Petraitis (kalbėtojas Nr. 3)")]
     public void An_edit_elsewhere_keeps_which_of_two_namesakes_answered(string key, string shown)
     {
-        var panel = Open(new DebateReplyResponse(key, null, "Jonas Petraitis", null, "Atsakė, kad sausį."),
+        var panel = Open(new DebateReplyResponse(key, null, "Jonas Petraitis", null, null, "Atsakė, kad sausį."),
             Speaker(ByNumber, "Jonas Petraitis", "Reformų partija"), Speaker(ByName, "Jonas Petraitis"));
 
         panel.Find("#debate-replied-by-0").GetAttribute("value").ShouldBe(shown);
@@ -75,7 +75,7 @@ public sealed class DebateDialogTests : BunitContext
     [Fact]
     public void A_name_several_have_is_asked_about_and_the_one_picked_is_saved()
     {
-        var panel = Open(new DebateReplyResponse(ByNumber, null, "Jonas Petraitis", null, "Atsakė, kad sausį."),
+        var panel = Open(new DebateReplyResponse(ByNumber, null, "Jonas Petraitis", null, null, "Atsakė, kad sausį."),
             Speaker(ByNumber, "Jonas Petraitis", "Reformų partija"), Speaker(ByName, "Jonas Petraitis"));
 
         panel.Find("#debate-replied-by-0").Input("Jonas Petraitis");
@@ -92,7 +92,7 @@ public sealed class DebateDialogTests : BunitContext
     [Fact]
     public void Someone_not_listed_stays_so_while_the_field_is_untouched_and_a_typed_name_only_one_has_is_theirs()
     {
-        var panel = Open(new DebateReplyResponse(ByName, null, "Jonas Petraitis", null, "Atsakė, kad sausį."), Speaker(ByNumber, "Jonas Petraitis", "Reformų partija"));
+        var panel = Open(new DebateReplyResponse(ByName, null, "Jonas Petraitis", null, null, "Atsakė, kad sausį."), Speaker(ByNumber, "Jonas Petraitis", "Reformų partija"));
 
         panel.Find("#debate-replied-by-0").GetAttribute("value").ShouldBe("Jonas Petraitis");
         panel.Find("#debate-form").Submit();
