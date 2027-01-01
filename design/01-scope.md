@@ -39,18 +39,19 @@ possible.
 ## 1.3 What it does and deliberately does not do
 
 - **No free-form posts or questions.** A member writes a short *reason* attached to a bill and a side.
-- **No tagging** of an MP, a delegate or a bill (`@`, `#`): every appeal belongs to its bill's page, and the addressee is
-  every MP.
+- **Every appeal belongs to its bill's page, and the addressee is every MP.** A text may mention MPs, members with a public profile and
+  the bill's proposals (`@`, 8.36, 8.33.7); that changes neither where it stands nor whom it is for. Members do not tag bills.
 - **"Man svarbu"** marks the reasons that matter to you; joining a side is the main action.
-- **No AI grouping into topics.** Within one bill and side, a plain text comparison says "this argument looks like an
-  existing one"; the bill already is the topic.
+- **Bills have free tags, not fixed topics** (owner, 2027-01-01; 8.13.5): the AI says in a few words what a bill is about, so that bills about the
+  same thing can be found and suggested. Arguments are not grouped by AI: within one bill and side, a plain text comparison says "this argument
+  looks like an existing one".
 - **The bill's page** (8.12.1) shows the counts, the reasons and the answers.
 - **Answer once for everyone:** one response per MP per bill. This is the core of the value for MPs.
 - **An MP's stance** is will vote for, will vote against or undecided, plus a text; there are no work statuses, since the
   bill already exists.
 - **An MP's inbox** is the summary email and the list "Projektai, dėl kurių į jus kreipiamasi" (8.5.7).
 - **No public response rate** of MPs is shown.
-- **No personal feed:** email notices and the member's own pages are enough.
+- **"Veikla" (8.35)** is the one personal feed: the news of what the member follows and, under them, bills they may want to follow.
 - **Comments, not threads** (8.23): "Komentarai" holds one level of remarks under an argument, a statement or a response,
   shown at once, in the moderators' list only when reported, each with "Sutinku", each kind with a switch that stops new
   ones. There are no replies to replies. Comments are never counted and never sent to MPs.

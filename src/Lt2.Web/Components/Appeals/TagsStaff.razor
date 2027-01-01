@@ -1,0 +1,201 @@
+@page "/moderavimas/zymos"
+@attribute [Authorize]
+@using Lt2.Api.Contracts.Appeals
+@using Lt2.Api.Contracts.Me
+@using Lt2.Appeals
+@using Lt2.SharedKernel
+@using Lt2.Web.Services
+@inject TagStaff Staff
+@inject IStringLocalizer<AppealText> T
+@inject IStringLocalizer<Lt2.Web.Client.Appeals.AppealUi> L
+
+@* Design 8.13.5: the moderators' page of the bills' tags: one bill's tags to change, one tag to rename, merge into another or take
+   off every bill, and every tag in use. Server-rendered forms that post back here, for a moderator in a staff-passkey session. *@
+<PageTitle>@T["Tags.Title"] · Lietuva 2.0</PageTitle>
+
+<div class="stack">
+    <ol class="crumbs">
+        <li><a href="/moderavimas">@L["Mod.Title"]</a></li>
+        <li>@T["Tags.Title"]</li>
+    </ol>
+    <h1>@T["Tags.Title"]</h1>
+    @if (_allowed)
+    {
+        <p class="lead">@T["Tags.Lead"]</p>
+    }
+    else
+    {
+        <p class="note" role="alert" id="tags-refused">@T["Tags.Refused"]</p>
+        <p><a class="btn" href="@StaffSessionPage.Link(TagStaffPage.Path)">@T["Tags.Passkey"]</a></p>
+    }
+    @if (_info is { } info)
+    {
+        <p class="note note--quiet" role="status" id="tags-info">@info</p>
+    }
+    @if (_error is { } error)
+    {
+        <p class="note" role="alert" id="tags-error">@error</p>
+    }
+</div>
+
+@if (_allowed)
+{
+    @if (!string.IsNullOrWhiteSpace(Number))
+    {
+        <section class="sheet stack" aria-labelledby="h-bill-tags">
+            @if (_billTags is null)
+            {
+                <p id="h-bill-tags">@T.Format("Tags.Bill.None", Number)</p>
+            }
+            else
+            {
+                <h2 id="h-bill-tags">@T.Format("Tags.Bill", Number)</h2>
+                <EditForm Model="Bill" FormName="bill-tags" OnSubmit="SaveBillAsync" class="stack stack--tight" id="bill-tags-form">
+                    <div class="field">
+                        <label for="bill-tags">@T["Tags.Bill.Label"]</label>
+                        <InputText id="bill-tags" class="input" maxlength="300" autocomplete="off" @bind-Value="Bill!.Tags" aria-describedby="bill-tags-hint" />
+                        <p class="field__hint" id="bill-tags-hint">@T["Tags.Bill.Hint"]</p>
+                    </div>
+                    <p class="row"><button type="submit" class="btn" id="bill-tags-save">@T["Tags.Save"]</button> <a href="/seimas/@Uri.EscapeDataString(Number)">@T["Tags.Bill.Page"]</a></p>
+                </EditForm>
+            }
+        </section>
+    }
+    @if (_chosen is { } chosen)
+    {
+        <section class="sheet stack" aria-labelledby="h-tag">
+            <h2 id="h-tag">@T.Format("Tags.One", chosen.Tag)</h2>
+            <p class="small"><a href="@BillTags.Href(chosen.Tag)">@BillCount(chosen.Bills)</a></p>
+            <EditForm Model="Rename" FormName="tag-rename" OnSubmit="RenameAsync" class="stack stack--tight" id="tag-rename-form">
+                <div class="field">
+                    <label for="tag-rename">@T["Tags.Rename.Label"]</label>
+                    <InputText id="tag-rename" class="input" maxlength="60" autocomplete="off" @bind-Value="Rename!.To" aria-describedby="tag-rename-hint" />
+                    <p class="field__hint" id="tag-rename-hint">@T["Tags.Rename.Hint"]</p>
+                </div>
+                <p><button type="submit" class="btn" id="tag-rename-save">@T["Tags.Rename"]</button></p>
+            </EditForm>
+            <EditForm Model="_none" FormName="tag-remove" OnSubmit="RemoveAsync" id="tag-remove-form">
+                <button type="submit" class="btn btn--plain" id="tag-remove">@T["Tags.Remove"]</button>
+            </EditForm>
+        </section>
+    }
+    <section class="sheet stack" aria-labelledby="h-all-tags">
+        <h2 id="h-all-tags">@T["Tags.All"]</h2>
+        @if (_all.Count == 0)
+        {
+            <p>@T["Tags.None"]</p>
+        }
+        else
+        {
+            <ul class="rows" id="all-tags">
+                @foreach (var tag in _all)
+                {
+                    <li @key="tag.Tag">
+                        <div class="rows__main"><a href="@BillTags.Href(tag.Tag)">#@tag.Tag</a> <span class="small">@BillCount(tag.Bills)</span></div>
+                        <div class="rows__side small"><a href="@TagStaffPage.OfTag(tag.Tag)" aria-label="@T.Format("Tags.Edit.Of", tag.Tag)">@T["Tags.Edit"]</a></div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+}
+
+@code {
+    private readonly object _none = new();
+    private bool _allowed;
+    private string? _info;
+    private string? _error;
+    private IReadOnlyList<string>? _billTags;
+    private IReadOnlyList<TagCount> _all = [];
+    private TagCount? _chosen;
+
+    [SupplyParameterFromQuery(Name = "projektas")] public string? Number { get; set; }
+
+    [SupplyParameterFromQuery(Name = "zyma")] public string? Tag { get; set; }
+
+    [CascadingParameter] private HttpContext HttpContext { get; set; } = default!;
+
+    [SupplyParameterFromForm(FormName = "bill-tags")] public BillModel? Bill { get; set; }
+
+    [SupplyParameterFromForm(FormName = "tag-rename")] public RenameModel? Rename { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _allowed = await Staff.IsAllowedAsync();
+        Bill ??= new BillModel();
+        Rename ??= new RenameModel();
+        if (_allowed)
+        {
+            await ReadAsync();
+            if (HttpContext.Request.Method == HttpMethods.Get)
+            {
+                Bill.Tags = string.Join(", ", _billTags ?? []);
+                Rename.To = _chosen?.Tag;
+            }
+        }
+    }
+
+    private async Task ReadAsync()
+    {
+        _billTags = string.IsNullOrWhiteSpace(Number) ? null : await Staff.Tags.OfAsync(Number, HttpContext.RequestAborted);
+        _all = await Staff.Tags.AllAsync(HttpContext.RequestAborted);
+        _chosen = _all.FirstOrDefault(t => t.Tag == Tag);
+    }
+
+    private async Task SaveBillAsync()
+    {
+        if (await DoneAsync(m => Staff.Tags.SetAsync(Number ?? "", Bill?.Tags ?? "", m, HttpContext.RequestAborted)) is not null)
+        {
+            _info = T["Tags.Bill.Saved"];
+            await ReadAsync();
+            Bill!.Tags = string.Join(", ", _billTags ?? []);
+        }
+    }
+
+    private async Task RenameAsync()
+    {
+        var old = _chosen?.Tag ?? Tag ?? "";
+        if (string.IsNullOrWhiteSpace(Rename?.To))
+        {
+            // Nothing typed is no removal: that has its own button.
+            _error = Staff.TextOf(Error.Validation("tag.invalid", "to"));
+            return;
+        }
+
+        if (await DoneAsync(m => Staff.Tags.RenameAsync(old, Rename.To, m, HttpContext.RequestAborted)) is { } bills)
+        {
+            await ReadAsync();
+            _info = T.Format("Tags.Renamed", old, Rename.To.Trim().TrimStart('#'), Lt2.Web.Client.Display.Number(bills));
+        }
+    }
+
+    private async Task RemoveAsync()
+    {
+        var old = _chosen?.Tag ?? Tag ?? "";
+        if (await DoneAsync(m => Staff.Tags.RenameAsync(old, null, m, HttpContext.RequestAborted)) is { } bills)
+        {
+            await ReadAsync();
+            _info = T.Format("Tags.Removed", old, Lt2.Web.Client.Display.Number(bills));
+        }
+    }
+
+    /// <summary>The action's answer; null, with the reason shown, when it was refused.</summary>
+    private async Task<T1?> DoneAsync<T1>(Func<StaffActor, Task<Result<T1>>> act) where T1 : struct
+    {
+        var result = await Staff.ActAsync(HttpContext, act);
+        _error = result.IsSuccess ? null : Staff.TextOf(result.Error!);
+        return result.IsSuccess ? result.Value : null;
+    }
+
+    private string BillCount(int bills) => T.Format(LithuanianCounts.Pick(bills, "Tags.Count.One", "Tags.Count.Few", "Tags.Count.Many"), Lt2.Web.Client.Display.Number(bills));
+
+    public sealed class BillModel
+    {
+        public string? Tags { get; set; }
+    }
+
+    public sealed class RenameModel
+    {
+        public string? To { get; set; }
+    }
+}

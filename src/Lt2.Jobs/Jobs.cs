@@ -416,9 +416,10 @@ public sealed class FollowJob(IFollows follows, TimeProvider clock)
 /// described within minutes (owner, 2026-12-22). While no official
 /// text can be read, no provider is configured or the setting is 0, it makes nothing and says why once, not on every run.
 /// Then the described bills nobody has judged yet are judged for "Aktualus" (design 8.13.4), at most
-/// <c>Ai:BroadInterestPerDay</c> a day, so a bill just described is judged in the same run.
+/// <c>Ai:BroadInterestPerDay</c> a day, so a bill just described is judged in the same run, and tagged (design 8.13.5), at most
+/// <c>Ai:TagsPerDay</c> a day.
 /// </summary>
-public sealed class DescriptionSummaryJob(IDescriptionSummaries summaries, IBroadInterestRun interest)
+public sealed class DescriptionSummaryJob(IDescriptionSummaries summaries, IBroadInterestRun interest, ITagRun tags)
 {
     [SingleRun]
     [AutomaticRetry(Attempts = 0, OnAttemptsExceeded = AttemptsExceededAction.Delete)]
@@ -426,6 +427,7 @@ public sealed class DescriptionSummaryJob(IDescriptionSummaries summaries, IBroa
     {
         await summaries.RunAsync(cancellationToken);
         await interest.RunAsync(cancellationToken);
+        await tags.RunAsync(cancellationToken);
     }
 }
 

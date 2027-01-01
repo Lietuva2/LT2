@@ -39,9 +39,15 @@ public sealed record NewsView(IReadOnlyList<BillEntry<NewsEntry>> Bills, bool Mo
     /// <inheritdoc cref="NewsPage.Visit"/>
     public DateTimeOffset Visit { get; init; }
 
+    /// <inheritdoc cref="NewsPage.Similar"/>
+    public IReadOnlyList<BillEntry<SimilarEntry>> Similar { get; init; } = [];
+
     /// <inheritdoc cref="NewsPage.Active"/>
     public IReadOnlyList<BillEntry<NewsEntry>> Active { get; init; } = [];
 }
+
+/// <summary>Why a bill stands under "Panašūs projektai" (design 8.35.5): the bill of the person's it is like, and the tag both have.</summary>
+public sealed record SimilarEntry(string LikeNumber, string LikeTitle, string Tag);
 
 /// <summary>One thing the person did as "Veikla" shows it (design 8.35.2).</summary>
 /// <param name="ProposalTitle">The supported proposal's title, when it has one.</param>
@@ -75,11 +81,12 @@ internal sealed class ActivityReads(
         var texts = await activity.TextsAsync(userId, items.Where(IsText).Select(i => (i.Target.Kind, i.Target.TextId)).Distinct().ToList(), ct);
         var speaking = texts.Values.Where(t => t.Author?.SeimasPersonId is not null).Select(t => t.Author!.SeimasPersonId!.Value).Distinct().ToList();
         var speakers = speaking.Count == 0 ? new Dictionary<long, MpFacts>() : await mps.MpsAsync(speaking, ct);
-        var numbers = all.Select(b => b.BillNumber).ToList();
-        var rows = await RowsAsync(numbers, ct);
+        var numbers = all.Select(b => b.BillNumber).Concat(page.Similar.Select(b => b.Number)).ToList();
+        var rows = await RowsAsync(numbers.Union(page.Similar.Select(b => b.LikeNumber)).ToList(), ct);
         var sides = await activity.SidesAsync(userId, numbers, ct);
         // Taking part closes with the Seimas's last word, which the record follows a little later (design 8.1).
         var ends = numbers.Count == 0 ? new Dictionary<string, BillEnd>() : await appeals.BillEndsAsync(numbers, ct);
+        ReaderSide? Side(string number) => sides is null || ends.ContainsKey(number) ? null : new ReaderSide(sides.GetValueOrDefault(number));
         var ids = new ElementIds();
         List<BillEntry<NewsEntry>> Entries(IEnumerable<BillFeedEntry<NewsItem>> of, string prefix) => of
             .Select(b => rows.Entry(b, b.Items
@@ -91,12 +98,15 @@ internal sealed class ActivityReads(
                     e.Text,
                     e.Text?.Author?.SeimasPersonId is { } mp ? speakers.GetValueOrDefault(mp) : null))
                 .ToList(),
-                sides is null || ends.ContainsKey(b.BillNumber) ? null : new ReaderSide(sides.GetValueOrDefault(b.BillNumber))) with { Initiated = page.Initiated.Contains(b.BillNumber) })
+                Side(b.BillNumber)) with { Initiated = page.Initiated.Contains(b.BillNumber) })
             .Where(b => b.Items.Count > 0)
             .ToList();
         return new NewsView(Entries(page.Bills, "news"), page.More, page.FollowsAnything, await ModeratorAsync(), page.OfMp)
         {
             Marks = page.Marks, OnlyNew = page.OnlyNew, Visit = page.Visit, Active = Entries(page.Active, "active"),
+            Similar = page.Similar
+                .Select(b => rows.Entry(new BillFeedEntry<SimilarBill>(b.Number, [b], false), [new SimilarEntry(b.LikeNumber, rows.Title(b.LikeNumber), b.Tag)], Side(b.Number)))
+                .ToList(),
         };
     }
 
@@ -137,11 +147,14 @@ internal sealed class ActivityReads(
 
     private sealed class BillRows(IReadOnlyDictionary<string, BillFacts> facts, IReadOnlyDictionary<string, BillRecordState> states)
     {
+        /// <summary>The readable title, the official one while there is none.</summary>
+        public string Title(string number) => states.GetValueOrDefault(number)?.PlainTitle ?? facts.GetValueOrDefault(number)?.Title ?? number;
+
         public BillEntry<TEntry> Entry<TItem, TEntry>(BillFeedEntry<TItem> bill, IReadOnlyList<TEntry> items, ReaderSide? reader)
         {
             var state = states.GetValueOrDefault(bill.BillNumber);
             return new(
-                bill.BillNumber, state?.PlainTitle ?? facts.GetValueOrDefault(bill.BillNumber)?.Title ?? bill.BillNumber, state?.BroadInterest == true,
+                bill.BillNumber, Title(bill.BillNumber), state?.BroadInterest == true,
                 AgendaReads.RecordOf(state), reader, items, bill.Older);
         }
     }

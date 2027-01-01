@@ -288,6 +288,12 @@ public static class SettingKeys
     public static readonly SettingKey<int> AiBroadInterestPerDay = new("Ai:BroadInterestPerDay", 200, v => v is >= 0 and <= 1000);
 
     /// <summary>
+    /// Bills the AI may tag from their descriptions in one Vilnius day (design 8.13.5), twenty a request; 0 switches it off, the
+    /// tags given stay. Used only when a provider is configured.
+    /// </summary>
+    public static readonly SettingKey<int> AiTagsPerDay = new("Ai:TagsPerDay", 200, v => v is >= 0 and <= 1000);
+
+    /// <summary>
     /// Proposals the AI may be asked to describe in one Vilnius day (design 8.33.3); 0 switches it off. Used only when a provider is
     /// configured and e-seimas can be read.
     /// </summary>
@@ -396,6 +402,7 @@ public static class SettingKeys
         AiSummariesPerDay,
         AiDescriptionChecksPerDay,
         AiBroadInterestPerDay,
+        AiTagsPerDay,
         AiProposalsPerDay,
         SurgeMinimumShare,
         SurgeMinimumAccounts,

@@ -647,6 +647,12 @@ internal sealed class ModerationService(
                 record.BroadInterestBy = null;
             }
 
+            if (record.TagsBy == TagGivers.Ai)
+            {
+                record.Tags = [];
+                record.TagsBy = null;
+            }
+
             await BillCards.WriteAsync(inner, bills, record.BillNumber, null, cancellationToken);
             return Result.Ok();
         }, () => new { removedSource }, cancellationToken);

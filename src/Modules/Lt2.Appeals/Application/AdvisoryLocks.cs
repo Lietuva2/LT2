@@ -29,6 +29,9 @@ internal static class AdvisoryLocks
     /// <summary>The refresh of the bill search copy (design 8.12.5): one at a time; it takes no bill's lock.</summary>
     public static Task BillCardsAsync(AppealsDb db, CancellationToken ct) => TakeAsync(db, "lt2.bill-cards", ct);
 
+    /// <summary>The bills' tags (design 8.13.5): a rename over every bill and the giving of one bill's tags happen one at a time. Taken after the bill's lock.</summary>
+    public static Task TagsAsync(AppealsDb db, CancellationToken ct) => TakeAsync(db, "lt2.bill-tags", ct);
+
     /// <summary>An organisation: its representatives and statements change one at a time.</summary>
     public static Task OrganisationAsync(AppealsDb db, Guid organisationId, CancellationToken ct) =>
         TakeAsync(db, "lt2.organisation:" + organisationId.ToString("N"), ct);

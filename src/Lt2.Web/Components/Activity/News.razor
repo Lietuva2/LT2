@@ -47,6 +47,17 @@
             <Lt2.Web.Client.Activity.NewsSeen Id="news-feed" @rendermode="Islands.Mode" />
             <Lt2.Web.Client.Components.ShowMore Id="news-more" Controls="news-feed" Href="@More(AccountScreens.Activity, view.More, (view.OnlyNew ? "&naujos=taip" : "") + "&nuo=" + Visit(view))" />
         }
+        @if (view.Similar.Count > 0)
+        {
+            @* Design 8.35.5: open bills like the person's own, by their tags; worked out as the page opens, for them alone. *@
+            <div class="feed-part">
+                <h2 id="similar-title">@T["Similar.Title"]</h2>
+                <p class="small">@T["Similar.Lead"]</p>
+            </div>
+            <ActivityFeed Id="similar-feed" Prefix="similar" Words="news" Bills="view.Similar" Follow="true" LabelledBy="similar-title">
+                <li class="small" @key="context.LikeNumber">@T["Similar.To"] <a href="/seimas/@Uri.EscapeDataString(context.LikeNumber)">@context.LikeTitle</a> <BillTags Tags="[context.Tag]" /></li>
+            </ActivityFeed>
+        }
         @if (view.Active.Count > 0)
         {
             @* After the last of the person's own news: what happens on open bills that are not theirs, neither seen nor unseen. *@

@@ -91,6 +91,7 @@ internal static class ApiEndpoints
         GetBillPeopleEndpoint.Map(api);
         GetRecordHistoryEndpoint.Map(api);
         GetRecordDescriptionEndpoint.Map(api);
+        GetSimilarBillsEndpoint.Map(api);
         TakePositionEndpoint.Map(api);
         ClearPositionEndpoint.Map(api);
         FindSimilarReasonsEndpoint.Map(api);

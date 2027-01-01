@@ -56,6 +56,13 @@ public interface IAiAssistant
         Task.FromResult<Result<string>>(Error.Conflict("draft.not-configured"));
 
     /// <summary>
+    /// The provider's answer in the tags prompt's fixed form (design 8.13.5): for each bill by number, two to five tags on what it
+    /// is about, read by the module; <c>draft.not-configured</c> without a provider.
+    /// </summary>
+    Task<Result<string>> TagBillsAsync(BillTagsSource request, CancellationToken cancellationToken) =>
+        Task.FromResult<Result<string>>(Error.Conflict("draft.not-configured"));
+
+    /// <summary>
     /// The provider's answer in the debate prompt's fixed form (design 8.29.4): for each speaker by number, the motive and a
     /// summary of what they said in the stenogram's part, read by the Parliament module; <c>draft.not-configured</c> without
     /// a provider.
@@ -87,6 +94,12 @@ public sealed record BroadInterestBill(string BillNumber, string BillTitle, stri
 
 /// <summary>The bills one request judges, numbered from 1 in this order. Nothing about what members did on them, and no personal data.</summary>
 public sealed record BroadInterestSource(IReadOnlyList<BroadInterestBill> Bills);
+
+/// <summary>A bill to be tagged (design 8.13.5): as <see cref="BroadInterestBill"/>, with the keywords its authors gave in the explanatory note, when it could be read and has them.</summary>
+public sealed record BillToTag(string BillNumber, string BillTitle, string? PlainTitle, string Description, string? Keywords);
+
+/// <summary>The bills one request tags, numbered from 1 in this order, and the tags in use, the most used first. Nothing about what members did on them, and no personal data.</summary>
+public sealed record BillTagsSource(IReadOnlyList<string> InUse, IReadOnlyList<BillToTag> Bills);
 
 /// <summary>One speaker of a debate as the provider is told: the name and post as the open data gives them.</summary>
 public sealed record DebateSourceSpeaker(string Name, string? Role);

@@ -23,6 +23,9 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
 
     private Task<long> CountAsync(string table) => database.ScalarAsync<long>($"SELECT count(*) FROM parliament.{table}");
 
+    /// <summary>The agenda of the one committee sitting that is over by the first import (design 8.32.2), asked for once.</summary>
+    private const string PastAgenda = "/sip/p2b.ad_seimo_kk_pos_darb?posedzio_id=99300008";
+
     [Fact]
     public async Task A_full_import_fills_the_parliament_from_the_stand_in_and_marks_it_invented()
     {
@@ -33,8 +36,8 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
 
         outcome.Status.ShouldBe("succeeded");
         outcome.Synthetic.ShouldBeTrue();
-        outcome.Requests.ShouldBe(26);
-        (await CountAsync("raw_document")).ShouldBe(26);
+        outcome.Requests.ShouldBe(27);
+        (await CountAsync("raw_document")).ShouldBe(27);
         (await CountAsync("term")).ShouldBe(2);
         (await CountAsync("person")).ShouldBe(14);
         (await CountAsync("mandate")).ShouldBe(14);
@@ -503,7 +506,7 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
         import.TakeRequests().Count.ShouldBe(10, "terms, MPs, sessions, the open session's sittings, the committee sittings and the four agendas ahead, and the TAIS projects");
 
         (await database.SnapshotAsync()).ShouldBe(first);
-        (await CountAsync("raw_document")).ShouldBe(26, "an unchanged response is not stored twice");
+        (await CountAsync("raw_document")).ShouldBe(27, "an unchanged response is not stored twice");
     }
 
     [Fact]
@@ -755,7 +758,7 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
             .ShouldBe(["Komiteto pirmininko pavaduotojas"]);
         (await database.RowsAsync("SELECT c.value FROM parliament.contact c JOIN parliament.person p ON p.id = c.person_id WHERE p.seimas_person_id = 99000001"))
             .ShouldBe(["pavyzdys.j.petraitis@lrs.lt"]);
-        (await CountAsync("raw_document")).ShouldBe(27, "both versions of the response are kept");
+        (await CountAsync("raw_document")).ShouldBe(28, "both versions of the response are kept");
 
         // Ona's mandate now ends on 1 November; no recorded vote falls after it, so her counts stay.
         (await database.RowsAsync("SELECT s.votes_held FROM parliament.mp_stat s JOIN parliament.person p ON p.id = s.person_id WHERE p.seimas_person_id = 99000005"))
@@ -935,7 +938,7 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
         asked.Count(r => r.Contains("p2b.ad_seimo_posedzio_eiga_full?", StringComparison.Ordinal)).ShouldBe(4);
         asked.Count.ShouldBe(15, "no MP list and no vote result: those parts keep their own rules; the committee sittings and their agendas are the sittings' part");
         (await database.ScalarAsync<string>("SELECT title FROM parliament.agenda_item WHERE id = 99010001")).ShouldBe("Dėl posėdžio darbotvarkės tvirtinimo");
-        (await CountAsync("raw_document")).ShouldBe(27, "only the changed response is stored again");
+        (await CountAsync("raw_document")).ShouldBe(28, "only the changed response is stored again");
     }
 
     [Fact]
@@ -985,10 +988,10 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
         forced.Requests.ShouldBe(26);
         forced.Changes.ShouldBe(0, "a body already applied by this parser is not applied again");
         var asked = import.TakeRequests();
-        asked.ShouldBe(first, "a full re-read as on an empty database: the MPs before the sittings, the sittings before the votes");
+        asked.ShouldBe(first.Where(r => r != PastAgenda), "a full re-read as on an empty database: the MPs before the sittings, the sittings before the votes; only a past committee agenda is read once");
         asked.IndexOf("/sip/p2b.ad_seimo_nariai?kadencijos_id=10").ShouldBeLessThan(asked.FindIndex(r => r.Contains("balsavimo_id=", StringComparison.Ordinal)));
         (await database.SnapshotAsync()).ShouldBe(expected);
-        (await CountAsync("raw_document")).ShouldBe(26, "an unchanged response is not stored twice");
+        (await CountAsync("raw_document")).ShouldBe(27, "an unchanged response is not stored twice");
         (await database.ScalarAsync<string>("SELECT source FROM parliament.import_run ORDER BY started_at DESC LIMIT 1")).ShouldEndWith(" forced: members, sittings, votes");
     }
 
@@ -1194,7 +1197,7 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
     {
         await using var import = new ImportHarness(database);
         await import.RunAsync();
-        import.TakeRequests()[^1].ShouldBe("/sip/p2b.tais_docs", "after the sittings and their votes");
+        import.TakeRequests()[^2..].ShouldBe(["/sip/p2b.tais_docs", PastAgenda], "after the sittings and their votes; then the agendas of committees' past sittings");
 
         import.Clock.Advance(TimeSpan.FromMinutes(30));
         await import.RunAsync();
@@ -1232,7 +1235,7 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
         import.StandIn.FailWhen = null;
         import.TakeRequests();
         (await import.RunAsync()).Status.ShouldBe("succeeded");
-        import.TakeRequests().ShouldBe(["/sip/p2b.ad_seimo_posedziai?sesijos_id=99000102", "/sip/p2b.tais_docs"], "never applied, so asked for again at once");
+        import.TakeRequests().ShouldBe(["/sip/p2b.ad_seimo_posedziai?sesijos_id=99000102", "/sip/p2b.tais_docs", PastAgenda], "never applied, so asked for again at once");
     }
 
     [Fact]
@@ -1318,6 +1321,38 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
             "Biudžeto ir finansų komitetas | 2026-11-18 | XVP-0533 | consideration | 2 | https://www.lrs.lt/sip/portal.show?p_r=38470&p_event_id=99300001 | True",
             "Socialinių reikalų ir darbo komitetas | 2026-11-18 | XVP-0618 | presentation | 1 | https://www.lrs.lt/sip/portal.show?p_r=38470&p_event_id=99300002 | False",
         ]);
+    }
+
+    /// <summary>Design 8.32.2, "The bills a committee has had".</summary>
+    [Fact]
+    public async Task The_agenda_of_a_sitting_that_is_over_is_read_once_and_tells_which_committees_had_its_bills()
+    {
+        var responses = StandInFixture.Responses();
+        await using var import = new ImportHarness(database, responses);
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        await database.ScalarAsync<int>("WITH u AS (UPDATE parliament.bill SET lead_committee_id = NULL RETURNING 1) SELECT count(*)::int FROM u");
+        const string Had = """
+            SELECT bill.number, b.name, c.main, to_char(c.sitting_at AT TIME ZONE 'Europe/Vilnius', 'YYYY-MM-DD')
+            FROM parliament.bill_committee c JOIN parliament.body b ON b.id = c.body_id JOIN parliament.bill bill ON bill.id = c.bill_id ORDER BY bill.number, b.name
+            """;
+
+        import.Clock.Advance(TimeSpan.FromDays(9));
+        import.TakeRequests();
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+
+        (await database.RowsAsync(Had)).ShouldBe(
+        [
+            "XVP-0412 | Biudžeto ir finansų komitetas | True | 2026-11-18",
+            "XVP-0533 | Biudžeto ir finansų komitetas | True | 2026-11-18",
+            "XVP-0618 | Biudžeto ir finansų komitetas | False | 2026-11-19",
+            "XVP-0618 | Socialinių reikalų ir darbo komitetas | False | 2026-11-19",
+        ], "an additional committee's bills too and a joint sitting's, of each its latest day; none of a called off sitting");
+        (await database.RowsAsync("SELECT number FROM parliament.bill WHERE lead_committee_id IS NOT NULL ORDER BY number")).ShouldBe(["XVP-0412", "XVP-0533"], "the main committee only");
+
+        import.Clock.Advance(TimeSpan.FromHours(1));
+        import.TakeRequests();
+        (await import.RunAsync()).Changes.ShouldBe(0);
+        import.TakeRequests().ShouldNotContain(r => r.Contains("kk_pos_darb", StringComparison.Ordinal), "each once after its day");
     }
 
     [Fact]

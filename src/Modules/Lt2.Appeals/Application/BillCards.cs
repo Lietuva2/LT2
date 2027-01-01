@@ -107,7 +107,18 @@ internal sealed class BillCards(IDbContextFactory<AppealsDb> contexts, IBillCata
 
     public async Task<IReadOnlyCollection<string>?> SearchAsync(string? query, CancellationToken cancellationToken)
     {
-        var words = SearchText.Words(query);
+        // "#šeima" is a tag (design 8.13.5), every other word is looked for in the bills' numbers and titles.
+        var all = SearchText.Words(query);
+        var tags = all.Where(w => w.Length > 1 && w[0] == '#').ToList();
+        if (tags.Count > 0)
+        {
+            await using var tagged = await contexts.CreateDbContextAsync(cancellationToken);
+            var with = await BillTags.SearchAsync(tagged, tags, cancellationToken);
+            var others = string.Join(' ', all.Except(tags));
+            return others.Length == 0 || with.Count == 0 ? with : (await SearchAsync(others, cancellationToken))?.Where(with.Contains).ToList() ?? (IReadOnlyCollection<string>)with;
+        }
+
+        var words = all;
         if (words.Count == 0)
         {
             return null;

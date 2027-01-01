@@ -239,6 +239,9 @@ public sealed record BillRecordResponse(
     /// then leaves out the link to an earlier version of the bill. False for one made from any other document.
     /// </summary>
     public bool DescriptionCompared { get; init; }
+
+    /// <summary>What the bill is about (design 8.13.5), from the broad subject to the narrow one, without "#"; empty while it has none.</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
 }
 
 /// <summary>
@@ -449,3 +452,8 @@ public sealed record DescriptionRevisionResponse(
 /// record is not hidden). Never who asked.
 /// </summary>
 public sealed record DescriptionAskResponse(int Asks, bool? Asked, bool Open);
+
+/// <summary>An open bill like another (design 8.13.5).</summary>
+/// <param name="Title">The readable title, the official one while there is none.</param>
+/// <param name="Tag">The tag both have that says the most.</param>
+public sealed record SimilarBillResponse(string Number, string Title, bool BroadInterest, string Tag);

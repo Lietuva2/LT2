@@ -148,6 +148,18 @@ public sealed record BroadInterestRequest
     public string Statement { get; init; } = "";
 }
 
+/// <summary>The moderators' page of the bills' tags (design 8.13.5): a server-rendered page with its forms, so it has no endpoint.</summary>
+public static class TagStaffPage
+{
+    public const string Path = "/moderavimas/zymos";
+
+    /// <summary>The page with one bill's tags to change.</summary>
+    public static string OfBill(string number) => Path + "?projektas=" + Uri.EscapeDataString(number);
+
+    /// <summary>The page with one tag to rename, merge or remove.</summary>
+    public static string OfTag(string tag) => Path + "?zyma=" + Uri.EscapeDataString(tag);
+}
+
 /// <summary>
 /// How many items each list of the moderators' tabs holds (design 8.3, owner 2026-11-25): numbers only, each the whole
 /// total, not the hundred a list shows. The work lists: the bills' records and the arguments of the queue, new and changed

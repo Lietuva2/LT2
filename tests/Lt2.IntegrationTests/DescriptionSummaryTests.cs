@@ -76,6 +76,18 @@ public sealed class SummaryAssistant : IAiAssistant
             Interesting.TryGetValue(b.BillNumber, out var reason) ? $"{i + 1}: yes – {reason}" : $"{i + 1}: no")));
     }
 
+    /// <summary>The requests to tag bills (design 8.13.5).</summary>
+    public ConcurrentQueue<BillTagsSource> Tagged { get; } = new();
+
+    /// <summary>The tags of the bills the fake knows, as the provider writes them, by bill; it says nothing of the others.</summary>
+    public ConcurrentDictionary<string, string> Tags { get; } = new(StringComparer.Ordinal);
+
+    public Task<Result<string>> TagBillsAsync(BillTagsSource request, CancellationToken cancellationToken)
+    {
+        Tagged.Enqueue(request);
+        return Task.FromResult<Result<string>>(string.Join("\n", request.Bills.Select((b, i) => Tags.TryGetValue(b.BillNumber, out var tags) ? $"{i + 1}: {tags}" : "")));
+    }
+
     /// <summary>The descriptions given for a check (design 8.13.3).</summary>
     public ConcurrentQueue<DescriptionCheckSource> Checked { get; } = new();
 
@@ -149,6 +161,11 @@ public sealed class FakeBillTexts(DatabaseFixture database) : IBillTextSource
         ComparedFor.Enqueue((billNumber, address));
         return Task.FromResult(Comparisons.GetValueOrDefault(billNumber));
     }
+
+    /// <summary>The bills' explanatory notes, for the authors' keywords (design 8.13.5); every other bill has none.</summary>
+    public ConcurrentDictionary<string, BillNote> Notes { get; } = new(StringComparer.Ordinal);
+
+    public Task<BillNote?> ReadNoteAsync(string billNumber, CancellationToken cancellationToken) => Task.FromResult(Notes.GetValueOrDefault(billNumber));
 
     /// <summary>The bills' versions whose comparison versions were asked for.</summary>
     public ConcurrentQueue<(string Bill, string? Address)> ComparedFor { get; } = new();

@@ -173,6 +173,13 @@
                                 <BroadInterestTag /> @interest.Reason@(" · ")<a href="/metodika#broad-interest" id="broad-interest-by">@A["Interest.By." + interest.By]</a>
                             </p>
                         }
+                        @if (a.Tags.Count > 0)
+                        {
+                            @* Design 8.13.5. *@
+                            <p class="fine" id="bill-tags">
+                                <BillTags Tags="@a.Tags" /><a href="/metodika#tags" id="bill-tags-how">@A["Tags.How"]</a>
+                            </p>
+                        }
                         @if (a.Id is { } describedRecord)
                         {
                             <ReportDescription RecordId="describedRecord" Contact="@Contact" @rendermode="Islands.Mode" />
@@ -319,6 +326,29 @@
                     }
                 </div>
 
+                @if (_similar.Count > 0)
+                {
+                    @* Design 8.13.5 (owner, 2027-01-02): open bills like this one, by their tags; the same for everyone. *@
+                    <section class="sheet stack stack--tight" aria-labelledby="h-similar" id="similar-bills">
+                        <div class="row list-head"><h2 id="h-similar">@A["Similar.Heading"]</h2></div>
+                        <ul class="rows">
+                            @foreach (var s in _similar)
+                            {
+                                <li id="similar-@s.Number" @key="s.Number">
+                                    <div class="rows__main">
+                                        <span class="row"><span class="num small">@s.Number</span>@if (s.BroadInterest)
+                                            {
+                                                <BroadInterestTag />
+                                            }</span>
+                                        <a href="/seimas/@Uri.EscapeDataString(s.Number)">@s.Title</a>
+                                    </div>
+                                    <div class="rows__side"><BillTags Tags="[s.Tag]" /></div>
+                                </li>
+                            }
+                        </ul>
+                    </section>
+                }
+
                 @* The data source line closes the page. *@
                 <SourceLine UpdatedAt="@_updatedAt" />
             </div>
@@ -345,6 +375,9 @@
     private int _followers;
     private DateTimeOffset? _updatedAt;
     private IReadOnlyList<RecordDigestResponse> _digests = [];
+
+    /// <summary>The open bills like this one (design 8.13.5), read only for a bill with tags.</summary>
+    private IReadOnlyList<SimilarBillResponse> _similar = [];
 
     /// <summary>
     /// The voting stands once more under the two columns (design 8.12.1; owner, 2026-12-28 and 2026-12-30): on an open record, when speeches,
@@ -448,6 +481,8 @@
                 _nextDigest = (await Digests.GetRecordNextDigestAsync(bill.Number)).Value?.Day;
             }
         }
+
+        _similar = _record is { Tags.Count: > 0 } ? (await Appeals.GetSimilarAsync(bill.Number)).Value ?? [] : [];
 
         _askAgain = _record?.Status == BillRecordStatuses.Open
             && (bill.Debates is not null || _proposals is { Total: > 0 } or { DecidedTotal: > 0 } || _record.ReasonTotals is { For: > 0 } or { Against: > 0 } || (await Organisations.GetOnBillAsync(bill.Number)).Value is { Items.Count: > 0 });

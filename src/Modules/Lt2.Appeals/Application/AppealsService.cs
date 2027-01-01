@@ -1249,6 +1249,7 @@ internal sealed class AppealsService(
         {
             DescriptionFromNote = fromNote,
             DescriptionCompared = await descriptionChecks.IsComparedAsync(db, record, ct),
+            Tags = BillTags.Of(record),
         };
     }
 

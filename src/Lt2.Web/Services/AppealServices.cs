@@ -39,7 +39,7 @@ internal static class AppealMapping
         a.Id, Map(a.Bill), a.Status, a.Description, a.DescriptionSource, Map(a.Counts), Map(a.Threshold),
         a.Reasons.Select(Map).ToList(), Map(a.Surge), a.ClosingVoteId, a.ClosedAt, Map(a.Planned), a.HiddenStatement, a.DescriptionUrl, a.DescriptionAt,
         a.Cards?.Select(Map).ToList(), Map(a.ReasonTotals ?? ReasonTotals.None), a.ClosedReason, a.ClosedDecidedOn, a.ClosedSourceUrl, a.PlainTitle,
-        a.DescriptionReported, a.DescriptionCheckedAt, Map(a.BroadInterest)) { DescriptionFromNote = a.DescriptionFromNote, DescriptionCompared = a.DescriptionCompared };
+        a.DescriptionReported, a.DescriptionCheckedAt, Map(a.BroadInterest)) { DescriptionFromNote = a.DescriptionFromNote, DescriptionCompared = a.DescriptionCompared, Tags = a.Tags };
 
     public static BroadInterestResponse? Map(BroadInterestInfo? i) => i is null ? null : new(i.Reason, i.By);
 
@@ -159,8 +159,11 @@ internal static class AppealMapping
 /// </summary>
 internal sealed class AppealsReads(
     IAppealsModule appeals, Lt2.Notifications.IFollows follows, RecordOfRequest record, IDescriptionAsks asks, BillListReads list, FollowsOfRequest followsOfRequest,
-    IPublicProfiles profiles, IHttpContextAccessor accessor)
+    IPublicProfiles profiles, ISimilarBills similar, IBillCatalogue bills, IHttpContextAccessor accessor)
 {
+    /// <summary>How many bills like it a bill's page shows (design 8.13.5).</summary>
+    private const int SimilarShown = 5;
+
     /// <summary>How much of "Apie mane" stands beside a name in the list to mention from.</summary>
     private const int AboutShown = 60;
 
@@ -198,6 +201,22 @@ internal sealed class AppealsReads(
     /// <summary>The record's description only (the link previews, design 8.13.1): neither its sides counted nor its arguments read.</summary>
     public async Task<Result<RecordDescriptionResponse>> RecordDescriptionAsync(string number, CancellationToken ct) =>
         Mapped(await appeals.RecordDescriptionAsync(number, ct), d => new RecordDescriptionResponse(d.Status, d.Description, d.DescriptionSource, d.PlainTitle, d.DescriptionReported));
+
+    /// <summary>The open bills like this one (design 8.13.5), the same for everyone.</summary>
+    public async Task<Result<IReadOnlyList<SimilarBillResponse>>> SimilarAsync(string number, CancellationToken ct)
+    {
+        var found = await similar.ToAsync([number], [], SimilarShown, ct);
+        if (found.Count == 0)
+        {
+            return Result<IReadOnlyList<SimilarBillResponse>>.Success([]);
+        }
+
+        var numbers = found.Select(b => b.Number).ToList();
+        var facts = await bills.FindManyAsync(numbers, ct);
+        var states = await appeals.BillStatesAsync(numbers, ct);
+        return found.Select(b => new SimilarBillResponse(
+            b.Number, states.GetValueOrDefault(b.Number)?.PlainTitle ?? facts.GetValueOrDefault(b.Number)?.Title ?? b.Number, states.GetValueOrDefault(b.Number)?.BroadInterest == true, b.Tag)).ToList();
+    }
 
     public async Task<Result<IReadOnlyList<DescriptionRevisionResponse>>> HistoryAsync(string number, CancellationToken ct) =>
         Mapped(await appeals.HistoryAsync(number, ct), rows => (IReadOnlyList<DescriptionRevisionResponse>)rows.Select(AppealMapping.Map).ToList());
@@ -306,6 +325,9 @@ internal sealed class ServerAppealsApi(AppealsReads reads, ErrorMapper errors) :
 
     public async Task<ApiResult<RecordDescriptionResponse>> GetRecordDescriptionAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.RecordDescriptionAsync(number, cancellationToken));
+
+    public async Task<ApiResult<IReadOnlyList<SimilarBillResponse>>> GetSimilarAsync(string number, CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.SimilarAsync(number, cancellationToken));
 
     public async Task<ApiResult<IReadOnlyList<DescriptionRevisionResponse>>> GetHistoryAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.HistoryAsync(number, cancellationToken));

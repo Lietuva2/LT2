@@ -186,6 +186,11 @@
         <h3 id="broad-interest">@A["Method.Interest"]</h3>
         <p>@A["Method.Interest.1"]</p>
         <p id="broad-interest-how">@A.Format("Method.Interest.2", InterestPrompt)</p>
+        @* Design 8.13.5, 8.35.5: what the tags are, who gives them, and the suggestions made by them. *@
+        <h3 id="tags">@A["Method.Tags"]</h3>
+        <p>@A["Method.Tags.1"]</p>
+        <p id="tags-how">@A.Format("Method.Tags.2", TagsPrompt)</p>
+        <p id="tags-similar">@A["Method.Tags.3"]</p>
     </section>
 
     @* Design 8.33: what supporting a proposal means, what is said about the sides of those who do, and who writes the descriptions. *@
@@ -245,6 +250,7 @@
     private const string SummaryPrompt = "src/Modules/Lt2.Appeals/Ai/description-summary.prompt.md";
     private const string CheckPrompt = "src/Modules/Lt2.Appeals/Ai/description-check.prompt.md";
     private const string InterestPrompt = "src/Modules/Lt2.Appeals/Ai/broad-interest.prompt.md";
+    private const string TagsPrompt = "src/Modules/Lt2.Appeals/Ai/bill-tags.prompt.md";
     private const string ProposalPrompt = "src/Modules/Lt2.Appeals/Ai/proposal-description.prompt.md";
 
     private DateTimeOffset? _lastSuccess;

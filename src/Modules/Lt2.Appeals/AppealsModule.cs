@@ -58,6 +58,9 @@ public static class AppealsModule
         // Design 8.13.4: which bills many are likely to care about, judged from their descriptions after the summary job.
         services.AddKeyedSingleton<SummaryJobNotices>(nameof(BroadInterestRun));
         services.AddScoped<IBroadInterestRun, BroadInterestRun>();
+        services.AddKeyedSingleton<SummaryJobNotices>(nameof(TagRun));
+        services.AddScoped<ITagRun, TagRun>();
+        services.AddScoped<ITagModeration, BillTags>();
         services.AddScoped<AppealReads>();
         services.AddScoped(sp => new RecordsOfRequest(sp.GetRequiredService<IDbContextFactory<AppealsDb>>(), sp.GetService<Microsoft.AspNetCore.Http.IHttpContextAccessor>()));
 
@@ -127,6 +130,8 @@ public static class AppealsModule
         // Design 8.33.3: proposals to the bills many are likely to care about are described first (Parliament).
         services.AddScoped<IBroadInterestMarks, BroadInterestMarks>();
         services.AddScoped<IOpenBills, OpenBills>();
+        services.AddMemoryCache();
+        services.AddScoped<ISimilarBills, SimilarBills>();
 
         // Design 8.14.14 (stage B): following organisations reads them through this; the codes are Identity's (IOrganisationCodeSwitch).
         services.AddScoped<IOrganisationDirectory, OrganisationDirectory>();

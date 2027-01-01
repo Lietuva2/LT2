@@ -138,7 +138,8 @@ public sealed class ModuleBoundaryTests
 
     /// <summary>
     /// AGENTS.md, "The API is complete": a page reads through the client interfaces in Lt2.Api.Contracts, never a module's interface. Its
-    /// exception (owner, 2026-12-28) is a page only the server renders, with no client in the browser: "Veikla" (design 8.35).
+    /// exception (owner, 2026-12-28) is a page only the server renders, with no client in the browser: "Veikla" (design 8.35), and
+    /// the moderators' page of the tags (8.13.5).
     /// </summary>
     [Fact]
     public void Pages_do_not_depend_on_a_module_but_those_only_the_server_renders()
@@ -146,6 +147,7 @@ public sealed class ModuleBoundaryTests
         var result = Types.InAssembly(typeof(Lt2.Web.Components.PageText).Assembly)
             .That().ResideInNamespaceStartingWith("Lt2.Web.Components")
             .And().DoNotResideInNamespace("Lt2.Web.Components.Activity")
+            .And().DoNotHaveNameStartingWith("TagsStaff")
             .ShouldNot().HaveDependencyOnAny(Modules.Select(m => m.Name).ToArray())
             .GetResult();
         result.IsSuccessful.ShouldBeTrue(Describe(result));

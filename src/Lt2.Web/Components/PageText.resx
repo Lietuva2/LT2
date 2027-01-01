@@ -17,6 +17,7 @@
   <data name="Nav.Digests" xml:space="preserve"><value>Suvestinės</value></data>
   <data name="Nav.AgendaEntry" xml:space="preserve"><value>Seimo darbotvarkė</value></data>
   <data name="Nav.CommitteeEntry" xml:space="preserve"><value>Komitetai</value></data>
+  <data name="Nav.Tags" xml:space="preserve"><value>Žymos</value></data>
   <data name="Nav.Alerts" xml:space="preserve"><value>Įspėjimai</value></data>
   <data name="Nav.Pledges" xml:space="preserve"><value>Paramos kampanija</value></data>
   <data name="Nav.Feedback" xml:space="preserve"><value>Atsiliepimai</value></data>

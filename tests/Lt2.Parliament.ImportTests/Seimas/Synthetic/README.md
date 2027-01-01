@@ -63,7 +63,7 @@ title and link stand). Import tests give it other answers to create and fill bil
 `p2b.ad_seimo_kk_posedziai` (the committee sittings, design 8.32.1) lists, for the import tests' 2026-11-12: the budget
 committee's sitting on 2026-11-18 (99300001), a joint closed sitting of both committees listed under the budget committee
 (99300003), an extraordinary one (99300004), a called-off one (99300006) and one in October, more than a week back
-(99300008, not stored); the social committee's remote sitting (99300002) and hearings (99300005, no sitting); and a
+(99300008, only its agenda is asked for); the social committee's remote sitting (99300002) and hearings (99300005, no sitting); and a
 commission's sitting (99300007, no committee's). The agendas (`p2b.ad_seimo_kk_pos_darb@posedzio_id=…`): 99300001 leads
 XVP-0412 and XVP-0533 (a title with "|") and holds an additional committee's bill, an EU document and two other items,
 each naming invented staff, which are never read; 99300002 is not drawn up; the joint 99300003 leads XVP-0618, which the
