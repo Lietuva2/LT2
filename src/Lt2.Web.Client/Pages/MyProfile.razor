@@ -30,7 +30,7 @@
                 @Standing
                 <div class="field @ErrorClass("displayName")">
                     <label for="display-name">@L["DisplayName.Label"]</label>
-                    <input class="input" id="display-name" autocomplete="nickname" placeholder="@L["DisplayName.Placeholder"]"
+                    <input class="input" id="display-name" autocomplete="nickname"
                            @bind="_name" @bind:event="oninput" disabled="@Locked"
                            aria-invalid="@Invalid("displayName")" aria-describedby="@DescribedBy("displayName", "display-name", "display-name-hint")" />
                     <p class="field__hint" id="display-name-hint">@L["Name.Hint"]@(mine.NameConfirmed ? " " + L["Name.ConfirmedHint"] : "")</p>

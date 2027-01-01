@@ -37,7 +37,6 @@
   <data name="Invitation.Later" xml:space="preserve"><value>Kol vyksta bandymas, naujai paskyrai reikia kvietimo kodo. Jo paprašysime paskutiniame žingsnyje.</value></data>
   <data name="Invitation.FromLink" xml:space="preserve"><value>Atėjote su kvietimo nuoroda. Kvietėjas matys tik bendrą registracijų su jo kodu skaičių.</value></data>
   <data name="DisplayName.Label" xml:space="preserve"><value>Vardas, kurį matys kiti</value></data>
-  <data name="DisplayName.Placeholder" xml:space="preserve"><value>Rūta M.</value></data>
   <data name="DisplayName.Hint" xml:space="preserve"><value>Šį vardą kiti matys prie jūsų argumentų, komentarų ir žymų „Sutinku“. Prie argumento matyti ir tai, kurią pusę jis palaiko. Jūsų pasirinkimas, kaip prašote balsuoti, lieka privatus.</value></data>
   <data name="Name.Confirmed" xml:space="preserve"><value>Patvirtintas vardas</value></data>
   <data name="Name.ConfirmedAnswer" xml:space="preserve"><value>Šis vardas patvirtintas per Smart-ID arba Mobile-ID.</value></data>
