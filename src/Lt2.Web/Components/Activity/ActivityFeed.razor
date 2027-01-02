@@ -40,7 +40,9 @@
                 @if (bill.Items.Count - first is var older and > 0)
                 {
                     <details class="more feed__older" id="@(place + "-older")">
-                        <summary class="linkish small">@T.Format(LithuanianCounts.Pick(older, Words + ".Older.One", Words + ".Older.Few", Words + ".Older.Many"), Display.Number(older))@(bill.Items.Skip(first).Count(i => IsNew?.Invoke(i) == true) is var fresh and > 0
+                        @* The forms of its counts are js/lt2-fold.js's, which counts again when a comment goes from the entry. *@
+                        <summary class="linkish small" data-older-one="@T[Words + ".Older.One"]" data-older-few="@T[Words + ".Older.Few"]" data-older-many="@T[Words + ".Older.Many"]"
+                                 data-new-one="@T["New.One"]" data-new-few="@T["New.Few"]" data-new-many="@T["New.Many"]">@T.Format(LithuanianCounts.Pick(older, Words + ".Older.One", Words + ".Older.Few", Words + ".Older.Many"), Display.Number(older))@(bill.Items.Skip(first).Count(i => IsNew?.Invoke(i) == true) is var fresh and > 0
                             ? " · " + T.Format(LithuanianCounts.Pick(fresh, "New.One", "New.Few", "New.Many"), Display.Number(fresh)) : null)</summary>
                         <ul class="feed__list">
                             @foreach (var item in bill.Items.Skip(first))
@@ -73,7 +75,7 @@
 </ul>
 
 @code {
-    /// <summary>How many of a bill's newest things stand open; the rest are a press away.</summary>
+    /// <summary>How many of a bill's newest things stand open; the rest are a press away (js/lt2-fold.js says so too).</summary>
     private const int AtFirst = 3;
 
     [Parameter, EditorRequired] public string Id { get; set; } = "";

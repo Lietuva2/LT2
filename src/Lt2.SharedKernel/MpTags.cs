@@ -20,9 +20,10 @@ public interface IMpTags
 {
     /// <summary>
     /// What the bills' pages show that mentions the MP and was first shown at or after <paramref name="since"/>, the newest first:
-    /// nothing hidden, withdrawn, waiting for a moderator or under a hidden text, and no comment in that MP's own name.
+    /// nothing hidden, withdrawn, waiting for a moderator or under a hidden text, no comment in that MP's own name, and nothing the
+    /// <paramref name="reader"/> wrote, in whatever name.
     /// </summary>
-    Task<IReadOnlyList<MpTag>> OfMpAsync(long seimasPersonId, DateTimeOffset since, CancellationToken cancellationToken);
+    Task<IReadOnlyList<MpTag>> OfMpAsync(long seimasPersonId, Guid reader, DateTimeOffset since, CancellationToken cancellationToken);
 
     /// <summary>
     /// The numbers for every MP asked about (design 8.36), by the rules of <see cref="OfMpAsync"/>, of the texts first shown from each

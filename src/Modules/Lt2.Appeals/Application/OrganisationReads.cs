@@ -107,7 +107,7 @@ internal sealed class OrganisationReads(IBillCatalogue bills, AppealReads reads,
         counts is { } c ? OrganisationRules.Progress(s.Stance, s.Goal, c.For, c.Against) : null,
         s.PublishedAt,
         s.EditedAt,
-        s.Status);
+        s.Status) { Revision = SeenTexts.RevisionOf(s.Id, s.FirstPublicAt ?? s.PublishedAt, s.EditedAt) };
 
     /// <summary>
     /// A statement's version as kept in the public history (<c>revision</c>, field <c>version</c>). Only a version that was

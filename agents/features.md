@@ -1514,7 +1514,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   follow's own time; goes with the follow and the account, in the export). The bill page's island `WhatsNew` (above the texts, nothing in the served HTML) sends one write once interactive,
   `POST /me/bills/{number}/seen` (`MyBillsReads.SeenAsync`, `own-read` limit): it answers the new texts by id, keeps the visit's moment only when there are none
   (`FollowRules.Seen`, `NewSince`), and lists in `Watch` the texts, also of a bill not followed, whose bubbles `SeenWatch` watches (8.35.4, below). What is new is
-  Appeals' `NewsRules` through `IBillNews` (SharedKernel): shown texts made public or changed after the moment and not in the reader's `SeenTexts`, never hidden
+  Appeals' `NewsRules` through `IBillNews` (SharedKernel): shown texts made public or changed after the moment and not in the reader's `SeenTexts` as they are now, never hidden
   ones, never the member's own (their organisations' and their MP's included). `NewMark` shows "Neskaityta" (inside the islands,
   and as its own island on each server-rendered response); "Rodyti tik neskaitytus" (a plain checkbox) leaves only new texts and
   those with new comments, their discussions open, the responses hidden by the stylesheet from `NewMark`'s `.new-out`
@@ -1812,7 +1812,7 @@ page (first in its side's column) or the responses' paging, its "Komentarai" ope
 changes nothing. The thread's API pages by `limit` and `cursor` (`CommentRules.Limit`, the first page at least ten, a later one 20 when not asked; the answer's
 `NextCursor`); "Rodyti daugiau komentarų" is `<ShowMore>` (`#comments-more-{target}`, `#comments-shown-{target}`): by the
 address (`?komentarai=`, `CommentPaging`) without script and before the island runs, and once it runs `CommentThread.MoreAsync`
-reads the next 20 (`CommentLimits.Step`) in place and focuses the first added without scrolling (owner, 2026-11-19: the running island had let enhanced navigation
+reads the discussion again with 20 more (`CommentLimits.Step`) in place and focuses the first added without scrolling (owner, 2026-11-19: the running island had let enhanced navigation
 fetch the page and kept its own list, so nothing changed).
 
 **Moderation.** Anything that reaches MPs has passed a person. Every action is audited and an argument's author gets the reason.
@@ -1954,7 +1954,9 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   All of them follow `MyAgendaState.Changed` and `CommentState.Changed`, so all of a page agrees. A comment's text in its own row is the island
   `CommentBubble`. What any row learns of a discussion goes through `CommentState` to all (`Reread`): `Ask` numbers each reading and `Tell` drops an
   answer that comes after a later one's (`CommentThread.ReadAsync` then asks again), `Know` tells what the server confirmed without a reading (an edit,
-  a deletion, a hiding). `CommentsReread.Missing` says which comments are gone, never those pushed onto the next page. In `lt2.css`: `.feed__gone`
+  a deletion, a hiding). `CommentsReread.Missing` says which comments are gone, never those pushed onto the next page, and `Over` puts a shorter reading before the row's own later comments;
+  "Rodyti daugiau komentarų" reads from the start, never by offset. `MyAgendaState.FollowedAsync` keeps what a confirmed press made of following until a later read answers. `js/lt2-fold.js` (every page) counts
+  a fold again and moves its first row out when a comment goes, with the words in the summary's `data-older-*` and `data-new-*`. In `lt2.css`: `.feed__gone`
   takes the thing away, `.feed__held` (something half written) keeps it, and a fold or a bill's entry goes without `[data-stays]` (`ActivityEvent.MayGo`), `.feed__there` or `.feed__held`. Never `Navigation.Refresh()` here: when the list has moved, it recreates the islands and loses what is half written. The islands are keyed by the row's id: "Rodyti daugiau" keeps a half-written comment.
 - Codes: `ActivityCodes.cs` (`NewsKinds`, `NewsTargets`, `OwnActivityKinds`). A new kind of news needs its source in `NewsFeed`, its `Head.{kind}` text and
   its facts in `NewsEntryView`.
@@ -1965,5 +1967,6 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
 - What was seen (8.35.4): `Follows/NewsSeen.cs` has the table, the pure `NewsCodes` and `NewsSeenRules`, and `NewsSeenStore`. A piece of news and the `BillEvent` that tells it must have the same
   code (`NewsItem.Codes`, `NewsCodes.Of`), so a new kind sets its codes in `NewsFeed` by the same key as its events; `NoticePass.Tells(userId, event, …)` or `HasSeen` leaves the seen out. The page marks an unseen
   row with `data-news="{codes}"`; the island `Activity/NewsSeen` watches those rows, and `WhatsNew` a bill's texts, through `SeenWatch` and `js/lt2-seen.js`, which posts the codes (`IMyNewsApi`). `SeenTexts` (SharedKernel) is the same record as Appeals
-  (`IBillNews`) asks it; an MP's answer has its event's code and its text's. "Rodyti tik neskaitytas" is `NewsRead.OnlyNew`, a GET form with one `button.tick[role=checkbox]`; `nuo=` (`NewsVisit`) in "Rodyti daugiau" alone keeps a visit's marks, and `lt2-seen.js` takes it out of the address. Nothing on the page changes by it.
-- Tests: `BillFeedTests`, `FeedRuleTests`, `TextActionsTests` (unit), `ActivityTests`, `RhythmKindsTests` (integration).
+  (`IBillNews`) asks it; an MP's answer has its event's code and its text's. A text edited in public has a second code, its revision (`SeenTexts.RevisionOf`; `NewsItem.Revision`, `IBillNews.RevisionsAsync`), which the bill's page carries as
+  `data-revision` and `lt2-seen.js` compares with `WatchedTextResponse.Revision`; the emails ask by the text's own code. `NewsSeenStore.KeepAsync` and the erasure take one lock a person. The form with `data-after-seen` goes after what was seen is told. "Rodyti tik neskaitytas" is `NewsRead.OnlyNew`, a GET form with one `button.tick[role=checkbox]`; `nuo=` (`NewsVisit`) in "Rodyti daugiau" alone keeps a visit's marks, and `lt2-seen.js` takes it out of the address. Nothing on the page changes by it.
+- Tests: `BillFeedTests`, `FeedRuleTests`, `TextActionsTests`, `FollowHereTests` (unit), `ActivityTests`, `NewsSeenTests`, `RhythmKindsTests` (integration). `lt2-seen.js` and `lt2-fold.js` have none: look at them in a browser.

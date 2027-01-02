@@ -50,7 +50,7 @@
                     var deletable = _signedIn && _mine?.Deletable.Contains(c.Id) == true && thread.BillOpen;
                     var editable = MayEdit(thread, c.Id);
                     var agreement = AgreedLine.Of(c.AgreedBy);
-                    <li class="comment stack stack--tight @(Marked == c.Id ? "comment--linked" : null)" id="@id" @key="c.Id"
+                    <li class="comment stack stack--tight @(Marked == c.Id ? "comment--linked" : null)" id="@id" data-revision="@c.Revision" @key="c.Id"
                         tabindex="@(_focusable.Contains(c.Id) ? "-1" : null)" @ref="_items[c.Id]">
                         @* Design 8.16.3 (owner, 2026-11-18): the line right above the bubble is the name, where its tail points;
                            the voice's mark ("Organizacija" with the label, "Seimo narys arba jo biuras") and the time stand under
@@ -480,7 +480,7 @@
     /// <summary>
     /// Reads the discussion, at least <paramref name="shown"/> comments and never fewer than stand here, and tells the page's other rows. An
     /// answer that comes after something later is known, here or there, is not used: it is asked again, unless a later one of this
-    /// discussion's own stands here already.
+    /// discussion's own stands here already, with as many comments.
     /// </summary>
     private async Task<ApiResult<CommentThreadResponse>> ReadAsync(int shown)
     {
@@ -490,7 +490,7 @@
             var here = _thread?.Items.Count ?? 0;
             var asked = Math.Max(shown, here);
             var read = await Comments.GetThreadAsync(Kind, TargetId, asked > 0 ? asked : null);
-            if (read.Value is not { } thread || number < _shownAs)
+            if (read.Value is not { } thread || (number < _shownAs && _thread is { } later && later.Items.Count >= Math.Min(asked, later.Count)))
             {
                 return read;
             }
@@ -548,39 +548,21 @@
     private Guid? _focusAdded;
 
     /// <summary>
-    /// "Rodyti daugiau komentarų" once the island runs (owner, 2026-11-19): the next 20 from the API, from where the shown ones end,
-    /// added in place (a comment shown already is not added twice); the focus moves to the first one added. Nothing reloads.
+    /// "Rodyti daugiau komentarų" once the island runs (owner, 2026-11-19): the discussion read again from its start with 20 more, in place. From
+    /// its start, not from where the shown ones end: one deleted or restored meanwhile moves every place after it. The focus moves to the
+    /// first one after those shown. Nothing reloads.
     /// </summary>
     private Task MoreAsync() => RunAsync(async () =>
     {
-        CommentThreadResponse shown, next;
-        int number;
-        do
+        if (_thread is not { } shown || !Succeeded(await ReadAsync(shown.Items.Count + CommentLimits.Step)))
         {
-            if (_thread is not { } now)
-            {
-                return;
-            }
-
-            (shown, number) = (now, State.Ask());
-            var page = await Comments.GetThreadAsync(Kind, TargetId, CommentLimits.Step, now.NextCursor ?? now.Items.Count.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            if (!Succeeded(page))
-            {
-                return;
-            }
-
-            next = page.Value!;
+            return;
         }
-        while (State.Late(TargetId, number)); // changed in another row meanwhile: from where the shown ones end now
 
         var known = shown.Items.Select(i => i.Id).ToHashSet();
-        var added = next.Items.Where(i => known.Add(i.Id)).ToList();
-        _thread = next with
-        {
-            Items = [.. shown.Items, .. added],
-            Cards = (shown.Cards ?? []).Concat(next.Cards ?? []).DistinctBy(c => c.ProfileId).ToList(),
-        };
-        if (added.FirstOrDefault(c => !InRow || c.Id != Marked) is { } first)
+        var items = _thread.Items.Where(c => !InRow || c.Id != Marked).ToList();
+        var last = items.FindLastIndex(c => known.Contains(c.Id));
+        if (items.Skip(last + 1).FirstOrDefault() is { } first)
         {
             _focusable.Add(first.Id);
             _focusAdded = first.Id;

@@ -422,7 +422,7 @@ internal sealed class MpResponsesService(
     {
         ResponseStatuses.Hidden => new ResponseView(r.Id, r.SeimasPersonId, r.Status, null, null, r.PublishedAt, null, null, r.HideStatement, [], null),
         ResponseStatuses.Withdrawn => new ResponseView(r.Id, r.SeimasPersonId, r.Status, null, null, r.PublishedAt, r.EditedAt, r.WithdrawnAt, null, earlier, null),
-        _ => new ResponseView(r.Id, r.SeimasPersonId, r.Status, r.Stance, r.Text, r.PublishedAt, r.EditedAt, null, null, earlier, vote),
+        _ => new ResponseView(r.Id, r.SeimasPersonId, r.Status, r.Stance, r.Text, r.PublishedAt, r.EditedAt, null, null, earlier, vote) { Revision = SeenTexts.RevisionOf(r.Id, r.PublishedAt, r.EditedAt) },
     };
 
     /// <summary>The kept versions of the given responses, newest first.</summary>

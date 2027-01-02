@@ -22,7 +22,47 @@ internal sealed class BillNewsReads(IDbContextFactory<AppealsDb> contexts, IMpLi
             items.Where(i => i.Kind == CommentKinds.Reason).Select(i => i.Id).ToList(),
             items.Where(i => i.Kind == Kinds.Comment).Select(i => new NewComment(i.Id, i.TargetKind!, i.TargetId!.Value)).ToList(),
             items.Where(i => i.Kind == CommentKinds.Statement).Select(i => i.Id).ToList(),
-            items.Where(i => i.Kind == CommentKinds.Response).Select(i => i.Id).ToList());
+            items.Where(i => i.Kind == CommentKinds.Response).Select(i => i.Id).ToList())
+        {
+            Revisions = items.Where(i => i.Revision is not null).ToDictionary(i => i.Id, i => i.Revision!.Value),
+        };
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, Guid>> RevisionsAsync(IReadOnlyCollection<(string Kind, Guid Id)> texts, CancellationToken cancellationToken)
+    {
+        var byKind = texts.ToLookup(t => t.Kind, t => t.Id);
+        List<Edit> edits = [];
+        if (texts.Count == 0)
+        {
+            return new Dictionary<Guid, Guid>();
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        if (byKind[NewsTargets.Reason].Distinct().ToList() is { Count: > 0 } reasons)
+        {
+            edits.AddRange(await db.Reasons.AsNoTracking().Where(r => reasons.Contains(r.Id) && r.EditedAt != null)
+                .Select(r => new Edit(r.Id, r.FirstPublicAt ?? r.CreatedAt, r.EditedAt)).ToListAsync(cancellationToken));
+        }
+
+        if (byKind[NewsTargets.Comment].Distinct().ToList() is { Count: > 0 } comments)
+        {
+            edits.AddRange(await db.Comments.AsNoTracking().Where(c => comments.Contains(c.Id) && c.EditedAt != null)
+                .Select(c => new Edit(c.Id, c.CreatedAt, c.EditedAt)).ToListAsync(cancellationToken));
+        }
+
+        if (byKind[NewsTargets.Statement].Distinct().ToList() is { Count: > 0 } statements)
+        {
+            edits.AddRange(await db.OrganisationStatements.AsNoTracking().Where(s => statements.Contains(s.Id) && s.EditedAt != null)
+                .Select(s => new Edit(s.Id, s.FirstPublicAt ?? s.PublishedAt, s.EditedAt)).ToListAsync(cancellationToken));
+        }
+
+        if (byKind[NewsTargets.Response].Distinct().ToList() is { Count: > 0 } responses)
+        {
+            edits.AddRange(await db.MpResponses.AsNoTracking().Where(r => responses.Contains(r.Id) && r.EditedAt != null)
+                .Select(r => new Edit(r.Id, r.PublishedAt, r.EditedAt)).ToListAsync(cancellationToken));
+        }
+
+        return edits.Select(e => (e.Id, Revision: SeenTexts.RevisionOf(e.Id, e.PublicAt, e.EditedAt))).Where(e => e.Revision is not null).ToDictionary(e => e.Id, e => e.Revision!.Value);
     }
 
     public async Task<IReadOnlyDictionary<string, BillNewsCounts>> CountsAsync(Guid userId, IReadOnlyDictionary<string, DateTimeOffset> since, SeenTexts seen, CancellationToken cancellationToken)
@@ -107,20 +147,20 @@ internal sealed class BillNewsReads(IDbContextFactory<AppealsDb> contexts, IMpLi
 
         bool New(Guid id, string bill, DateTimeOffset at, DateTimeOffset? changed, bool own) =>
             !hiddenBills.Contains(bill) && since.TryGetValue(bill, out var from) && NewsRules.IsNew(at, changed, from, own)
-            && !seen.Has(id, changed > at ? changed.Value : at);
+            && !seen.Has(id, SeenTexts.RevisionOf(id, at, changed));
 
         var items = new List<Item>();
         items.AddRange(reasons.Where(r => New(r.Id, r.BillNumber, r.At, r.EditedAt, r.AuthorUserId == userId))
-            .Select(r => new Item(CommentKinds.Reason, r.Id, r.BillNumber, null, null)));
+            .Select(r => new Item(CommentKinds.Reason, r.Id, r.BillNumber, null, null, SeenTexts.RevisionOf(r.Id, r.At, r.EditedAt))));
         items.AddRange(statements.Where(s => New(s.Id, s.BillNumber, s.At, s.EditedAt, NewsRules.OwnStatement(s.WrittenByUserId, s.OrganisationId, userId, represented)))
-            .Select(s => new Item(CommentKinds.Statement, s.Id, s.BillNumber, null, null)));
+            .Select(s => new Item(CommentKinds.Statement, s.Id, s.BillNumber, null, null, SeenTexts.RevisionOf(s.Id, s.At, s.EditedAt))));
         items.AddRange(responses.Where(r => New(r.Id, r.BillNumber, r.PublishedAt, r.EditedAt, NewsRules.OwnResponse(r.WrittenByUserId, r.SeimasPersonId, userId, speaksFor)))
-            .Select(r => new Item(CommentKinds.Response, r.Id, r.BillNumber, null, null)));
+            .Select(r => new Item(CommentKinds.Response, r.Id, r.BillNumber, null, null, SeenTexts.RevisionOf(r.Id, r.PublishedAt, r.EditedAt))));
         items.AddRange(comments
             .Where(c => shownTargets.Contains(c.TargetId)
                         && New(c.Id, c.BillNumber, c.CreatedAt, c.EditedAt, NewsRules.OwnComment(c.AuthorUserId, c.OrganisationId, c.SeimasPersonId, userId, represented, speaksFor)))
             .OrderBy(c => c.CreatedAt).ThenBy(c => c.Id)
-            .Select(c => new Item(Kinds.Comment, c.Id, c.BillNumber, c.TargetKind, c.TargetId)));
+            .Select(c => new Item(Kinds.Comment, c.Id, c.BillNumber, c.TargetKind, c.TargetId, SeenTexts.RevisionOf(c.Id, c.CreatedAt, c.EditedAt))));
         return items;
     }
 
@@ -136,6 +176,8 @@ internal sealed class BillNewsReads(IDbContextFactory<AppealsDb> contexts, IMpLi
         public const string Comment = "comment";
     }
 
-    /// <summary>A new text: its kind (<c>reason</c>, <c>statement</c>, <c>response</c>, <c>comment</c>), and a comment's target.</summary>
-    private sealed record Item(string Kind, Guid Id, string BillNumber, string? TargetKind, Guid? TargetId);
+    /// <summary>A new text: its kind (<c>reason</c>, <c>statement</c>, <c>response</c>, <c>comment</c>), a comment's target, and the code of what it says now when it was edited.</summary>
+    private sealed record Item(string Kind, Guid Id, string BillNumber, string? TargetKind, Guid? TargetId, Guid? Revision);
+
+    private sealed record Edit(Guid Id, DateTimeOffset PublicAt, DateTimeOffset? EditedAt);
 }

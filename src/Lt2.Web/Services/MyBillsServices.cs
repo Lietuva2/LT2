@@ -66,10 +66,10 @@ internal sealed class MyBillsReads(IAppealsModule appeals, IFollows follows, IPa
     {
         // Before the reads: what is written during them is new the next time.
         var now = clock.GetUtcNow();
-        var inNews = (await feed.UnseenTextsOnAsync(userId, number, ct)).ToDictionary(t => t.Id, t => t.Codes);
+        var inNews = (await feed.UnseenTextsOnAsync(userId, number, ct)).ToDictionary(t => t.Id);
         if (!(await follows.FollowedBillsAsync(userId, ct)).TryGetValue(number.Trim().ToUpperInvariant(), out var since))
         {
-            return BillSeenResponse.NotFollowing with { Watch = inNews.Select(t => new WatchedTextResponse(t.Key, t.Value)).ToList() };
+            return BillSeenResponse.NotFollowing with { Watch = inNews.Values.Select(Watched).ToList() };
         }
 
         var found = await news.OnBillAsync(userId, number, since, await feed.SeenTextsAsync(userId, ct), ct);
@@ -87,9 +87,11 @@ internal sealed class MyBillsReads(IAppealsModule appeals, IFollows follows, IPa
             found.Statements,
             found.Responses)
         {
-            Watch = fresh.Union(inNews.Keys).Select(id => new WatchedTextResponse(id, inNews.GetValueOrDefault(id) ?? [SeenTexts.CodeOf(id)])).ToList(),
+            Watch = fresh.Union(inNews.Keys).Select(id => Watched(inNews.GetValueOrDefault(id) ?? UnseenText.Of(id, found.Revisions.TryGetValue(id, out var revision) ? revision : null))).ToList(),
         };
     }
+
+    private static WatchedTextResponse Watched(UnseenText text) => new(text.Id, text.Codes, text.Revision);
 
     /// <summary>The counts as the lists show them; null when nothing is new.</summary>
     public static BillNewsCountsResponse? Map(BillNewsCounts? counts) =>

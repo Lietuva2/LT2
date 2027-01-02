@@ -3,6 +3,9 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace Lt2.Notifications.Follows;
 
+/// <summary>An open bill with what happened on it lately, and what its place among the others depends on.</summary>
+internal sealed record ActiveBill(BillFeedEntry<NewsItem> Entry, OpenBill Open);
+
 /// <summary>
 /// What happened lately on the open bills, for under a member's own news (design 8.35.1): public and the same for everyone, so it is read once a minute for
 /// all of them. Which of it one member gets is <see cref="FeedRules.NotOwn"/>'s.
@@ -18,9 +21,9 @@ internal sealed class ActiveBills(BillEvents events, IBillCatalogue bills, IOpen
     private static readonly SemaphoreSlim Reading = new(1, 1);
 
     /// <summary>In the order of <see cref="FeedRules.Active"/>.</summary>
-    public async Task<IReadOnlyList<BillFeedEntry<NewsItem>>> NewestAsync(CancellationToken ct)
+    public async Task<IReadOnlyList<ActiveBill>> NewestAsync(CancellationToken ct)
     {
-        if (cache.TryGetValue(CacheKey, out IReadOnlyList<BillFeedEntry<NewsItem>>? kept))
+        if (cache.TryGetValue(CacheKey, out IReadOnlyList<ActiveBill>? kept))
         {
             return kept!;
         }
@@ -36,7 +39,7 @@ internal sealed class ActiveBills(BillEvents events, IBillCatalogue bills, IOpen
         }
     }
 
-    private async Task<IReadOnlyList<BillFeedEntry<NewsItem>>> ReadAsync(CancellationToken ct)
+    private async Task<IReadOnlyList<ActiveBill>> ReadAsync(CancellationToken ct)
     {
         var now = clock.GetUtcNow();
         var since = now - FeedRules.Period;

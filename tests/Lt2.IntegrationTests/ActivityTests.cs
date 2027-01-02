@@ -69,6 +69,15 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
         INSERT INTO parliament.vote_bill (vote_id, bill_id) SELECT id, bill_id FROM parliament.vote WHERE id = @v ON CONFLICT DO NOTHING;
         """, ("b", Bill), ("v", id), ("at", at.UtcDateTime), ("f", votesFor));
 
+    private Task ProposeAsync(Guid[] ids) => Database.ExecuteAsync(
+        """
+        INSERT INTO parliament.bill_proposal (id, bill_id, revision, registered_on, url, withdrawn, institution)
+        SELECT i, (SELECT id FROM parliament.bill WHERE number = @bill), @bill, @on::date, 'https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/veikla-' || i, false, NULL FROM unnest(@ids) AS i;
+        INSERT INTO parliament.bill_proposal_author (proposal_id, position, name, person_id) SELECT i, 1, 'Jonas Petraitis', NULL FROM unnest(@ids) AS i;
+        INSERT INTO parliament.proposal_description (proposal_id, title, text, source, written_at, first_written_at) SELECT i, 'Pasiūlymas ' || i, 'Kas keistųsi.', 'ai', now(), now() FROM unnest(@ids) AS i;
+        """,
+        ("bill", Bill), ("on", VilniusTime.DateOf(_started).AddDays(-20)), ("ids", ids));
+
     private static async Task<string> PageAsync(TestBrowser browser, string path) =>
         WebUtility.HtmlDecode(await browser.Client.GetStringAsync(path, TestContext.Current.CancellationToken));
 
@@ -585,6 +594,15 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
             naming.Split($"/seimas/{Bill}?pasiulymas=").Length.ShouldBe(2, "another's proposal it names is not the MP's news");
             Entry(html, $"news-own-proposal-{Id(1):N}").ShouldContain("Seimas pasiūlymui nepritarė.");
 
+            // All of a text's proposals that are the MP's are named, and of the day's registered ones the first three with "more".
+            var five = Enumerable.Range(3, 5).Select(n => Id(n)).ToArray();
+            await ProposeAsync(five);
+            await Database.ExecuteAsync(
+                "UPDATE parliament.bill_proposal_author SET person_id = (SELECT id FROM parliament.person WHERE seimas_person_id = @p) WHERE proposal_id = ANY(@ids)", ("ids", five), person);
+            var namedFive = await author.CommentOkAsync("reason", argument, "Visi penki papildo vienas kitą.", five);
+            var all = Entry(await PageAsync(mp.Browser, News), $"news-proposal-named-{namedFive:N}");
+            five.ShouldAllBe(id => all.Contains($"pasiulymas={id:N}", StringComparison.Ordinal) || all.Contains($"pasiulymas={id}", StringComparison.Ordinal));
+
             // A comment under their answer; the MP's own and their office's as the MP are not news to either.
             await mp.Browser.RespondOkAsync(Bill, "against", "Pritariu tikslui, bet ne priemonei.");
             var answer = Guid.ParseExact(Entries(await PageAsync(author, News), "news-response-").ShouldHaveSingleItem()["news-response-".Length..], "N");
@@ -592,6 +610,9 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
             html = await PageAsync(mp.Browser, News);
             Entries(html, "news-")[0].ShouldBe($"news-answer-commented-{under:N}");
             Entry(html, $"news-answer-commented-{under:N}").ShouldContain("Kokią priemonę siūlytumėte?");
+            var underFive = await author.CommentOkAsync("response", answer, "O šie penki?", five);
+            Entry(await PageAsync(mp.Browser, News), $"news-answer-commented-{underFive:N}").Split($"/seimas/{Bill}?pasiulymas=").Length.ShouldBe(6, "one comment, all five");
+            await moderator.ActOnCommentAsync(CommentRoutes.Hide, underFive);
             html.ShouldNotContain("Pritariu tikslui, bet ne priemonei.");
             html.ShouldNotContain("Head.", Case.Sensitive, "every text is written");
 
@@ -763,6 +784,7 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
         var html = await PageAsync(author, News);
         Entries(html, "news-").Count.ShouldBe(21);
         html.ShouldContain("Dar 18 įvykių");
+        html.ShouldContain("data-older-few=\"Dar {0} įvykiai\"", Case.Sensitive, "js/lt2-fold.js counts again with these");
         Entries(html[..html.IndexOf($"id=\"news-bill-{Bill}-older\"", StringComparison.Ordinal)], "news-").Count.ShouldBe(3);
         html.ShouldNotContain("Ankstesni");
         html.ShouldNotContain("id=\"news-more\"");

@@ -80,6 +80,9 @@ public sealed record MpResponseResponse(
     IReadOnlyList<MpResponseVersionResponse> Earlier,
     MpResponseVoteResponse? Vote)
 {
+    /// <summary>The code of what it says now, once it was edited in public (design 8.35.4): a page tells by it which text stood on the screen.</summary>
+    public Guid? Revision { get; init; }
+
     /// <summary>How many comments the response shows on the bill's page ("Komentarai (n)", design 8.23.6, 8.23.14).</summary>
     public int Comments { get; init; }
 }

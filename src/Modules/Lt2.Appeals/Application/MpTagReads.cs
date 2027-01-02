@@ -12,26 +12,33 @@ namespace Lt2.Appeals.Application;
 /// </summary>
 internal sealed class MpTagReads(IDbContextFactory<AppealsDb> contexts, IBillInitiators initiators, IBillProposals proposals) : IMpTags, IMemberTags
 {
-    public async Task<IReadOnlyList<MpTag>> OfMpAsync(long seimasPersonId, DateTimeOffset since, CancellationToken cancellationToken) =>
-        (await ShownAsync(r => r.MpIds.Contains(seimasPersonId), c => c.MpIds.Contains(seimasPersonId) && (c.SeimasPersonId == null || c.SeimasPersonId != seimasPersonId), since, cancellationToken))
+    public async Task<IReadOnlyList<MpTag>> OfMpAsync(long seimasPersonId, Guid reader, DateTimeOffset since, CancellationToken cancellationToken) =>
+        (await ShownAsync(r => r.MpIds.Contains(seimasPersonId), c => c.MpIds.Contains(seimasPersonId), reader, seimasPersonId, since, cancellationToken))
             .Select(t => new MpTag(t.Id, t.Kind, t.BillNumber, t.At)).ToList();
 
-    public async Task<IReadOnlyList<MemberTag>> OfProfileAsync(string profileId, DateTimeOffset since, CancellationToken cancellationToken) =>
-        (await ShownAsync(r => r.ProfileIds.Contains(profileId), c => c.ProfileIds.Contains(profileId), since, cancellationToken))
+    public async Task<IReadOnlyList<MemberTag>> OfProfileAsync(string profileId, Guid reader, long? speaksFor, DateTimeOffset since, CancellationToken cancellationToken) =>
+        (await ShownAsync(r => r.ProfileIds.Contains(profileId), c => c.ProfileIds.Contains(profileId), reader, speaksFor, since, cancellationToken))
             .Select(t => new MemberTag(t.Id, t.Kind, t.BillNumber, t.At)).ToList();
 
+    /// <summary>
+    /// The shown texts that are not the reader's own: nothing the account wrote, as a person, an organisation or an MP, and no comment in the name of the MP it
+    /// speaks for, whoever of the office wrote it. The writer behind a name stays in this query.
+    /// </summary>
     private async Task<IEnumerable<Shown>> ShownAsync(
-        Expression<Func<Reason, bool>> ofReasons, Expression<Func<Comment, bool>> ofComments, DateTimeOffset since, CancellationToken cancellationToken)
+        Expression<Func<Reason, bool>> ofReasons, Expression<Func<Comment, bool>> ofComments, Guid reader, long? speaksFor, DateTimeOffset since, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var reasons = await (from r in db.Reasons.AsNoTracking().Where(ofReasons)
                              join a in db.BillRecords.AsNoTracking().Shown() on r.RecordId equals a.Id
-                             where r.Status == ReasonStatuses.Published && (r.FirstPublicAt ?? r.CreatedAt) >= since
+                             where r.Status == ReasonStatuses.Published && r.AuthorUserId != reader && (r.FirstPublicAt ?? r.CreatedAt) >= since
                              select new Shown(r.Id, MemberTextKinds.Argument, a.BillNumber, r.FirstPublicAt ?? r.CreatedAt))
             .ToListAsync(cancellationToken);
         var comments = await MemberTexts.ShownOfAsync(
             db,
-            await db.Comments.AsNoTracking().Where(ofComments).Where(c => c.Status == CommentStatuses.Published && c.CreatedAt >= since).ToListAsync(cancellationToken),
+            await db.Comments.AsNoTracking().Where(ofComments)
+                .Where(c => c.Status == CommentStatuses.Published && c.CreatedAt >= since
+                    && (c.AuthorUserId == null || c.AuthorUserId != reader) && (c.SeimasPersonId == null || c.SeimasPersonId != speaksFor))
+                .ToListAsync(cancellationToken),
             cancellationToken);
         return reasons.Concat(comments.Select(c => new Shown(c.Id, MemberTextKinds.Comment, c.BillNumber, c.CreatedAt)))
             .OrderByDescending(t => t.At).ThenByDescending(t => t.Id);
