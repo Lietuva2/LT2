@@ -126,6 +126,9 @@ public sealed partial class BillTagTests(DatabaseFixture database) : ApiTest(dat
         (await FoundAsync(visitor, "#mokesčiai #rinkliavos")).ShouldBe([Second]);
         (await FoundAsync(visitor, "#mokesčiai " + First)).ShouldBe([First], "with other words");
         (await FoundAsync(visitor, "#nėra")).ShouldBeEmpty();
+        (await FoundAsync(visitor, "rinkliavų")).ShouldBe([Second], "a word without # finds tags as well, by its stem");
+        (await FoundAsync(visitor, "rinkliavos tvarka")).ShouldBe([Second], "one word in a tag, the other in the title");
+        (await FoundAsync(visitor, "rinkliavos " + First)).ShouldBeEmpty("every word is needed");
         var list = await PageAsync(visitor, "/projektai?aktualus=visi&q=%23rinkliavos");
         list.ShouldContain($"id=\"bill-{Second}\"");
         list.ShouldContain($"id=\"tags-{Second}\"", customMessage: "the row says what the bill is about");

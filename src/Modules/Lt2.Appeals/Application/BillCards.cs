@@ -34,14 +34,14 @@ internal sealed class BillCards(IDbContextFactory<AppealsDb> contexts, IBillCata
 
     /// <summary>
     /// The search's SQL for one to <see cref="SearchText.MaxWords"/> words, by count: a clause per word, ANDed, each finding the word
-    /// by its stem as typed (<c>@wN</c>), by its stem folded (<c>@fN</c>) or as part of the folded text (<c>@pN</c>). Each query is a
+    /// by its stem as typed (<c>@wN</c>), by its stem folded (<c>@fN</c>), as part of the folded text (<c>@pN</c>) or in a tag (<c>@tN</c>, the bills it finds). Each query is a
     /// parameter, so it is made once per search and the planner can read each branch from its GIN index (a bitmap OR per word, a
     /// bitmap AND across them); the words' text only ever travels as parameters.
     /// </summary>
     private static readonly string[] SearchSql = Enumerable.Range(1, SearchText.MaxWords).Select(count =>
         "SELECT c.bill_number AS \"Value\" FROM appeals.bill_card c WHERE " + string.Join(" AND ", Enumerable.Range(0, count).Select(i => string.Create(
             CultureInfo.InvariantCulture,
-            $"(c.search_vector @@ plainto_tsquery('lithuanian'::regconfig, @w{i}) OR c.search_vector_folded @@ plainto_tsquery('lithuanian'::regconfig, @f{i}) OR c.search_folded LIKE @p{i} ESCAPE '\\')")))).ToArray();
+            $"(c.search_vector @@ plainto_tsquery('lithuanian'::regconfig, @w{i}) OR c.search_vector_folded @@ plainto_tsquery('lithuanian'::regconfig, @f{i}) OR c.search_folded LIKE @p{i} ESCAPE '\\' OR c.bill_number = ANY(@t{i}))")))).ToArray();
 
     public async Task RefreshAsync(CancellationToken cancellationToken)
     {
@@ -107,13 +107,13 @@ internal sealed class BillCards(IDbContextFactory<AppealsDb> contexts, IBillCata
 
     public async Task<IReadOnlyCollection<string>?> SearchAsync(string? query, CancellationToken cancellationToken)
     {
-        // "#šeima" is a tag (design 8.13.5), every other word is looked for in the bills' numbers and titles.
+        // "#šeima" is a tag (design 8.13.5), every other word is looked for in the bills' numbers, titles and tags.
         var all = SearchText.Words(query);
         var tags = all.Where(w => w.Length > 1 && w[0] == '#').ToList();
         if (tags.Count > 0)
         {
-            await using var tagged = await contexts.CreateDbContextAsync(cancellationToken);
-            var with = await BillTags.SearchAsync(tagged, tags, cancellationToken);
+            await using var read = await contexts.CreateDbContextAsync(cancellationToken);
+            var with = await BillTags.SearchAsync(read, tags, cancellationToken);
             var others = string.Join(' ', all.Except(tags));
             return others.Length == 0 || with.Count == 0 ? with : (await SearchAsync(others, cancellationToken))?.Where(with.Contains).ToList() ?? (IReadOnlyCollection<string>)with;
         }
@@ -126,22 +126,24 @@ internal sealed class BillCards(IDbContextFactory<AppealsDb> contexts, IBillCata
 
         // Every word is found by its stem (the text search, as typed or with Lithuanian letters left out on both sides) or as part
         // of the folded text. Nothing is written here: the copy is kept by the import, the agenda entry and the worker's start.
-        var parameters = new List<object>(words.Count * 3);
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var tagged = await BillTags.WithWordsAsync(db, words, cancellationToken);
+        var parameters = new List<object>(words.Count * 4);
         for (var i = 0; i < words.Count; i++)
         {
             var folded = SearchText.Fold(words[i]);
             parameters.Add(new NpgsqlParameter(string.Create(CultureInfo.InvariantCulture, $"w{i}"), NpgsqlDbType.Text) { Value = words[i] });
             parameters.Add(new NpgsqlParameter(string.Create(CultureInfo.InvariantCulture, $"f{i}"), NpgsqlDbType.Text) { Value = folded });
-            parameters.Add(new NpgsqlParameter(string.Create(CultureInfo.InvariantCulture, $"p{i}"), NpgsqlDbType.Text) { Value = "%" + EscapeLike(folded) + "%" });
+            parameters.Add(new NpgsqlParameter(string.Create(CultureInfo.InvariantCulture, $"p{i}"), NpgsqlDbType.Text) { Value = LikePattern(folded) });
+            parameters.Add(new NpgsqlParameter(string.Create(CultureInfo.InvariantCulture, $"t{i}"), NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = tagged[i] });
         }
 
-        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         return await db.Database.SqlQueryRaw<string>(SearchSql[words.Count - 1], [.. parameters]).ToListAsync(cancellationToken);
     }
 
     private static string TitleFolded(string number, string title) => SearchText.Fold(number + " " + title);
 
-    /// <summary>A word as a LIKE pattern's literal: <c>\</c>, <c>%</c> and <c>_</c> mean themselves.</summary>
-    private static string EscapeLike(string text) =>
-        text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal);
+    /// <summary>The LIKE pattern of a word anywhere in a text: <c>\</c>, <c>%</c> and <c>_</c> in it mean themselves.</summary>
+    internal static string LikePattern(string word) =>
+        "%" + word.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%";
 }
