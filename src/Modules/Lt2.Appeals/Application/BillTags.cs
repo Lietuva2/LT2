@@ -5,6 +5,8 @@ using Lt2.SharedKernel;
 using Lt2.Vocabulary;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
+using NpgsqlTypes;
 
 namespace Lt2.Appeals.Application;
 
@@ -57,6 +59,49 @@ internal sealed class BillTags(IDbContextFactory<AppealsDb> contexts, IAuditLog 
 
         return found.Select(b => b.BillNumber).ToHashSet(StringComparer.Ordinal);
     }
+
+    /// <summary>
+    /// For each word of a search typed without "#", the bills with a tag that has it (design 8.12.5), found as in the titles (<see cref="BillCards"/>):
+    /// by its stem, as typed or folded, or as part of the folded tag.
+    /// </summary>
+    public static async Task<IReadOnlyList<string[]>> WithWordsAsync(AppealsDb db, IReadOnlyList<string> words, CancellationToken ct)
+    {
+        var bills = await Tagged(db).Select(r => new { r.BillNumber, r.Tags }).ToListAsync(ct);
+        var tags = bills.SelectMany(b => b.Tags).Distinct(StringComparer.Ordinal).ToArray();
+        if (tags.Length == 0)
+        {
+            return words.Select(_ => Array.Empty<string>()).ToList();
+        }
+
+        static NpgsqlParameter Texts(string name, IEnumerable<string> values) => new(name, NpgsqlDbType.Array | NpgsqlDbType.Text) { Value = values.ToArray() };
+        static string Spaced(string tag) => tag.Replace('_', ' ');
+        var folded = words.Select(w => SearchText.Fold(w)).ToList();
+        var found = (await db.Database.SqlQueryRaw<TagWithWord>(
+            WithWordsSql,
+            Texts("tags", tags), Texts("texts", tags.Select(Spaced)), Texts("foldedTexts", tags.Select(t => SearchText.Fold(Spaced(t)))),
+            Texts("words", words), Texts("folded", folded), Texts("patterns", folded.Select(f => BillCards.LikePattern(f.Replace('_', ' '))))).ToListAsync(ct))
+            .ToLookup(f => f.Word, f => f.Tag);
+        return words.Select((_, i) =>
+        {
+            var with = found[i + 1].ToHashSet(StringComparer.Ordinal);
+            return bills.Where(b => b.Tags.Any(with.Contains)).Select(b => b.BillNumber).ToArray();
+        }).ToList();
+    }
+
+    /// <param name="Word">The word's place in the search, from 1.</param>
+    private sealed record TagWithWord(int Word, string Tag);
+
+    private const string WithWordsSql = """
+        WITH t AS MATERIALIZED (
+            SELECT x.tag, x.folded, to_tsvector('lithuanian'::regconfig, x.text) AS vector, to_tsvector('lithuanian'::regconfig, x.folded) AS vector_folded
+            FROM unnest(@tags, @texts, @foldedTexts) AS x(tag, text, folded)
+        ), w AS MATERIALIZED (
+            SELECT x.n, x.pattern, plainto_tsquery('lithuanian'::regconfig, x.word) AS query, plainto_tsquery('lithuanian'::regconfig, x.folded) AS query_folded
+            FROM unnest(@words, @folded, @patterns) WITH ORDINALITY AS x(word, folded, pattern, n)
+        )
+        SELECT w.n::int AS "Word", t.tag AS "Tag"
+        FROM t JOIN w ON t.vector @@ w.query OR t.vector_folded @@ w.query_folded OR t.folded LIKE w.pattern ESCAPE '\'
+        """;
 
     public async Task<IReadOnlyList<string>?> OfAsync(string billNumber, CancellationToken cancellationToken)
     {
