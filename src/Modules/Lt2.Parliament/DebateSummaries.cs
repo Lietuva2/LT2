@@ -65,6 +65,12 @@ public interface IDebateSummaries
     Task<IReadOnlyList<DebateQueueItem>> QueueAsync(CancellationToken cancellationToken);
 
     /// <summary>
+    /// The debates without summaries from before those of <see cref="QueueAsync"/>, by the same rules, newest first, only on bills
+    /// the Seimas has not finished: the server's reader's only.
+    /// </summary>
+    Task<IReadOnlyList<DebateQueueItem>> OlderAsync(CancellationToken cancellationToken);
+
+    /// <summary>
     /// The debates whose AI summaries hold questions without answers and are to be written again
     /// (<see cref="Domain.DebateRules.IsRewritten"/>), however old, newest first.
     /// </summary>

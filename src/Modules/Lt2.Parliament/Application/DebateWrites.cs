@@ -13,7 +13,7 @@ namespace Lt2.Parliament.Application;
 /// <see cref="IDebateSummaries"/> (design 8.29.2, 8.29.4): a debate's summaries saved or removed under the agenda item's row
 /// lock, the audit entry in the same transaction; and the moderators' "Kalbos be santraukų".
 /// </summary>
-internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAuditLog audit, TimeProvider clock) : IDebateSummaries
+internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IBillCatalogue bills, IAuditLog audit, TimeProvider clock) : IDebateSummaries
 {
     /// <summary>The sitting's page on lrs.lt, which links its "Stenograma" (design 8.29.4).</summary>
     internal const string SittingPage = "https://www.lrs.lt/sip/portal.show?p_r=35727&p_k=1&p_a=sale_fakt_pos&p_fakt_pos_id=";
@@ -158,13 +158,29 @@ internal sealed class DebateWrites(IDbContextFactory<ParliamentDb> contexts, IAu
         }, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<DebateQueueItem>> QueueAsync(CancellationToken cancellationToken)
+    public Task<IReadOnlyList<DebateQueueItem>> QueueAsync(CancellationToken cancellationToken) => WithoutSummariesAsync(older: false, cancellationToken);
+
+    public async Task<IReadOnlyList<DebateQueueItem>> OlderAsync(CancellationToken cancellationToken)
+    {
+        var older = await WithoutSummariesAsync(older: true, cancellationToken);
+        if (older.Count == 0)
+        {
+            return older;
+        }
+
+        var open = (await bills.ActiveAsync(cancellationToken)).Select(b => b.Number).ToHashSet(StringComparer.Ordinal);
+        open.IntersectWith(older.Select(d => d.BillNumber).OfType<string>());
+        open.ExceptWith((await bills.DecisionsAsync(open, cancellationToken)).Keys);
+        return older.Where(d => d.BillNumber is { } number && open.Contains(number)).ToList();
+    }
+
+    private async Task<IReadOnlyList<DebateQueueItem>> WithoutSummariesAsync(bool older, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var since = clock.GetUtcNow().AddDays(-DebateRules.QueueDays);
         var items = await (from i in db.AgendaItems.AsNoTracking()
                            join s in db.Sittings on i.SittingId equals s.Id
-                           where s.StartsAt >= since
+                           where (older ? s.StartsAt < since : s.StartsAt >= since)
                                && db.Speeches.Any(x => x.AgendaItemId == i.Id)
                                && !db.Debates.Any(d => d.AgendaItemId == i.Id)
                                && !db.DebateAttempts.Any(a => a.AgendaItemId == i.Id && a.Outcome == DebateAttemptOutcomes.NobodySpoke)

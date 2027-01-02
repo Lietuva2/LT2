@@ -654,7 +654,8 @@ stenogram, noted `fetch-failed` "incomplete"), asks `IAiAssistant.SummariseDebat
 `Ai:DraftModel`), reads the answer with `DebateAnswers` and saves with `IDebateSummaries.SaveAsync(..., moderator: null)`
 (the system: refused with `debate.exists` over saved summaries). After the queue it rewrites older AI summaries that hold
 questions without answers: `DebateRules.IsRewritten`, `IDebateSummaries.RewritesAsync` and `RewriteAsync`,
-`DebateSummaryRules.MayRewrite` (two tries at most). `parliament.debate_attempt` holds each item's last try
+`DebateSummaryRules.MayRewrite` (two tries at most); then the debates older than the queue without summaries, on bills not finished
+(`IDebateSummaries.OlderAsync`, two tries, none of it noted). `parliament.debate_attempt` holds each item's last try
 (`DebateAttemptOutcomes`, `DebateSummaryRules.NextAt`; `nobody-spoke`, from `StenogramParts.AnyoneSpoke`, takes the debate off
 the votes' pages and the queue: vote -61461); `DebateWrites.RemoveAsync` marks it `removed`, and it and the reader's
 `AttemptAsync` take the agenda item's row lock (`DebateWrites.LockAsync`), so a try under way never reopens the item. Tests: unit `DebateRulesTests`, `DebateAnswersTests`,

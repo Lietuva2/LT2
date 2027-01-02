@@ -487,6 +487,112 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
         (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.reading_problem WHERE address = @u", ("u", Portal))).ShouldBe(0);
     }
 
+    /// <summary>Design 8.29.4, "The older debates": a debate from before the moderators' list's days is summarised too, and never listed.</summary>
+    [Fact]
+    public async Task A_debate_older_than_the_moderators_list_is_summarised_too()
+    {
+        await Database.ExecuteAsync("UPDATE parliament.sitting SET starts_at = now() - interval '400 days' WHERE id = @s", ("s", Sitting));
+        using var moderator = await StaffMembers.ActiveAsync(Factory, Database, "moderator");
+        (await moderator.Browser.GetJsonAsync<DebateQueueResponse>(ParliamentRoutes.Debates)).Items.ShouldNotContain(i => i.VoteId == Vote);
+
+        (await RunAsync()).Single(o => o.VoteId == Vote).Status.ShouldBe(DebateSummaryStatuses.Saved);
+
+        (await Database.ScalarAsync<string>("SELECT source || ' ' || stenogram_url FROM parliament.debate WHERE agenda_item_id = @i", ("i", Item))).ShouldBe($"ai {Portal}");
+        (await RunAsync()).ShouldNotContain(o => o.VoteId == Vote, "it has summaries");
+    }
+
+    /// <summary>The owner's choice (2027-01-02): only on bills still in the Seimas.</summary>
+    [Fact]
+    public async Task An_older_debate_on_a_finished_bill_or_on_no_bill_is_left_out()
+    {
+        const long adoption = 99100095;
+        await Database.ExecuteAsync("UPDATE parliament.sitting SET starts_at = now() - interval '400 days' WHERE id = @s", ("s", Sitting));
+        var billId = await WithoutABillAsync();
+        try
+        {
+            (await RunAsync()).ShouldNotContain(o => o.VoteId == Vote, "no bill");
+        }
+        finally
+        {
+            await Database.ExecuteAsync("UPDATE parliament.vote SET bill_id = @b WHERE id = @v", ("b", billId), ("v", Vote));
+        }
+
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.vote SELECT (jsonb_populate_record(v, jsonb_build_object('id', @a, 'kind', 'StageResult', 'stage', 'Adoption', 'held_at', v.held_at - interval '1 minute'))).* FROM parliament.vote v WHERE v.id = @v;
+            INSERT INTO parliament.vote_bill (vote_id, bill_id) VALUES (@a, @b);
+            """,
+            ("a", adoption), ("v", Vote), ("b", billId));
+        try
+        {
+            (await RunAsync()).ShouldNotContain(o => o.VoteId == Vote || o.VoteId == adoption, "the bill was adopted");
+            _assistant.Asked.ShouldBeEmpty();
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM parliament.vote_bill WHERE vote_id = @a; DELETE FROM parliament.vote WHERE id = @a", ("a", adoption));
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task An_older_debate_is_tried_twice_at_most_and_nothing_of_it_is_noted(bool unreadable)
+    {
+        await Database.ExecuteAsync("UPDATE parliament.sitting SET starts_at = now() - interval '400 days' WHERE id = @s", ("s", Sitting));
+        (_stenogram.Status, _stenogram.Html) = unreadable ? (HttpStatusCode.NotFound, _stenogram.Html) : (HttpStatusCode.OK, WithoutTheBill);
+
+        (await RunAsync()).Single(o => o.VoteId == Vote).Problem.ShouldBe(unreadable ? ReadingProblems.FetchFailed : ReadingProblems.NoPart);
+        (await RunAsync()).ShouldNotContain(o => o.VoteId == Vote, "it waits a day");
+        for (var i = 0; i < 2; i++)
+        {
+            await Database.ExecuteAsync("UPDATE parliament.debate_attempt SET next_at = next_at - interval '1 day' WHERE agenda_item_id = @i", ("i", Item));
+            await RunAsync();
+        }
+
+        _stenogram.Asked.ShouldBe(2);
+        _assistant.Asked.ShouldBeEmpty();
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.reading_problem WHERE address = @u", ("u", Portal))).ShouldBe(0);
+    }
+
+    /// <summary>While e-seimas does not answer, the older debates keep their two tries: after two stenograms that could not be read the run leaves the rest.</summary>
+    [Fact]
+    public async Task Older_debates_wait_for_the_next_run_once_two_stenograms_could_not_be_read()
+    {
+        (long Sitting, long Item, long Vote)[] earlier = [(99001999, 99010098, 99100098), (99001998, 99010097, 99100096)];
+        await Database.ExecuteAsync("UPDATE parliament.sitting SET starts_at = now() - interval '400 days' WHERE id = @s", ("s", Sitting));
+        _stenogram.Status = HttpStatusCode.NotFound; // not retried, so a request is a fetch
+        await using var second = await OtherSittingAsync(earlier[0].Sitting, "1 day");
+        await using var third = await OtherSittingAsync(earlier[1].Sitting, "2 days", "00000000dddd11f1dddd000000009503"); // read, it would fail the stand-in
+        try
+        {
+            for (var i = 0; i < earlier.Length; i++)
+            {
+                await Database.ExecuteAsync(
+                    """
+                    INSERT INTO parliament.agenda_item SELECT (jsonb_populate_record(i, jsonb_build_object('id', @other, 'sitting_id', @sitting))).* FROM parliament.agenda_item i WHERE i.id = @i;
+                    INSERT INTO parliament.vote SELECT (jsonb_populate_record(v, jsonb_build_object('id', @vote, 'agenda_item_id', @other, 'held_at', v.held_at - make_interval(days => @days)))).* FROM parliament.vote v WHERE v.id = @v;
+                    INSERT INTO parliament.speech SELECT (jsonb_populate_record(s, jsonb_build_object('id', s.id + 900000000 + @days * 1000000, 'agenda_item_id', @other))).* FROM parliament.speech s WHERE s.agenda_item_id = @i;
+                    """,
+                    ("other", earlier[i].Item), ("sitting", earlier[i].Sitting), ("vote", earlier[i].Vote), ("days", i + 1), ("i", Item), ("v", Vote));
+            }
+
+            (await RunAsync()).Where(o => o.Problem is not null).Select(o => o.VoteId).ShouldBe([Vote, earlier[0].Vote]);
+
+            _stenogram.Asked.ShouldBe(2);
+            (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.debate_attempt WHERE agenda_item_id = @i", ("i", earlier[1].Item))).ShouldBe(0);
+        }
+        finally
+        {
+            foreach (var e in earlier)
+            {
+                await Database.ExecuteAsync(
+                    "DELETE FROM parliament.debate_attempt WHERE agenda_item_id = @i; DELETE FROM parliament.speech WHERE agenda_item_id = @i; DELETE FROM parliament.vote WHERE id = @v; DELETE FROM parliament.agenda_item WHERE id = @i",
+                    ("i", e.Item), ("v", e.Vote));
+            }
+        }
+    }
+
     /// <summary>A debate without summaries needs the same stenogram: its failed fetch is noted once, and the item waits for the next run.</summary>
     [Fact]
     public async Task A_stenogram_a_new_debate_needs_too_is_noted_when_it_cannot_be_fetched()

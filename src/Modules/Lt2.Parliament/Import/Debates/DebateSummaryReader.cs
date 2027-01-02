@@ -17,6 +17,12 @@ internal static class DebateSummaryRules
     /// <summary>Items the provider is asked about in one run, as the moderators' scheduled task did.</summary>
     public const int PerRun = 15;
 
+    /// <summary>
+    /// Stenograms that may fail in one run before it leaves the older debates for the next: while e-seimas does not answer, each
+    /// would use up one of a debate's two tries.
+    /// </summary>
+    public const int FailuresPerRun = 2;
+
     /// <summary>When an item may be tried again after a try that ended so (null: not again).</summary>
     public static DateTimeOffset? NextAt(string outcome, DateTimeOffset now) => outcome switch
     {
@@ -53,7 +59,8 @@ internal static class DebateSummaryRules
 /// provider for each speaker's summary, motive and answer with the public prompt
 /// <c>debate-summary.prompt.md</c>, and saves them through <see cref="IDebateSummaries"/> by the system ("Sukurta DI
 /// · žmonių neperžiūrėta"), never over summaries someone saved. After them, with what is left of the run, it writes again the
-/// AI summaries from before answers stood under their questions (<see cref="DebateRules.IsRewritten"/>). Off while <c>ESeimas:BaseAddress</c> is empty, no provider is
+/// AI summaries from before answers stood under their questions (<see cref="DebateRules.IsRewritten"/>), and then the debates from
+/// before that list's days on bills still in the Seimas that have no summaries, each tried twice at most. Off while <c>ESeimas:BaseAddress</c> is empty, no provider is
 /// configured or <c>Ai:SummariesPerDay</c> is 0; at most that many asks a Vilnius day, counted with nothing else.
 /// </summary>
 internal sealed class DebateSummaryReader(
@@ -79,9 +86,10 @@ internal sealed class DebateSummaryReader(
             return [];
         }
 
-        // New debates first, then the older summaries to write again.
-        var queue = (await debates.QueueAsync(cancellationToken)).Select(q => (Item: q, Rewrite: (DebateRewriteItem?)null))
-            .Concat((await debates.RewritesAsync(cancellationToken)).Select(r => (Item: r.Debate, Rewrite: (DebateRewriteItem?)r)))
+        // New debates first, then the older summaries to write again, then the older debates without summaries.
+        var queue = (await debates.QueueAsync(cancellationToken)).Select(q => (Item: q, Rewrite: (DebateRewriteItem?)null, IsNew: true))
+            .Concat((await debates.RewritesAsync(cancellationToken)).Select(r => (Item: r.Debate, Rewrite: (DebateRewriteItem?)r, IsNew: false)))
+            .Concat((await debates.OlderAsync(cancellationToken)).Select(q => (Item: q, Rewrite: (DebateRewriteItem?)null, IsNew: false)))
             .ToList();
         if (queue.Count == 0)
         {
@@ -124,9 +132,10 @@ internal sealed class DebateSummaryReader(
         var outcomes = new List<DebateSummaryOutcome>();
         var notes = new List<ReadingProblemNote>();
         var asked = 0;
-        foreach (var (item, rewrite) in queue)
+        foreach (var (item, rewrite, isNew) in queue)
         {
-            if (asked >= left)
+            var isOlder = rewrite is null && !isNew;
+            if (asked >= left || (isOlder && stenograms.Values.Count(s => s.Problem is not null) >= DebateSummaryRules.FailuresPerRun))
             {
                 break;
             }
@@ -142,7 +151,7 @@ internal sealed class DebateSummaryReader(
                 continue;
             }
 
-            var again = rewrite is null || !DebateSummaryRules.WasRewriteTried(last?.TriedAt);
+            var again = isNew || (isOlder ? last is null : !DebateSummaryRules.WasRewriteTried(last?.TriedAt));
 
             // The stenogram is published the next working day or so; until the open data links it, the item waits.
             if (StenogramParts.DocumentId(row.StenogramUrl ?? rewrite?.StenogramUrl) is not { } stenogramId)
@@ -163,8 +172,8 @@ internal sealed class DebateSummaryReader(
                 {
                     stenogram = await StenogramAsync(baseAddress, id, cancellationToken);
                     stenograms[id] = stenogram;
-                    // New debates come first, so a stenogram one of them needs is noted; one only older summaries need is not.
-                    if (rewrite is null && stenogram.Problem is { } failure)
+                    // New debates come first, so a stenogram one of them needs is noted; one only older ones need is not.
+                    if (isNew && stenogram.Problem is { } failure)
                     {
                         notes.Add(new ReadingProblemNote(AgendaDocumentReader.PortalAddress(id), day, ReadingProblems.FetchFailed, failure));
                     }
@@ -193,7 +202,7 @@ internal sealed class DebateSummaryReader(
             // A stenogram that could not be read may be the one that holds the item.
             if (part is null && problem is not null)
             {
-                if (rewrite is not null)
+                if (!isNew)
                 {
                     await AttemptAsync(db, row.ItemId, DebateAttemptOutcomes.Failed, askedProvider: false, again, now, cancellationToken);
                 }
@@ -217,7 +226,7 @@ internal sealed class DebateSummaryReader(
 
             if (part is null || part.Length > StenogramParts.MaxLength)
             {
-                if (rewrite is null)
+                if (isNew)
                 {
                     notes.Add(new ReadingProblemNote(portal, day, ReadingProblems.NoPart, item.BillNumber));
                 }
