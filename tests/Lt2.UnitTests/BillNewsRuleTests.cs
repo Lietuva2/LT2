@@ -1,6 +1,7 @@
 using Lt2.Api.Contracts.Me;
 using Lt2.Appeals.Domain;
 using Lt2.Notifications.Follows;
+using Lt2.SharedKernel;
 using Lt2.Web.Client.Appeals;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
@@ -87,10 +88,21 @@ public sealed class BillNewsRuleTests
     public void A_text_that_stood_on_the_screen_is_seen_until_it_is_changed()
     {
         var text = Guid.NewGuid();
-        var seen = new Lt2.SharedKernel.SeenTexts(new Dictionary<Guid, DateTimeOffset> { [NewsCodes.Text(text)] = LastVisit });
-        seen.Has(text, LastVisit.AddHours(-1)).ShouldBeTrue();
-        seen.Has(text, LastVisit.AddHours(1)).ShouldBeFalse();
-        seen.Has(Guid.NewGuid(), LastVisit.AddHours(-1)).ShouldBeFalse();
+        Guid? Edited(int hours) => SeenTexts.RevisionOf(text, LastVisit, LastVisit.AddHours(hours));
+        SeenTexts.RevisionOf(text, LastVisit, null).ShouldBeNull();
+        Edited(0).ShouldBeNull("made public as it was edited");
+        Edited(1).ShouldNotBe(Edited(2));
+
+        var seen = new SeenTexts(SeenTexts.CodesOf(text, null).ToHashSet());
+        seen.Has(text, null).ShouldBeTrue();
+        seen.Has(text, Edited(1)).ShouldBeFalse();
+        seen.Has(Guid.NewGuid(), null).ShouldBeFalse();
+
+        // The page with the first edit tells it after the second one: that is still new.
+        seen = new SeenTexts(SeenTexts.CodesOf(text, Edited(1)).ToHashSet());
+        seen.Has(text, Edited(1)).ShouldBeTrue();
+        seen.Has(text, Edited(2)).ShouldBeFalse();
+        SeenTexts.CodesOf(text, Edited(1)).ShouldContain(NewsCodes.Text(text), "the emails ask whether it was ever seen");
     }
 
     [Theory]

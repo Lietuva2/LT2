@@ -331,8 +331,8 @@ public sealed class CommentThreadTests : BunitContext
     }
 
     /// <summary>
-    /// Owner, 2026-11-19 ("doesn't work on phone nor desktop"): once the island runs, "Rodyti daugiau komentarų" reads the next 20
-    /// from the API, from where the shown ones end, adds them in place and gives the first one added the focus; the link is taken
+    /// Owner, 2026-11-19 ("doesn't work on phone nor desktop"): once the island runs, "Rodyti daugiau komentarų" reads the discussion with
+    /// 20 more from the API, shows them in place and gives the first one added the focus; the link is taken
     /// from enhanced navigation (which fetched the page while the island kept its own list) and points to the grown address.
     /// </summary>
     [Fact]
@@ -349,14 +349,14 @@ public sealed class CommentThreadTests : BunitContext
         thread.Find($"#comments-more-{Target:N}").GetAttribute("data-enhance-nav").ShouldBe("false");
 
         _comments.On("GetThreadAsync", ApiResult<CommentThreadResponse>.Ok(
-            new CommentThreadResponse("reason", Target, Bill, 45, true, true, Enumerable.Range(10, 21).Select(Comment).ToList(), null, "30")));
+            new CommentThreadResponse("reason", Target, Bill, 45, true, true, Enumerable.Range(1, 30).Select(Comment).ToList(), null, "30")));
         thread.Find($"#comments-more-{Target:N}").Click();
 
-        thread.WaitForAssertion(() => thread.FindAll($"#comments-{Target:N} > li").Count.ShouldBe(30, "the tenth came again and is not added twice"));
+        thread.WaitForAssertion(() => thread.FindAll($"#comments-{Target:N} > li").Count.ShouldBe(30));
         var asked = _comments.Arguments[_comments.Calls.LastIndexOf("GetThreadAsync")];
         asked[1].ShouldBe(Target);
-        asked[2].ShouldBe(20, "owner, 2026-11-19: a list of texts grows by 20");
-        asked[3].ShouldBe("10", "from where the shown ones end");
+        asked[2].ShouldBe(30, "owner, 2026-11-19: a list of texts grows by 20");
+        asked[3].ShouldBeNull("from the start: one restored or deleted meanwhile moves every place after it");
         thread.Find($"#{CommentLimits.ElementId(Comment(11).Id)}").GetAttribute("tabindex").ShouldBe("-1");
         JSInterop.Invocations.ShouldContain(i => i.Identifier.EndsWith("focus", StringComparison.Ordinal), "the first one added takes the focus");
         thread.Find($"#comments-shown-{Target:N}").TextContent.ShouldBe("Rodoma 30 iš 45");

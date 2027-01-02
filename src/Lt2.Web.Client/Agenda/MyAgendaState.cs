@@ -51,6 +51,12 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
     private Task<IReadOnlyList<MyAgendaRow>?>? _panel;
     private int _page;
 
+    /// <summary>
+    /// What the member's own presses made of following a bill, with the last request sent before the server confirmed it: it stands over every
+    /// answer to that request or an earlier one, so a read that fails after a press never turns the press back.
+    /// </summary>
+    private readonly Dictionary<string, (bool Following, int Sent)> _confirmed = new(StringComparer.OrdinalIgnoreCase);
+
     /// <summary>The member's own answer changed (a side taken, changed or withdrawn): read it again.</summary>
     public event Action? Changed;
 
@@ -121,6 +127,7 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
                 foreach (var number in numbers)
                 {
                     _asked[number] = read;
+                    Answered(number, sent);
                 }
 
                 Note(fresh, sent);
@@ -208,11 +215,13 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
     }
 
     /// <summary>
-    /// The member stopped or started again following a bill from the panel (design 8.11.2): the panel and the rows' marks are read
-    /// again, and every island told.
+    /// The server confirmed that the member follows a bill now, or no longer does (design 8.11.2): it stands until a later read says otherwise;
+    /// the panel and the rows' marks are read again, and every island told.
     /// </summary>
-    public async Task UnfollowedAsync()
+    public async Task FollowedAsync(string number, bool following)
     {
+        ForgetEarlierPage();
+        _confirmed[number] = (following, _sent);
         _panel = null;
         if (_asked.Count == 0)
         {
@@ -288,6 +297,7 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
 
         _page = page.Number;
         _asked.Clear();
+        _confirmed.Clear();
         _gathering = null;
         _latest = null;
         _panel = null;
@@ -333,9 +343,19 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
         if (answer is not null && gathered.Page == _page)
         {
             Note(answer, sent);
+            gathered.Numbers.ForEach(number => Answered(number, sent));
         }
 
         return answer;
+    }
+
+    /// <summary>A read sent after the member's press says how it is now: the press need not be remembered.</summary>
+    private void Answered(string number, int sent)
+    {
+        if (_confirmed.TryGetValue(number, out var own) && sent > own.Sent)
+        {
+            _confirmed.Remove(number);
+        }
     }
 
     /// <summary>Keeps the consent and the MP's own account from the newest request answered, whichever ends first.</summary>
@@ -361,9 +381,23 @@ public sealed class MyAgendaState(IMyBillsApi bills, IFollowsApi follows, MyAcco
 
             foreach (var number in numbers)
             {
-                if (answer.Bills.TryGetValue(number, out var bill))
+                // A later read may have been answered first, and stands.
+                var newest = _asked.GetValueOrDefault(number) is { IsCompletedSuccessfully: true, Result: { } later } ? later : answer;
+                if (newest.Bills.TryGetValue(number, out var bill))
                 {
                     own[number] = bill;
+                }
+            }
+        }
+
+        foreach (var number in numbers)
+        {
+            if (_confirmed.TryGetValue(number, out var press))
+            {
+                own[number] = (own.GetValueOrDefault(number) ?? new MyBillResponse(number, null, press.Following)) with { Following = press.Following };
+                if (!press.Following)
+                {
+                    own[number] = own[number] with { New = null };
                 }
             }
         }

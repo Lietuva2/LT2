@@ -273,6 +273,7 @@ the site and the first notification work (owner, 2026-12-27).
 14. Votes, planned days and proposals are seen in "Naujienos" alone; opening the bill's page leaves their marks. If no: opening it ends them.
 15. "Rodyti tik neskaitytas" stands over the news also when nothing is unread, and then says so. If no: only while something is marked.
 16. The open bills under one's own news are ten, and come only after the last of one's own ("Rodyti daugiau" first). If no: more, or always under the first ten.
+17. A text edited after it was seen is "Neskaityta" again in the news, as on the bill's page, and no email tells of it. If no: an edit changes nothing in either.
 
 **8.25 Public profiles.**
 - 8.25.1: "Apie mane" only with a public profile, one switch and one explanation (built so). Or: "Apie mane" shown in a

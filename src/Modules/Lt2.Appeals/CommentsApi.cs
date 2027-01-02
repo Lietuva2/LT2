@@ -31,6 +31,9 @@ public sealed record CommentAgreer(string? Name, string? ProfileId);
 /// <summary>A shown comment: who, when, the text, and who agreed (oldest agreement first).</summary>
 public sealed record CommentView(Guid Id, CommentAuthor Author, string Text, DateTimeOffset CreatedAt, IReadOnlyList<CommentAgreer> AgreedBy)
 {
+    /// <summary>The code of what it says now, once it was edited in public (design 8.35.4): a page tells by it which text stood on the screen.</summary>
+    public Guid? Revision { get; init; }
+
     /// <summary>The proposals it is about (design 8.33.7), those that can be shown.</summary>
     public IReadOnlyList<ProposalTitle> Proposals { get; init; } = [];
 

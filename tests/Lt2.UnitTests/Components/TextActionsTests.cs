@@ -264,7 +264,7 @@ public sealed class TextActionsTests : BunitContext
         _comments.On("GetMineAsync", MyComments(false));
         _comments.OnEach("GetThreadAsync",
             ApiResult<CommentThreadResponse>.Ok(new("reason", Argument, Bill, count, true, true, Enumerable.Range(1, 10).Select(Nth).ToList(), null, "10")),
-            ApiResult<CommentThreadResponse>.Ok(new("reason", Argument, Bill, count, true, true, Enumerable.Range(11, count - 10).Select(Nth).ToList())));
+            ApiResult<CommentThreadResponse>.Ok(new("reason", Argument, Bill, count, true, true, Enumerable.Range(1, count).Select(Nth).ToList())));
         var row = Render<TextActions>(p => p
             .Add(c => c.Place, Place).Add(c => c.Number, Bill).Add(c => c.Kind, "reason").Add(c => c.TargetId, Argument).Add(c => c.Count, count)
             .Add(c => c.MarkOn, Comment).Add(c => c.OnComment, true).Add(c => c.Own, new(false, false, null)));
@@ -462,6 +462,63 @@ public sealed class TextActionsTests : BunitContext
         hidden.WaitForAssertion(() => hidden.FindAll(".feed__gone").Count.ShouldBe(1));
         state.Tell(state.Ask(), null, Page(11, Enumerable.Range(1, 11)));
         hidden.WaitForAssertion(() => hidden.FindAll(".feed__gone").ShouldBeEmpty("restored meanwhile"));
+    }
+
+    /// <summary>
+    /// One discussion in two rows, 30 of 30 loaded in the first and 10 in the second, and an early comment restored: read again by the second
+    /// alone, it stands in both at once and nothing is left where no "Rodyti daugiau komentarų" reaches.
+    /// </summary>
+    [Fact]
+    public void A_comment_restored_among_the_first_stands_in_every_row_and_every_comment_is_reached_once()
+    {
+        static CommentResponse Nth(int n) => Said(Guid.Parse($"0193a1b2-0000-7000-8000-0000000004{n:D2}")) with { CreatedAt = DateTimeOffset.UnixEpoch.AddHours(n) };
+        static string[] Ids(IRenderedComponent<TextActions> row, string place) => row.FindAll("li.comment").Select(c => c.Id![$"{place}-comment-".Length..]).ToArray();
+        var now = Enumerable.Range(1, 31).Where(n => n != 4).ToList();
+        _comments.On("GetMineAsync", MyComments(false));
+        _comments.OnCall("GetThreadAsync", a =>
+        {
+            var from = a.Length > 3 && a[3] is string cursor ? int.Parse(cursor, System.Globalization.CultureInfo.InvariantCulture) : 0;
+            return ApiResult<CommentThreadResponse>.Ok(new("reason", Argument, Bill, now.Count, true, true, now.Skip(from).Take(Math.Max((int?)a[2] ?? 10, 10)).Select(Nth).ToList()));
+        });
+        var (whole, part) = (RowOf("row-a", null), RowOf("row-b", null));
+        foreach (var row in new[] { whole, part })
+        {
+            row.Find("details.discuss").TriggerEvent("ontoggle", new EventArgs());
+            row.WaitForAssertion(() => row.FindAll("li.comment").Count.ShouldBe(10));
+        }
+
+        whole.Find(".show-more__link").Click();
+        whole.WaitForAssertion(() => whole.FindAll("li.comment").Count.ShouldBe(30));
+        part.FindAll("li.comment").Count.ShouldBe(10);
+
+        // A moderator restored the fourth; the second row's own reading is the first to know.
+        now.Insert(3, 4);
+        var state = Services.GetRequiredService<CommentState>();
+        var ten = new CommentThreadResponse("reason", Argument, Bill, 31, true, true, now.Take(10).Select(Nth).ToList());
+        part.InvokeAsync(() => state.Tell(state.Ask(), null, ten));
+
+        var all = now.Select(n => Nth(n).Id.ToString("N")).ToArray();
+        whole.WaitForAssertion(() => Ids(whole, "row-a").ShouldBe(all));
+        whole.FindAll(".show-more__link").ShouldBeEmpty();
+        Ids(part, "row-b").ShouldBe(all[..10]);
+        part.Find(".show-more__link").Click();
+        part.WaitForAssertion(() => Ids(part, "row-b").ShouldBe(all[..30]));
+        part.Find(".show-more__link").Click();
+        part.WaitForAssertion(() => Ids(part, "row-b").ShouldBe(all));
+        part.FindAll(".show-more__link").ShouldBeEmpty();
+    }
+
+    /// <summary>One hidden early on by someone else goes from a row that shows more than was read; what comes later stays.</summary>
+    [Fact]
+    public void A_comment_gone_from_the_part_that_was_read_goes_from_a_longer_row()
+    {
+        static CommentResponse Nth(int n) => Said(Guid.Parse($"0193a1b2-0000-7000-8000-0000000005{n:D2}")) with { CreatedAt = DateTimeOffset.UnixEpoch.AddHours(n) };
+        static CommentThreadResponse Of(int count, IEnumerable<int> items) => new("reason", Argument, Bill, count, true, true, items.Select(Nth).ToList());
+        var longer = Of(14, Enumerable.Range(1, 14));
+        var read = new CommentsReread(Of(13, [1, 3, 4, 5]), new HashSet<Guid>(), FromStart: true).Over(longer);
+        read.Items.Select(c => c.Id).ShouldBe(Enumerable.Range(1, 14).Where(n => n != 2).Select(n => Nth(n).Id));
+        // Known without reading: what the other row does not show says nothing.
+        new CommentsReread(Of(14, [1, 3, 4, 5]), new HashSet<Guid>()).Over(longer).Items.Count.ShouldBe(14);
     }
 
     [Fact]

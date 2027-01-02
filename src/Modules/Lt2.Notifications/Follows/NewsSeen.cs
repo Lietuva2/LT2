@@ -44,7 +44,7 @@ internal static class NewsSeenRules
     /// <summary>As long as the news stand on the page (<see cref="FeedRules.Period"/>): they are seen after they happen, so none outlives its record.</summary>
     public static readonly TimeSpan Kept = FeedRules.Period;
 
-    /// <summary>The records one account may have; what comes beyond them is not kept, since nobody has that much news in the period.</summary>
+    /// <summary>The records one account may have; beyond them the oldest go, since nobody has that much news in the period.</summary>
     public const int MostKept = 5000;
 
     /// <summary>How long the links of one visit keep its marks; a page opened later from the same address is a new visit.</summary>
@@ -73,8 +73,11 @@ internal static class NewsSeenRules
 }
 
 /// <summary>Keeps what a member has seen in "Naujienos" (design 8.35.4).</summary>
-internal sealed class NewsSeenStore(IDbContextFactory<NotificationsDb> contexts, TimeProvider clock)
+internal sealed class NewsSeenStore(IDbContextFactory<NotificationsDb> contexts, IParticipants participants, TimeProvider clock)
 {
+    /// <summary>The key of one person's lock: what they have seen is written and erased one request at a time.</summary>
+    internal static string PersonLock(Guid userId) => "lt2.news.seen:" + userId.ToString("N");
+
     /// <summary>What the member has seen, and when.</summary>
     public async Task<IReadOnlyDictionary<Guid, DateTimeOffset>> OfMemberAsync(Guid userId, CancellationToken ct)
     {
@@ -82,16 +85,30 @@ internal sealed class NewsSeenStore(IDbContextFactory<NotificationsDb> contexts,
         return await db.NewsSeen.AsNoTracking().Where(s => s.UserId == userId).ToDictionaryAsync(s => s.Code, s => s.SeenAt, ct);
     }
 
-    /// <summary>A code already kept gets the later moment, for a text changed since it was first seen; the codes are not checked against the news, since only the person's own page reads them.</summary>
+    /// <summary>
+    /// A code already kept stays as it is, taking no room: a visit's marks ask when a thing was first seen, and a text edited since has a code of its own
+    /// (<see cref="SeenTexts"/>). What is told now always fits, the oldest of the others beyond the limit going. The codes are not checked against the news, since only the
+    /// person's own page reads them.
+    /// </summary>
     public async Task KeepAsync(Guid userId, IReadOnlyCollection<Guid> codes, CancellationToken ct)
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
-        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtextextended({0}, 0))", ["lt2.news.seen:" + userId.ToString("N")], ct);
-        var room = NewsSeenRules.MostKept - await db.NewsSeen.CountAsync(s => s.UserId == userId, ct);
+        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(hashtextextended({0}, 0))", [PersonLock(userId)], ct);
+
+        // Asked under the person's lock: an account being deleted holds it until it is gone.
+        if (await participants.FindAsync(userId, ct) is null)
+        {
+            return;
+        }
+
+        var told = codes.Distinct().ToArray();
         await db.Database.ExecuteSqlRawAsync(
-            "INSERT INTO notify.news_seen (user_id, code, seen_at) SELECT {0}, c, {1} FROM unnest({2}) AS c ON CONFLICT (user_id, code) DO UPDATE SET seen_at = greatest(notify.news_seen.seen_at, excluded.seen_at)",
-            [userId, clock.GetUtcNow(), codes.Distinct().Take(Math.Max(room, 0)).ToArray()], ct);
+            "INSERT INTO notify.news_seen (user_id, code, seen_at) SELECT {0}, c, {1} FROM unnest({2}) AS c ON CONFLICT (user_id, code) DO NOTHING",
+            [userId, clock.GetUtcNow(), told], ct);
+        await db.Database.ExecuteSqlRawAsync(
+            "DELETE FROM notify.news_seen WHERE user_id = {0} AND code IN (SELECT code FROM notify.news_seen WHERE user_id = {0} ORDER BY code = ANY({2}) DESC, seen_at DESC, code OFFSET {1})",
+            [userId, NewsSeenRules.MostKept, told], ct);
         await transaction.CommitAsync(ct);
     }
 }

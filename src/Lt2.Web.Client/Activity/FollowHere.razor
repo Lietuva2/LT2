@@ -56,7 +56,7 @@
         }
 
         _following = follow;
-        await State.UnfollowedAsync();
+        await State.FollowedAsync(Number, follow);
         if (follow)
         {
             await JS.OfferInstallAsync(Page, page);

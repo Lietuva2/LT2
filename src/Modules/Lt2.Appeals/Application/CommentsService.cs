@@ -805,12 +805,13 @@ internal sealed class CommentsService(
         return await UnderShownArgumentsAsync(db, comments, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<CommentedArgumentAt>> UnderArgumentsOfAsync(Guid author, DateTimeOffset since, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<CommentedArgumentAt>> UnderArgumentsOfAsync(Guid author, long? speaksFor, DateTimeOffset since, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var comments = await (from r in db.Reasons.AsNoTracking()
                               join c in db.Comments.AsNoTracking() on r.Id equals c.TargetId
                               where r.AuthorUserId == author && c.TargetKind == CommentKinds.Reason && c.Status == CommentStatuses.Published && c.CreatedAt >= since
+                                  && (c.SeimasPersonId == null || c.SeimasPersonId != speaksFor)
                               select new CommentUnder(c.Id, c.TargetId, c.AuthorUserId, c.CreatedAt))
             .ToListAsync(cancellationToken);
         return await UnderShownArgumentsAsync(db, comments, cancellationToken);
@@ -902,7 +903,7 @@ internal sealed class CommentsService(
                 c.SpeaksAs == CommentVoices.Person && c.AuthorUserId is { } a ? authors[c.Id] with { ProfileId = profiles.GetValueOrDefault(a)?.ProfileId } : authors[c.Id],
                 c.Text,
                 c.CreatedAt,
-                byComment[c.Id].Select(x => new CommentAgreer(names.GetValueOrDefault(x.UserId), profiles.GetValueOrDefault(x.UserId)?.ProfileId)).ToList()) { Proposals = mentioned.ProposalsOf(c), Mps = mentioned.MpsOf(c), Members = mentioned.MembersOf(c) });
+                byComment[c.Id].Select(x => new CommentAgreer(names.GetValueOrDefault(x.UserId), profiles.GetValueOrDefault(x.UserId)?.ProfileId)).ToList()) { Proposals = mentioned.ProposalsOf(c), Mps = mentioned.MpsOf(c), Members = mentioned.MembersOf(c), Revision = SeenTexts.RevisionOf(c.Id, c.CreatedAt, c.EditedAt) });
         var peopleOf = rows
             .SelectMany(c => (c.SpeaksAs == CommentVoices.Person && c.AuthorUserId is { } author ? [author] : Array.Empty<Guid>())
                 .Concat(byComment[c.Id].Select(x => x.UserId))

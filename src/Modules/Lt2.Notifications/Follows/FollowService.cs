@@ -449,6 +449,14 @@ internal sealed class FollowAccountData(IDbContextFactory<NotificationsDb> conte
             throw new ArgumentException("Erasing needs a PostgreSQL transaction.", nameof(transaction));
         }
 
+        // The lock first, in a statement of its own: what an open page is telling at this moment that the person has seen is then seen by the
+        // deletion, and what comes after finds no account (NewsSeenStore).
+        await using (var locked = new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtextextended(@key, 0))", connection, npgsql))
+        {
+            locked.Parameters.AddWithValue("key", NewsSeenStore.PersonLock(userId));
+            await locked.ExecuteNonQueryAsync(cancellationToken);
+        }
+
         // The stop link (design 8.24.1) goes with the account; it is not exported, being a key and not the person's data.
         foreach (var sql in new[]
                  {
