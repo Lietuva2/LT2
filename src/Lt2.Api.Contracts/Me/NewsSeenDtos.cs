@@ -21,9 +21,15 @@ public sealed class NewsSeenRequestValidator : AbstractValidator<NewsSeenRequest
     }
 }
 
-/// <summary>What the caller has seen of their own news (design 8.35.4); in the browser, plain HTTP.</summary>
+/// <summary>What the caller has seen of their own news (design 8.35.4) and which suggested bills are not for them (8.35.5); in the browser, plain HTTP.</summary>
 public interface IMyNewsApi
 {
     /// <summary>Sent while the page is read, only from the browser.</summary>
     Task<ApiResult> SeenAsync(NewsSeenRequest request, CancellationToken cancellationToken = default) => throw BrowserOnly.Write<IMyNewsApi>();
+
+    /// <summary><c>PUT /api/v1/me/similar-bills/{number}/hidden</c>: "Man neaktualu", the bill is not suggested to the caller again.</summary>
+    Task<ApiResult> HideSimilarAsync(string number, CancellationToken cancellationToken = default) => throw BrowserOnly.Write<IMyNewsApi>();
+
+    /// <summary><c>DELETE /api/v1/me/similar-bills/{number}/hidden</c>: takes it back.</summary>
+    Task<ApiResult> ShowSimilarAsync(string number, CancellationToken cancellationToken = default) => throw BrowserOnly.Write<IMyNewsApi>();
 }

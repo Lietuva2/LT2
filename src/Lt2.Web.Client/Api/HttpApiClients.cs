@@ -492,6 +492,12 @@ internal sealed class HttpMyNewsApi(ApiHttp http) : IMyNewsApi
 {
     public Task<ApiResult> SeenAsync(NewsSeenRequest request, CancellationToken cancellationToken = default) =>
         http.SendAsync(HttpMethod.Post, ApiRoutes.Me.NewsSeen, request, cancellationToken);
+
+    public Task<ApiResult> HideSimilarAsync(string number, CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Put, ApiRoutes.Me.SimilarHiddenOf(number), null, cancellationToken);
+
+    public Task<ApiResult> ShowSimilarAsync(string number, CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Delete, ApiRoutes.Me.SimilarHiddenOf(number), null, cancellationToken);
 }
 
 /// <summary>The browser's <see cref="IUsageApi"/> (design 8.27).</summary>

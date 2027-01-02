@@ -14,7 +14,7 @@ namespace Lt2.Notifications.Follows;
 internal sealed class NewsFeed(
     IDbContextFactory<NotificationsDb> contexts, BillEvents events, ActiveBills active, IBillCatalogue bills, IRecordClosureFeed closures,
     IBillProposals proposals, IProposalSupporters supporters, IMpDirectory mps, IMpLinks links,
-    IOrganisationDirectory organisations, IPublicProfiles profiles, IMemberTexts texts, ICommentFeed comments, IBillInitiators initiators, IMpTextFeed mpTexts, IMpTags tags, IMemberTags memberTags, ISimilarBills similarBills, IBillNews edits, NewsSeenStore seenNews,
+    IOrganisationDirectory organisations, IPublicProfiles profiles, IMemberTexts texts, ICommentFeed comments, IBillInitiators initiators, IMpTextFeed mpTexts, IMpTags tags, IMemberTags memberTags, ISimilarBills similarBills, IBillNews edits, NewsSeenStore seenNews, HiddenSuggestionStore hiddenSuggestions,
     TimeProvider clock) : INewsFeed
 {
     private static readonly StringComparer LithuanianOrder = StringComparer.Create(CultureInfo.GetCultureInfo("lt-LT"), false);
@@ -43,10 +43,12 @@ internal sealed class NewsFeed(
         var ordered = FeedRules.Ordered(FeedRules.Once(news), since, now).ToList();
         var onlyNew = read.OnlyNew && before.Count > 0;
         var (shown, more) = BillFeed.Of(onlyNew ? ordered.Where(IsNew) : ordered, n => n.BillNumber, read.Take);
-        // The bills like the person's own (design 8.35.5) and the active ones come after the last of their own, and never among the unread.
-        var own = reader.Numbers.Concat(shown.Select(b => b.BillNumber)).ToList();
-        var similar = more || onlyNew ? [] : await similarBills.ToAsync(reader.Numbers, own, FeedRules.SimilarShown, cancellationToken);
-        var others = more || onlyNew ? [] : FeedRules.NotOwn(await active.NewestAsync(cancellationToken), own.Concat(similar.Select(b => b.Number)), reader.Mp);
+        // The bills like the person's own (design 8.35.5) and the active ones come after the last of their own, and never among the unread;
+        // what the person marked "Man neaktualu" is in neither.
+        var suggests = !more && !onlyNew;
+        var left = suggests ? reader.Numbers.Concat(shown.Select(b => b.BillNumber)).Concat(await hiddenSuggestions.OfMemberAsync(userId, cancellationToken)).ToList() : [];
+        var similar = suggests ? await similarBills.ToAsync(reader.Numbers, left, FeedRules.SimilarShown, cancellationToken) : [];
+        var others = suggests ? FeedRules.NotOwn(await active.NewestAsync(cancellationToken), left.Concat(similar.Select(b => b.Number)), reader.Mp) : [];
         // What only the shown news need is read for all of them at once.
         var told = (await WithPeopleAsync(await WithProposalsAsync(shown.Concat(others).SelectMany(b => b.Items).ToList(), cancellationToken), reader.People, cancellationToken))
             .ToLookup(n => n.BillNumber, StringComparer.OrdinalIgnoreCase);
@@ -71,6 +73,10 @@ internal sealed class NewsFeed(
     public async Task<SeenTexts> SeenTextsAsync(Guid userId, CancellationToken cancellationToken) => new((await seenNews.OfMemberAsync(userId, cancellationToken)).Keys.ToHashSet());
 
     public Task SeenAsync(Guid userId, IReadOnlyCollection<Guid> codes, CancellationToken cancellationToken) => seenNews.KeepAsync(userId, codes, cancellationToken);
+
+    public Task<Result<Unit>> HideSimilarAsync(Guid userId, string billNumber, CancellationToken cancellationToken) => hiddenSuggestions.HideAsync(userId, billNumber, cancellationToken);
+
+    public Task<Result<Unit>> ShowSimilarAsync(Guid userId, string billNumber, CancellationToken cancellationToken) => hiddenSuggestions.ShowAsync(userId, billNumber, cancellationToken);
 
     /// <summary>Whom the news are for: what they follow, and the MP they speak for with what that MP made.</summary>
     private sealed record Reader(Guid UserId, ILookup<string, string> Follows, long? Mp, HashSet<string> Initiated, List<(Guid ProposalId, string BillNumber)> Made)

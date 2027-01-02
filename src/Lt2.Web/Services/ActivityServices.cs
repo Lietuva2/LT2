@@ -49,8 +49,8 @@ public sealed record NewsView(IReadOnlyList<BillEntry<NewsEntry>> Bills, bool Mo
     public IReadOnlyList<BillEntry<NewsEntry>> Active { get; init; } = [];
 }
 
-/// <summary>Why a bill stands under "Panašūs projektai" (design 8.35.5): the bill of the person's it is like, and the tags both have.</summary>
-public sealed record SimilarEntry(string LikeNumber, string LikeTitle, IReadOnlyList<string> Tags);
+/// <summary>Why a bill stands under "Panašūs projektai" (design 8.35.5): the bill of the person's it is like, and the tags both have; and the bill itself, for "Man neaktualu".</summary>
+public sealed record SimilarEntry(string Number, string Title, string LikeNumber, string LikeTitle, IReadOnlyList<string> Tags);
 
 /// <summary>One thing the person did as "Veikla" shows it (design 8.35.2).</summary>
 /// <param name="ProposalTitle">The supported proposal's title, when it has one.</param>
@@ -108,7 +108,7 @@ internal sealed class ActivityReads(
         {
             Marks = page.Marks, OnlyNew = page.OnlyNew, Visit = page.Visit, Active = Entries(page.Active, "active"),
             Similar = page.Similar
-                .Select(b => rows.Entry(new BillFeedEntry<SimilarBill>(b.Number, [b], false), [new SimilarEntry(b.LikeNumber, rows.Title(b.LikeNumber), b.Tags)], Side(b.Number)))
+                .Select(b => rows.Entry(new BillFeedEntry<SimilarBill>(b.Number, [b], false), [new SimilarEntry(b.Number, rows.Title(b.Number), b.LikeNumber, rows.Title(b.LikeNumber), b.Tags)], Side(b.Number)))
                 .ToList(),
         };
     }
@@ -171,5 +171,5 @@ internal sealed class ActivityReads(
     }
 }
 
-/// <summary>Server-side <see cref="Lt2.Api.Contracts.Me.IMyNewsApi"/>: its one operation is a write, which only the browser makes.</summary>
+/// <summary>Server-side <see cref="Lt2.Api.Contracts.Me.IMyNewsApi"/>: all its operations are writes, which only the browser makes.</summary>
 internal sealed class ServerMyNewsApi : Lt2.Api.Contracts.Me.IMyNewsApi;

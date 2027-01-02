@@ -739,6 +739,27 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                     b.ToTable("follow", "notify");
                 });
 
+            modelBuilder.Entity("Lt2.Notifications.Follows.HiddenSuggestion", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("BillNumber")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("bill_number");
+
+                    b.Property<DateTimeOffset>("HiddenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("hidden_at");
+
+                    b.HasKey("UserId", "BillNumber")
+                        .HasName("pk_hidden_suggestion");
+
+                    b.ToTable("hidden_suggestion", "notify");
+                });
+
             modelBuilder.Entity("Lt2.Notifications.Follows.MemberMailToken", b =>
                 {
                     b.Property<Guid>("UserId")

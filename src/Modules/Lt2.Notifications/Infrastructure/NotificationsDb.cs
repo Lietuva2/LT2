@@ -53,6 +53,8 @@ internal sealed class NotificationsDb(DbContextOptions<NotificationsDb> options)
     /// <summary>The members' stop links, by their hash (design 8.24.1).</summary>
     public DbSet<Lt2.Notifications.Follows.NewsSeen> NewsSeen => Set<Lt2.Notifications.Follows.NewsSeen>();
 
+    public DbSet<Lt2.Notifications.Follows.HiddenSuggestion> HiddenSuggestions => Set<Lt2.Notifications.Follows.HiddenSuggestion>();
+
     public DbSet<Lt2.Notifications.Follows.MemberMailToken> MemberMailTokens => Set<Lt2.Notifications.Follows.MemberMailToken>();
 
     /// <summary>The daily and weekly emails made, one row per period (design 8.24): never two for one day or one week.</summary>
@@ -250,6 +252,12 @@ internal sealed class NotificationsDb(DbContextOptions<NotificationsDb> options)
             b.ToTable("news_seen");
             b.HasKey(x => new { x.UserId, x.Code });
             b.HasIndex(x => x.SeenAt);
+        });
+        modelBuilder.Entity<Lt2.Notifications.Follows.HiddenSuggestion>(b =>
+        {
+            b.ToTable("hidden_suggestion");
+            b.HasKey(x => new { x.UserId, x.BillNumber });
+            b.Property(x => x.BillNumber).HasMaxLength(40);
         });
         modelBuilder.Entity<Rhythm.RhythmPassMade>(b =>
         {

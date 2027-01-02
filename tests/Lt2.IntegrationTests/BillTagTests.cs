@@ -374,6 +374,60 @@ public sealed partial class BillTagTests(DatabaseFixture database) : ApiTest(dat
         (await PageAsync(member, "/veikla")).ShouldNotContain("similar-feed", Case.Sensitive, "both are followed, and the third is not like them");
     }
 
+    /// <summary>Design 8.35.5: "Man neaktualu" is the member's own, holds until they take it back or follow the bill, and goes with the account.</summary>
+    [Fact]
+    public async Task A_suggestion_that_is_not_for_the_member_is_not_made_to_them_again()
+    {
+        using var staff = await StaffMembers.SharedAsync(Server, Database, "moderator");
+        await DescribeAsync(staff.Browser, First, Second, Third);
+        (Server.Assistant.Tags[First], Server.Assistant.Tags[Second], Server.Assistant.Tags[Third]) = ("šeima, vaikai", "šeima, vaikai", "šeima, vaikai");
+        (await RunAsync()).Tagged.ShouldBe(3);
+        var (member, email) = await Server.MemberAsync();
+        using var _m = member;
+        var (other, _) = await Server.MemberAsync();
+        using var _o = other;
+        await member.FollowBillAsync(First);
+        await other.FollowBillAsync(First);
+
+        async Task<List<string>> SuggestedAsync(TestBrowser to) => Ids().Matches(await PageAsync(to, "/veikla")).Select(m => m.Groups[1].Value).ToList();
+        async Task<HttpStatusCode> MarkAsync(HttpMethod method, TestBrowser by, string bill)
+        {
+            using var marked = await by.SendAsync(method, ApiRoutes.Me.SimilarHiddenOf(bill));
+            return marked.StatusCode;
+        }
+
+        (await SuggestedAsync(member)).ShouldBe([Second, Third], ignoreOrder: true);
+        (await PageAsync(member, "/veikla")).ShouldContain($"id=\"hide-{Second}\"");
+
+        (await MarkAsync(HttpMethod.Put, member, Second.ToLowerInvariant())).ShouldBe(HttpStatusCode.NoContent);
+        (await MarkAsync(HttpMethod.Put, member, Second)).ShouldBe(HttpStatusCode.NoContent, "a second press changes nothing");
+        (await SuggestedAsync(member)).ShouldBe([Third]);
+        (await SuggestedAsync(other)).ShouldBe([Second, Third], ignoreOrder: true, "another member's are as they were");
+        (await PageAsync(member, "/seimas/" + First)).ShouldContain($"id=\"similar-{Second}\"", customMessage: "the bill's page is the same for everyone");
+        (await member.Client.GetStringAsync(ApiRoutes.Me.Export, TestContext.Current.CancellationToken)).ShouldContain("hiddenSuggestions");
+
+        (await MarkAsync(HttpMethod.Delete, member, Second)).ShouldBe(HttpStatusCode.NoContent);
+        (await SuggestedAsync(member)).ShouldBe([Second, Third], ignoreOrder: true, "taken back");
+
+        // Followed after all, and no longer: suggested as before.
+        (await MarkAsync(HttpMethod.Put, member, Second)).ShouldBe(HttpStatusCode.NoContent);
+        await member.FollowBillAsync(Second);
+        (await MarkAsync(HttpMethod.Delete, member, First)).ShouldBe(HttpStatusCode.NoContent, "there is nothing to take back");
+        (await member.SendAsync(HttpMethod.Delete, Lt2.Api.Contracts.Follows.FollowRoutes.BillOf(Second))).Dispose();
+        (await SuggestedAsync(member)).ShouldBe([Second, Third], ignoreOrder: true);
+
+        (await MarkAsync(HttpMethod.Put, member, "XVP-9999")).ShouldBe(HttpStatusCode.NotFound);
+        using var visitor = Server.NewBrowser();
+        (await MarkAsync(HttpMethod.Put, visitor, Second)).ShouldBe(HttpStatusCode.Unauthorized);
+
+        (await MarkAsync(HttpMethod.Put, member, Third)).ShouldBe(HttpStatusCode.NoContent);
+        var user = await Database.UserIdAsync(email);
+        Task<long> KeptAsync() => Database.ScalarAsync<long>("SELECT count(*) FROM notify.hidden_suggestion WHERE user_id = @u", ("u", user));
+        (await KeptAsync()).ShouldBe(1);
+        (await member.SendAsync(HttpMethod.Delete, ApiRoutes.Me.Root)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        (await KeptAsync()).ShouldBe(0);
+    }
+
     [GeneratedRegex("name=\"__RequestVerificationToken\" value=\"([^\"]+)\"")]
     private static partial Regex Token();
 

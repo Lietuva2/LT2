@@ -160,6 +160,7 @@ internal static class ApiEndpoints
         PhoneNoticesEndpoints.Map(api);
         MyBillsEndpoint.Map(api);
         NewsSeenEndpoint.Map(api);
+        SimilarHiddenEndpoints.Map(api);
         Analytics.GetAnalyticsEndpoint.Map(api);
         Analytics.GetMyAgreementEndpoint.Map(api);
 

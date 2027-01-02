@@ -55,7 +55,10 @@
                 <p class="small">@T["Similar.Lead"]</p>
             </div>
             <ActivityFeed Id="similar-feed" Prefix="similar" Words="news" Bills="@(AllSimilar ? view.Similar : view.Similar.Take(First).ToList())" Follow="true" LabelledBy="similar-title">
-                <li class="small" @key="context.LikeNumber">@T["Similar.To"] <a href="/seimas/@Uri.EscapeDataString(context.LikeNumber)">@context.LikeTitle</a> <span class="hashtags"><BillTags Tags="context.Tags" Quiet="true" /></span></li>
+                <li class="small why" @key="context.Number">
+                    <span>@T["Similar.To"] <a href="/seimas/@Uri.EscapeDataString(context.LikeNumber)">@context.LikeTitle</a> <span class="hashtags"><BillTags Tags="context.Tags" Quiet="true" /></span></span>
+                    <Lt2.Web.Client.Activity.NotForMe Number="@context.Number" Title="@context.Title" @rendermode="Islands.Mode" />
+                </li>
             </ActivityFeed>
             <Lt2.Web.Client.Components.ShowMore Id="similar-more" Controls="similar-feed"
                                                 Href="@(!AllSimilar && view.Similar.Count > First ? FormattableString.Invariant($"{AccountScreens.Activity}?rodyti={Take}&panasus=visi&nuo={Visit(view)}") : null)" />
