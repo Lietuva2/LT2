@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Runtime.ExceptionServices;
 using System.Security.Cryptography;
@@ -298,10 +299,11 @@ internal sealed class ParliamentImporter(
         db.ChangeTracker.Clear();
 
         // The committees' sittings and the agendas of those ahead (design 8.32.1, 8.32.2): at most hourly, after the votes and
-        // before the TAIS projects; a forced run of the sittings reads them too. Then each committee day they decide.
+        // before the TAIS projects; a forced run of the sittings reads them too. Then each committee day they decide. An unchanged
+        // list is applied again too: the sittings on it pass with the days.
         await ImportAsync(
             SeimasRequest.CommitteeSittings(), ImportParts.Sittings, s => ImportSchedule.IsCommitteesDue(now, s.FetchedAt),
-            body => ApplyCommitteeSittings(termId, body, ct), ct);
+            body => ApplyCommitteeSittings(termId, body, ct), ct, applyUnchanged: true);
         var todayStart = VilniusTime.StartOf(today);
         var horizon = VilniusTime.StartOf(today.AddDays(AgendaEntryRules.DaysAhead + 1));
         var ahead = await db.CommitteeSittings.AsNoTracking()
@@ -319,6 +321,42 @@ internal sealed class ParliamentImporter(
         // The day's TAIS projects, after the sittings: last, so its failure leaves everything above applied. At most hourly,
         // and no manual job forces it (none of the parts names it, design 7.2).
         await ImportAsync(SeimasRequest.Projects(), ImportParts.None, s => ImportSchedule.IsProjectsDue(now, s.FetchedAt), body => ApplyProjects(body, ct), ct);
+        await ImportPastCommitteeAgendasAsync(ct);
+    }
+
+    /// <summary>
+    /// Design 8.32.2, "The bills a committee has had": the agendas of the sittings that are over, each read once after its day, the latest first and at
+    /// most <see cref="CommitteeSittingRules.PastPerRun"/> a run, so that the whole term is read within a day or two of the first run; and those an older
+    /// parser read, again from what is stored. Last of all, and an outage here fails nothing: the next run goes on from where this one stopped.
+    /// </summary>
+    private async Task ImportPastCommitteeAgendasAsync(CancellationToken ct)
+    {
+        var agendas = SeimasServices.CommitteeAgenda + "?";
+        var older = (await db.FetchStates.AsNoTracking().Where(s => s.ParserVersion != ParserVersion && s.Request.StartsWith(agendas)).Select(s => s.Request).ToListAsync(ct))
+            .Select(r => long.Parse(r[(r.LastIndexOf('=') + 1)..], CultureInfo.InvariantCulture)).ToList();
+        var due = (await db.PastCommitteeSittings.AsNoTracking().Where(s => s.ReadAt == null || older.Contains(s.SeimasId)).Select(s => new { s.SeimasId, s.StartsAt }).Distinct()
+                .OrderByDescending(s => s.StartsAt).ThenByDescending(s => s.SeimasId).Take(CommitteeSittingRules.PastPerRun).ToListAsync(ct))
+            .DistinctBy(s => s.SeimasId).ToList();
+        var failures = 0;
+        foreach (var sitting in due)
+        {
+            var dayEnd = VilniusTime.StartOf(VilniusTime.DateOf(sitting.StartsAt).AddDays(1));
+            try
+            {
+                await ImportEachAsync(
+                    SeimasRequest.CommitteeAgenda(sitting.SeimasId), ImportParts.None, s => s.FetchedAt < dayEnd,
+                    body => ApplyPastCommitteeAgenda(sitting.SeimasId, body, ct), ct, applyUnchanged: true);
+            }
+            catch (SeimasUnavailableException ex)
+            {
+                // One agenda the service never gives must not stop those after it; a service that is down is not asked a hundred times.
+                logger.LogWarning("Parliament import {RunId}: the agenda of the past committee sitting {Sitting} could not be read ({Reason}); tried again at the next run", _run.Id, sitting.SeimasId, ex.Message);
+                if (++failures == CommitteeSittingRules.PastFailures)
+                {
+                    return;
+                }
+            }
+        }
     }
 
     /// <summary>
@@ -540,7 +578,7 @@ internal sealed class ParliamentImporter(
 
     private int CountDataChanges() => db.ChangeTracker.Entries()
         .Count(e => e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted
-            && e.Entity is not (FetchState or RawDocument or ImportRun or ImportChange));
+            && e.Entity is not (FetchState or RawDocument or ImportRun or ImportChange or PastCommitteeSitting));
 
     /// <summary>Design 7.2, "What each run brought": what the change being saved brought, saved with it.</summary>
     private void Note(IEnumerable<ImportChangeNote> notes)
@@ -1332,6 +1370,8 @@ internal sealed class ParliamentImporter(
             }
         }
 
+        await KeepPastSittingsAsync(termId, body, bySeimasId, committeeNames, VilniusTime.StartOf(VilniusTime.DateOf(now)), ct);
+
         var rows = await db.CommitteeSittings.Where(r => r.StartsAt >= since).ToListAsync(ct);
         var byKey = rows.ToDictionary(r => (r.SeimasId, r.BodyId));
         foreach (var ((sittingId, bodyId), (sitting, match)) in listed)
@@ -1357,6 +1397,67 @@ internal sealed class ParliamentImporter(
         foreach (var row in rows.Where(r => r.StartsAt >= now && r.GoneAt is null && !listed.ContainsKey((r.SeimasId, r.BodyId))))
         {
             row.GoneAt = now;
+        }
+    }
+
+    /// <summary>Notes the term's committee sittings of the days before today that are not noted yet, to read their agendas (<see cref="ImportPastCommitteeAgendasAsync"/>).</summary>
+    private async Task KeepPastSittingsAsync(
+        int termId, byte[] body, Dictionary<long, Guid> bySeimasId, List<CommitteeName> names, DateTimeOffset before, CancellationToken ct)
+    {
+        var known = (await db.PastCommitteeSittings.AsNoTracking().Select(s => new { s.SeimasId, s.BodyId }).ToListAsync(ct)).Select(s => (s.SeimasId, s.BodyId)).ToHashSet();
+        foreach (var sitting in SeimasParsers.CommitteeSittings(body).Where(s => s.TermId == termId && s.StartsAt < before))
+        {
+            var unit = bySeimasId.TryGetValue(sitting.UnitId, out var id) ? id : (Guid?)null;
+            foreach (var committee in CommitteeSittingRules.Match(sitting.Title, unit, names) is { Cancelled: false } match ? match.Committees : [])
+            {
+                if (known.Add((sitting.Id, committee)))
+                {
+                    db.PastCommitteeSittings.Add(new PastCommitteeSitting { SeimasId = sitting.Id, BodyId = committee, StartsAt = sitting.StartsAt });
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// The bills a sitting that is over had on its agenda (design 8.32.2): each of its committees has had them, as the main one where the agenda says so and the
+    /// sitting was that committee's alone. A bill no later agenda, entry or conclusion gave a main committee gets this one.
+    /// </summary>
+    private async Task ApplyPastCommitteeAgenda(long sittingId, byte[] body, CancellationToken ct)
+    {
+        var agenda = SeimasParsers.CommitteeAgenda(body);
+        if (agenda.SittingId is { } said && said != sittingId)
+        {
+            throw new SeimasFormatException($"The agenda is for sitting {agenda.SittingId}, not {sittingId}.");
+        }
+
+        var sittings = await db.PastCommitteeSittings.Where(s => s.SeimasId == sittingId).ToListAsync(ct);
+        var listed = CommitteeAgendaRules.Bills(agenda.Items);
+        var numbers = listed.Keys.ToList();
+        var bills = await db.Bills.Where(b => numbers.Contains(b.Number)).ToListAsync(ct);
+        var ids = bills.Select(b => b.Id).ToList();
+        var had = await db.BillCommittees.Where(c => ids.Contains(c.BillId)).ToDictionaryAsync(c => (c.BillId, c.BodyId), ct);
+        foreach (var sitting in sittings)
+        {
+            sitting.ReadAt = clock.GetUtcNow();
+            foreach (var bill in bills)
+            {
+                var main = listed[bill.Number] && sittings.Count == 1;
+                if (!had.TryGetValue((bill.Id, sitting.BodyId), out var row))
+                {
+                    row = new BillCommittee { BillId = bill.Id, BodyId = sitting.BodyId, Main = main, SittingAt = sitting.StartsAt };
+                    db.BillCommittees.Add(row);
+                }
+                else
+                {
+                    row.Main |= main;
+                    row.SittingAt = row.SittingAt < sitting.StartsAt ? sitting.StartsAt : row.SittingAt;
+                }
+
+                if (main)
+                {
+                    bill.LeadCommitteeId ??= sitting.BodyId;
+                }
+            }
         }
     }
 

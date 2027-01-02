@@ -68,6 +68,18 @@ internal sealed class BillRecord
     /// <summary>When the provider was last asked about the bill: counts towards <c>Ai:BroadInterestPerDay</c> and the next try.</summary>
     public DateTimeOffset? BroadInterestTriedAt { get; set; }
 
+    /// <summary>What the bill is about (design 8.13.5), from the broad subject to the narrow one, as <see cref="TagRules.Normalise"/> keeps them; empty while it has none.</summary>
+    public List<string> Tags { get; set; } = [];
+
+    /// <summary>Who gave them: one of <see cref="TagGivers"/>; null while nobody has. The AI never tags after a moderator.</summary>
+    public string? TagsBy { get; set; }
+
+    /// <summary>When the provider was last asked for the bill's tags: counts towards <c>Ai:TagsPerDay</c> and the next try.</summary>
+    public DateTimeOffset? TagsTriedAt { get; set; }
+
+    /// <summary>The numbers of the other bills its e-seimas page lists beside it (its package), as read for its tags: of one package one bill is suggested.</summary>
+    public List<string> RelatedBills { get; set; } = [];
+
     /// <summary>See <see cref="BillRecordStatuses"/>.</summary>
     public string Status { get; set; } = BillRecordStatuses.Open;
 
@@ -607,4 +619,18 @@ internal sealed class ConfirmedSupport
     public Guid RecordId { get; set; }
 
     public int Supporters { get; set; }
+}
+
+/// <summary>
+/// A tag a moderator renamed, merged into another or removed everywhere (design 8.13.5), so that the AI naming it again gives what it became.
+/// </summary>
+internal sealed class TagRename
+{
+    /// <summary>The old tag's <see cref="TagRules.Key"/>.</summary>
+    public string FromKey { get; set; } = "";
+
+    /// <summary>The tag it became; null when it was removed.</summary>
+    public string? To { get; set; }
+
+    public DateTimeOffset RenamedAt { get; set; }
 }

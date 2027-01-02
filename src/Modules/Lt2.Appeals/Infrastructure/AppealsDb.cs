@@ -60,6 +60,8 @@ internal sealed class AppealsDb(DbContextOptions<AppealsDb> options) : DbContext
 
     public DbSet<MpResponse> MpResponses => Set<MpResponse>();
 
+    public DbSet<TagRename> TagRenames => Set<TagRename>();
+
     public DbSet<Comment> Comments => Set<Comment>();
 
     public DbSet<CommentAgreement> CommentAgreements => Set<CommentAgreement>();
@@ -83,6 +85,9 @@ internal sealed class AppealsDb(DbContextOptions<AppealsDb> options) : DbContext
             e.Property(a => a.ExplanatoryNoteUrl).HasMaxLength(RecordRules.DescriptionUrlMaxLength);
             e.Property(a => a.BroadInterestReason).HasMaxLength(1000);
             e.Property(a => a.BroadInterestBy).HasMaxLength(20);
+            e.Property(a => a.TagsBy).HasMaxLength(20);
+            e.Property(a => a.Tags).HasDefaultValueSql("'{}'");
+            e.Property(a => a.RelatedBills).HasDefaultValueSql("'{}'");
             e.Property(a => a.Status).HasMaxLength(20);
             e.Property(a => a.Sending).HasMaxLength(20);
             e.Property(a => a.ThresholdSetBy).HasMaxLength(20);
@@ -99,6 +104,14 @@ internal sealed class AppealsDb(DbContextOptions<AppealsDb> options) : DbContext
                 t.HasCheckConstraint("ck_bill_record_threshold_positive", "threshold > 0");
                 t.HasCheckConstraint("ck_bill_record_status", "status IN ('open', 'closed', 'rejected')");
             });
+        });
+
+        modelBuilder.Entity<TagRename>(e =>
+        {
+            e.ToTable("tag_rename");
+            e.HasKey(r => r.FromKey);
+            e.Property(r => r.FromKey).HasMaxLength(TagRules.MaxLength);
+            e.Property(r => r.To).HasColumnName("to_tag").HasMaxLength(TagRules.MaxLength);
         });
 
         // The search copy of the bill catalogue (design 8.12.5): the folded texts are written with the row, the two search columns

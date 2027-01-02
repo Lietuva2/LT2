@@ -68,7 +68,7 @@ public sealed partial class NavigationTests(DatabaseFixture database) : ApiTest(
     private static readonly (string, string)[] ModerationLinks =
     [
         ("/moderavimas", "Laukia peržiūros"), ("/moderavimas/suvestines", "Suvestinės"), ("/moderavimas/atsiliepimai", "Atsiliepimai"),
-        ("/moderavimas/darbotvarke", "Seimo darbotvarkė"), ("/moderavimas/komitetai", "Komitetai"), ("/moderavimas/ispejimai", "Įspėjimai"),
+        ("/moderavimas/zymos", "Žymos"), ("/moderavimas/darbotvarke", "Seimo darbotvarkė"), ("/moderavimas/komitetai", "Komitetai"), ("/moderavimas/ispejimai", "Įspėjimai"),
     ];
 
     private static readonly (string, string)[] AdministrationLinks =

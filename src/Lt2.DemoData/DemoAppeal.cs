@@ -87,7 +87,7 @@ public static class DemoAppeal
 
         // The invented AI summary links to the bill's own e-seimas address from the (invented) parliament data.
         var address = await ParliamentFacts.AddressAsync(modules, AiBill, cancellationToken);
-        var summary = await InventedRecord.SeedAiDescriptionAsync(modules, AiBill, AiDescription, AiPlainTitle, address, now.AddDays(-2), cancellationToken);
+        var summary = await InventedRecord.SeedAiDescriptionAsync(modules, AiBill, AiDescription, AiPlainTitle, address, ["savivaldybės", "rinkliavos"], now.AddDays(-2), cancellationToken);
 
         // Design 8.14.14: invented organisations with statements on the bill, so "Organizacijų pozicijos" can be seen. Their
         // representatives are invented accounts of their own, with no side on any bill.
@@ -310,6 +310,7 @@ public static class DemoAppeal
         return (members, new InventedRecordSpec(Bill, Description, opened, positions, reasons)
         {
             BroadInterestReason = "Keistųsi mokestis, kurį moka dauguma dirbančių gyventojų.",
+            Tags = ["mokesčiai", "gyventojų_pajamų_mokestis"],
         });
     }
 

@@ -14,7 +14,7 @@ namespace Lt2.Notifications.Follows;
 internal sealed class NewsFeed(
     IDbContextFactory<NotificationsDb> contexts, BillEvents events, ActiveBills active, IBillCatalogue bills, IRecordClosureFeed closures,
     IBillProposals proposals, IProposalSupporters supporters, IMpDirectory mps, IMpLinks links,
-    IOrganisationDirectory organisations, IPublicProfiles profiles, IMemberTexts texts, ICommentFeed comments, IBillInitiators initiators, IMpTextFeed mpTexts, IMpTags tags, IMemberTags memberTags, IBillNews edits, NewsSeenStore seenNews,
+    IOrganisationDirectory organisations, IPublicProfiles profiles, IMemberTexts texts, ICommentFeed comments, IBillInitiators initiators, IMpTextFeed mpTexts, IMpTags tags, IMemberTags memberTags, ISimilarBills similarBills, IBillNews edits, NewsSeenStore seenNews,
     TimeProvider clock) : INewsFeed
 {
     private static readonly StringComparer LithuanianOrder = StringComparer.Create(CultureInfo.GetCultureInfo("lt-LT"), false);
@@ -43,8 +43,10 @@ internal sealed class NewsFeed(
         var ordered = FeedRules.Ordered(FeedRules.Once(news), since, now).ToList();
         var onlyNew = read.OnlyNew && before.Count > 0;
         var (shown, more) = BillFeed.Of(onlyNew ? ordered.Where(IsNew) : ordered, n => n.BillNumber, read.Take);
-        // The active bills come after the last of the person's own, and never among the unread.
-        var others = more || onlyNew ? [] : FeedRules.NotOwn(await active.NewestAsync(cancellationToken), reader.Numbers.Concat(shown.Select(b => b.BillNumber)), reader.Mp);
+        // The bills like the person's own (design 8.35.5) and the active ones come after the last of their own, and never among the unread.
+        var own = reader.Numbers.Concat(shown.Select(b => b.BillNumber)).ToList();
+        var similar = more || onlyNew ? [] : await similarBills.ToAsync(reader.Numbers, own, FeedRules.SimilarShown, cancellationToken);
+        var others = more || onlyNew ? [] : FeedRules.NotOwn(await active.NewestAsync(cancellationToken), own.Concat(similar.Select(b => b.Number)), reader.Mp);
         // What only the shown news need is read for all of them at once.
         var told = (await WithPeopleAsync(await WithProposalsAsync(shown.Concat(others).SelectMany(b => b.Items).ToList(), cancellationToken), reader.People, cancellationToken))
             .ToLookup(n => n.BillNumber, StringComparer.OrdinalIgnoreCase);
@@ -53,7 +55,7 @@ internal sealed class NewsFeed(
         return new NewsPage(shown.Select(b => b with { Items = told[b.BillNumber].Select(Marked).ToList() }).ToList(), more, reader.FollowsAnything)
         {
             OfMp = reader.Mp is not null, Initiated = reader.Initiated, Marks = before.Count > 0, OnlyNew = onlyNew, Visit = visit,
-            Active = others.Select(b => b with { Items = told[b.BillNumber].ToList() }).ToList(),
+            Similar = similar, Active = others.Select(b => b with { Items = told[b.BillNumber].ToList() }).ToList(),
         };
     }
 
@@ -258,6 +260,9 @@ internal static class FeedRules
         return news.Where(n => !IsText(n) || told[n.Target].Kind == n.Kind)
             .Select(n => IsText(n) && told[n.Target].Proposals is { } named ? n with { Proposals = named } : n);
     }
+
+    /// <summary>How many bills like the person's own stand under their news (design 8.35.5).</summary>
+    public const int SimilarShown = 5;
 
     /// <summary>How many active bills stand under the person's own news.</summary>
     public const int ActiveShown = 10;

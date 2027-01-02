@@ -51,6 +51,36 @@ internal sealed class CommitteeSitting
     public DateTimeOffset? GoneAt { get; set; }
 }
 
+/// <summary>
+/// A committee's sitting that is over, for the bills its agenda had (design 8.32.2): the open data keeps the whole term's, and each is read once after its
+/// day. Only what the reading needs; the sittings the site shows are <see cref="CommitteeSitting"/>.
+/// </summary>
+internal sealed class PastCommitteeSitting
+{
+    public long SeimasId { get; set; }
+
+    public Guid BodyId { get; set; }
+
+    public DateTimeOffset StartsAt { get; set; }
+
+    /// <summary>When its agenda was read after the sitting; null until then.</summary>
+    public DateTimeOffset? ReadAt { get; set; }
+}
+
+/// <summary>A committee that had the bill on a sitting's agenda (design 8.32.2), as its main committee or beside it.</summary>
+internal sealed class BillCommittee
+{
+    public Guid BillId { get; set; }
+
+    public Guid BodyId { get; set; }
+
+    /// <summary>The agenda of its latest sitting with the bill says it is the main one.</summary>
+    public bool Main { get; set; }
+
+    /// <summary>The start of that sitting.</summary>
+    public DateTimeOffset SittingAt { get; set; }
+}
+
 /// <summary>A bill on a committee's day as its main committee, entered by staff or read from its agenda (design 8.32.2).</summary>
 internal sealed class CommitteeItem
 {
@@ -149,6 +179,12 @@ internal static class CommitteeSittingRules
 {
     private const string Nominative = "komitetas";
     private const string Genitive = "komiteto";
+
+    /// <summary>The most agendas of sittings that are over one run reads.</summary>
+    public const int PastPerRun = 100;
+
+    /// <summary>After so many of them that could not be read, a run asks for no more.</summary>
+    public const int PastFailures = 3;
 
     /// <summary>
     /// The committees whose sitting a listed one is: its title holds "posėd" (posėdis, posėdžio), and it is the sitting of the
@@ -318,6 +354,13 @@ internal static class CommitteeAgendaRules
 
         return bill.Number + " | " + Clean(item.Stage ?? "").ToLowerInvariant() + " | " + title;
     }
+
+    /// <summary>The Seimas bills among the items, by number without the revision, each with whether the committee is its main one.</summary>
+    public static IReadOnlyDictionary<string, bool> Bills(IEnumerable<ParsedCommitteeAgendaItem> items) =>
+        items.Select(i => (Bill: i.Number is null ? null : BillNumbers.Whole(i.Number), i.Main))
+            .Where(i => i.Bill is not null)
+            .GroupBy(i => i.Bill!.Value.Number, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Any(i => i.Main), StringComparer.Ordinal);
 
     /// <summary>
     /// What a committee's day enters, from that committee's sittings that day; null when the agendas do not decide it yet, so the

@@ -165,6 +165,27 @@ internal static class ClaudeInterestMapping
 }
 
 /// <summary>
+/// The request for the tags of bills (design 8.13.5), as pure functions: the system prompt is <c>bill-tags.prompt.md</c>, the
+/// user message the tags in use and the bills, each in a numbered element. A closing tag inside a text is broken so it cannot
+/// end its element.
+/// </summary>
+internal static class ClaudeTagsMapping
+{
+    public static string SystemPrompt() => ClaudeDraftMapping.WithoutComment(AiPrompts.BillTags).Trim();
+
+    public static string UserMessage(BillTagsSource source) =>
+        "<tags_in_use>" + (source.InUse.Count == 0 ? "none yet" : string.Join(", ", source.InUse)) + "</tags_in_use>\n\n" + string.Join(
+            "\n\n",
+            source.Bills.Select((b, i) =>
+                $"<bill index=\"{(i + 1).ToString(CultureInfo.InvariantCulture)}\">\nOfficial title: {Safe(b.BillTitle)}\n"
+                + (b.PlainTitle is { } plain ? $"Short title: {Safe(plain)}\n" : "")
+                + (b.Keywords is { } words ? $"Authors' keywords: {Safe(words)}\n" : "")
+                + $"Description:\n{Safe(b.Description)}\n</bill>"));
+
+    private static string Safe(string text) => text.Replace("</bill", "< /bill", StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>
 /// The request for a debate's summaries (design 8.29.4), as pure functions: the system prompt is
 /// <c>debate-summary.prompt.md</c> with the item's title and stage filled in; the user message lists the speakers by number
 /// and holds the stenogram's part whole. A closing tag inside the text is broken so it cannot end its element.
@@ -235,6 +256,15 @@ internal sealed class ClaudeAiAssistant(
         return AskAsync(
             model => ClaudeDraftMapping.Request(ClaudeInterestMapping.SystemPrompt(), ClaudeInterestMapping.UserMessage(request), model),
             "AI judgement of bills' broad interest",
+            cancellationToken);
+    }
+
+    public Task<Result<string>> TagBillsAsync(BillTagsSource request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return AskAsync(
+            model => ClaudeDraftMapping.Request(ClaudeTagsMapping.SystemPrompt(), ClaudeTagsMapping.UserMessage(request), model),
+            "AI tags of bills",
             cancellationToken);
     }
 

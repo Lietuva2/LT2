@@ -95,7 +95,10 @@ public sealed record NewsPage(IReadOnlyList<BillFeedEntry<NewsItem>> Bills, bool
     /// <summary>When the visit began, for the page's links (<see cref="NewsRead.Visit"/>).</summary>
     public DateTimeOffset Visit { get; init; }
 
-    /// <summary>Open bills that are not the person's in any way, for after the last of <see cref="Bills"/>; neither seen nor unseen.</summary>
+    /// <summary>Open bills like the ones whose news the person gets (design 8.35.5), for after the last of <see cref="Bills"/>; kept nowhere.</summary>
+    public IReadOnlyList<SimilarBill> Similar { get; init; } = [];
+
+    /// <summary>Open bills that are not the person's in any way, nor in <see cref="Similar"/>, for after the last of <see cref="Bills"/>; neither seen nor unseen.</summary>
     public IReadOnlyList<BillFeedEntry<NewsItem>> Active { get; init; } = [];
 }
 

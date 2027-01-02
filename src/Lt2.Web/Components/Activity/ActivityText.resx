@@ -32,6 +32,9 @@
   <data name="News.OnlyNew" xml:space="preserve"><value>Rodyti tik neskaitytas</value></data>
   <data name="News.None.New" xml:space="preserve"><value>Neskaitytų naujienų nėra.</value></data>
   <data name="News.None.Mp" xml:space="preserve"><value>Per paskutines 30 dienų dėl jūsų inicijuotų projektų, jūsų pasiūlymų ir to, ką sekate, nieko neįvyko.</value></data>
+  <data name="Similar.Title" xml:space="preserve"><value>Panašūs projektai</value></data>
+  <data name="Similar.Lead" xml:space="preserve"><value>Parinkti pagal žymas projektų, kurių naujienas matote. Paspaudę „Sekti“, matysite ir jų naujienas.</value></data>
+  <data name="Similar.To" xml:space="preserve"><value>Panašus į projektą</value></data>
   <data name="Active.Title" xml:space="preserve"><value>Svarstomi projektai, kurių nesekate</value></data>
   <data name="Active.Lead" xml:space="preserve"><value>Kas vyksta dėl kitų projektų, pirmiausia aktualių. Paspaudę „Sekti“, jų naujienas matysite tarp savųjų.</value></data>
   <data name="Active.All" xml:space="preserve"><value>Visi svarstomi projektai →</value></data>

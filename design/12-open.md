@@ -274,6 +274,8 @@ the site and the first notification work (owner, 2026-12-27).
 15. "Rodyti tik neskaitytas" stands over the news also when nothing is unread, and then says so. If no: only while something is marked.
 16. The open bills under one's own news are ten, and come only after the last of one's own ("Rodyti daugiau" first). If no: more, or always under the first ten.
 17. A text edited after it was seen is "Neskaityta" again in the news, as on the bill's page, and no email tells of it. If no: an edit changes nothing in either.
+18. "Panašūs projektai" are five at most, from a likeness of 0.45 up, one of a package, and stand over the other open bills (8.35.5). If no: another number, a looser or stricter limit, or under them.
+19. A suggestion says which followed bill it is like and by which tag. If no: the bill alone.
 
 **8.25 Public profiles.**
 - 8.25.1: "Apie mane" only with a public profile, one switch and one explanation (built so). Or: "Apie mane" shown in a
@@ -384,6 +386,7 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.13.4: "Aktualūs": the filter and its hint (`AppealText` `List.BroadInterest*`), the switch over the lists (`Interest.Switch*`, `Interest.Mine*`, `Interest.All`, `Interest.ToAll*`), the agenda's days (`PageText` `Agenda.BillsOf.*`, `Agenda.DayFilteredNone`, `Agenda.CommitteesFilteredNone`), the bill page's tag (`Interest.*`), the
   methodology (`Method.Interest*`), the moderators' two actions (`AppealUi` `Mod.*interest`), the setting's help, the privacy
   notice's `Privacy.Others.2`, and the reasons the AI writes.
+- 8.13.5, 8.35.5: tags and similar bills: "Kaip parenkamos žymos", the moderators' page "Žymos" (`AppealText` `Tags.*`, `AppealUi` `Mod.Tags`, `PageText` `Nav.Tags`), the refusals (`ProblemText` `tag.*`), the search's "Pavadinimas, numeris ar #žyma", the methodology (`Method.Tags*`), "Panašūs projektai" on the bill's page and in "Veikla" with the sentence under it and "Panašus į projektą" (`ActivityText` `Similar.*`), the setting's help, the privacy notice's words on them (`LegalText` `Privacy.Data.Fact6`), and the tags the AI gives.
 - 8.13.1: "Trumpas pavadinimas", its hint, "Oficialus pavadinimas: …", "Oficialus" alone on a phone, the readable-title rules in both prompts, and the
   methodology's sentence on what the summaries carry (`Method.Descriptions.NotSent`).
 - 7.2: how a bill ended: the vote page's line "Seimo duomenyse prie šio balsavimo parašyta „Sprendimas nepriimtas“, tačiau

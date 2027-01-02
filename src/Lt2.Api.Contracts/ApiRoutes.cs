@@ -307,9 +307,14 @@ public static class AppealRoutes
     /// <summary>Public: only the record's description, for the link previews (design 8.13.1).</summary>
     public const string Description = Record + "/description";
 
+    /// <summary>Design 8.13.5: the open bills like this one.</summary>
+    public const string Similar = ApiRoutes.Prefix + "/bills/{number}/similar";
+
     public static string HistoryOf(string number) => RecordOf(number) + "/history";
 
     public static string DescriptionOf(string number) => RecordOf(number) + "/description";
+
+    public static string SimilarOf(string number) => ApiRoutes.Prefix + "/bills/" + Uri.EscapeDataString(number) + "/similar";
 
     /// <summary>Design 8.12.3: a moderator's state of a bill, its record for an action, and its description; the AI draft (8.11.4).</summary>
     public const string ModerationBill = ApiRoutes.Prefix + "/moderation/bills/{number}";

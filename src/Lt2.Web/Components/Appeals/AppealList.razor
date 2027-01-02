@@ -127,12 +127,22 @@
         {
             <TimelineItem @key="item.Bill.Number" Item="AsRow(item)" End="item.End" Member="member">
                 <Tags>
-                    @if (item.Planned is { } plan)
+                    @if (item.Tags.Count > 0)
                     {
-                        <span class="tag">@T.Format("Planned", F.T["Month." + plan.Date.Month], plan.Date.Day)</span>
+                        @* One line with the number (owner, 2027-01-02): js/lt2-tags.js shows the "…" where they do not all fit. *@
+                        <span class="hashtags hashtags--line small" id="tags-@item.Bill.Number"><span class="hashtags__words"><BillTags Tags="item.Tags" Quiet="true" /></span><button type="button" class="hashtags__more" aria-label="@T.Format("Tags.More", item.Bill.Number)" hidden>…</button></span>
                     }
                 </Tags>
                 <Details>
+                    @* Owner, 2027-01-02: no planned day among the tags; a list ordered or filtered by it says it under the title. *@
+                    @if ((Planned || Sort == "data") && item.Planned is { } plan)
+                    {
+                        <span class="small num" id="planned-@item.Bill.Number">@T.Format("Planned", F.T["Month." + plan.Date.Month], plan.Date.Day)</span>
+                    }
+                    @if (InCommittee && item.Committee is { } committee)
+                    {
+                        <span class="small num" id="committee-plan-@item.Bill.Number">@P.Format("Agenda.InCommittee", F.T["Month." + committee.Day.Month], committee.Day.Day)</span>
+                    }
                     @if (Sort == "naujausia" && item.LastActivityAt is { } last)
                     {
                         @* Owner, 2026-11-17: in this order each row says when the bill last saw activity. *@
@@ -148,7 +158,6 @@
         item.Bill.Number, item.Bill.Title, item.Planned?.Stage, item.Planned?.SetByModerator ?? false, item.Planned?.SourceUrl,
         new AgendaRecordResponse(item.Id, item.Status, item.Counts, item.Threshold) { Arguments = item.Arguments }, item.Bill.PlainTitle)
     {
-        Committee = item.Committee,
         LatestSeimas = item.Seimas,
         BroadInterest = item.BroadInterest,
     };

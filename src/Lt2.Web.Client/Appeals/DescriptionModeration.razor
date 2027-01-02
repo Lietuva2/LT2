@@ -13,5 +13,10 @@
         <ModerationActions Part="ModerationPart.Description" Id="state.Id" Number="@state.Number" Kind="@ReportTargets.Record" Status="@state.Status"
                            Description="@state.Description" CurrentPlainTitle="@state.PlainTitle" DescriptionSource="@state.DescriptionSource" DescriptionUrl="@state.DescriptionUrl" ESeimasUrl="@ESeimasUrl"
                            HasOpenItems="@(state.HasOpenItems && state.DescriptionReports.Count > 0)" BroadInterest="@(state.BroadInterest is not null)" IdPrefix="description-" OnDone="ActedAsync" />
+        @if (!string.IsNullOrEmpty(state.Description))
+        {
+            @* Design 8.13.5: the tags have a screen of their own, server-rendered. *@
+            <p class="small"><a href="@Lt2.Api.Contracts.Appeals.TagStaffPage.OfBill(state.Number)" id="moderate-tags">@L["Mod.Tags"]</a></p>
+        }
     </div>
 }

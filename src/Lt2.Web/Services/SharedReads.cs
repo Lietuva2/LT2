@@ -50,6 +50,7 @@ internal sealed class SharedReads(IOptions<SharedReadsOptions> options) : IDispo
         [typeof(IProposalsApi)] = Names(nameof(IProposalsApi.GetProposalsAsync)),
         [typeof(IAppealsApi)] = Names(
             nameof(IAppealsApi.GetRulesAsync), nameof(IAppealsApi.GetAppealsAsync), nameof(IAppealsApi.GetRecordAsync), nameof(IAppealsApi.GetRecordDescriptionAsync),
+            nameof(IAppealsApi.GetSimilarAsync),
             nameof(IAppealsApi.GetReasonsAsync), nameof(IAppealsApi.GetReasonAsync), nameof(IAppealsApi.GetHistoryAsync)),
         [typeof(ICommentsApi)] = Names(nameof(ICommentsApi.GetThreadAsync), nameof(ICommentsApi.GetThreadsAsync), nameof(ICommentsApi.GetPlaceAsync)),
         [typeof(IOrganisationsApi)] = Names(

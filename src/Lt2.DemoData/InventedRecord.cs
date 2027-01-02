@@ -26,6 +26,9 @@ public sealed record InventedRecordSpec(
 {
     /// <summary>The reason of an invented AI mark "Aktualus" (design 8.13.4); null for a bill not judged.</summary>
     public string? BroadInterestReason { get; init; }
+
+    /// <summary>The invented AI tags (design 8.13.5); none for a bill not tagged.</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
 }
 
 /// <summary>What the demonstration seeding found or did.</summary>
@@ -57,7 +60,7 @@ public static class InventedRecord
     /// history without a person, with the official text's address and the day, and the readable title in the search copy.
     /// </summary>
     public static async Task<InventedRecordOutcome> SeedAiDescriptionAsync(
-        DemoModules modules, string billNumber, string text, string plainTitle, string? address, DateTimeOffset at, CancellationToken cancellationToken)
+        DemoModules modules, string billNumber, string text, string plainTitle, string? address, IReadOnlyList<string> tags, DateTimeOffset at, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(modules);
         using var moment = modules.At(at);
@@ -90,6 +93,7 @@ public static class InventedRecord
         record.DescriptionSource = DescriptionSources.Ai;
         record.DescriptionUrl = address is not null && RecordRules.CheckDescriptionUrl(address) is null ? RecordRules.NormaliseDescriptionUrl(address) : null;
         record.DescriptionAt = at;
+        (record.Tags, record.TagsBy) = ([.. tags], TagGivers.Ai);
         record.ChangedAt = at;
         await BillCards.WriteAsync(db, DemoModules.Get<IBillCatalogue>(scope), billNumber, plainTitle, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
@@ -130,6 +134,8 @@ public static class InventedRecord
             BroadInterest = spec.BroadInterestReason is null ? null : true,
             BroadInterestReason = spec.BroadInterestReason,
             BroadInterestBy = spec.BroadInterestReason is null ? null : InterestJudges.Ai,
+            Tags = [.. spec.Tags],
+            TagsBy = spec.Tags.Count == 0 ? null : TagGivers.Ai,
             Status = BillRecordStatuses.Open,
             OpenedAt = spec.OpenedAt,
             PublishedAt = published,

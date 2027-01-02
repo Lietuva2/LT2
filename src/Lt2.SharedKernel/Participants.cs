@@ -212,6 +212,28 @@ public interface IOpenBills
     Task<IReadOnlyList<OpenBill>> AmongAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
 }
 
+/// <summary>An open bill like one a member follows (design 8.35.5): which one it is like, and the tag both have that says the most.</summary>
+public sealed record SimilarBill(string Number, string LikeNumber, string Tag);
+
+/// <summary>The bills like the ones a member follows, for under their news (design 8.35.5). Implemented by the Appeals module; it keeps nothing of what it is asked.</summary>
+public interface ISimilarBills
+{
+    /// <summary>Up to <paramref name="take"/> bills "Projektai" offers as open that are like the <paramref name="followed"/> ones, without these and the <paramref name="except"/> ones.</summary>
+    Task<IReadOnlyList<SimilarBill>> ToAsync(IReadOnlyCollection<string> followed, IReadOnlyCollection<string> except, int take, CancellationToken cancellationToken);
+}
+
+/// <summary>The committees known to have had a bill (design 8.32.2).</summary>
+/// <param name="Main">The main one's slug; null while it is not known.</param>
+/// <param name="All">Every one's slug, the main one included.</param>
+public sealed record BillCommittees(string? Main, IReadOnlySet<string> All);
+
+/// <summary>Which committees have had the bills, by the open data's agendas of their sittings (design 8.32.2). Implemented by the Parliament module.</summary>
+public interface IBillCommittees
+{
+    /// <summary>The given bills' committees by bill number; a bill no committee is known of is missing.</summary>
+    Task<IReadOnlyDictionary<string, BillCommittees>> OfAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
+}
+
 /// <summary>Looks up bills by number. Implemented by the Parliament module.</summary>
 public interface IBillCatalogue
 {

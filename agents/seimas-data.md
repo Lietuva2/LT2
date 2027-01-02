@@ -95,7 +95,7 @@ Read before touching the Parliament module's client or import. The design is [07
   the bill goes on. The status lags the vote by hours to days, and an old revision's page says
   only "Senas variantas", so `bill.e_seimas_url` must be the debated revision (the agenda's link is).
 - Committee sittings (design 8.32.1) come from `p2b.ad_seimo_kk_posedziai` (the term's committee and commission
-  sittings, about two weeks ahead, each with its `posėdžio_id` under its committee's `padalinio_id`, which is the body's
+  sittings, the whole term and about two weeks ahead, each with its `posėdžio_id` under its committee's `padalinio_id`, which is the body's
   `seimas_id`), read at most hourly: a sitting whose title holds "posėdis" is the sitting of the committee it is listed
   under and of every committee its title names in the genitive (`CommitteeSittingRules`; closed, remote, extraordinary
   and called off from the title), upserted into `parliament.committee_sitting` by sitting and committee; an upcoming one
@@ -107,6 +107,9 @@ Read before touching the Parliament module's client or import. The design is [07
   `KlausimoKuratoriai`) are never read. `posėdžio_id` is also the lrs.lt agenda page's `p_event_id`. Staff can still
   enter a day on `/moderavimas/komitetai` (the browser agent `.claude/skills/seimas-committee-agenda`, which also enters
   conclusions the server could not read). No service gives a committee's per-member vote.
+  The list of sittings holds the whole term, and `ad_seimo_kk_pos_darb` still answers for a past one (checked 2027-01-01 over 1,804 sittings): that is where `bill_committee` comes
+  from. No dataset names a bill's ministry; "Parengė:" on its e-seimas page does, for a Government bill only.
+- An explanatory note names its authors' keywords in 9 of 10 bills ("Reikšminiai žodžiai …", `AuthorKeywords`); "Eurovoc terminai" on the e-seimas page is empty ("Nėra").
 - The service is slow at times and drops connections: retry, and never let an outage take the site down.
 - Confirm any field you have not seen in a live response before relying on it.
 - A vote's `kind` and `stage` are the classification in force: `VoteClassification.Effective` of the rules'

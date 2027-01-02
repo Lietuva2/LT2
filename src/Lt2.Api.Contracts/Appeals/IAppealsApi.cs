@@ -46,6 +46,9 @@ public interface IAppealsApi
     /// </summary>
     Task<ApiResult<RecordDescriptionResponse>> GetRecordDescriptionAsync(string number, CancellationToken cancellationToken = default);
 
+    /// <summary>Public: up to five open bills like this one by their tags (design 8.13.5), the most alike first; empty for a bill without tags.</summary>
+    Task<ApiResult<IReadOnlyList<SimilarBillResponse>>> GetSimilarAsync(string number, CancellationToken cancellationToken = default);
+
     /// <summary>
     /// Public: one page of a side's published arguments (design 8.12.1, owner 2026-11-19), <paramref name="limit"/> of them
     /// (<see cref="ReasonLimits"/>) from <paramref name="cursor"/> on, in the page's order.

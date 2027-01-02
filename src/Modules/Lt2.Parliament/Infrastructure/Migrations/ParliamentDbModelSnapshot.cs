@@ -236,6 +236,33 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                     b.ToTable("bill", "parliament");
                 });
 
+            modelBuilder.Entity("Lt2.Parliament.Domain.BillCommittee", b =>
+                {
+                    b.Property<Guid>("BillId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bill_id");
+
+                    b.Property<Guid>("BodyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("body_id");
+
+                    b.Property<bool>("Main")
+                        .HasColumnType("boolean")
+                        .HasColumnName("main");
+
+                    b.Property<DateTimeOffset>("SittingAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sitting_at");
+
+                    b.HasKey("BillId", "BodyId")
+                        .HasName("pk_bill_committee");
+
+                    b.HasIndex("BodyId")
+                        .HasDatabaseName("ix_bill_committee_body_id");
+
+                    b.ToTable("bill_committee", "parliament");
+                });
+
             modelBuilder.Entity("Lt2.Parliament.Domain.BillInitiator", b =>
                 {
                     b.Property<Guid>("BillId")
@@ -1313,6 +1340,37 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                     b.ToTable("mp_stat", "parliament");
                 });
 
+            modelBuilder.Entity("Lt2.Parliament.Domain.PastCommitteeSitting", b =>
+                {
+                    b.Property<long>("SeimasId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("seimas_id");
+
+                    b.Property<Guid>("BodyId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("body_id");
+
+                    b.Property<DateTimeOffset?>("ReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("read_at");
+
+                    b.Property<DateTimeOffset>("StartsAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("starts_at");
+
+                    b.HasKey("SeimasId", "BodyId")
+                        .HasName("pk_past_committee_sitting");
+
+                    b.HasIndex("BodyId")
+                        .HasDatabaseName("ix_past_committee_sitting_body_id");
+
+                    b.HasIndex("StartsAt")
+                        .HasDatabaseName("ix_past_committee_sitting_starts_at")
+                        .HasFilter("read_at IS NULL");
+
+                    b.ToTable("past_committee_sitting", "parliament");
+                });
+
             modelBuilder.Entity("Lt2.Parliament.Domain.Person", b =>
                 {
                     b.Property<Guid>("Id")
@@ -2012,6 +2070,23 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasConstraintName("fk_bill_body_lead_committee_id");
                 });
 
+            modelBuilder.Entity("Lt2.Parliament.Domain.BillCommittee", b =>
+                {
+                    b.HasOne("Lt2.Parliament.Domain.Bill", null)
+                        .WithMany()
+                        .HasForeignKey("BillId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_bill_committee_bill_bill_id");
+
+                    b.HasOne("Lt2.Parliament.Domain.Body", null)
+                        .WithMany()
+                        .HasForeignKey("BodyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_bill_committee_body_body_id");
+                });
+
             modelBuilder.Entity("Lt2.Parliament.Domain.BillInitiator", b =>
                 {
                     b.HasOne("Lt2.Parliament.Domain.Bill", null)
@@ -2251,6 +2326,16 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_mp_stat_term_term_id");
+                });
+
+            modelBuilder.Entity("Lt2.Parliament.Domain.PastCommitteeSitting", b =>
+                {
+                    b.HasOne("Lt2.Parliament.Domain.Body", null)
+                        .WithMany()
+                        .HasForeignKey("BodyId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_past_committee_sitting_body_body_id");
                 });
 
             modelBuilder.Entity("Lt2.Parliament.Domain.ProposalAttempt", b =>

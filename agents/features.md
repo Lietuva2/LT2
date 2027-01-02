@@ -1159,6 +1159,15 @@ The line of what the approval changed, on the agenda page and the front page (de
   `#broad-interest` under `#description-source` (`BillRecordResponse.BroadInterest`). The bill page's actions `interest` and `uninterest`
   (`PUT …/broad-interest`, `ModerationService.SetBroadInterestAsync`) are offered only where the host passes `BroadInterest`, not in
   the queue. Tests: `BroadInterestRuleTests`, `ModerationActionsTests` (unit), `BroadInterestTests` (integration).
+- **Tags and similar bills (design 8.13.5, 8.35.5, owner 2027-01-01).** `DescriptionSummaryJob` calls `ITagRun` (`Application/TagRun`) after the mark "Aktualus": described records with
+  `bill_record.tags_by` null, twenty a request through `IAiAssistant.TagBillsAsync` (`Ai/bill-tags.prompt.md`), at most `Ai:TagsPerDay` a Vilnius day, counted by `tags_tried_at`.
+  `IBillTextSource.ReadNoteAsync` gives the explanatory note (`AuthorKeywords` finds the authors' keywords in it) and the bill's "Susijęs projektas" list (`related_bills`, a package).
+  `TagRules` holds a tag's form, its key (folded) and the answer's reading. `BillTags` is the module's one reading of them, the "#" search (called by `BillCards.SearchAsync`) and
+  `ITagModeration`, under `AdvisoryLocks.TagsAsync`; renames in `appeals.tag_rename`. The page `Components/Appeals/TagsStaff.razor` (`/moderavimas/zymos`, `#bill-tags-form`, `#tag-rename-form`, `#tag-remove-form`) is forms alone over
+  `Services/TagStaff.cs`, no endpoint (an exception in `ModuleBoundaryTests`). `Components/Appeals/BillTags.razor` shows tags as links (`#bill-tags` on the bill's page; `Quiet`, as words, `#tags-{number}` at the end of the number's line on the rows of `/projektai`, from `BillListItemResponse.Tags`; `.hashtags--line` keeps them to one line and `js/lt2-tags.js` shows "…" where some do not fit).
+  The likeness is the pure `SimilarBillRules`; `Application/SimilarBills` (port `ISimilarBills`) keeps the tagged bills a minute (a test removes `SimilarBills.CacheKey`) with the committees from Parliament's
+  `IBillCommittees`. The bill's page: `AppealsReads.SimilarAsync`, `GET /bills/{number}/similar`, `#similar-bills`. The feed: `NewsPage.Similar`, `#similar-feed`.
+  Tests: `TagRuleTests`, `SimilarBillRuleTests` (unit), `BillTagTests`, `DescriptionSummaryTests` (integration).
 - **"Prašau aprašymo" (design 8.13.2, owner 2026-11-27).** The island `Appeals/DescriptionAsk.razor` under
   `#no-description` on `BillPage` (`#description-ask`: the toggle `#description-ask-toggle` with `aria-pressed`, or for a
   visitor the sign-in link `#description-ask-sign-in`; `#description-asks` "Aprašymo paprašė: n"; the hint
@@ -1895,6 +1904,9 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   created; the committee becomes the bill's `lead_committee_id`; audited `committee-agenda.entered`,
   `committee-conclusion.entered`) and `ICommitteeReads` (days, a bill's committee, conclusions, `InCommitteeAsync`).
   `Infrastructure/CommitteeAgenda.cs` implements the SharedKernel port `ICommitteeAgenda`.
+- The bills a committee has had (8.32.2, owner 2027-01-01): `KeepPastSittingsAsync` notes the term's earlier sittings in `past_committee_sitting`, `ImportPastCommitteeAgendasAsync` reads their agendas
+  (last of the import's committee part; `CommitteeSittingRules.PastPerRun`, `PastFailures`) into `bill_committee` and fills an empty `lead_committee_id`; an older parser's are applied again from storage.
+  Read through `IBillCommittees` (`Infrastructure/BillCommitteeReads`).
 - Agendas read by the server (8.32.2, owner 2026-12-21): `ParliamentImporter` reads `p2b.ad_seimo_kk_posedziai`
   (`ApplyCommitteeSittings`), then each sitting ahead's `p2b.ad_seimo_kk_pos_darb` (`ApplyCommitteeAgenda`: item count, lines,
   planned end on `committee_sitting`), then `ApplyCommitteeDaysAsync` → `CommitteeWork.SaveReadAsync` (no staff, saves only a

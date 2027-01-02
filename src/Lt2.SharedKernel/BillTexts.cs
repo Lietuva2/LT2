@@ -86,12 +86,21 @@ public interface IBillTextSource
     Task<BillReading> ReadAsync(string billNumber, CancellationToken cancellationToken);
 
     /// <summary>
+    /// The bill's explanatory note alone, for the keywords its authors gave (design 8.13.5), and the other bills its page lists beside it. Null
+    /// when the page could not be read now; a page without a note gives an answer without one. Not looked up by its number when it has no address.
+    /// </summary>
+    Task<BillNote?> ReadNoteAsync(string billNumber, CancellationToken cancellationToken) => Task.FromResult<BillNote?>(null);
+
+    /// <summary>
     /// The comparison version of the bill's version at <paramref name="address"/> (<see cref="BillReading.Address"/>), so that it is never
     /// put beside another version's documents, with what it takes out and puts in marked; null when it has none or it could not be read now.
     /// Read only when the assistant found the documents of <see cref="ReadAsync"/> not enough.
     /// </summary>
     Task<BillDocument?> ReadComparisonAsync(string billNumber, string? address, CancellationToken cancellationToken);
 }
+
+/// <summary>A bill's explanatory note (null when none is listed or it could not be read) and the numbers of the bills its page lists beside it, its package.</summary>
+public sealed record BillNote(string? Text, IReadOnlyList<string> Related);
 
 /// <summary>
 /// The Seimas's newest text on a bill, whole, for checking its description (design 8.13.3): the text itself, the number it is

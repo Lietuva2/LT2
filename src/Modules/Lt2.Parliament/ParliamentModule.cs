@@ -34,6 +34,7 @@ public static class ParliamentModule
         services.AddScoped<IBillInitiators, BillInitiatorReads>();
         services.AddScoped<IPlannedAgenda, PlannedAgenda>();
         services.AddScoped<ICommitteeAgenda, CommitteeAgenda>();
+        services.AddScoped<IBillCommittees, BillCommitteeReads>();
         services.AddScoped<IBillCheckpoints, BillCheckpointReads>();
         services.AddScoped<IMpDirectory, MpDirectory>();
 

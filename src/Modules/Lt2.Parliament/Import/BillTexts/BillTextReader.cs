@@ -90,6 +90,46 @@ internal sealed class BillTextReader(
         return new BillReading(portal, documents);
     }
 
+    public async Task<BillNote?> ReadNoteAsync(string billNumber, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(billNumber);
+        if (options.Value.BaseAddress is not { } baseAddress)
+        {
+            return null;
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        if ((await AddressedAsync(db, billNumber, cancellationToken)).Id is not { } id)
+        {
+            return new BillNote(null, []);
+        }
+
+        using var client = http.CreateClient(AgendaDocumentReader.HttpClientName);
+        var (related, relatedProblem) = await RelatedAsync(client, baseAddress, id, cancellationToken);
+        if (relatedProblem is not null)
+        {
+            await NoteAsync(db, billNumber, [new ReadingProblemNote(PortalAddress(id), null, ReadingProblems.NoRelated, relatedProblem)], cancellationToken);
+            return null;
+        }
+
+        // The bills of its package are listed by their documents; the site knows them by the same address as this one.
+        var addresses = related.Where(d => d.Category == "TAP").Select(d => d.Id).Distinct(StringComparer.Ordinal).Select(PortalAddress).ToList();
+        var beside = await db.Bills.Where(b => b.ESeimasUrl != null && addresses.Contains(b.ESeimasUrl) && b.Number != billNumber)
+            .Select(b => b.Number).OrderBy(n => n).ToListAsync(cancellationToken);
+        if (BillTextPages.ExplanatoryNote(related)?.Id is not { } noteId)
+        {
+            return new BillNote(null, beside);
+        }
+
+        var (note, noteProblem) = await TextAsync(client, new Uri(baseAddress, $"rs/legalact/TAK/{noteId}/"), cancellationToken);
+        if (noteProblem is not null)
+        {
+            await NoteAsync(db, billNumber, [new ReadingProblemNote(AgendaDocumentReader.PortalAddress(noteId), null, ReadingProblems.FetchFailed, noteProblem)], cancellationToken);
+        }
+
+        return new BillNote(note.Length == 0 ? null : note, beside);
+    }
+
     public async Task<BillDocument?> ReadComparisonAsync(string billNumber, string? address, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(billNumber);

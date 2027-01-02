@@ -112,7 +112,9 @@ public sealed class AppealListRowTests(DatabaseFixture database) : ApiTest(datab
             var row = Row(html, Empty);
             row.ShouldContain($"<a class=\"tag tag--ink num\" href=\"/seimas/{Empty}\">{Empty}</a>");
             row.ShouldContain("<span class=\"tag\">Priėmimas</span>", customMessage: "the stage tag of the planned item");
-            row.ShouldContain("<span class=\"tag\">Planuojama ", customMessage: "the planned date is a tag, the list has no day bands");
+            row.ShouldNotContain("Planuojama ", customMessage: "the planned day is not among the tags (owner, 2027-01-02)");
+            Row(await PageAsync(visitor, "/projektai?rikiuoti=data&q=" + Uri.EscapeDataString(Empty)), Empty)
+                .ShouldContain($"<span class=\"small num\" id=\"planned-{Empty}\">Planuojama ", customMessage: "a list in the planned order says the day");
             row.ShouldNotContain("href=\"/o/", customMessage: "the organisations' statements are on the bill's page only (owner, 2026-12-30)");
             (await PageAsync(visitor, "/seimas/" + Empty)).ShouldContain($"href=\"/o/{organisation.Slug}\"");
             row.ShouldContain("Prašau balsuoti");

@@ -45,14 +45,14 @@ public static class DatabaseRoles
     public static readonly string[] ReadableTables =
     [
         "appeals.ai_draft_request", "appeals.bill_card", "appeals.bill_record", "appeals.daily_stat", "appeals.description_check_attempt", "appeals.flag", "appeals.moderation_action",
-        "appeals.reason", "appeals.report", "appeals.revision", "appeals.summary_attempt",
+        "appeals.reason", "appeals.report", "appeals.revision", "appeals.summary_attempt", "appeals.tag_rename",
         "appeals.comment_agreement", // design 8.23.10: public under the name, tells no side, as an argument
         "appeals.confirmed_support", // design 6.6: only numbers of confirmed persons that may be shown, as bill_record's
         "config.setting",
-        "parliament.agenda_entry", "parliament.agenda_item", "parliament.agenda_snapshot", "parliament.ballot", "parliament.bill", "parliament.bill_initiator", "parliament.bill_outcome", "parliament.bill_proposal", "parliament.bill_proposal_author", "parliament.body",
+        "parliament.agenda_entry", "parliament.agenda_item", "parliament.agenda_snapshot", "parliament.ballot", "parliament.bill", "parliament.bill_committee", "parliament.bill_initiator", "parliament.bill_outcome", "parliament.bill_proposal", "parliament.bill_proposal_author", "parliament.body",
         "parliament.committee_conclusion", "parliament.committee_entry", "parliament.conclusion_document", "parliament.conclusion_opinion", "parliament.debate_attempt", "parliament.committee_item", "parliament.committee_sitting",
         "parliament.contact", "parliament.debate", "parliament.debate_speaker", "parliament.faction_position", "parliament.fetch_state",
-        "parliament.import_change", "parliament.import_run", "parliament.legal_act", "parliament.mandate", "parliament.membership", "parliament.mp_stat", "parliament.person", "parliament.planned_item", "parliament.proposal_attempt", "parliament.proposal_description",
+        "parliament.import_change", "parliament.import_run", "parliament.legal_act", "parliament.mandate", "parliament.membership", "parliament.mp_stat", "parliament.past_committee_sitting", "parliament.person", "parliament.planned_item", "parliament.proposal_attempt", "parliament.proposal_description",
         "parliament.raw_document", "parliament.reading_problem", "parliament.session", "parliament.sitting", "parliament.speech", "parliament.term", "parliament.vote",
         "parliament.vote_bill",
         "usage.page", "usage.referrer", "usage.total",

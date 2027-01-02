@@ -503,6 +503,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - The AI also flags the bills many people are likely to care about. Every list with that filter, the active and the
   finished bills, the agenda, the votes and an MP's votes, opens with only them and shows a clear way to see all
   (8.13.4, 8.12.5, 8.11.1, 8.18, 2026-12-22).
+- Bills get free tags from the AI, no fixed list of topics (the 2011 to 2020 site's fixed list did not fit every entry); "#" finds them in the search and they decide which bills are alike;
+  members do not tag, moderators rename and merge (8.13.5, 2027-01-01). The bill's page lists up to five similar open bills, in half the width, and the rows of "Projektai" show the tags on the line of the number, cut to that line with "…"; the planned day is not among them (2027-01-02).
 - Follower numbers may order lists of bills and be counted into their order; the rule against ranking by followers
   stays for MPs, members and organisations, at whom it was aimed. A bill's row still shows no follower number (8.11.2,
   2026-11-25).
@@ -814,6 +816,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - The server reads what the browser agents entered wherever the open data or e-seimas allow, and the staff forms and
   skills stay as the fallback (2026-12-21): the committee sittings and their agendas from the open data's committee
   sittings list and each sitting's agenda (8.32.1, 8.32.2), the conclusions from e-seimas (8.32.3).
+- The main committee, and every committee that has had a bill, are filled from the agendas of the term's past sittings (8.32.2, 2027-01-01).
 - Members find committee work on the rows ("Komitete planuojama …"), the bill's page, a committee filter in the list,
   the agenda page and the committee's page (2026-12-04).
 
@@ -838,6 +841,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - Which news a person has seen is kept for 30 days, seen being what stood on the screen; the unseen stand out in the feed and are what the emails list (8.35.4, 2027-01-01).
 - What is new in "Naujienos" and on a bill's page is one thing: what is seen in one is not new in the other (8.11.8, 8.35.4, 2027-01-01); the feed can show only the new, as the bill's page does.
 - Under the news of what one follows stand the active bills one does not follow, each with "Sekti", so the page is never empty (8.35.1, 2027-01-01).
+- Between the two stand up to five bills like the ones one follows, by their tags first and by their committees a little; not by what others follow, and not stored (8.35.5, 2027-01-01).
 
 ## 8.36 Mentioning people
 

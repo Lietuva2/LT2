@@ -80,6 +80,10 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
 
     public DbSet<LegalAct> LegalActs => Set<LegalAct>();
 
+    public DbSet<PastCommitteeSitting> PastCommitteeSittings => Set<PastCommitteeSitting>();
+
+    public DbSet<BillCommittee> BillCommittees => Set<BillCommittee>();
+
     public DbSet<CommitteeItem> CommitteeItems => Set<CommitteeItem>();
 
     public DbSet<CommitteeEntry> CommitteeEntries => Set<CommitteeEntry>();
@@ -235,6 +239,22 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
             e.HasIndex(x => new { x.SeimasId, x.BodyId }).IsUnique();
             e.HasIndex(x => new { x.BodyId, x.StartsAt });
             e.HasIndex(x => x.StartsAt);
+        });
+
+        modelBuilder.Entity<PastCommitteeSitting>(e =>
+        {
+            e.ToTable("past_committee_sitting");
+            e.HasKey(x => new { x.SeimasId, x.BodyId });
+            e.HasOne<Body>().WithMany().HasForeignKey(x => x.BodyId).OnDelete(DeleteBehavior.Cascade);
+            e.HasIndex(x => x.StartsAt).HasFilter("read_at IS NULL");
+        });
+
+        modelBuilder.Entity<BillCommittee>(e =>
+        {
+            e.ToTable("bill_committee");
+            e.HasKey(x => new { x.BillId, x.BodyId });
+            e.HasOne<Bill>().WithMany().HasForeignKey(x => x.BillId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<Body>().WithMany().HasForeignKey(x => x.BodyId).OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<BillProposal>(e =>

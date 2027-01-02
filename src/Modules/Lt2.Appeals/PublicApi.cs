@@ -136,6 +136,9 @@ public sealed record BillRecordInfo(
 
     /// <summary>Whether the description was compared with a newer text since it was made from <see cref="DescriptionUrl"/> (design 8.13); true only when that is a bill's text.</summary>
     public bool DescriptionCompared { get; init; }
+
+    /// <summary>What the bill is about (design 8.13.5), from the broad subject to the narrow one; empty without a description.</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
 }
 
 /// <summary>
@@ -210,6 +213,9 @@ public sealed record BillListItem(
 {
     /// <summary>How the Seimas finished the bill and on which day, on the closed tab; null on an open one.</summary>
     public BillEnd? End { get; init; }
+
+    /// <summary>What the bill is about (design 8.13.5), as its page shows it.</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
 }
 
 /// <summary>
@@ -927,6 +933,40 @@ public interface IBroadInterestRun
     Task<BroadInterestRunResult> RunAsync(CancellationToken cancellationToken);
 }
 
+/// <summary>What one run did (design 8.13.5). <paramref name="Status"/>: <c>off</c> (<c>Ai:TagsPerDay</c> is 0), <c>no-provider</c>, <c>done</c>; then how many bills the provider was asked about and how many were tagged.</summary>
+public sealed record TagRunResult(string Status, int Asked = 0, int Tagged = 0);
+
+/// <summary>The bills' tags (design 8.13.5), run by the worker after the summary job: the AI says what each described bill is about; a moderator can change it.</summary>
+public interface ITagRun
+{
+    Task<TagRunResult> RunAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>A tag and how many bills shown on the site have it.</summary>
+public sealed record TagCount(string Tag, int Bills);
+
+/// <summary>The moderators' work on the tags (design 8.13.5).</summary>
+public interface ITagModeration
+{
+    /// <summary>A bill's tags; null for a bill that cannot have any: unknown, hidden or without a description.</summary>
+    Task<IReadOnlyList<string>?> OfAsync(string billNumber, CancellationToken cancellationToken);
+
+    /// <summary>The tags in use, by name.</summary>
+    Task<IReadOnlyList<TagCount>> AllAsync(CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Renames a tag on every bill; to one in use it merges the two, to nothing it takes the tag off. The AI naming the old one again gives what it
+    /// became. Returns on how many bills it changed; <c>tag.unknown</c>, or a validation error on <c>to</c>. Audited.
+    /// </summary>
+    Task<Result<int>> RenameAsync(string tag, string? to, StaffActor moderator, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Gives a bill with a description the typed tags in place of its own, separated by commas; none takes them off. The AI does not tag the bill after.
+    /// Audited.
+    /// </summary>
+    Task<Result<Unit>> SetAsync(string billNumber, string tags, StaffActor moderator, CancellationToken cancellationToken);
+}
+
 /// <summary>Scheduled work of the Appeals module, run by the worker.</summary>
 public interface IAppealsMaintenance
 {
@@ -974,7 +1014,7 @@ public interface IBillCards
 
     /// <summary>
     /// The numbers of the bills that match: every word of the query found in the number, the official title or the readable
-    /// title, by stem or as part of a word with case and Lithuanian letters ignored; words after the first
+    /// title, by stem or as part of a word with case and Lithuanian letters ignored, and every "#tag" among the bill's tags (design 8.13.5); words after the first
     /// <see cref="SearchText.MaxWords"/> are ignored. Null when the query has no words: no filter. Reads only; writes nothing.
     /// </summary>
     Task<IReadOnlyCollection<string>?> SearchAsync(string? query, CancellationToken cancellationToken);
