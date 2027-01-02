@@ -66,10 +66,10 @@ public sealed class MpMentionTests(DatabaseFixture database) : ApiTest(database)
         return (await written.ReadAsync<CommentCreatedResponse>()).Id;
     }
 
-    private async Task<IReadOnlyList<MpTag>> TagsAsync(StandInMp mp, DateTimeOffset since = default)
+    private async Task<IReadOnlyList<MpTag>> TagsAsync(StandInMp mp, DateTimeOffset since = default, Guid reader = default)
     {
         await using var scope = Factory.Services.CreateAsyncScope();
-        return await scope.ServiceProvider.GetRequiredService<IMpTags>().OfMpAsync(mp.SeimasPersonId, since, TestContext.Current.CancellationToken);
+        return await scope.ServiceProvider.GetRequiredService<IMpTags>().OfMpAsync(mp.SeimasPersonId, reader, since, TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -214,5 +214,24 @@ public sealed class MpMentionTests(DatabaseFixture database) : ApiTest(database)
         {
             await mp.Browser.DeleteAccountAsync();
         }
+    }
+
+    /// <summary>One who later joins the MP's office wrote it in an organisation's name: nobody is told of their own words, whatever name they bear.</summary>
+    [Fact]
+    public async Task What_the_reader_wrote_in_an_organisations_name_is_no_tag_for_them_alone()
+    {
+        var (representative, email) = await Factory.MemberAsync("Tomas Atstovas");
+        using var _r = representative;
+        await Database.PrepareBillAsync(representative, (await ModeratorAsync()).Browser, Bill, side: null);
+        var organisation = await representative.RegisterOrganisationAsync(OrganisationSteps.NewName());
+        var statement = (await representative.PublishStatementAsync(Bill, organisation.Slug, "for", "Asociacija pritaria pataisai, nes ji mažina naštą šeimoms.")).Id;
+        using (var written = await representative.PostAsync(CommentRoutes.ThreadOf("statement", statement), new CommentRequest { Text = "Apie tai kalbėjome su Indre.", MpSlugs = [await SlugAsync(MpSteps.Eglaite)] }))
+        {
+            written.StatusCode.ShouldBe(HttpStatusCode.Created, await written.Content.ReadAsStringAsync());
+        }
+
+        (await representative.ThreadAsync("statement", statement)).Items.ShouldHaveSingleItem().Author.Voice.ShouldBe("organisation");
+        (await TagsAsync(MpSteps.Eglaite)).Count.ShouldBe(1);
+        (await TagsAsync(MpSteps.Eglaite, reader: await Database.UserIdAsync(email))).ShouldBeEmpty();
     }
 }

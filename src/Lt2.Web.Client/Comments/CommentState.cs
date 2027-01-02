@@ -113,7 +113,7 @@ public sealed class CommentState(ICommentsApi comments, ICommentModerationApi mo
         }
 
         told[now.TargetId] = number;
-        Reread?.Invoke(new CommentsReread(now, CommentsReread.Missing(before, now)));
+        Reread?.Invoke(new CommentsReread(now, CommentsReread.Missing(before, now), FromStart: true));
         return true;
     }
 
@@ -144,7 +144,8 @@ public sealed class CommentState(ICommentsApi comments, ICommentModerationApi mo
 
 /// <param name="Thread">The discussion as it is now, as far as it was read.</param>
 /// <param name="Gone">The comments known to be in it no more.</param>
-public sealed record CommentsReread(CommentThreadResponse Thread, IReadOnlySet<Guid> Gone)
+/// <param name="FromStart">It was read now, so its comments are all there are up to the last of them.</param>
+public sealed record CommentsReread(CommentThreadResponse Thread, IReadOnlySet<Guid> Gone, bool FromStart = false)
 {
     /// <summary>
     /// The comments shown before that were deleted or hidden since. Comments stand oldest first, and a restored one may push others onto
@@ -162,7 +163,7 @@ public sealed record CommentsReread(CommentThreadResponse Thread, IReadOnlySet<G
 
     /// <summary>
     /// The same discussion open in another row, with what is known now and as many comments as that row showed (all, when it showed all);
-    /// where less is known than it shows, its own comments stay, without those gone.
+    /// where less is known than it shows, its own later comments stay after them, without those gone: one restored among the first is shown too.
     /// </summary>
     public CommentThreadResponse Over(CommentThreadResponse shown)
     {
@@ -173,10 +174,11 @@ public sealed record CommentsReread(CommentThreadResponse Thread, IReadOnlySet<G
             return Thread with { Items = all ? Thread.Items : Thread.Items.Take(shown.Items.Count).ToList(), NextCursor = null };
         }
 
-        var now = Thread.Items.ToDictionary(c => c.Id);
+        var gone = FromStart ? Gone.Union(Missing(shown, Thread)) : Gone;
         return Thread with
         {
-            Items = shown.Items.Where(c => !Gone.Contains(c.Id)).Select(c => now.GetValueOrDefault(c.Id, c)).ToList(),
+            // Oldest first, as the server lists them; of one time, in the order they stand in.
+            Items = Thread.Items.Concat(shown.Items.Where(c => !gone.Contains(c.Id))).DistinctBy(c => c.Id).OrderBy(c => c.CreatedAt).ToList(),
             Cards = (shown.Cards ?? []).Concat(Thread.Cards ?? []).DistinctBy(c => c.ProfileId).ToList(),
             NextCursor = null,
         };

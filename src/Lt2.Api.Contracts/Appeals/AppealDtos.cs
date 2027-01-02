@@ -126,6 +126,9 @@ public sealed record MentionedMemberResponse(string ProfileId, string Name);
 /// </summary>
 public sealed record ReasonResponse(Guid Id, string Side, string Text, string? AuthorName, int Endorsements, string Status, DateTimeOffset CreatedAt, string? AuthorProfileId = null)
 {
+    /// <summary>The code of what it says now, once it was edited in public (design 8.35.4): a page tells by it which text stood on the screen.</summary>
+    public Guid? Revision { get; init; }
+
     /// <summary>How many comments the argument shows ("Komentarai (n)", design 8.23.6, 8.23.14); never counted anywhere else.</summary>
     public int Comments { get; init; }
 

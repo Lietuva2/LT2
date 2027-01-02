@@ -20,6 +20,9 @@ public sealed record NewComment(Guid Id, string TargetKind, Guid TargetId);
 /// <summary>The texts on one bill new to one member (design 8.11.8), by id, for the marks on the bill's page.</summary>
 public sealed record BillNews(IReadOnlyList<Guid> Reasons, IReadOnlyList<NewComment> Comments, IReadOnlyList<Guid> Statements, IReadOnlyList<Guid> Responses)
 {
+    /// <summary>Of these texts, those edited in public, with the code of what each says now (<see cref="SeenTexts.RevisionOf"/>).</summary>
+    public IReadOnlyDictionary<Guid, Guid> Revisions { get; init; } = new Dictionary<Guid, Guid>();
+
     public static readonly BillNews None = new([], [], [], []);
 
     public bool Any => Counts.Any;
@@ -28,19 +31,27 @@ public sealed record BillNews(IReadOnlyList<Guid> Reasons, IReadOnlyList<NewComm
 }
 
 /// <summary>
-/// Which texts have stood on one member's screen, and when (design 8.35.4), by codes that name nothing by themselves: kept by Notifications, asked by
-/// whoever says what is new to the member. A text changed since is new again.
+/// Which texts have stood on one member's screen (design 8.35.4), by codes that name nothing by themselves: kept by Notifications, asked by
+/// whoever says what is new to the member. A text has one code whatever it says, and once it is edited in public another for what it says now: what
+/// stood on the screen is told by both, so an edit is new again wherever it is shown, and a page that shows the text before it never clears it.
 /// </summary>
-public sealed class SeenTexts(IReadOnlyDictionary<Guid, DateTimeOffset> at)
+public sealed class SeenTexts(IReadOnlySet<Guid> codes)
 {
-    /// <summary>The code a text (an argument, a comment, a statement, a response) is kept by.</summary>
+    /// <summary>The code of a text (an argument, a comment, a statement, a response) whatever it says, which the emails ask by.</summary>
     public static Guid CodeOf(Guid textId) => Hash(FormattableString.Invariant($"text|{textId:N}"));
+
+    /// <summary>The code of what an edited text says now; null for one not edited since it was made public, whose own code says enough.</summary>
+    public static Guid? RevisionOf(Guid textId, DateTimeOffset publicAt, DateTimeOffset? editedAt) =>
+        editedAt is { } edited && edited > publicAt ? Hash(FormattableString.Invariant($"text|{textId:N}|{edited.UtcTicks}")) : null;
+
+    /// <summary>What is kept once the text has stood on the screen as it is now.</summary>
+    public static IReadOnlyList<Guid> CodesOf(Guid textId, Guid? revision) => revision is { } r ? [CodeOf(textId), r] : [CodeOf(textId)];
 
     /// <summary>Half a SHA-256 of what a thing is.</summary>
     public static Guid Hash(string what) => new(SHA256.HashData(Encoding.UTF8.GetBytes(what)).AsSpan(0, 16));
 
-    /// <param name="changed">When the text was made public, or last changed.</param>
-    public bool Has(Guid textId, DateTimeOffset changed) => at.TryGetValue(CodeOf(textId), out var seen) && seen >= changed;
+    /// <summary>Whether the text has stood on the screen as it is now (<see cref="RevisionOf"/>).</summary>
+    public bool Has(Guid textId, Guid? revision) => codes.Contains(revision ?? CodeOf(textId));
 }
 
 /// <summary>An argument a bill's page shows, by when it was made public; the author only so that nobody is told of their own (design 8.24.2).</summary>
@@ -62,6 +73,9 @@ public interface IBillNews
     /// with nothing new is left out.
     /// </summary>
     Task<IReadOnlyDictionary<string, BillNewsCounts>> CountsAsync(Guid userId, IReadOnlyDictionary<string, DateTimeOffset> since, SeenTexts seen, CancellationToken cancellationToken);
+
+    /// <summary>Of the given texts (<see cref="NewsTargets"/> and the id), those edited in public, with the code of what each says now (<see cref="SeenTexts.RevisionOf"/>).</summary>
+    Task<IReadOnlyDictionary<Guid, Guid>> RevisionsAsync(IReadOnlyCollection<(string Kind, Guid Id)> texts, CancellationToken cancellationToken);
 
     /// <summary>
     /// The shown arguments on the given bills made public after <paramref name="since"/> and up to <paramref name="until"/>, that moment included, for the

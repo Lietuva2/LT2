@@ -11,7 +11,8 @@ public interface IMemberTags
 {
     /// <summary>
     /// What the bills' pages show that mentions the profile and was first shown at or after <paramref name="since"/>, the newest first,
-    /// by the rules of <see cref="IMpTags.OfMpAsync"/>. Whether the member may be mentioned now is the caller's to ask.
+    /// by the rules of <see cref="IMpTags.OfMpAsync"/>: nothing the <paramref name="reader"/>, whose profile it is, wrote in whatever name, and no
+    /// comment in the name of the MP they speak for. Whether the member may be mentioned now is the caller's to ask.
     /// </summary>
-    Task<IReadOnlyList<MemberTag>> OfProfileAsync(string profileId, DateTimeOffset since, CancellationToken cancellationToken);
+    Task<IReadOnlyList<MemberTag>> OfProfileAsync(string profileId, Guid reader, long? speaksFor, DateTimeOffset since, CancellationToken cancellationToken);
 }

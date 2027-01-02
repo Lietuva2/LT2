@@ -12,6 +12,8 @@ public sealed class FeedRuleTests
 
     private static NewsItem Item(string kind, DateTimeOffset at, string bill = "XVP-0412") => new(kind, at, bill, NewsTarget.Bill(bill));
 
+    private static ActiveBill Among(BillFeedEntry<NewsItem> entry) => new(entry, new OpenBill(entry.BillNumber, false, 0));
+
     [Fact]
     public void The_news_reach_thirty_days_back_and_never_ahead()
     {
@@ -45,14 +47,14 @@ public sealed class FeedRuleTests
             Now - FeedRules.Period, Now);
         var open = new[] { new OpenBill("XVP-0001", false, 900), new("XVP-0002", true, 2), new("XVP-0003", true, 40), new("XVP-0004", true, 500), new("XVP-0005", true, 700) };
 
-        FeedRules.Active(news, open.ToDictionary(b => b.Number)).Select(b => b.BillNumber)
+        FeedRules.Active(news, open.ToDictionary(b => b.Number)).Select(b => b.Entry.BillNumber)
             .ShouldBe(["XVP-0003", "XVP-0002", "XVP-0004", "XVP-0001"], "a bill that ended, and one nobody may take part on, are not offered");
     }
 
     [Fact]
     public void Ten_active_bills_are_offered_and_none_that_is_the_persons_own()
     {
-        var active = Enumerable.Range(1, 14).Select(n => new BillFeedEntry<NewsItem>($"XVP-{n:0000}", [Item("voted", Now, $"XVP-{n:0000}")], false)).ToList();
+        var active = Enumerable.Range(1, 14).Select(n => new BillFeedEntry<NewsItem>($"XVP-{n:0000}", [Item("voted", Now, $"XVP-{n:0000}")], false)).Select(b => Among(b)).ToList();
         FeedRules.NotOwn(active, ["xvp-0002", "XVP-0003"], null).Select(b => b.BillNumber)
             .ShouldBe(new[] { 1, 4, 5, 6, 7, 8, 9, 10, 11, 12 }.Select(n => $"XVP-{n:0000}"));
     }
@@ -62,8 +64,25 @@ public sealed class FeedRuleTests
     {
         NewsItem Answer(long mp) => Item("response", Now) with { SeimasPersonId = mp };
         BillFeedEntry<NewsItem> both = new("XVP-0412", [Answer(1), Answer(2)], false), own = new("XVP-0533", [Answer(1)], false);
-        FeedRules.NotOwn([both, own], [], 1).ShouldHaveSingleItem().Items.ShouldHaveSingleItem().SeimasPersonId.ShouldBe(2);
-        FeedRules.NotOwn([both, own], [], null).Count.ShouldBe(2);
+        FeedRules.NotOwn([Among(both), Among(own)], [], 1).ShouldHaveSingleItem().Items.ShouldHaveSingleItem().SeimasPersonId.ShouldBe(2);
+        FeedRules.NotOwn([Among(both), Among(own)], [], null).Count.ShouldBe(2);
+    }
+
+    /// <summary>The answer an MP's office is not shown does not decide which bills it is offered either.</summary>
+    [Fact]
+    public void A_bills_place_for_an_mp_comes_from_what_is_left_without_their_own_answer()
+    {
+        NewsItem Of(string bill, int days) => Item("voted", Now.AddDays(-days), bill);
+        var news = Enumerable.Range(1, 9).Select(n => Of($"XVP-{n:0000}", 0))
+            .Append(Item("response", Now.AddHours(-1), "XVP-0010") with { SeimasPersonId = 1 }).Append(Of("XVP-0010", 5)).Append(Of("XVP-0011", 1));
+        var open = Enumerable.Range(1, 11).Select(n => new OpenBill($"XVP-{n:0000}", false, 100 - n)).ToDictionary(b => b.Number);
+        var active = FeedRules.Active(FeedRules.Ordered(news, Now - FeedRules.Period, Now), open);
+
+        FeedRules.NotOwn(active, [], null)[9].BillNumber.ShouldBe("XVP-0010");
+        FeedRules.NotOwn(active, [], 2)[9].BillNumber.ShouldBe("XVP-0010", "another MP's office");
+        var offered = FeedRules.NotOwn(active, [], 1);
+        offered.Count.ShouldBe(10);
+        offered[9].BillNumber.ShouldBe("XVP-0011");
     }
 
     /// <summary>A followed member's comment under the person's own argument comes from both sources.</summary>

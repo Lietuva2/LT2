@@ -82,7 +82,7 @@
                 }
                 <div class="field @ErrorClass("displayName")">
                     <label for="reg-name">@L["DisplayName.Label"]</label>
-                    <input class="input" id="reg-name" autocomplete="nickname" placeholder="@L["DisplayName.Placeholder"]"
+                    <input class="input" id="reg-name" autocomplete="nickname"
                            @bind="_displayName" @bind:event="oninput" disabled="@Locked"
                            aria-invalid="@Invalid("displayName")" aria-describedby="@DescribedBy("displayName", "reg-name", "reg-name-hint")" />
                     <p class="field__hint" id="reg-name-hint">@L["DisplayName.Hint"]</p>

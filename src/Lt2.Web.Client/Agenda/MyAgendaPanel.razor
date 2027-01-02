@@ -131,7 +131,7 @@ else if (Message is not null)
             _unfollowed.Add(number);
         }
 
-        await State.UnfollowedAsync();
+        await State.FollowedAsync(number, again);
     });
 
     private void OnChanged() => _ = InvokeAsync(async () =>

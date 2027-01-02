@@ -133,6 +133,9 @@ public sealed record CommentAgreerResponse(string? Name, string? ProfileId = nul
 /// <summary>A shown comment: its name, time, text and who agreed (oldest first).</summary>
 public sealed record CommentResponse(Guid Id, CommentAuthorResponse Author, string Text, DateTimeOffset CreatedAt, IReadOnlyList<CommentAgreerResponse> AgreedBy)
 {
+    /// <summary>The code of what it says now, once it was edited in public (design 8.35.4): a page tells by it which text stood on the screen.</summary>
+    public Guid? Revision { get; init; }
+
     /// <summary>The proposals to the bill it is about (design 8.33.7), those its author named that can be shown.</summary>
     public IReadOnlyList<NamedProposalResponse> Proposals { get; init; } = [];
 

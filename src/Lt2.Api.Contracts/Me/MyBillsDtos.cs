@@ -25,7 +25,8 @@ public sealed record NewCommentResponse(Guid Id, string TargetKind, Guid TargetI
 /// A text on the bill's page that is new to the caller or in their news, and has not stood on their screen: once it has, the page sends its
 /// codes to <c>POST /me/news/seen</c> (design 8.35.4).
 /// </summary>
-public sealed record WatchedTextResponse(Guid Id, IReadOnlyList<Guid> Codes);
+/// <param name="Revision">What the text says now, when it was edited: the codes are of this, so a page that still shows the text before it sends none.</param>
+public sealed record WatchedTextResponse(Guid Id, IReadOnlyList<Guid> Codes, Guid? Revision = null);
 
 /// <summary>
 /// <c>POST /api/v1/me/bills/{number}/seen</c> (design 8.11.8): the caller opened the bill's page. On a bill they follow <c>Since</c> is the

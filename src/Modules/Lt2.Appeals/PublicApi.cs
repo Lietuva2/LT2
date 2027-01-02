@@ -47,6 +47,9 @@ public sealed record ThresholdInfo(int Value, string SetBy, string? Note, int Pa
 /// </summary>
 public sealed record ReasonInfo(Guid Id, string Side, string Text, string? AuthorName, int Endorsements, string Status, DateTimeOffset CreatedAt, string? AuthorProfileId = null)
 {
+    /// <summary>The code of what it says now, once it was edited in public (design 8.35.4): a page tells by it which text stood on the screen.</summary>
+    public Guid? Revision { get; init; }
+
     /// <summary>How many comments it shows (design 8.23.6); set only in the bill's public answer.</summary>
     public int Comments { get; init; }
 

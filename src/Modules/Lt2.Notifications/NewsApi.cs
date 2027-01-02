@@ -26,6 +26,9 @@ public sealed record NewsItem(string Kind, DateTimeOffset At, string BillNumber,
 
     private readonly IReadOnlyList<Guid>? codes;
 
+    /// <summary>The code of what a text says now, once it was edited in public (<see cref="SeenTexts.RevisionOf"/>); it is among <see cref="Codes"/>.</summary>
+    public Guid? Revision { get; init; }
+
     /// <summary>It has not stood on the person's screen yet, or not all of it.</summary>
     public bool Unseen { get; init; }
 
@@ -106,7 +109,12 @@ public sealed record NewsPage(IReadOnlyList<BillFeedEntry<NewsItem>> Bills, bool
 public sealed record NewsRead(int Take, bool OnlyNew = false, DateTimeOffset? Visit = null);
 
 /// <summary>A text that is news to a member and has not stood on their screen, with the codes it is kept by once it has.</summary>
-public sealed record UnseenText(Guid Id, IReadOnlyList<Guid> Codes);
+/// <param name="Revision">What it says now, when it was edited (<see cref="SeenTexts.RevisionOf"/>).</param>
+public sealed record UnseenText(Guid Id, IReadOnlyList<Guid> Codes, Guid? Revision)
+{
+    /// <summary>A text by its own codes alone, whatever it is news by.</summary>
+    public static UnseenText Of(Guid id, Guid? revision) => new(id, SeenTexts.CodesOf(id, revision), revision);
+}
 
 public interface INewsFeed
 {

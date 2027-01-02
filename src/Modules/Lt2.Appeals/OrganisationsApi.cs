@@ -41,6 +41,9 @@ public sealed record StatementVersion(DateTimeOffset ReplacedAt, string Stance, 
 public sealed record StatementInfo(
     Guid Id, string Stance, string Text, string? Link, string? LinkHost, int? Goal, int? Progress, DateTimeOffset PublishedAt, DateTimeOffset? EditedAt, string Status)
 {
+    /// <summary>The code of what it says now, once it was edited in public (design 8.35.4): a page tells by it which text stood on the screen.</summary>
+    public Guid? Revision { get; init; }
+
     /// <summary>How many comments it shows on the bill's page (design 8.23.6); set only in the bill's answer.</summary>
     public int Comments { get; init; }
 }

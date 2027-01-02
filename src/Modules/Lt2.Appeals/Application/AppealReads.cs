@@ -352,6 +352,7 @@ internal sealed class AppealReads(
         new(r.Id, r.Side, r.Text, names.GetValueOrDefault(r.AuthorUserId), endorsements.GetValueOrDefault(r.Id), r.Status, r.CreatedAt,
             profiles?.GetValueOrDefault(r.AuthorUserId)?.ProfileId)
         {
+            Revision = SeenTexts.RevisionOf(r.Id, r.FirstPublicAt ?? r.CreatedAt, r.EditedAt),
             Proposals = mentioned?.ProposalsOf(r) ?? [],
             Mps = mentioned?.MpsOf(r) ?? [],
             Members = mentioned?.MembersOf(r) ?? [],
