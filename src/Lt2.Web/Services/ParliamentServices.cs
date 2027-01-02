@@ -211,6 +211,7 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
         return new BillResponse(b.Number, b.Title, b.ESeimasUrl, votes.Select(v => Titled(v, titles)).ToList(), AppealMapping.Map(planned), agendaPage)
         {
             RegisteredOn = b.RegisteredOn,
+            Initiators = b.Initiators.Select(i => new BillInitiatorResponse(i.Name, i.Mp?.ToResponse())).ToList(),
             Committee = CommitteeMapping.Map(await committees.BillAsync(b.Number, VilniusTime.Today(clock), ct)),
             Together = b.Together.Select(t => new BillLink(t.Number, t.Title, titles.GetValueOrDefault(t.Number))).ToList(),
             Act = b.Act is { } act

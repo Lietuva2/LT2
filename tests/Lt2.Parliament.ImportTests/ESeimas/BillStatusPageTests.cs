@@ -62,7 +62,7 @@ public sealed class BillStatusPageTests
             ], ignoreOrder: true);
 }
 
-/// <summary>Design 7.2, "Who initiated a bill": the MPs among "Parengė:" of its page.</summary>
+/// <summary>Design 7.2, "Who initiated a bill": the MPs and the institutions among "Parengė:" of its page.</summary>
 public sealed class BillInitiatorRuleTests
 {
     private static readonly Guid Petraitis = Guid.NewGuid();
@@ -70,21 +70,47 @@ public sealed class BillInitiatorRuleTests
 
     private static readonly Dictionary<string, Guid> Mps = new() { ["jonas petraitis"] = Petraitis, ["ona jonaitienė"] = Jonaitiene };
 
+    /// <summary>What is kept, an MP by last name: "@Petraitis", a name as it is.</summary>
+    private static IEnumerable<string> Kept(string? prepared, bool firstText = true) =>
+        BillInitiatorRules.Of(prepared, Mps, firstText).Select(i => i.PersonId == Petraitis ? "@Petraitis" : i.PersonId == Jonaitiene ? "@Jonaitienė" : i.Name!);
+
     [Fact]
-    public void The_recorded_page_of_a_government_bill_names_who_prepared_it_and_no_MP()
+    public void The_recorded_page_of_a_government_bill_names_the_government_and_then_its_ministry()
     {
-        var prepared = BillStatusPage.PreparedBy(RecordedAgendaTests.Recorded("related-docs-1-portal.html.gz"));
-        ProposalRules.Authors(prepared).ShouldBe(["Lietuvos Respublikos teisingumo ministerija", "Lietuvos Respublikos Vyriausybė"]);
-        BillInitiatorRules.Of(prepared, Mps).ShouldBeEmpty();
+        var page = RecordedAgendaTests.Recorded("related-docs-1-portal.html.gz");
+        Kept(BillStatusPage.PreparedBy(page), BillStatusPage.IsFirstText(page)).ShouldBe(["Vyriausybė", "Teisingumo ministerija"]);
     }
 
     [Fact]
     public void The_MPs_are_found_by_name_in_the_pages_order_whatever_stands_beside_them()
     {
-        const string page = "<td class=\"ui-panelgrid-cell\">Parengė:</td><td class=\"ui-panelgrid-cell\">\n Lietuvos Respublikos Seimas,\n <span>Seimo narė Ona  Jonaitienė</span>, Jonas Petraitis, Seimo narys Jonas Petraitis, Vardenis Pavardenis</td>";
-        BillInitiatorRules.Of(BillStatusPage.PreparedBy(page), Mps).ShouldBe([Jonaitiene, Petraitis]);
+        const string page = "<td class=\"ui-panelgrid-cell\">Parengė:</td><td class=\"ui-panelgrid-cell\">\n Lietuvos Respublikos Seimas,\n <span>Seimo narė Ona  Jonaitienė</span>, <a class=\"__cf_email__\">[email&#160;protected]</a>, "
+            + "ona.jonaitiene@pavyzdys.test, +370 5 0000000, Jonas Petraitis, Seimo narys Jonas Petraitis</td>";
+        Kept(BillStatusPage.PreparedBy(page)).ShouldBe(["@Jonaitienė", "@Petraitis"]);
         BillStatusPage.PreparedBy("<html><body>Paslauga laikinai neveikia</body></html>").ShouldBeNull();
-        BillInitiatorRules.Of(null, Mps).ShouldBeEmpty();
+        Kept(null).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void An_MP_nobody_here_has_the_name_of_is_kept_by_name_and_a_private_person_never() =>
+        Kept("Seimo narys Vardenis Pavardenis, Kitas Pavardenis").ShouldBe(["Vardenis Pavardenis"]);
+
+    [Theory]
+    [InlineData("Lietuvos Respublikos švietimo, mokslo ir sporto ministerija, Lietuvos Respublikos Vyriausybė", "Vyriausybė; Švietimo, mokslo ir sporto ministerija")]
+    [InlineData("Lietuvos Respublikos Prezidentas, Lietuvos Respublikos Prezidentas", "Respublikos Prezidentas")]
+    [InlineData("Lietuvos Respublikos Seimas, Kultūros komitetas", "Kultūros komitetas")]
+    [InlineData("Lietuvos Respublikos Seimas", "")]
+    public void An_institution_is_kept_once_by_its_short_name(string prepared, string kept) => string.Join("; ", Kept(prepared)).ShouldBe(kept);
+
+    [Fact]
+    public void A_committee_named_in_a_later_text_reworked_the_bill_and_did_not_initiate_it()
+    {
+        static string Page(string number) => $"<td class=\"c\">Reg. Nr.:</td><td class=\"c\"> {number} </td>";
+        BillStatusPage.IsFirstText(Page("XVP-9411")).ShouldBeTrue();
+        BillStatusPage.IsFirstText(Page("XVP-9411(2)")).ShouldBeFalse();
+        BillStatusPage.IsFirstText("<html></html>").ShouldBeFalse("not known to be the first");
+        Kept("Lietuvos Respublikos Seimas, Kultūros komitetas, Seimo narys Jonas Petraitis", firstText: false).ShouldBe(["@Petraitis"]);
+        Kept("Lietuvos Respublikos aplinkos ministerija, Lietuvos Respublikos Vyriausybė", firstText: false).ShouldBe(["Vyriausybė", "Aplinkos ministerija"]);
     }
 
     [Fact]

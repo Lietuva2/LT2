@@ -110,7 +110,7 @@ Read before touching the Parliament module's client or import. The design is [07
   enter a day on `/moderavimas/komitetai` (the browser agent `.claude/skills/seimas-committee-agenda`, which also enters
   conclusions the server could not read). No service gives a committee's per-member vote.
   The list of sittings holds the whole term, and `ad_seimo_kk_pos_darb` still answers for a past one (checked 2027-01-01 over 1,804 sittings): that is where `bill_committee` comes
-  from. No dataset names a bill's ministry; "Parengė:" on its e-seimas page does, for a Government bill only.
+  from. No dataset names a bill's ministry; "Parengė:" on its e-seimas page does, for a Government bill only (`bill_initiator`, design 7.2).
 - An explanatory note names its authors' keywords in 9 of 10 bills ("Reikšminiai žodžiai …", `AuthorKeywords`); "Eurovoc terminai" on the e-seimas page is empty ("Nėra").
 - The service is slow at times and drops connections: retry, and never let an outage take the site down.
 - Confirm any field you have not seen in a live response before relying on it.

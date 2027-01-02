@@ -271,8 +271,9 @@ internal sealed class ParliamentDb(DbContextOptions<ParliamentDb> options) : DbC
 
         modelBuilder.Entity<BillInitiator>(e =>
         {
-            e.ToTable("bill_initiator");
+            e.ToTable("bill_initiator", t => t.HasCheckConstraint("ck_bill_initiator_named", "(person_id IS NULL) <> (name IS NULL)"));
             e.HasKey(x => new { x.BillId, x.Position });
+            e.Property(x => x.Name).HasMaxLength(BillInitiatorRules.NameMaxLength);
             e.HasOne<Bill>().WithMany().HasForeignKey(x => x.BillId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<Person>().WithMany().HasForeignKey(x => x.PersonId).OnDelete(DeleteBehavior.Cascade);
             e.HasIndex(x => x.PersonId);

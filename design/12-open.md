@@ -263,7 +263,7 @@ the site and the first notification work (owner, 2026-12-27).
 8. An MP's own account finds its comments under "Mano veikla", not its answers, which are on "Kreipimaisi". If no: the answers as well.
 9. The MP's office has the same news as the MP. If no: the MP's own account alone.
 10. Of a bill the MP initiated the news hold every organisation's position, but not every argument, whose number the emails tell. If no: the arguments as well, or neither.
-11. Who initiated a bill is shown nowhere but on the MP's own "Veikla". If no: on the bill's page as well, and on the MP's.
+11. Who initiated a bill is on the bill's page (owner, 2027-01-02), but an MP's page does not list the bills the MP initiated. If no: it does.
 12. The unseen have the tag "Neskaityta", since every heading is bold already. If no: another look.
 13. What was seen is left out of phone notifications too, and of "Iš karto". If no: out of the gathered emails alone.
 14. Votes, planned days and proposals are seen in "Naujienos" alone; opening the bill's page leaves their marks. If no: opening it ends them.
@@ -327,7 +327,7 @@ the site and the first notification work (owner, 2026-12-27).
 
 - One word for one thing across the site (owner, 2026-12-28): "dalyviai" for the people here, "Komentarai", "Paskelbti",
   "Organizacijos siekiamas šios pusės dalyvių skaičius: …", "Balsuota dėl pasiūlymo", "Pritarta bendru sutarimu, nebalsuojant"; "Kelias Seime" and what its stages
-  are (`ParliamentText` `Bill.Stages*`, `Bill.Together*`), "Kaip skaičiuojami dalyviai?" (`AppealUi` `Sides.Participants.*`), the
+  are (`ParliamentText` `Bill.Stages*`, `Bill.Together*`, `Bill.Initiators*`), "Kaip skaičiuojami dalyviai?" (`AppealUi` `Sides.Participants.*`), the
   summaries' lead, "Kuo suvestinės skiriasi?" and "Laiškuose Seimo nariams (suvestinėse)" (`AppealText` `Digests.Lead`,
   `Digests.Kinds*`, `Digests.OnAppeal.Heading`), "Sukurta dirbtinio intelekto (DI) · …" (`AppealText` `What.Source.Full.*`), the
   poll sentence (`NotAPoll` in `AppealText`, `Digest.NotAPoll` in `EmailTemplates`), "Pagal pavardės pirmą raidę" (`ParliamentText`

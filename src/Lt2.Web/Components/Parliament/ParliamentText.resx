@@ -378,6 +378,8 @@
   <data name="Bill.ActHint" xml:space="preserve"><value>Kaip susieta?</value></data>
   <data name="Bill.ActAnswer" xml:space="preserve"><value>Teisės aktų registro duomenyse projekto numerio nėra, todėl teisės aktą randame pagal dieną, kurią Seimas balsavo dėl projekto priėmimo, ir pavadinimą. Jei vienareikšmiškai susieti nepavyksta, teisės akto nerodome.</value></data>
   <data name="Bill.ActSource" xml:space="preserve"><value>Šaltinis: Teisės aktų registras, data.gov.lt</value></data>
+  <data name="Bill.Initiators" xml:space="preserve"><value>Projektą parengė:</value></data>
+  <data name="Bill.Initiators.Others" xml:space="preserve"><value>ir dar {0}</value></data>
   <data name="Bill.LeadCommittee" xml:space="preserve"><value>Pagrindinis komitetas:</value></data>
   <data name="Bill.InCommittee" xml:space="preserve"><value>Komitete planuojama {0}</value></data>
   <data name="Bill.CommitteeAgenda" xml:space="preserve"><value>Darbotvarkė lrs.lt</value></data>

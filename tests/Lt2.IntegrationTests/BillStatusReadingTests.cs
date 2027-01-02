@@ -1,5 +1,7 @@
 using System.Net;
 using System.Text;
+using Lt2.Api.Contracts;
+using Lt2.Api.Contracts.Parliament;
 using Lt2.Audit;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Parliament;
@@ -223,6 +225,14 @@ public sealed class BillStatusReadingTests(DatabaseFixture database) : ApiTest(d
                 SELECT string_agg(i.position || ' ' || p.last_name, ', ' ORDER BY i.position) FROM parliament.bill_initiator i
                 JOIN parliament.person p ON p.id = i.person_id JOIN parliament.bill b ON b.id = i.bill_id WHERE b.number = 'XVP-9401'
                 """)).ShouldBe("1 Ąžuolaitis, 2 Petraitis");
+
+            await Database.ExecuteAsync(
+                "UPDATE parliament.bill SET initiators_read_at = NULL, initiators_sought_at = NULL WHERE number = 'XVP-9401'; DELETE FROM parliament.bill_initiator WHERE bill_id = (SELECT id FROM parliament.bill WHERE number = 'XVP-9401')");
+            _page.Html = "<table><tr><td>Reg. Nr.:</td><td>XVP-9401</td></tr><tr><td>Parengė:</td><td>Lietuvos Respublikos aplinkos ministerija, Lietuvos Respublikos Vyriausybė</td></tr></table>";
+            (await InitiatorsAsync()).ShouldBe(1);
+            using var visitor = NewBrowser();
+            (await visitor.GetJsonAsync<BillResponse>(ParliamentRoutes.Bills + "/XVP-9401")).Initiators
+                .ShouldBe([new BillInitiatorResponse("Vyriausybė", null), new BillInitiatorResponse("Aplinkos ministerija", null)]);
         }
         finally
         {

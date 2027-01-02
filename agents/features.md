@@ -1229,7 +1229,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   import after the votes. `LegalActLookup` takes the act by its number first. The same chronology gives `bill.registered_on`
   (`BillOutcomeRules.RegisteredOn`; `IBillStatuses.RegistrationsAsync`, second in the same job, fills the bills without one, 100 a run, tried
   again after `RegistrationAgain`), shown as `#registered` among the bill page's tags. Third in the job, `IBillStatuses.InitiatorsAsync` reads who initiated the bills
-  (`Domain/BillInitiators.cs`: `BillInitiatorRules`; `BillStatusPage.PreparedBy`; `BillInitiatorRuleTests`). Tests: `BillOutcomeRuleTests` (unit),
+  (`Domain/BillInitiators.cs`: `BillInitiatorRules`; `BillStatusPage.PreparedBy`, `IsFirstText`; `BillInitiatorRuleTests`), shown by `<BillInitiators>` (`BillResponse.Initiators`, `#initiators`;
+  `MpMentionTests`). Tests: `BillOutcomeRuleTests` (unit),
   `BillStatusPageTests`, `ImportTests.A_status_in_the_tais_projects_*` (import), `BillStatusReadingTests`, `RecordCloseTests`,
   `LegalActsTests` (integration).
 - **Closing a bill that ended without a final vote (design 8.1 step 6).** `BillCatalogue.DecisionsAsync` reads an explicit

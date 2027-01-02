@@ -47,8 +47,9 @@ public sealed class BillSeimasNumbersTests(DatabaseFixture database) : ApiTest(d
         part.ShouldContain("<a href=\"/seimas/balsavimai/99100006\" id=\"seimas-vote-page\">Kaip balsavo Seimas</a>");
         Regex.Count(part, "<a [^>]*href=\"/seimas/").ShouldBe(1, "one link, to the top of the vote's page (owner, 2026-12-23)");
 
-        // The page holds no ballot.
+        // The page holds no ballot; the MPs it names are those who initiated the bill (design 7.2).
         html.ShouldNotContain("class=\"seatmap\"");
+        html = Regex.Replace(html, "<div [^>]*id=\"initiators\".*?</div>", "", RegexOptions.Singleline);
         html.ShouldNotContain("href=\"/p/", customMessage: "no MP's row on the bill's page");
         html.ShouldNotContain("Jonas Petraitis");
     }
