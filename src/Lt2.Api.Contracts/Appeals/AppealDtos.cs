@@ -462,4 +462,4 @@ public sealed record DescriptionAskResponse(int Asks, bool? Asked, bool Open);
 /// <summary>An open bill like another (design 8.13.5).</summary>
 /// <param name="Title">The readable title, the official one while there is none.</param>
 /// <param name="Tag">The tag both have that says the most.</param>
-public sealed record SimilarBillResponse(string Number, string Title, bool BroadInterest, string Tag);
+public sealed record SimilarBillResponse(string Number, string Title, bool BroadInterest, IReadOnlyList<string> Tags);

@@ -27,6 +27,8 @@
                     {
                         <Lt2.Web.Client.Activity.FollowHere Number="@bill.Number" Title="@bill.Title" @rendermode="Islands.Mode" />
                     }
+                    @* After "Sekti", which the styles put at the end of the line: opened, the tags go on under both. *@
+                    <Lt2.Web.Components.Appeals.TagLine Tags="bill.Tags" Id="@("tags-" + place)" Number="@bill.Number" />
                 </span>
                 <BillTitleLink Href="@Path(bill)" Title="@bill.Title" />
             </div>

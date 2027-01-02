@@ -1420,7 +1420,10 @@ internal sealed class AppealsService(
                     n, record.Id, record.Status, state.Counts, state.Threshold, state.Arguments,
                     hidden ? 0 : BillListRules.Activity(state.Counts.Total, state.Arguments, following.GetValueOrDefault(n)),
                     hidden ? null : record.PlainTitle,
-                    !hidden && AppealReads.BroadInterestOf(record) is not null);
+                    !hidden && AppealReads.BroadInterestOf(record) is not null)
+                {
+                    Tags = hidden ? [] : BillTags.Of(record),
+                };
             },
             StringComparer.Ordinal);
     }

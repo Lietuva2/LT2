@@ -212,8 +212,8 @@ public interface IOpenBills
     Task<IReadOnlyList<OpenBill>> AmongAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
 }
 
-/// <summary>An open bill like one a member follows (design 8.35.5): which one it is like, and the tag both have that says the most.</summary>
-public sealed record SimilarBill(string Number, string LikeNumber, string Tag);
+/// <summary>An open bill like one a member follows (design 8.35.5): which one it is like, and every tag both have, from the broad one to the narrow.</summary>
+public sealed record SimilarBill(string Number, string LikeNumber, IReadOnlyList<string> Tags);
 
 /// <summary>The bills like the ones a member follows, for under their news (design 8.35.5). Implemented by the Appeals module; it keeps nothing of what it is asked.</summary>
 public interface ISimilarBills

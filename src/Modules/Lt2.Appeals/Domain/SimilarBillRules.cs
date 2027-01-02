@@ -19,8 +19,11 @@ internal sealed record TaggedBill(
 /// </summary>
 internal static class SimilarBillRules
 {
-    /// <summary>The least likeness (from 0 to 1, before the committees) that counts as alike: below it the shared tag is mostly a broad one.</summary>
+    /// <summary>The likeness (from 0 to 1, before the committees) that is enough by itself, with one shared tag too.</summary>
     public const double AtLeast = 0.45;
+
+    /// <summary>A tag that at most one tagged bill in this many has is enough by itself ("šeima"); a vaguer one only with another ("valstybės_valdymas").</summary>
+    public const double OneIn = 10;
 
     /// <summary>What the same main committee multiplies the likeness by.</summary>
     public const double SameMain = 1.1;
@@ -34,57 +37,64 @@ internal static class SimilarBillRules
             .ToDictionary(g => g.Key, g => Math.Log((bills.Count + 1.0) / g.Count()), StringComparer.Ordinal);
 
     /// <summary>
-    /// How alike two bills' tags are, from 0 (none shared) to 1 (the same): the weight of the shared ones against that of each bill's own; with the
-    /// shared tag that says the most, as <paramref name="b"/> writes it, null when there is none.
+    /// How alike two bills' tags are, from 0 (none shared) to 1 (the same): the weight of the shared ones against that of each bill's own; with every
+    /// shared tag, as <paramref name="b"/> writes and orders them.
     /// </summary>
-    public static (double Likeness, string? Tag) Compare(TaggedBill a, TaggedBill b, IReadOnlyDictionary<string, double> weights)
+    public static (double Likeness, IReadOnlyList<string> Tags) Compare(TaggedBill a, TaggedBill b, IReadOnlyDictionary<string, double> weights)
     {
         double Weight(string key) => weights.GetValueOrDefault(key);
         double Size(TaggedBill bill) => Math.Sqrt(bill.Keyed.Keys.Sum(t => Weight(t) * Weight(t)));
-        var shared = a.Keyed.Keys.Where(b.Keyed.ContainsKey).ToList();
+        var shared = b.Tags.Where(t => a.Keyed.ContainsKey(TagRules.Key(t))).DistinctBy(TagRules.Key).ToList();
         var size = Size(a) * Size(b);
-        return shared.Count == 0 || size == 0 ? (0, null) : (shared.Sum(t => Weight(t) * Weight(t)) / size, b.Keyed[shared.MaxBy(Weight)!]);
+        return shared.Count == 0 || size == 0 ? (0, shared) : (shared.Sum(t => Weight(TagRules.Key(t)) * Weight(TagRules.Key(t))) / size, shared);
     }
 
     /// <summary>
     /// Up to <paramref name="take"/> of the <paramref name="open"/> bills like the <paramref name="followed"/> ones, none of them followed or in
-    /// <paramref name="except"/>: each followed bill gives its most alike in turn, so that one subject does not fill the list, and one package gives one bill.
-    /// Of two equally alike, the one marked "Aktualus" comes first.
+    /// <paramref name="except"/>, each with the followed bill it is most like, the most alike first: those nearly the same or sharing several tags come
+    /// before those with one in common. One package gives one bill; of two equally alike, the one marked "Aktualus" comes first.
     /// </summary>
     public static IReadOnlyList<SimilarBill> Of(
         IReadOnlyCollection<TaggedBill> followed, IReadOnlyCollection<TaggedBill> open, IReadOnlyDictionary<string, double> weights, IReadOnlySet<string> except, int take)
     {
-        var offered = open.Where(b => !except.Contains(b.Number) && followed.All(f => f.Number != b.Number)).ToList();
-        var queues = followed
-            .Select(f => offered
-                .Select(b => (Bill: b, Like: Compare(f, b, weights)))
-                .Where(x => x.Like.Likeness >= AtLeast)
-                .OrderByDescending(x => x.Like.Likeness * Committees(f, x.Bill))
-                .ThenByDescending(x => x.Bill.BroadInterest)
-                .ThenBy(x => x.Bill.Number, StringComparer.Ordinal)
-                .Select(x => (x.Bill, Likeness: x.Like.Likeness * Committees(f, x.Bill), Similar: new SimilarBill(x.Bill.Number, f.Number, x.Like.Tag!)))
-                .ToList())
-            .Where(q => q.Count > 0)
-            .OrderByDescending(q => q[0].Likeness).ThenBy(q => q[0].Similar.LikeNumber, StringComparer.Ordinal)
-            .Select(q => new Queue<(TaggedBill Bill, double Likeness, SimilarBill Similar)>(q))
-            .ToList();
-        var chosen = new List<(TaggedBill Bill, SimilarBill Similar)>();
-        while (chosen.Count < take && queues.Any(q => q.Count > 0))
+        var alike = open
+            .Where(b => !except.Contains(b.Number) && followed.All(f => f.Number != b.Number))
+            .Select(b => followed.Select(f => Match(f, b, weights)).OfType<Alike>()
+                .OrderByDescending(m => m.Close).ThenByDescending(m => m.Likeness).ThenBy(m => m.Like, StringComparer.Ordinal).FirstOrDefault())
+            .OfType<Alike>()
+            .OrderByDescending(m => m.Close).ThenByDescending(m => m.Likeness)
+            .ThenByDescending(m => m.Bill.BroadInterest)
+            .ThenBy(m => m.Bill.Number, StringComparer.Ordinal);
+        var chosen = new List<Alike>();
+        foreach (var next in alike)
         {
-            foreach (var queue in queues.Where(_ => chosen.Count < take))
+            if (chosen.Count == take)
             {
-                while (queue.TryDequeue(out var next))
-                {
-                    if (chosen.All(c => c.Bill.Number != next.Bill.Number && !OfOnePackage(c.Bill, next.Bill)))
-                    {
-                        chosen.Add((next.Bill, next.Similar));
-                        break;
-                    }
-                }
+                break;
+            }
+
+            if (chosen.All(c => !OfOnePackage(c.Bill, next.Bill)))
+            {
+                chosen.Add(next);
             }
         }
 
-        return chosen.Select(c => c.Similar).ToList();
+        return chosen.Select(c => new SimilarBill(c.Bill.Number, c.Like, c.Tags)).ToList();
+    }
+
+    /// <summary>An open bill beside the followed one it is like.</summary>
+    /// <param name="Close">Nearly the same tags, or several shared: before any that has one tag in common.</param>
+    /// <param name="Likeness">With the committees counted in.</param>
+    private sealed record Alike(TaggedBill Bill, string Like, bool Close, double Likeness, IReadOnlyList<string> Tags);
+
+    /// <summary>The two as alike; null when they share nothing, or only one tag so vague that it says nothing alone.</summary>
+    private static Alike? Match(TaggedBill followed, TaggedBill open, IReadOnlyDictionary<string, double> weights)
+    {
+        var (likeness, tags) = Compare(followed, open, weights);
+        var close = likeness >= AtLeast || tags.Count > 1;
+        return close || (tags.Count == 1 && weights.GetValueOrDefault(TagRules.Key(tags[0])) >= Math.Log(OneIn))
+            ? new Alike(open, followed.Number, close, likeness * Committees(followed, open), tags)
+            : null;
     }
 
     private static bool OfOnePackage(TaggedBill a, TaggedBill b) => a.Related?.Contains(b.Number) == true || b.Related?.Contains(a.Number) == true;

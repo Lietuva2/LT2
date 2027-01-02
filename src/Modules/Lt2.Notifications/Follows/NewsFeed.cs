@@ -261,8 +261,8 @@ internal static class FeedRules
             .Select(n => IsText(n) && told[n.Target].Proposals is { } named ? n with { Proposals = named } : n);
     }
 
-    /// <summary>How many bills like the person's own stand under their news (design 8.35.5).</summary>
-    public const int SimilarShown = 5;
+    /// <summary>The most bills like the person's own under their news (design 8.35.5); the page shows the first of them, and the rest on a press.</summary>
+    public const int SimilarShown = 30;
 
     /// <summary>How many active bills stand under the person's own news.</summary>
     public const int ActiveShown = 10;

@@ -1757,14 +1757,19 @@ main > .page-head ~ .sheet > .list-head ~ [id], main > .page-head ~ .sheet > .li
    it as the main column's own lines, with the side column beside both. */
 .tl-item:has(> .mine-tag) > .tl-item__main { grid-column: 1; grid-row: 1; }
 .tl-item > .mine-tag { grid-column: 1; grid-row: 1; justify-self: end; align-self: start; }
-.tl-item:has(> .mine-tag) > .tl-item__main > .row { padding-inline-end: 4.25rem; }
+.tl-item:has(> .mine-tag) > .tl-item__main > .row { --mark: 4.25rem; padding-inline-end: var(--mark); }
 .tl-item > .mine-tag ~ .tl-item__side { grid-column: 2; grid-row: 1; }
+/* Opened tags (.hashtags--line) leave room for "Sekate" or "Sekti" on the first line alone and take the whole width under it (owner, 2027-01-02). */
+.tl-item__main > .row:is(:has(> .hashtags--open), :has(> .hashtags--line a:focus-visible)) { display: block; padding-inline-end: 0; line-height: 1.75; margin-block: -0.1875rem; }
+.tl-item__main > .row:is(:has(> .hashtags--open), :has(> .hashtags--line a:focus-visible)) > .tag { margin-inline-end: var(--sp-2); }
+.tl-item__main > .row > :is(.hashtags--open, .hashtags--line:has(a:focus-visible)) :is(a, .hashtags__words) { line-height: inherit; }
+.tl-item:has(> .mine-tag) > .tl-item__main > .row:is(:has(> .hashtags--open), :has(> .hashtags--line a:focus-visible))::before { content: ""; float: inline-end; inline-size: var(--mark); block-size: 1lh; }
 /* On a phone the tags stand closer, so the longest number, stage, "Aktualus" and "Sekate" share one line from 360px (owner,
    2026-12-30). A planned day beside them still takes the next line. */
 @media (max-width: 30rem) {
   .tl-item .tag { padding-inline: 0.3125rem; }
   .tl-item__main > .row { column-gap: 0.375rem; }
-  .tl-item:has(> .mine-tag) > .tl-item__main > .row { padding-inline-end: 3.5rem; }
+  .tl-item:has(> .mine-tag) > .tl-item__main > .row { --mark: 3.5rem; }
 }
 .tl-item:has(> .mine) { grid-template-rows: auto 1fr; }
 .tl-item > .mine { grid-column: 1; grid-row: 2; align-self: start; margin-block-start: calc(var(--sp-2) - var(--sp-3)); }
@@ -2108,6 +2113,7 @@ main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
 .feed__event { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 0; padding-block: var(--sp-4); border-block-start: 1px solid var(--rule); scroll-margin-top: var(--list-landing); }
 .feed__older > summary { padding-block: var(--sp-4); border-block-start: 1px solid var(--rule); }
 .feed__older > p { padding-block: var(--sp-4); border-block-start: 1px solid var(--rule); }
+.feed__list > li:last-child:not(.feed__event) { padding-block-end: var(--sp-3); }
 .feed__item > .tl-item__side { padding-block-start: var(--sp-4); border-block-start: 1px solid var(--rule); }
 /* "Rodyti tik neskaitytas" stands on white under the views and at one place (owner, 2027-01-01): the top of the first bill's panel, whichever it is, and of
    the sheet that says there is nothing unread. It lies over that panel's upper edge and shadow, and its own shadow lies under the panel, so the two are one surface. */
@@ -2116,6 +2122,8 @@ main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
 .feed-part { margin-block-start: var(--sp-5); display: grid; gap: var(--sp-1); }
 .feed-part > h2 { font-size: var(--fs-4); }
 .follow-here { margin-inline-start: auto; }
+.follow-here:has(~ .hashtags--line) { order: 1; margin-inline-end: 0; }
+.row:is(:has(> .hashtags--open), :has(> .hashtags--line a:focus-visible)) > .follow-here { float: inline-end; margin: 0.1875rem 0 -0.5rem var(--sp-2); }
 .sheet:has(> .only-new > .tick) { padding-block-start: 0; }
 .only-new:has(> .tick) { padding-block: var(--sp-3); margin-block-end: calc(0px - var(--sp-3)); }
 .only-new:has(~ .feed) { --in: clamp(1.125rem, 3vw, 2rem); position: relative; margin-block-end: calc(-1px - var(--sp-5)); padding-inline: var(--in); background: var(--sheet); }
@@ -2147,6 +2155,7 @@ main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
 @media (min-width: 54.01rem) {
   .feed__item { grid-template-columns: minmax(0, 38rem) minmax(0, 17rem); grid-template-rows: auto 1fr; justify-content: space-between; column-gap: var(--sp-5); }
   .feed__item > .feed__events { grid-column: 1; }
+  .feed__list > li:last-child:not(.feed__event) { padding-block-end: 0; }
   .feed__item > .tl-item__side { grid-column: 2; grid-row: 1 / span 2; position: sticky; top: var(--sp-5); padding-block-start: 0; border: 0; }
   .feed__list:last-child > .feed__event:last-child, .feed__older:not([open]) > summary { padding-block-end: 0; }
 }

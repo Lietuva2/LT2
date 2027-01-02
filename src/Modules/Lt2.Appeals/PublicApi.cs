@@ -194,7 +194,11 @@ public static class ReasonPages
 /// <param name="BroadInterest">Marked "Aktualus" (design 8.13.4), for the agenda's filter; false for a hidden record.</param>
 public sealed record BillRecordState(
     string BillNumber, Guid? RecordId, string Status, SideCounts Counts, ThresholdInfo Threshold, int Arguments = 0, int Activity = 0, string? PlainTitle = null,
-    bool BroadInterest = false);
+    bool BroadInterest = false)
+{
+    /// <summary>What the bill is about (design 8.13.5), as its page shows it.</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
+}
 
 /// <summary>
 /// The surge note (design 6.6): in the last <paramref name="WindowHours"/> hours, <paramref name="SharePercent"/> % of the

@@ -14,6 +14,9 @@ public sealed record BillEntry<T>(string Number, string Title, bool BroadInteres
 {
     /// <summary>The MP the reader speaks for initiated the bill.</summary>
     public bool Initiated { get; init; }
+
+    /// <summary>What the bill is about (design 8.13.5), as its page shows it.</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
 }
 
 /// <summary>One piece of news as "Naujienos" shows it (design 8.35.1).</summary>
@@ -46,8 +49,8 @@ public sealed record NewsView(IReadOnlyList<BillEntry<NewsEntry>> Bills, bool Mo
     public IReadOnlyList<BillEntry<NewsEntry>> Active { get; init; } = [];
 }
 
-/// <summary>Why a bill stands under "Panašūs projektai" (design 8.35.5): the bill of the person's it is like, and the tag both have.</summary>
-public sealed record SimilarEntry(string LikeNumber, string LikeTitle, string Tag);
+/// <summary>Why a bill stands under "Panašūs projektai" (design 8.35.5): the bill of the person's it is like, and the tags both have.</summary>
+public sealed record SimilarEntry(string LikeNumber, string LikeTitle, IReadOnlyList<string> Tags);
 
 /// <summary>One thing the person did as "Veikla" shows it (design 8.35.2).</summary>
 /// <param name="ProposalTitle">The supported proposal's title, when it has one.</param>
@@ -105,7 +108,7 @@ internal sealed class ActivityReads(
         {
             Marks = page.Marks, OnlyNew = page.OnlyNew, Visit = page.Visit, Active = Entries(page.Active, "active"),
             Similar = page.Similar
-                .Select(b => rows.Entry(new BillFeedEntry<SimilarBill>(b.Number, [b], false), [new SimilarEntry(b.LikeNumber, rows.Title(b.LikeNumber), b.Tag)], Side(b.Number)))
+                .Select(b => rows.Entry(new BillFeedEntry<SimilarBill>(b.Number, [b], false), [new SimilarEntry(b.LikeNumber, rows.Title(b.LikeNumber), b.Tags)], Side(b.Number)))
                 .ToList(),
         };
     }
@@ -155,7 +158,7 @@ internal sealed class ActivityReads(
             var state = states.GetValueOrDefault(bill.BillNumber);
             return new(
                 bill.BillNumber, Title(bill.BillNumber), state?.BroadInterest == true,
-                AgendaReads.RecordOf(state), reader, items, bill.Older);
+                AgendaReads.RecordOf(state), reader, items, bill.Older) { Tags = state?.Tags ?? [] };
         }
     }
 

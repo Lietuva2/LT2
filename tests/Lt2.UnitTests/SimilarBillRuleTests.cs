@@ -21,7 +21,44 @@ public sealed class SimilarBillRuleTests
     {
         var followed = Bill("F", "mokesčiai", "šeima");
 
-        Of([followed], [Bill("A", "mokesčiai", "akcizai"), Bill("B", "šeima", "vaikai")]).ShouldBe(["B"], "the broad tag alone is not enough");
+        Of([followed], [Bill("A", "mokesčiai", "akcizai"), Bill("B", "šeima", "vaikai")]).ShouldBe(["B"], "a tag half of the bills have is not enough alone");
+    }
+
+    [Fact]
+    public void One_shared_tag_is_enough_unless_more_than_a_tenth_of_the_bills_have_it()
+    {
+        // Each has four more tags of its own, so that the one shared is a small part of them.
+        static TaggedBill[] Bills(int having) =>
+            [.. Enumerable.Range(1, 100).Select(i => Bill("B" + i, [.. i <= having ? new[] { "šeima" } : [], .. Enumerable.Range(1, 4).Select(n => $"kita{i}x{n}")]))];
+        static int Found(TaggedBill[] bills) => SimilarBillRules.Of([bills[0]], bills, SimilarBillRules.Weights(bills), Nothing, 50).Count;
+
+        Found(Bills(10)).ShouldBe(9);
+        Found(Bills(11)).ShouldBe(0);
+    }
+
+    [Fact]
+    public void Two_shared_tags_are_enough_however_broad()
+    {
+        static TaggedBill With(string number) => Bill(number, "mokesčiai", "verslas", "a" + number, "b" + number, "c" + number);
+
+        Of([With("F")], [With("A"), .. Enumerable.Range(1, 20).Select(i => Bill("V" + i, "verslas"))]).ShouldContain("A");
+    }
+
+    [Fact]
+    public void Those_sharing_several_tags_come_before_those_with_one_in_common()
+    {
+        var followed = new[] { Bill("F", "šeima", "vaikai", "pinigai", "darželiai"), Bill("G", "miškai", "kirtimai", "medžiai", "gamta") };
+
+        Of(followed, [Bill("A", "šeima", "būstas", "paskolos", "bankai"), Bill("B", "miškai", "kirtimai", "keliai", "statyba"), Bill("C", "šeima", "vaikai", "mokykla", "sportas")])
+            .ShouldBe(["B", "C", "A"]);
+    }
+
+    [Fact]
+    public void Every_shared_tag_is_given_as_the_offered_bill_has_them()
+    {
+        TaggedBill[] bills = [Bill("F", "vaikai", "seima", "pinigai"), Bill("A", "šeima", "pinigai", "būstas", "vaikai"), .. Enumerable.Range(1, 20).Select(i => Bill("X" + i, "kita" + i))];
+
+        SimilarBillRules.Of([bills[0]], bills, SimilarBillRules.Weights(bills), Nothing, 5).ShouldHaveSingleItem().Tags.ShouldBe(["šeima", "pinigai", "vaikai"]);
     }
 
     [Fact]
@@ -31,14 +68,11 @@ public sealed class SimilarBillRuleTests
     }
 
     [Fact]
-    public void Each_followed_bill_gives_its_most_alike_in_turn()
+    public void A_bill_like_several_followed_ones_stands_once_with_the_one_it_is_most_like()
     {
-        var found = Of(
-            [Bill("F", "šeima"), Bill("G", "miškai")],
-            [Bill("A1", "šeima"), Bill("A2", "šeima"), Bill("A3", "šeima"), Bill("B1", "miškai"), Bill("B2", "miškai")], take: 4);
+        TaggedBill[] bills = [Bill("F", "šeima", "būstas"), Bill("G", "šeima", "vaikai"), Bill("A", "šeima", "vaikai"), .. Enumerable.Range(1, 20).Select(i => Bill("X" + i, "kita" + i))];
 
-        found.Count(n => n[0] == 'A').ShouldBe(2);
-        found.Count(n => n[0] == 'B').ShouldBe(2);
+        SimilarBillRules.Of(bills[..2], bills, SimilarBillRules.Weights(bills), Nothing, 5).ShouldHaveSingleItem().LikeNumber.ShouldBe("G");
     }
 
     [Fact]

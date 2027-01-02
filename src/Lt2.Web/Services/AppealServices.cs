@@ -217,7 +217,7 @@ internal sealed class AppealsReads(
         var facts = await bills.FindManyAsync(numbers, ct);
         var states = await appeals.BillStatesAsync(numbers, ct);
         return found.Select(b => new SimilarBillResponse(
-            b.Number, states.GetValueOrDefault(b.Number)?.PlainTitle ?? facts.GetValueOrDefault(b.Number)?.Title ?? b.Number, states.GetValueOrDefault(b.Number)?.BroadInterest == true, b.Tag)).ToList();
+            b.Number, states.GetValueOrDefault(b.Number)?.PlainTitle ?? facts.GetValueOrDefault(b.Number)?.Title ?? b.Number, states.GetValueOrDefault(b.Number)?.BroadInterest == true, b.Tags)).ToList();
     }
 
     public async Task<Result<IReadOnlyList<DescriptionRevisionResponse>>> HistoryAsync(string number, CancellationToken ct) =>

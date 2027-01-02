@@ -127,11 +127,7 @@
         {
             <TimelineItem @key="item.Bill.Number" Item="AsRow(item)" End="item.End" Member="member">
                 <Tags>
-                    @if (item.Tags.Count > 0)
-                    {
-                        @* One line with the number (owner, 2027-01-02): js/lt2-tags.js shows the "…" where they do not all fit. *@
-                        <span class="hashtags hashtags--line small" id="tags-@item.Bill.Number"><span class="hashtags__words"><BillTags Tags="item.Tags" Quiet="true" /></span><button type="button" class="hashtags__more" aria-label="@T.Format("Tags.More", item.Bill.Number)" hidden>…</button></span>
-                    }
+                    <TagLine Tags="item.Tags" Id="@("tags-" + item.Bill.Number)" Number="@item.Bill.Number" />
                 </Tags>
                 <Details>
                     @* Owner, 2027-01-02: no planned day among the tags; a list ordered or filtered by it says it under the title. *@

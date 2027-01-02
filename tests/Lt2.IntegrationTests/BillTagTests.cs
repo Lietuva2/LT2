@@ -344,7 +344,9 @@ public sealed partial class BillTagTests(DatabaseFixture database) : ApiTest(dat
         (Server.Assistant.Tags[First], Server.Assistant.Tags[Second], Server.Assistant.Tags[Third]) = ("šeima, vaikai", "šeima, vaikai", "atliekos");
         (await RunAsync()).Tagged.ShouldBe(3);
         using var visitor = Server.NewBrowser();
-        (await visitor.GetJsonAsync<List<SimilarBillResponse>>(AppealRoutes.SimilarOf(First))).ShouldBe([new SimilarBillResponse(Second, "Keičiama tvarka " + Second, false, "šeima")]);
+        var similar = (await visitor.GetJsonAsync<List<SimilarBillResponse>>(AppealRoutes.SimilarOf(First))).ShouldHaveSingleItem();
+        similar.ShouldBe(new SimilarBillResponse(Second, "Keičiama tvarka " + Second, false, similar.Tags));
+        similar.Tags.ShouldBe(["šeima", "vaikai"], "every tag both have");
         (await PageAsync(visitor, "/seimas/" + First)).ShouldContain($"id=\"similar-{Second}\"", customMessage: "the bill's page shows them to everyone");
         (await PageAsync(visitor, "/seimas/" + Third)).ShouldNotContain("similar-bills");
 
@@ -361,6 +363,9 @@ public sealed partial class BillTagTests(DatabaseFixture database) : ApiTest(dat
         Ids().Matches(feed).Select(m => m.Groups[1].Value).ShouldBe([Second]);
         feed.ShouldContain($"href=\"/seimas/{First}\">Keičiama tvarka {First}</a>");
         feed.ShouldContain($"id=\"follow-{Second}\"");
+        feed.ShouldContain($"id=\"tags-similar-bill-{Second}\"", customMessage: "a bill has its tags on the line of its number");
+        var why = feed[feed.IndexOf("Panašus į", StringComparison.Ordinal)..];
+        (why.Contains(">#šeima</a>") && why.Contains(">#vaikai</a>")).ShouldBeTrue("the shared ones are all told");
 
         await member.FollowBillAsync(Second);
         (await PageAsync(member, "/veikla")).ShouldNotContain("similar-feed", Case.Sensitive, "both are followed, and the third is not like them");
