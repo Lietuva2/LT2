@@ -11,7 +11,7 @@ internal sealed class BillInitiatorReads(IDbContextFactory<ParliamentDb> context
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         return await (from i in db.BillInitiators.AsNoTracking()
                       join b in db.Bills on i.BillId equals b.Id
-                      join p in db.People on i.PersonId equals p.Id
+                      join p in db.People on i.PersonId equals (Guid?)p.Id
                       where b.Number == billNumber
                       orderby i.Position
                       select p.SeimasPersonId)
@@ -28,7 +28,7 @@ internal sealed class BillInitiatorReads(IDbContextFactory<ParliamentDb> context
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var rows = await (from i in db.BillInitiators.AsNoTracking()
                           join b in db.Bills on i.BillId equals b.Id
-                          join p in db.People on i.PersonId equals p.Id
+                          join p in db.People on i.PersonId equals (Guid?)p.Id
                           where billNumbers.Contains(b.Number)
                           orderby i.Position
                           select new { b.Number, p.SeimasPersonId })
@@ -42,7 +42,7 @@ internal sealed class BillInitiatorReads(IDbContextFactory<ParliamentDb> context
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         return await (from i in db.BillInitiators.AsNoTracking()
                       join b in db.Bills on i.BillId equals b.Id
-                      join p in db.People on i.PersonId equals p.Id
+                      join p in db.People on i.PersonId equals (Guid?)p.Id
                       where p.SeimasPersonId == seimasPersonId
                       orderby b.Number
                       select b.Number)

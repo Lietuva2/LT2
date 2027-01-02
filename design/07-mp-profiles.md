@@ -153,12 +153,21 @@ stands only on the profile, orders no list and is never added up per faction or 
   reading above; for the other bills the same job reads their pages after its own, up to 100 a run, the latest voted on first, and a page
   that named none, or did not answer, again after seven days.
 
-  **Who initiated a bill** (owner, 2027-01-01) is on the same page: the MPs among "Parengė:" of its first text, kept in that order (`bill_initiator`)
-  for an MP's news (8.35.1) and shown nowhere else. The line also names the Seimas, a ministry or a committee, and gives no identifiers: an MP is
-  known by the whole name, and a name two MPs share is nobody's. It is read once: for a bill registered that day from the TAIS projects
-  (`preparedBy`, of a first text alone); for the others the same job reads up to 100 pages a run after the days of registration, the newest registered first, and a
-  page that named nobody, or did not answer, again after seven days. A later revision's page names the committee that prepared it, so the page read is that of the document
-  the bill's first agenda links to; a bill known only by a later revision has no initiators.
+  **Who initiated a bill** (owner, 2027-01-01) is on the same page, in "Parengė:" of its first text: shown on the bill's page (8.12.1; owner,
+  2027-01-02), and the MPs among them used for an MP's news (8.35.1) and for mentioning (8.36). Kept in the source's order (`bill_initiator`), the Government before its ministry. The
+  line gives no identifiers and mixes names with email addresses and telephone numbers, so what is kept of it is:
+  - an MP, known by the whole name; one written "Seimo narys" or "Seimo narė" whom the site does not know, or whose name two MPs share, by the name alone;
+  - the Government, a ministry and the President, without "Lietuvos Respublikos" ("Respublikos Prezidentas" for the President);
+  - a committee, a commission or the Speaker, but only from the page of the bill's first text ("Reg. Nr." without a revision): a later revision's page names the
+    committee that reworked the bill. "Lietuvos Respublikos Seimas", which stands on every bill of the Seimas's own, says nothing and is left out;
+  - nobody else: a name without "Seimo narys" may be a private person's.
+
+  It is read once: for a bill registered that day from the TAIS projects (`preparedBy`, of a first text alone); for the others the same job reads up to 100 pages a run
+  after the days of registration, the newest registered first, and a page that named nobody, or did not answer, again after seven days. The page read is that of the document
+  the bill's first agenda links to; a bill known only by a later revision that a committee reworked has no initiators.
+
+  Checked on 62 bills' pages on 2027-01-02: every first text named MPs (1 to 41), the Government with one ministry, the President or a committee. The committees' agendas in
+  the open data have "iniciatoriai" too, but one name alone for a bill of several MPs, and no ministry.
 
   What it changes:
   - **A rejection** closes the bill's record (8.1 step 6) unless the bill was voted on after the day of the status. The

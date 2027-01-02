@@ -389,6 +389,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - Arguments are moderated on the bill's page too, with the queue's actions (8.12.3, 2026-11-14).
 - Moderators have no section on a bill's page: the actions on the description stand beside it, the others in "Moderuoti" in the
   line under the title, and their forms open in a dialog (8.12.3, 2026-12-29); nor on a vote's page, where all of them are in the same icon (7.2, 2026-12-30).
+- A bill's page says who initiated the bill (7.2, 8.12.1, 2027-01-02).
 - A bill's page lists the bills the Seimas considers together with it, found only in the Seimas's own grouping (the
   agenda's sub-items of one item and votes on a group of items); alternatives are not linked by hand (7.2, 8.12.1,
   2026-12-07).

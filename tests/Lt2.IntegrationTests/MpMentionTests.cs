@@ -90,6 +90,37 @@ public sealed class MpMentionTests(DatabaseFixture database) : ApiTest(database)
     }
 
     [Fact]
+    public async Task The_bills_page_names_who_initiated_it_three_first_and_the_others_a_press_away()
+    {
+        using var visitor = NewBrowser();
+        var (uosyte, berzinyte) = (await SlugAsync(MpSteps.Uosyte), await SlugAsync(MpSteps.Berzinyte));
+        var two = Initiators(await visitor.Client.GetStringAsync("/seimas/" + Bill));
+        two.ShouldContain($"/p/{uosyte}\"");
+        two.ShouldContain($"/p/{berzinyte}\"");
+        two.ShouldNotContain("<details");
+        (await visitor.Client.GetStringAsync("/seimas/" + Other)).ShouldNotContain("id=\"initiators\"", Case.Sensitive, "not known: nothing is said");
+
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.bill_initiator (bill_id, position, name)
+            SELECT b.id, 2 + n, 'Išgalvotas komitetas ' || n FROM parliament.bill b, generate_series(1, 3) n WHERE b.number = @bill
+            """, ("bill", Bill));
+        await Task.Delay(TimeSpan.FromSeconds(6), TestContext.Current.CancellationToken); // a page's public reads are shared for five seconds (design 9.5)
+        var five = Initiators(await visitor.Client.GetStringAsync("/seimas/" + Bill)).Split("<details");
+        five.Length.ShouldBe(2);
+        five[0].ShouldContain("komitetas 1");
+        five[0].ShouldNotContain("komitetas 2");
+        five[1].ShouldContain("ir dar 2");
+        five[1].ShouldContain("komitetas 3");
+    }
+
+    private static string Initiators(string html)
+    {
+        var from = WebUtility.HtmlDecode(html[html.IndexOf("id=\"initiators\"", StringComparison.Ordinal)..]);
+        return from[..from.IndexOf("</div>", StringComparison.Ordinal)];
+    }
+
+    [Fact]
     public async Task An_argument_and_a_comment_mention_mps_and_show_a_line_leading_to_each()
     {
         var (author, _) = await Factory.MemberAsync("Autorė Mininti");

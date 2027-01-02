@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using Lt2.Parliament.Domain;
+using Lt2.Parliament.Import.Parsing;
 
 namespace Lt2.Parliament.Import.Outcomes;
 
@@ -34,6 +35,9 @@ internal static partial class BillStatusPage
 
     [GeneratedRegex(@"(?is)<td\b[^>]*>\s*Parengė:\s*</td>\s*<td\b[^>]*>(?<names>.*?)</td>", RegexOptions.CultureInvariant)]
     private static partial Regex PreparedCell();
+
+    [GeneratedRegex(@"(?i)<td\b[^>]*>\s*Reg\. Nr\.:\s*</td>\s*<td\b[^>]*>(?<number>.*?)</td>", RegexOptions.CultureInvariant | RegexOptions.Singleline)]
+    private static partial Regex NumberCell();
 
     [GeneratedRegex(@"<[^>]*>", RegexOptions.CultureInvariant)]
     private static partial Regex Tag();
@@ -79,6 +83,14 @@ internal static partial class BillStatusPage
     {
         ArgumentNullException.ThrowIfNull(html);
         return PreparedCell().Match(html) is { Success: true } cell ? WebUtility.HtmlDecode(Tag().Replace(cell.Groups["names"].Value, " ")).Trim() : null;
+    }
+
+    /// <summary>The page is of the bill's first text: its "Reg. Nr.:" has no revision (<c>XVP-1334</c>, not <c>XVP-1334(2)</c>).</summary>
+    public static bool IsFirstText(string html)
+    {
+        ArgumentNullException.ThrowIfNull(html);
+        return NumberCell().Match(html) is { Success: true } cell
+            && BillNumbers.Whole(WebUtility.HtmlDecode(Tag().Replace(cell.Groups["number"].Value, " "))) is { Revision: 1 };
     }
 
     private static List<ChronologyEntry> Chronology(string html) =>

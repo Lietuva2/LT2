@@ -124,6 +124,9 @@ public sealed record BillResponse(
     /// <summary>The day its first text was registered in the Seimas (design 7.2); null while not known.</summary>
     public DateOnly? RegisteredOn { get; init; }
 
+    /// <summary>Who initiated it (design 7.2), as its first text names them: MPs, or the Government with its ministry, the President or a committee; empty while not known.</summary>
+    public IReadOnlyList<BillInitiatorResponse> Initiators { get; init; } = [];
+
     /// <summary>Its main committee, next committee day and latest conclusion (design 8.32.4); null when the site holds none of them.</summary>
     public BillCommitteeResponse? Committee { get; init; }
 
@@ -139,6 +142,9 @@ public sealed record BillResponse(
     /// <summary>How much of what was said about it in the Seimas has summaries (design 8.29.5); null when none has. The debates: <c>GET …/debates</c>.</summary>
     public BillDebatesSummaryResponse? Debates { get; init; }
 }
+
+/// <summary>One of those who initiated a bill (design 7.2): the name, and the MP's profile; an institution has none.</summary>
+public sealed record BillInitiatorResponse(string Name, MpLink? Mp);
 
 /// <summary>
 /// An act the Seimas adopted (design 7.2): its kind and number (<c>Įstatymas</c>, <c>XV-1325</c>), title, the day it was

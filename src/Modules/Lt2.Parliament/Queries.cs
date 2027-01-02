@@ -112,6 +112,9 @@ public sealed record BillDetail(string Number, string Title, string? ESeimasUrl,
     /// <summary>The day its first text was registered (design 7.2); null while not known.</summary>
     public DateOnly? RegisteredOn { get; init; }
 
+    /// <summary>Who initiated it (design 7.2); empty while not known.</summary>
+    public IReadOnlyList<BillInitiatorInfo> Initiators { get; init; } = [];
+
     /// <summary>The bills the Seimas considers together with it (design 7.2, 8.12.1), by number.</summary>
     public IReadOnlyList<BillRef> Together { get; init; } = [];
 
@@ -121,6 +124,9 @@ public sealed record BillDetail(string Number, string Title, string? ESeimasUrl,
     /// <summary>How much of what was said about it has summaries (design 8.29.5); null when none has.</summary>
     public BillDebatesInfo? Debates { get; init; }
 }
+
+/// <summary>One of those who initiated a bill (design 7.2): an MP by the name the site has, or an institution.</summary>
+public sealed record BillInitiatorInfo(string Name, MpRef? Mp);
 
 /// <summary>
 /// The debates on a bill that have summaries (design 8.29.5): how many, how many speakers' summaries they hold, and the stage

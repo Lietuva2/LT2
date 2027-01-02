@@ -166,6 +166,9 @@
                                 <a href="/seimas/@Uri.EscapeDataString(b.Number)/istorija">@A["History.Link"]</a>
                             </span>
                         </p>
+                        @* After what the bill is about, not before: a bill is read by its content first; and after the description's own label,
+                           which has to stand right beside the text. *@
+                        <BillInitiators Initiators="b.Initiators" />
                         @if (a.BroadInterest is { } interest)
                         {
                             @* Design 8.13.4: the mark the list's filter keeps, why, and who judged so. *@
@@ -188,6 +191,7 @@
                     else
                     {
                         <p id="no-description">@A["What.None"]</p>
+                        <BillInitiators Initiators="b.Initiators" />
                         @* Design 8.13.2 (owner, 2026-11-27): any bill without a description, open or finished. *@
                         <Lt2.Web.Client.Appeals.DescriptionAsk Number="@b.Number" @rendermode="Islands.Mode" />
                         @if (b.ESeimasUrl is { } link)
@@ -700,6 +704,11 @@
                 @* Design 8.4, 8.12.1 (owner, 2026-11-17): "Data neteisinga?" beside the planned stage's date it reports, for
                    participants only, and only while a date is shown. *@
                 <DateFlagForm Number="@b.Number" @rendermode="Islands.Mode" />
+            }
+            @if (!inGrid)
+            {
+                @* Here for the same reason as the e-seimas address below. *@
+                <BillInitiators Initiators="b.Initiators" />
             }
             @if (!inGrid && b.ESeimasUrl is { } documents)
             {

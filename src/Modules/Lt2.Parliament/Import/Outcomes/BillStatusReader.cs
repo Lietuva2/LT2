@@ -149,7 +149,7 @@ internal sealed class BillStatusReader(
                 failures = failure is null ? 0 : failures + 1;
                 if (html is not null && BillStatusPage.PreparedBy(html) is { } prepared)
                 {
-                    BillInitiatorRules.Note(db, bill, BillInitiatorRules.Of(prepared, mps), clock.GetUtcNow());
+                    BillInitiatorRules.Note(db, bill, BillInitiatorRules.Of(prepared, mps, BillStatusPage.IsFirstText(html)), clock.GetUtcNow());
                     settled++;
                 }
             }

@@ -357,11 +357,24 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
     public async Task<BillDetail?> BillAsync(string number, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var bill = await db.Bills.AsNoTracking().FirstOrDefaultAsync(b => b.Number == number, cancellationToken);
-        if (bill is null)
+        var found = await db.Bills.AsNoTracking().Where(b => b.Number == number)
+            .Select(b => new
+            {
+                Bill = b,
+                Initiators = (from i in db.BillInitiators
+                              join p in db.People on i.PersonId equals (Guid?)p.Id into matched
+                              from p in matched.DefaultIfEmpty()
+                              where i.BillId == b.Id
+                              orderby i.Position
+                              select new { i.Name, Mp = p == null ? null : new MpRef(p.Slug, p.FirstName, p.LastName) }).ToList(),
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (found is null)
         {
             return null;
         }
+
+        var bill = found.Bill;
 
         // Design 7.2: every vote the bill is on, a vote on a group of items included, with all of each vote's bills, and whether its
         // agenda item has a debate, in one read.
@@ -380,6 +393,7 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         return new BillDetail(bill.Number, bill.Title, bill.ESeimasUrl, votes.Select(v => Summary(v, bills, own)).ToList())
         {
             RegisteredOn = bill.RegisteredOn,
+            Initiators = found.Initiators.Select(i => new BillInitiatorInfo(i.Mp is { } mp ? mp.FirstName + " " + mp.LastName : i.Name ?? "", i.Mp)).ToList(),
             Together = await TogetherAsync(db, bill, rows.Select(r => new BillRef(r.Number, r.Title)), cancellationToken),
             Act = await ActAsync(db, bill, votes, cancellationToken),
             Debates = await DebatesOfAsync(db, rows.Where(r => r.Debated).Select(r => r.v.AgendaItemId), cancellationToken) is { Count: > 0 } debates

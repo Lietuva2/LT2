@@ -273,7 +273,12 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("position");
 
-                    b.Property<Guid>("PersonId")
+                    b.Property<string>("Name")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("name");
+
+                    b.Property<Guid?>("PersonId")
                         .HasColumnType("uuid")
                         .HasColumnName("person_id");
 
@@ -283,7 +288,10 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                     b.HasIndex("PersonId")
                         .HasDatabaseName("ix_bill_initiator_person_id");
 
-                    b.ToTable("bill_initiator", "parliament");
+                    b.ToTable("bill_initiator", "parliament", t =>
+                        {
+                            t.HasCheckConstraint("ck_bill_initiator_named", "(person_id IS NULL) <> (name IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Lt2.Parliament.Domain.BillOutcome", b =>
@@ -2104,7 +2112,6 @@ namespace Lt2.Parliament.Infrastructure.Migrations
                         .WithMany()
                         .HasForeignKey("PersonId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
                         .HasConstraintName("fk_bill_initiator_person_person_id");
                 });
 

@@ -1,0 +1,40 @@
+@using Lt2.Api.Contracts.Parliament
+@inject Formats F
+
+@* Design 7.2, 8.12.1 (owner, 2027-01-02: "can we show the authors of the bill?"): who initiated the bill, each MP linking to the
+   profile. Some bills have forty: the first three stand in the line, the others one press away. *@
+@if (Initiators.Count > 0)
+{
+    <div class="row small" id="initiators">
+        <p>@F.T["Bill.Initiators"] @Names(Initiators.Take(Shown))</p>
+        @if (Initiators.Count > Shown)
+        {
+            <details class="more more--line">
+                <summary class="linkish">@F.T.Format("Bill.Initiators.Others", Display.Number(Initiators.Count - Shown))</summary>
+                <p>@Names(Initiators.Skip(Shown))</p>
+            </details>
+        }
+    </div>
+}
+
+@code {
+    private const int NamesShown = 3;
+
+    /// <summary>A fourth one is named too: "ir dar 1" would take the place of the name.</summary>
+    private int Shown => Initiators.Count == NamesShown + 1 ? NamesShown + 1 : NamesShown;
+
+    [Parameter, EditorRequired] public IReadOnlyList<BillInitiatorResponse> Initiators { get; set; } = [];
+
+    private static RenderFragment Names(IEnumerable<BillInitiatorResponse> initiators) =>
+        @<text>@foreach (var (i, place) in initiators.Select((i, place) => (i, place)))
+        {
+            @(place > 0 ? ", " : "")@if (i.Mp is { } mp)
+            {
+                <a href="/p/@Uri.EscapeDataString(mp.Slug)">@i.Name</a>
+            }
+            else
+            {
+                @i.Name
+            }
+        }</text>;
+}
