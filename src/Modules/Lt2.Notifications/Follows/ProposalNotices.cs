@@ -64,7 +64,12 @@ internal static class ProposalNewsRules
         }
         else if (closure is not null)
         {
-            var kind = closure.Reason == ClosingReasons.Withdrawn ? ProposalNewsKinds.BillWithdrawn : ProposalNewsKinds.BillRejected;
+            var kind = closure.Reason switch
+            {
+                ClosingReasons.Withdrawn => ProposalNewsKinds.BillWithdrawn,
+                ClosingReasons.Adopted => ProposalNewsKinds.FinalVote,
+                _ => ProposalNewsKinds.BillRejected,
+            };
             Add("e", new ProposalNewsLine(kind, closure.DecidedOn), closure.ClosedAt, VilniusTime.DateOf(closure.ClosedAt), FollowRules.ClosedKey(closure.ClosedAt));
         }
 

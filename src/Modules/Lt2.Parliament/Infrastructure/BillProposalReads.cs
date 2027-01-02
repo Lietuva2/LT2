@@ -305,21 +305,21 @@ internal sealed class BillProposalReads(
 
     /// <summary>
     /// The given bills (their numbers by id) that ended without a vote on adoption the open data holds: adopted as e-seimas says,
-    /// or rejected as the rest of the site reads it (<see cref="IBillCatalogue.RejectionsAsync"/>: a rejection with a later vote
-    /// does not count), unless a moderator reopened the bill's record after that rejection (design 8.1 step 6).
+    /// or rejected as the rest of the site reads it (<see cref="IBillCatalogue.DecisionsAsync"/>: a decision with a later vote
+    /// does not count), unless a moderator reopened the bill's record after that decision (design 8.1 step 6).
     /// </summary>
     private async Task<IReadOnlySet<Guid>> EndedAsync(ParliamentDb db, IReadOnlyDictionary<Guid, string> numbers, CancellationToken cancellationToken)
     {
         var ids = numbers.Keys.ToList();
         var ended = (await db.BillOutcomes.AsNoTracking().Where(o => ids.Contains(o.BillId) && o.Outcome == BillOutcomeKinds.Adopted)
             .Select(o => o.BillId).ToListAsync(cancellationToken)).ToHashSet();
-        var rejections = await bills.RejectionsAsync(numbers.Values.ToList(), cancellationToken);
-        if (rejections.Count > 0)
+        var decisions = await bills.DecisionsAsync(numbers.Values.ToList(), cancellationToken);
+        if (decisions.Count > 0)
         {
-            var reopened = await handled.ReopenedAsync(rejections.Keys.ToList(), cancellationToken);
+            var reopened = await handled.ReopenedAsync(decisions.Keys.ToList(), cancellationToken);
             var now = clock.GetUtcNow();
-            ended.UnionWith(numbers.Where(n => rejections.GetValueOrDefault(n.Value) is { } rejection
-                    && rejection.IsPending(reopened.TryGetValue(n.Value, out var at) ? at : null, now))
+            ended.UnionWith(numbers.Where(n => decisions.GetValueOrDefault(n.Value) is { } decision
+                    && decision.IsPending(reopened.TryGetValue(n.Value, out var at) ? at : null, now))
                 .Select(n => n.Key));
         }
 

@@ -22,6 +22,7 @@
 <data name="Closed.Heading.withdrawn" xml:space="preserve"><value>Projektas atsiimtas</value></data>
 <data name="Closed.Decision.rejected" xml:space="preserve"><value>Seimas projektą atmetė {0}.</value></data>
 <data name="Closed.Decision.withdrawn" xml:space="preserve"><value>Iniciatoriai projektą atsiėmė {0}.</value></data>
+<data name="Closed.Decision.adopted" xml:space="preserve"><value>Seimas projektą priėmė {0}.</value></data>
 <data name="Closed.Source" xml:space="preserve"><value>Šaltinis</value></data>
 <data name="Digests.OfficialTitle" xml:space="preserve"><value>Oficialus pavadinimas: {0}</value></data>
 <data name="Planned" xml:space="preserve"><value>Planuojama {0} {1} d.</value></data>

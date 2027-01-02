@@ -19,7 +19,7 @@ internal sealed class BillOutcome
     /// <summary>The day of the decision, as e-seimas dates it; set with <see cref="Outcome"/>.</summary>
     public DateOnly? DecidedOn { get; set; }
 
-    /// <summary>The adopted act's number ("XV-1374"); null for a rejection, and when e-seimas gives none.</summary>
+    /// <summary>The adopted act's number ("XV-1374"); null for any other end, and when e-seimas gives none.</summary>
     public string? ActNumber { get; set; }
 
     /// <summary>When the outcome was first known here.</summary>
@@ -38,6 +38,8 @@ internal static class BillOutcomeKinds
     public const string Adopted = "adopted";
 
     public const string Rejected = "rejected";
+
+    public const string Withdrawn = "withdrawn";
 }
 
 /// <summary>A bill's end as one e-seimas status names it (<see cref="BillOutcomeKinds"/>), its day and the adopted act's number.</summary>
@@ -68,6 +70,18 @@ internal static partial class BillOutcomeRules
 
     private static readonly TimeSpan Week = TimeSpan.FromDays(7);
 
+    /// <summary>
+    /// How often the page of every other bill without an outcome is read: a secret ballot, a withdrawal and a vote the open data
+    /// does not have end a bill without a vote that tells of it.
+    /// </summary>
+    public static readonly TimeSpan OpenAgain = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// For how long an adoption only the status tells of waits for its vote: the open data may bring it later, and a record
+    /// closed on it shows how the MPs voted.
+    /// </summary>
+    public const int DaysForTheVote = 3;
+
     /// <summary>The job runs hourly: a read a few minutes short of its interval is due.</summary>
     private static readonly TimeSpan Slack = TimeSpan.FromMinutes(30);
 
@@ -75,6 +89,8 @@ internal static partial class BillOutcomeRules
     private const string AdoptedEvent = "Priimtas teisės aktas";
 
     private const string RejectedEvent = "Projektas atmestas";
+
+    private const string WithdrawnEvent = "Projektas atsiimtas";
 
     private const string RegisteredEvent = "Projektas užregistruotas registre";
 
@@ -98,7 +114,7 @@ internal static partial class BillOutcomeRules
     private static partial Regex ActNumber();
 
     /// <summary>
-    /// The end a chronology names: its last line, when that is an adoption or a rejection. A line after one (a new revision)
+    /// The end a chronology names: its last line, when that is an adoption, a rejection or a withdrawal. A line after one (a new revision)
     /// means that the bill goes on. A note that is not an act's number is left out.
     /// </summary>
     public static StatedOutcome? Of(IReadOnlyList<ChronologyEntry> chronology)
@@ -110,6 +126,7 @@ internal static partial class BillOutcomeRules
             {
                 { Event: AdoptedEvent } e => new StatedOutcome(BillOutcomeKinds.Adopted, e.Day, e.Note is { } n && ActNumber().IsMatch(n) ? n : null),
                 { Event: RejectedEvent } e => new StatedOutcome(BillOutcomeKinds.Rejected, e.Day, null),
+                { Event: WithdrawnEvent } e => new StatedOutcome(BillOutcomeKinds.Withdrawn, e.Day, null),
                 _ => null,
             };
     }
@@ -121,7 +138,7 @@ internal static partial class BillOutcomeRules
     public static bool MayHaveEnded(string? wording) =>
         VoteRules.IsNoDecisionOnAdoption(wording)
         || (wording is not null && wording.TrimStart().StartsWith("Pritarta", StringComparison.OrdinalIgnoreCase)
-            && wording.Contains("atmesti", StringComparison.OrdinalIgnoreCase));
+            && (wording.Contains("atmesti", StringComparison.OrdinalIgnoreCase) || wording.EndsWith(" laikyti šį įstatymą nepriimtu", StringComparison.OrdinalIgnoreCase)));
 
     /// <summary>
     /// Whether the page of a bill without an outcome is asked for now, by the votes of its last voting day
@@ -147,6 +164,19 @@ internal static partial class BillOutcomeRules
         return checkedAt is not { } last
             || (age <= Window && now - last >= (age > Week ? TimeSpan.FromDays(1) : TimeSpan.FromHours(6)) - Slack);
     }
+
+    /// <summary>
+    /// A vote on a ballot paper's text ("dėl slapto balsavimo biuletenio teksto"): on the day of a secret ballot it is the last one
+    /// the open data has, and not the one that ended the bill.
+    /// </summary>
+    public static bool IsOnBallotPaper(string? wording) => wording?.Contains("biuleten", StringComparison.OrdinalIgnoreCase) == true;
+
+    /// <summary>
+    /// Whether the page of a bill whose votes do not ask for it (<see cref="IsDue"/>) is read again: once, then every
+    /// <see cref="OpenAgain"/>, until it names an outcome.
+    /// </summary>
+    public static bool IsOpenDue(DateTimeOffset? checkedAt, int attempts, DateTimeOffset now) =>
+        attempts < MaxAttempts && (checkedAt is not { } last || now - last >= OpenAgain - Slack);
 
     /// <summary>
     /// The vote that adopted a bill which e-seimas says was adopted on <paramref name="day"/>, when no vote of that day is

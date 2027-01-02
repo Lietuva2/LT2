@@ -350,7 +350,8 @@ public sealed record FollowVotedEmail(
 
 /// <summary>
 /// Payload of <see cref="MessageKinds.FollowClosedEmail"/> (design 8.1 step 6, 8.6): a followed bill was rejected by the Seimas
-/// (<paramref name="Reason"/> <c>rejected</c>) or withdrawn by its initiators (<c>withdrawn</c>) on <paramref name="Day"/>, as
+/// (<paramref name="Reason"/> <c>rejected</c>), withdrawn by its initiators (<c>withdrawn</c>) or adopted in a vote the open data does
+/// not have (<c>adopted</c>) on <paramref name="Day"/>, as
 /// the source on lrs.lt says; taking part on it has closed. Nothing about the person's side, the counts or other people.
 /// </summary>
 public sealed record FollowClosedEmail(

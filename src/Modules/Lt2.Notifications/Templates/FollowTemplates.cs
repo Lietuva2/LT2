@@ -109,8 +109,8 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
     }
 
     /// <summary>
-    /// A followed bill was rejected by the Seimas or withdrawn by its initiators, as a moderator recorded (design 8.1 step 6, 8.6):
-    /// the voted email's counterpart where there is no vote. The bill, what happened and on which day, that taking part has
+    /// A followed bill was rejected by the Seimas, withdrawn by its initiators, or adopted in a vote the open data does not have
+    /// (design 8.1 step 6, 8.6): the voted email's counterpart where there is no vote. The bill, what happened and on which day, that taking part has
     /// closed, the source on lrs.lt and the bill's page. Never the counts, the person's side or anyone else.
     /// </summary>
     public EmailMessage Closed(FollowClosedEmail model)
@@ -347,8 +347,8 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         return l["Gathered.Comments.Title"] + "\n" + string.Join("\n", lines);
     }
 
-    /// <summary>Why a record a moderator closed closed: <c>withdrawn</c>, or <c>rejected</c> (also for anything unknown).</summary>
-    private static string ClosedReason(string? reason) => reason == ClosingReasons.Withdrawn ? ClosingReasons.Withdrawn : ClosingReasons.Rejected;
+    /// <summary>Why a record closed without a final vote: one of <see cref="ClosingReasons.WithoutVote"/>, <c>rejected</c> for anything unknown.</summary>
+    internal static string ClosedReason(string? reason) => reason is not null && ClosingReasons.WithoutVote.Contains(reason) ? reason : ClosingReasons.Rejected;
 
     /// <summary>A followed member's text: a comment, or an argument (also for anything unknown).</summary>
     private static string What(string? what) => what == MemberTextKinds.Comment ? MemberTextKinds.Comment : MemberTextKinds.Argument;

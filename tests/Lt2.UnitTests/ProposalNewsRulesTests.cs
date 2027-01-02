@@ -70,6 +70,7 @@ public sealed class ProposalNewsRulesTests
         Kinds(ProposalNewsRules.Of(closed, Final, Rejected)).ShouldBe(["final-vote"], "the vote on the bill says how it ended");
         Kinds(ProposalNewsRules.Of(closed, null, Rejected)).ShouldBe(["bill-rejected"]);
         Kinds(ProposalNewsRules.Of(closed, null, Rejected with { Reason = "withdrawn" })).ShouldBe(["bill-withdrawn"]);
+        Kinds(ProposalNewsRules.Of(closed, null, Rejected with { Reason = "adopted" })).ShouldBe(["final-vote"], "the Seimas voted, though the open data has no numbers");
         Kinds(ProposalNewsRules.Of(closed with { Decisions = [Decision("accepted")] }, Final, null)).ShouldBe(["decided", "final-vote"]);
         Kinds(ProposalNewsRules.Of(closed with { Decisions = [Decision("rejected", "3 straipsnis", true)] }, Final, null)).ShouldBe(["decided", "final-vote"]);
         Kinds(ProposalNewsRules.Of(closed with { Decisions = [Decision("rejected", null, true)] }, Final, null)).ShouldBe(["decided"]);

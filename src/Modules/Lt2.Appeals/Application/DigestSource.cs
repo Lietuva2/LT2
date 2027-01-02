@@ -70,7 +70,7 @@ internal sealed class DigestSource(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var open = db.BillRecords.AsNoTracking().Where(a => a.Status == BillRecordStatuses.Open);
         var candidates = await (recordIds is null ? open : open.Where(a => recordIds.Contains(a.Id))).ToListAsync(cancellationToken);
-        var appeals = await records.WithoutPendingRejectionsAsync(candidates, cancellationToken);
+        var appeals = await records.WithoutPendingDecisionsAsync(candidates, cancellationToken);
         if (appeals.Count == 0)
         {
             return [];

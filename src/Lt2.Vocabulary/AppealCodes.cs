@@ -19,7 +19,7 @@ public static class BillRecordStatuses
     public const string Open = "open";
 
     /// <summary>
-    /// The Seimas finished the bill: the final vote, or a moderator recorded that it was rejected or withdrawn; the counts are
+    /// The Seimas finished the bill: the final vote, or it was rejected, withdrawn or adopted without one; the counts are
     /// frozen (design 8.1). Why is one of <see cref="ClosingReasons"/>.
     /// </summary>
     public const string Closed = "closed";
@@ -32,8 +32,9 @@ public static class BillRecordStatuses
 }
 
 /// <summary>
-/// Why a record closed (design 8.1 step 6, owner 2026-11-19): the Seimas's final vote (the closing job), or a moderator's record
-/// that the Seimas rejected the bill or its initiators withdrew it, with the day and the source. Not to be confused with the
+/// Why a record closed (design 8.1 step 6, owner 2026-11-19): the Seimas's final vote (the closing job); or the Seimas rejected the
+/// bill, its initiators withdrew it (the closing job or a moderator), or it was adopted in a vote the open data does not have (the
+/// closing job), each with the day and the source. Not to be confused with the
 /// status <see cref="BillRecordStatuses.Rejected"/>, which is a record hidden by a moderator.
 /// </summary>
 public static class ClosingReasons
@@ -44,8 +45,14 @@ public static class ClosingReasons
     /// <summary>A record closed by the Seimas's final vote; never a moderator's choice.</summary>
     public const string Vote = "vote";
 
-    /// <summary>The reasons a moderator closes a record for (and may reopen it from).</summary>
+    /// <summary>The Seimas adopted the bill, by e-seimas's status: no vote of the open data is the adoption (a secret ballot).</summary>
+    public const string Adopted = "adopted";
+
+    /// <summary>The reasons a moderator closes a record for.</summary>
     public static readonly IReadOnlyList<string> ByModerator = [Rejected, Withdrawn];
+
+    /// <summary>The ends no final vote tells of, each with its day and source: a moderator may reopen a record closed for one.</summary>
+    public static readonly IReadOnlyList<string> WithoutVote = [Rejected, Withdrawn, Adopted];
 }
 
 /// <summary>The status of an argument (design 8.2, 8.12.1).</summary>

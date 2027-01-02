@@ -215,6 +215,13 @@ public sealed class RecordCloseTests(DatabaseFixture database) : ApiTest(databas
             (await ReopenAsync(moderator, record.Id)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             (await CloseFinishedAsync()).ShouldBe(0, "the reopen overruled that rejection");
 
+            // The day's last vote is on the ballot paper: a secret ballot rejected the bill, so the source is its e-seimas page.
+            await PutMotionAsync(RejectionVote, held, "Pritarta bendru sutarimu – pasiūlymui patvirtinti slapto balsavimo biuletenį");
+            await Database.ExecuteAsync("UPDATE appeals.bill_record SET last_automatic_rejection_at = NULL WHERE id = @id", ("id", record.Id));
+            (await CloseFinishedAsync()).ShouldBe(1);
+            (await NewBrowser().RecordAsync(Bill)).ClosedSourceUrl.ShouldBe(page);
+            (await ReopenAsync(moderator, record.Id)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
             // No vote of that day: the bill's e-seimas page is the source.
             await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id = @id", ("id", RejectionVote));
             await PutOutcomeAsync("rejected", DecidedOn.AddDays(1));
@@ -234,6 +241,69 @@ public sealed class RecordCloseTests(DatabaseFixture database) : ApiTest(databas
         finally
         {
             await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id IN (@first, @second)", ("first", RejectionVote), ("second", LaterVote));
+            await Database.ExecuteAsync("DELETE FROM parliament.bill_outcome WHERE bill_id = (SELECT id FROM parliament.bill WHERE number = @b)", ("b", Bill));
+            await Database.ExecuteAsync("UPDATE parliament.bill SET e_seimas_url = @u WHERE number = @b", ("u", (object?)address ?? DBNull.Value), ("b", Bill));
+            await Database.FreeBillAsync(Bill);
+        }
+    }
+
+    /// <summary>
+    /// Design 7.2, 8.1 step 6: a withdrawal, and an adoption whose vote the open data does not have (a secret ballot), close the
+    /// record by e-seimas's status; an adoption from the third day, since its vote may still arrive.
+    /// </summary>
+    [Fact]
+    public async Task A_withdrawal_and_an_adoption_without_a_vote_close_the_record_by_the_e_seimas_status()
+    {
+        const string page = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/00000000cccc11f1cccc000000000002";
+        var today = ReasonsToComeSteps.VilniusToday();
+        var moderator = (await ModeratorAsync()).Browser;
+        var (author, _) = await Factory.MemberAsync();
+        using var _a = author;
+        var record = await Database.PrepareBillAsync(author, moderator, Bill, "against");
+        var address = await Database.ScalarAsync<string>("SELECT e_seimas_url FROM parliament.bill WHERE number = @b", ("b", Bill));
+        Task PutOutcomeAsync(string outcome, DateOnly day) => Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.bill_outcome (bill_id, outcome, decided_on, attempts) SELECT id, @o, @d, 0 FROM parliament.bill WHERE number = @b
+            ON CONFLICT (bill_id) DO UPDATE SET outcome = excluded.outcome, decided_on = excluded.decided_on
+            """, ("o", outcome), ("d", day), ("b", Bill));
+        async Task ShouldBeClosedAsync(string reason, DateOnly day, string says)
+        {
+            (await CloseFinishedAsync()).ShouldBe(1, reason);
+            var closed = await NewBrowser().RecordAsync(Bill);
+            (closed.ClosedReason, closed.ClosedDecidedOn, closed.ClosedSourceUrl, closed.ClosingVoteId).ShouldBe((reason, (DateOnly?)day, page, (long?)null));
+            var html = WebUtility.HtmlDecode(await NewBrowser().Client.GetStringAsync("/seimas/" + Bill));
+            html.ShouldContain("id=\"closed-decision\"");
+            html.ShouldContain(says + $" {day:yyyy-MM-dd}.");
+        }
+
+        async Task<bool> ToldAsync()
+        {
+            await using var scope = Factory.Services.CreateAsyncScope();
+            var now = DateTimeOffset.UtcNow;
+            return (await scope.ServiceProvider.GetRequiredService<IRecordClosureFeed>().ClosedAsync(now.AddMinutes(-5), now.AddMinutes(5), CancellationToken.None))
+                .Any(c => c.BillNumber == Bill);
+        }
+
+        try
+        {
+            await Database.ExecuteAsync("UPDATE parliament.bill SET e_seimas_url = @u WHERE number = @b", ("u", page), ("b", Bill));
+            await PutOutcomeAsync("adopted", today.AddDays(-2));
+            (await CloseFinishedAsync()).ShouldBe(0, "its vote may still arrive");
+
+            await PutOutcomeAsync("adopted", today.AddDays(-3));
+            await ShouldBeClosedAsync("adopted", today.AddDays(-3), "Seimas projektą priėmė");
+            (await ToldAsync()).ShouldBeTrue();
+            await Database.ExecuteAsync("UPDATE appeals.bill_record SET closed_decided_on = @d WHERE id = @id", ("d", today.AddDays(-15)), ("id", record.Id));
+            (await ToldAsync()).ShouldBeFalse("an end found long after it is told to nobody");
+            (await ReopenAsync(moderator, record.Id)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await CloseFinishedAsync()).ShouldBe(0, "the reopen overruled that status");
+
+            await PutOutcomeAsync("withdrawn", today.AddDays(-1));
+            await ShouldBeClosedAsync("withdrawn", today.AddDays(-1), "Iniciatoriai projektą atsiėmė");
+            (await ReopenAsync(moderator, record.Id)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+        finally
+        {
             await Database.ExecuteAsync("DELETE FROM parliament.bill_outcome WHERE bill_id = (SELECT id FROM parliament.bill WHERE number = @b)", ("b", Bill));
             await Database.ExecuteAsync("UPDATE parliament.bill SET e_seimas_url = @u WHERE number = @b", ("u", (object?)address ?? DBNull.Value), ("b", Bill));
             await Database.FreeBillAsync(Bill);

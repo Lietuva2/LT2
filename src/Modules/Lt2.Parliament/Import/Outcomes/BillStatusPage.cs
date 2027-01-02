@@ -10,17 +10,24 @@ internal sealed record BillStatusRead(string? Status, StatedOutcome? Outcome, st
 {
     /// <summary>The day the bill was registered (<see cref="BillOutcomeRules.RegisteredOn"/>); null when the page names none.</summary>
     public DateOnly? RegisteredOn { get; init; }
+
+    /// <summary>The page is of an earlier text of the bill: it says nothing of how the bill ended, and does not link to the newer one.</summary>
+    public bool IsOlderText { get; init; }
 }
 
 /// <summary>
 /// Design 7.2, "How a bill ended": the status of a bill on its e-seimas page (<c>portal/legalAct/lt/TAP/{id}</c>). The table row
-/// "Būsena:" holds the word ("Registruotas", "Atmestas", "Priimtas teisės aktas", "Senas variantas (…)"), and the hidden box
+/// "Būsena:" holds the word ("Registruotas", "Atmestas", "Atsiimtas", "Priimtas teisės aktas", "Senas variantas (…)"), and the hidden box
 /// beside it the chronology, a line for each event: its day, its name and a number in brackets. Pure.
 /// </summary>
 internal static partial class BillStatusPage
 {
     private const string AdoptedStatus = "Priimtas teisės aktas";
     private const string RejectedStatus = "Atmestas";
+    private const string WithdrawnStatus = "Atsiimtas";
+
+    /// <summary>"Senas variantas (kai užregistruojamas naujas projekto variantas)": a newer text has the bill's status.</summary>
+    private const string OlderTextStatus = "Senas variantas";
 
     [GeneratedRegex(@"(?i)<td\b[^>]*>\s*Būsena:\s*</td>\s*<td\b[^>]*>(?<status>[^<]*)", RegexOptions.CultureInvariant)]
     private static partial Regex StatusCell();
@@ -55,6 +62,7 @@ internal static partial class BillStatusPage
         {
             AdoptedStatus => BillOutcomeKinds.Adopted,
             RejectedStatus => BillOutcomeKinds.Rejected,
+            WithdrawnStatus => BillOutcomeKinds.Withdrawn,
             _ => null,
         };
         var chronology = Chronology(html);
@@ -62,6 +70,7 @@ internal static partial class BillStatusPage
         return new BillStatusRead(status, outcome?.Outcome == kind ? outcome : null, outcome?.Outcome == kind ? null : ReadingProblems.NoStatus)
         {
             RegisteredOn = BillOutcomeRules.RegisteredOn(chronology),
+            IsOlderText = status.StartsWith(OlderTextStatus, StringComparison.Ordinal),
         };
     }
 

@@ -101,7 +101,7 @@ internal sealed class PushNotes(IStringLocalizer<EmailTemplates> l)
     }
 
     private (string, PushNote) Closed(FollowClosedEmail m) =>
-        (m.BillNumber, new PushNote(l[m.Reason == ClosingReasons.Withdrawn ? "Push.Closed.withdrawn" : "Push.Closed.rejected"], Bill(m.BillNumber, m.BillTitle), m.BillPath));
+        (m.BillNumber, new PushNote(l["Push.Closed." + FollowTemplates.ClosedReason(m.Reason)], Bill(m.BillNumber, m.BillTitle), m.BillPath));
 
     private (string, PushNote) Responses(FollowResponsesEmail m)
     {

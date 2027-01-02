@@ -11,14 +11,16 @@ using Npgsql;
 namespace Lt2.IntegrationTests;
 
 /// <summary>
-/// Design 7.2, "How a bill ended": the worker reads the e-seimas page of a bill whose last vote may have ended it (a stand-in
-/// handler here: nothing calls e-seimas) and stores the outcome its status names; a page it cannot read is noted for
+/// Design 7.2, "How a bill ended": the worker reads the e-seimas page of a bill whose last vote may have ended it, and of every
+/// other open bill weekly (a stand-in handler here: nothing calls e-seimas), and stores the outcome its status names; a page it cannot read is noted for
 /// /seimo-duomenys. Invented XVP-94xx only, removed after each test.
 /// </summary>
 public sealed class BillStatusReadingTests(DatabaseFixture database) : ApiTest(database), IAsyncLifetime
 {
     private const string Id = "00000000dddd11f1dddd000000009401";
     private const string Portal = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/" + Id;
+    private const string NewestId = "00000000dddd11f1dddd000000009402";
+    private const string NewestPortal = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/" + NewestId;
     private const long Vote = 99199800;
 
     private static DateOnly Day => ReasonsToComeSteps.VilniusToday().AddDays(-1);
@@ -29,6 +31,14 @@ public sealed class BillStatusReadingTests(DatabaseFixture database) : ApiTest(d
     {
         await ForgetAsync();
         await Database.ExecuteAsync("INSERT INTO parliament.bill (id, number, title, e_seimas_url) VALUES (gen_random_uuid(), 'XVP-9401', 'Išgalvoto įstatymo projektas', @u)", ("u", Portal));
+
+        // Every other bill counts as read long after now: only the invented one is asked for.
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.bill_outcome (bill_id, checked_at, attempts)
+            SELECT b.id, '2100-01-01', 0 FROM parliament.bill b
+            WHERE b.number <> 'XVP-9401' AND NOT EXISTS (SELECT 1 FROM parliament.bill_outcome o WHERE o.bill_id = b.id)
+            """);
     }
 
     public async ValueTask DisposeAsync() => await ForgetAsync();
@@ -88,11 +98,50 @@ public sealed class BillStatusReadingTests(DatabaseFixture database) : ApiTest(d
     }
 
     [Fact]
-    public async Task A_bill_whose_last_vote_ended_nothing_is_not_asked_for()
+    public async Task An_open_bill_whose_votes_ended_nothing_is_asked_for_weekly_and_a_withdrawal_is_found()
     {
         await PutVoteAsync("Pritarta – dėl pritarimo po svarstymo");
-        (await RunAsync()).ShouldBeEmpty();
-        _page.Asked.ShouldBe(0);
+        _page.Html = Status("Registruotas", "Projektas užregistruotas registre", "XVP-9401(2)");
+        (await RunAsync()).ShouldHaveSingleItem().Outcome.ShouldBeNull();
+
+        await CheckedAgoAsync("6 days");
+        (await RunAsync()).ShouldBeEmpty("not again within a week");
+
+        await CheckedAgoAsync("7 days");
+        _page.Html = Status("Atsiimtas", "Projektas atsiimtas", "XVP-9401");
+        (await RunAsync()).ShouldBe([new BillStatusOutcome("XVP-9401", "Atsiimtas", "withdrawn", null, null)]);
+        (await StoredAsync()).ShouldBe($"withdrawn {Day:yyyy-MM-dd} - true 0");
+
+        await CheckedAgoAsync("8 days");
+        (await RunAsync()).ShouldBeEmpty("the outcome is known");
+        _page.Asked.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task An_older_texts_page_leads_to_the_newest_one_and_its_address_is_the_bills_once_the_bill_has_ended()
+    {
+        _page.Html = Status("Senas variantas (kai užregistruotas kitas variantas)", "Projektas užregistruotas registre", "XVP-9401(2)");
+        _page.Newest = Status("Registruotas", "Projektas užregistruotas registre", "XVP-9401(2)");
+
+        (await RunAsync()).ShouldBe([new BillStatusOutcome("XVP-9401", "Registruotas", null, null, null)]);
+        (await AddressAsync()).ShouldBe(Portal, "an open bill keeps its address");
+
+        await CheckedAgoAsync("7 days");
+        _page.Newest = Status("Atmestas", "Projektas atmestas", "XVP-9401(2)");
+        (await RunAsync()).ShouldHaveSingleItem().Outcome.ShouldBe("rejected");
+        (await AddressAsync()).ShouldBe(NewestPortal, "the page that names the end is the source");
+        (await StoredAsync()).ShouldBe($"rejected {Day:yyyy-MM-dd} - true 0");
+    }
+
+    [Fact]
+    public async Task An_older_text_whose_newer_one_is_not_found_changes_nothing()
+    {
+        _page.Html = Status("Senas variantas (kai užregistruotas kitas variantas)", "Projektas užregistruotas registre", "XVP-9401(2)");
+
+        (await RunAsync()).ShouldHaveSingleItem().Outcome.ShouldBeNull();
+
+        (await AddressAsync()).ShouldBe(Portal);
+        (await StoredAsync()).ShouldBe("- - - true 0");
     }
 
     [Fact]
@@ -181,6 +230,11 @@ public sealed class BillStatusReadingTests(DatabaseFixture database) : ApiTest(d
         }
     }
 
+    private Task CheckedAgoAsync(string interval) => Database.ExecuteAsync(
+        "UPDATE parliament.bill_outcome SET checked_at = now() - @i::interval WHERE bill_id = (SELECT id FROM parliament.bill WHERE number = 'XVP-9401')", ("i", interval));
+
+    private Task<string?> AddressAsync() => Database.ScalarAsync<string>("SELECT e_seimas_url FROM parliament.bill WHERE number = 'XVP-9401'");
+
     private Task<int> InitiatorsAsync() => WithReaderAsync(r => r.InitiatorsAsync(CancellationToken.None));
 
     private Task<IReadOnlyList<BillStatusOutcome>> RunAsync() => WithReaderAsync(r => r.RunAsync(CancellationToken.None));
@@ -211,16 +265,29 @@ public sealed class BillStatusReadingTests(DatabaseFixture database) : ApiTest(d
 
     private async Task ForgetAsync()
     {
+        await Database.ExecuteAsync("DELETE FROM parliament.bill_outcome WHERE checked_at = '2100-01-01'");
         await Database.ExecuteAsync("DELETE FROM parliament.vote WHERE id = @id", ("id", Vote));
         await Database.ExecuteAsync("DELETE FROM parliament.reading_problem WHERE address = @u", ("u", Portal));
         await Database.ExecuteAsync("DELETE FROM appeals.bill_card WHERE bill_number LIKE 'XVP-94%'");
         await Database.ExecuteAsync("DELETE FROM parliament.bill WHERE number LIKE 'XVP-94%'");
     }
 
-    /// <summary>The bill's e-seimas page, or the status it answers with.</summary>
+    /// <summary>The bill's e-seimas page, or the status it answers with; with <see cref="Newest"/>, the search by number finds its newest text.</summary>
     private sealed class Page : HttpMessageHandler
     {
+        private const string Search = "https://e-seimas.lrs.lt/portal/documentSearch/lt";
+
+        private const string SearchPage =
+            "<form id=\"searchCompositeComponent:contentForm\" method=\"post\" action=\"/portal/documentSearch/lt?buildNumber=b1\">"
+            + "<input type=\"hidden\" name=\"jakarta.faces.ViewState\" value=\"v1\" /><input name=\"f:paramAdoptionNo\" type=\"text\" /><input name=\"f:paramTitle\" type=\"text\" />"
+            + "<select name=\"f:sortDropdown_input\"><option value=\"\">Visi</option></select><button name=\"f:searchParamPane:searchButton\" type=\"submit\">Ieškoti</button></form>";
+
+        private static string Row(string id, string number) =>
+            $"<tr data-ri=\"0\" data-rk=\"{id}\"><td>1</td><td>Įstatymo projektas</td><td><a href=\"/portal/legalAct/lt?documentId={id}&amp;category=TAP\">Projektas</a></td><td> {number} </td></tr>";
+
         public string Html { get; set; } = "";
+
+        public string? Newest { get; set; }
 
         public HttpStatusCode Status { get; set; } = HttpStatusCode.OK;
 
@@ -229,8 +296,16 @@ public sealed class BillStatusReadingTests(DatabaseFixture database) : ApiTest(d
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Asked++;
-            request.RequestUri!.ToString().ShouldBe(Portal);
-            return Task.FromResult(new HttpResponseMessage(Status) { Content = new StringContent(Html, Encoding.UTF8, "text/html") });
+            var html = request.RequestUri!.ToString() switch
+            {
+                Portal => Html,
+                NewestPortal when Newest is { } newest => newest,
+                Search => SearchPage,
+                Search + "?buildNumber=b1" => "<partial-response><tbody id=\"searchCompositeComponent:contentForm:resultsTable_data\">"
+                    + Row(Id, "XVP-9401") + (Newest is null ? "" : Row(NewestId, "XVP-9401(2)")) + "</tbody></partial-response>",
+                var other => throw new InvalidOperationException("Unexpected request " + other),
+            };
+            return Task.FromResult(new HttpResponseMessage(Status) { Content = new StringContent(html, Encoding.UTF8, "text/html") });
         }
     }
 }

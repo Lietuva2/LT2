@@ -295,7 +295,7 @@ public sealed record SurgeResponse(int SharePercent, int WindowHours);
 
 /// <summary>
 /// How the Seimas finished a bill (design 8.11.2, "Seimas baigė svarstyti"; 8.12.5, "Baigti"): <paramref name="Reason"/> a
-/// <c>ClosingReasons</c> value (<c>vote</c>, the final vote; <c>rejected</c>; <c>withdrawn</c>) on the Vilnius
+/// <c>ClosingReasons</c> value (<c>vote</c>, the final vote; <c>rejected</c>; <c>withdrawn</c>; <c>adopted</c>) on the Vilnius
 /// <paramref name="Day"/>.
 /// </summary>
 public sealed record BillEndResponse(string Reason, DateOnly Day);

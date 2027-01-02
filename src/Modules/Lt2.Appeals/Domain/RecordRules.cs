@@ -37,13 +37,13 @@ internal static class RecordRules
 
     /// <summary>
     /// How the Seimas finished a bill, for its followers (design 8.11.2, "Seimas baigė svarstyti"), by the rule of
-    /// <see cref="IsFinished"/> and the closing job's: a closed record says why and when (a rejection or withdrawal on its
+    /// <see cref="IsFinished"/> and the closing job's: a closed record says why and when (an end without a final vote on its
     /// decided day; a final vote on the vote's day, or the close's when the vote is unknown); a bill whose record is not closed
-    /// is finished by its final vote, then by a rejection the job has still to apply. Null while the bill is not finished. The
+    /// is finished by its final vote, then by a decision the job has still to apply. Null while the bill is not finished. The
     /// days are Vilnius days.
     /// </summary>
     public static BillEnd? EndOf(
-        string? recordStatus, string? closedReason, DateOnly? closedDecidedOn, DateTimeOffset? closedAt, DateTimeOffset? finalVoteAt, DateTimeOffset? pendingRejectionAt)
+        string? recordStatus, string? closedReason, DateOnly? closedDecidedOn, DateTimeOffset? closedAt, DateTimeOffset? finalVoteAt, BillDecision? pending)
     {
         if (recordStatus == BillRecordStatuses.Closed)
         {
@@ -61,7 +61,7 @@ internal static class RecordRules
             return new BillEnd(ClosingReasons.Vote, VilniusTime.DateOf(vote));
         }
 
-        return pendingRejectionAt is { } rejected ? new BillEnd(ClosingReasons.Rejected, VilniusTime.DateOf(rejected)) : null;
+        return pending is not null ? new BillEnd(pending.Reason, VilniusTime.DateOf(pending.HeldAt)) : null;
     }
 
     /// <summary>A hidden record comes back as it was (design 8.12.3): closed if it had closed, otherwise open.</summary>
@@ -211,7 +211,7 @@ internal static class RecordRules
     }
 
     /// <summary>
-    /// A moderator undoes a wrong close (design 8.1 step 6): only of a record a moderator closed (rejected or withdrawn), never
+    /// A moderator undoes a wrong close (design 8.1 step 6): of a record closed without a final vote, by the job or a moderator, never
     /// one closed by the Seimas's vote, with a required statement.
     /// </summary>
     public static string? CheckReopen(string recordStatus, string? closedReason, string? statement)
@@ -224,9 +224,9 @@ internal static class RecordRules
         return MayReopen(recordStatus, closedReason) ? null : "moderation.wrong-state";
     }
 
-    /// <summary>Whether "Atšaukti uždarymą" applies: a closed record whose reason is a moderator's (rejected or withdrawn).</summary>
+    /// <summary>Whether "Atšaukti uždarymą" applies: a closed record whose reason is not the final vote.</summary>
     public static bool MayReopen(string recordStatus, string? closedReason) =>
-        recordStatus == BillRecordStatuses.Closed && closedReason is not null && ClosingReasons.ByModerator.Contains(closedReason);
+        recordStatus == BillRecordStatuses.Closed && closedReason is not null && ClosingReasons.WithoutVote.Contains(closedReason);
 
     /// <summary>
     /// The source a description written in the moderator's form gets: <c>ai</c> when an AI agent wrote and sent it (design

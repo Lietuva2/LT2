@@ -70,12 +70,13 @@ public sealed class FollowTemplateTests
     }
 
     /// <summary>
-    /// Design 8.1 step 6, 8.6: a followed bill rejected or withdrawn, as a moderator recorded: what happened and when, that
+    /// Design 8.1 step 6, 8.6: a followed bill that ended without a final vote: what happened and when, that
     /// taking a side has ended, the source on lrs.lt and the bill's page; never the counts, a side or the moderator.
     /// </summary>
     [Theory]
     [InlineData("rejected", "Lietuva 2.0: Seimas atmetė XVP-0618", "2026-11-17 Seimas atmetė jūsų sekamą projektą XVP-0618 · Pataisa.", "Seimas projektą atmetė.")]
     [InlineData("withdrawn", "Lietuva 2.0: XVP-0618 atsiimtas", "2026-11-17 jūsų sekamą projektą XVP-0618 · Pataisa atsiėmė jo iniciatoriai.", "Iniciatoriai projektą atsiėmė.")]
+    [InlineData("adopted", "Lietuva 2.0: Seimas priėmė XVP-0618", "2026-11-17 Seimas priėmė jūsų sekamą projektą XVP-0618 · Pataisa.", "Seimas projektą priėmė.")]
     public void The_closed_email_says_what_happened_the_day_the_source_and_the_bill_and_nothing_else(string reason, string subject, string body, string line)
     {
         var templates = new FollowTemplates(

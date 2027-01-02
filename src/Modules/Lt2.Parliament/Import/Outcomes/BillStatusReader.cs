@@ -14,8 +14,9 @@ namespace Lt2.Parliament.Import.Outcomes;
 
 /// <summary>
 /// Design 7.2, "How a bill ended", run by the worker: reads the e-seimas page of each bill whose last voting day may have ended
-/// it (<see cref="BillOutcomeRules.IsDue"/>), the newest votes first, and stores the outcome its status names. The hourly open
-/// data tells of adoptions; the page is where a rejection shows. A page it cannot read is noted for
+/// it (<see cref="BillOutcomeRules.IsDue"/>), the newest votes first, then in what is left of the run those of the other bills that
+/// have not ended (<see cref="BillOutcomeRules.IsOpenDue"/>), and stores the outcome its status names. The hourly open
+/// data tells of adoptions; the page is where a rejection, a withdrawal and the end by a secret ballot show. A page it cannot read is noted for
 /// <c>/seimo-duomenys</c> and changes nothing. The same page names the day the bill was registered, which
 /// <see cref="RegistrationsAsync"/> reads for the bills it is not known for; that of a bill's first text names its initiators
 /// (<see cref="InitiatorsAsync"/>).
@@ -30,7 +31,7 @@ internal sealed class BillStatusReader(
     /// <summary>Failed fetches in a row that end a run: e-seimas is down, not the page.</summary>
     private const int FailuresToStop = 3;
 
-    private sealed record Candidate(Guid BillId, string Number, string DocumentId, DateTimeOffset LastVoteAt);
+    private sealed record Candidate(Guid BillId, string Number, string DocumentId, DateTimeOffset? LastVoteAt);
 
     public async Task<IReadOnlyList<BillStatusOutcome>> RunAsync(CancellationToken cancellationToken)
     {
@@ -43,7 +44,8 @@ internal sealed class BillStatusReader(
         var results = new List<BillStatusOutcome>();
         var notes = new List<ReadingProblemNote>();
         var failures = 0;
-        foreach (var candidate in await DueAsync(db, cancellationToken))
+        var due = await DueAsync(db, cancellationToken);
+        foreach (var candidate in due.Concat(await OpenAsync(db, due, cancellationToken)))
         {
             var result = await ReadAsync(db, baseAddress, candidate, cancellationToken);
             results.Add(result);
@@ -257,6 +259,58 @@ internal sealed class BillStatusReader(
         return due.OrderByDescending(c => c.LastVoteAt).ThenBy(c => c.Number, StringComparer.Ordinal).Take(BillOutcomeRules.PerRun).ToList();
     }
 
+    /// <summary>
+    /// The other bills that have not ended, as many as the run has left (<see cref="BillOutcomeRules.IsOpenDue"/>): those whose
+    /// page could be read first, then the longest unread, then the latest voted on.
+    /// </summary>
+    private async Task<IReadOnlyList<Candidate>> OpenAsync(ParliamentDb db, IReadOnlyList<Candidate> due, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow();
+        var taken = due.Select(c => c.BillId).ToHashSet();
+        var bills = await (from b in db.Bills.AsNoTracking()
+                           join o in db.BillOutcomes.AsNoTracking() on b.Id equals o.BillId into read
+                           from o in read.DefaultIfEmpty()
+                           where b.ESeimasUrl != null && (o == null || o.Outcome == null)
+                               && !(from l in db.VoteBills
+                                    join v in db.Votes on l.VoteId equals v.Id
+                                    where l.BillId == b.Id && v.Kind == VoteKind.StageResult && v.Stage == BillStage.Adoption
+                                    select v).Any()
+                           select new
+                           {
+                               b.Id,
+                               b.Number,
+                               b.ESeimasUrl,
+                               CheckedAt = o == null ? null : o.CheckedAt,
+                               Attempts = o == null ? 0 : o.Attempts,
+                               LastVoteAt = (from l in db.VoteBills join v in db.Votes on l.VoteId equals v.Id where l.BillId == b.Id select (DateTimeOffset?)v.HeldAt).Max(),
+                           })
+            .ToListAsync(cancellationToken);
+        return bills
+            .Where(b => !taken.Contains(b.Id) && BillOutcomeRules.IsOpenDue(b.CheckedAt, b.Attempts, now))
+            .OrderBy(b => b.Attempts).ThenBy(b => b.CheckedAt ?? DateTimeOffset.MinValue).ThenByDescending(b => b.LastVoteAt ?? DateTimeOffset.MinValue).ThenBy(b => b.Number, StringComparer.Ordinal)
+            .Select(b => BillTextPages.BillDocumentId(b.ESeimasUrl) is { } id ? new Candidate(b.Id, b.Number, id, b.LastVoteAt) : null)
+            .OfType<Candidate>()
+            .Take(BillOutcomeRules.PerRun - due.Count)
+            .ToList();
+    }
+
+    /// <summary>
+    /// The page of the bill's newest text, found by its number: an older text's page neither says how the bill ended nor links to
+    /// the newer one. Null when the search finds no other text or the page is not answered; the next read asks again.
+    /// </summary>
+    private async Task<(BillStatusRead Read, string DocumentId)?> NewestAsync(Uri baseAddress, Candidate candidate, CancellationToken cancellationToken)
+    {
+        using var client = http.CreateClient(AgendaDocumentReader.HttpClientName);
+        var (answer, problem) = await DocumentSearch.RunAsync(client, baseAddress, form => BillSearch.Request(form, candidate.Number), cancellationToken);
+        if (problem is not null || BillSearch.Document(answer, candidate.Number).Id is not { } newest || newest == candidate.DocumentId)
+        {
+            logger.LogInformation("Status of bill {Bill}: its address is of an older text, and no newer one was found: {Problem}", candidate.Number, problem);
+            return null;
+        }
+
+        return (await PageAsync(baseAddress, newest, cancellationToken)).Html is { } html ? (BillStatusPage.Parse(html), newest) : null;
+    }
+
     private async Task<BillStatusOutcome> ReadAsync(ParliamentDb db, Uri baseAddress, Candidate candidate, CancellationToken cancellationToken)
     {
         var row = await db.BillOutcomes.FirstOrDefaultAsync(o => o.BillId == candidate.BillId, cancellationToken);
@@ -277,6 +331,17 @@ internal sealed class BillStatusReader(
         row.Attempts = 0;
         row.CheckedAt = clock.GetUtcNow();
         var read = BillStatusPage.Parse(html);
+        if (read.IsOlderText && await NewestAsync(baseAddress, candidate, cancellationToken) is { } newest)
+        {
+            read = newest.Read;
+            if (read.Outcome is not null)
+            {
+                // The address is the source a record closed on the status names: it must be the page that says so.
+                var address = BillTextReader.PortalAddress(newest.DocumentId);
+                await db.Bills.Where(b => b.Id == candidate.BillId).ExecuteUpdateAsync(s => s.SetProperty(b => b.ESeimasUrl, address), cancellationToken);
+            }
+        }
+
         if (read.Outcome is { } outcome)
         {
             await BillOutcomeWrites.ApplyAsync(db, new Dictionary<Guid, StatedOutcome> { [candidate.BillId] = outcome }, clock.GetUtcNow(), logger, cancellationToken);

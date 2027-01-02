@@ -134,9 +134,23 @@ internal static partial class VoteRules
         return w == "sprendimas nepriimtas" || w.StartsWith("sprendimas nepriimtas – ", StringComparison.Ordinal);
     }
 
-    /// <summary>"Sprendimas nepriimtas" on a motion to adopt: "Sprendimas nepriimtas – dėl šio įstatymo priėmimo".</summary>
+    /// <summary>
+    /// "Sprendimas nepriimtas" on a motion to adopt: "Sprendimas nepriimtas – dėl šio įstatymo priėmimo", a resolution's with
+    /// "be pataisų" after it.
+    /// </summary>
     public static bool IsNoDecisionOnAdoption(string? wording) =>
-        IsNoDecision(wording) && Normalise(wording).EndsWith(" priėmimo", StringComparison.Ordinal);
+        IsNoDecision(wording)
+        && (Normalise(wording).EndsWith(" priėmimo", StringComparison.Ordinal) || Normalise(wording).EndsWith(" priėmimo be pataisų", StringComparison.Ordinal));
+
+    /// <summary>
+    /// An approved proposal to adopt the whole act, as the open data words the adoption of a law the President returned
+    /// ("dėl pasiūlymo priimti grąžintą įstatymą be pakeitimų") and of a resolution ("dėl pasiūlymo priimti šią Seimo rezoliuciją
+    /// be pataisų"). Not a protocol resolution's, which the Seimas may adopt beside a bill that goes on.
+    /// </summary>
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"^(?:dėl pasiūlymo|už pasiūlymą|pasiūlymui) priimti (?:šį |šią )?(?:seimo )?(?:(?:visą )?grąžintą įstatymą|įstatymą|rezoliuciją|nutarimą)(?: |$)",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant)]
+    private static partial System.Text.RegularExpressions.Regex AdoptionProposal();
 
     /// <summary>
     /// Design 7.2: a rule set over the wording marks the stage results; what the rules cannot classify is "other" and has
@@ -161,6 +175,11 @@ internal static partial class VoteRules
         if (separator >= 0 && outcome is "pritarta" or "nepritarta" or "pritarta bendru sutarimu")
         {
             w = w[(separator + 3)..];
+        }
+
+        if (outcome.StartsWith("pritarta", StringComparison.Ordinal) && AdoptionProposal().IsMatch(w))
+        {
+            return (VoteKind.StageResult, BillStage.Adoption);
         }
 
         if (w.Contains("darbotvarkė", StringComparison.Ordinal))

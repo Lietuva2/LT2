@@ -608,6 +608,7 @@
 <data name="Follows.End.vote" xml:space="preserve"><value>Galutinis balsavimas {0}:</value></data>
 <data name="Follows.End.rejected" xml:space="preserve"><value>Seimas atmetė {0}</value></data>
 <data name="Follows.End.withdrawn" xml:space="preserve"><value>Iniciatoriai atsiėmė {0}</value></data>
+<data name="Follows.End.adopted" xml:space="preserve"><value>Seimas priėmė {0}</value></data>
 <data name="Follows.NothingYet" xml:space="preserve"><value>Darbotvarkėje kol kas nėra</value></data>
 <data name="Follows.Emails" xml:space="preserve"><value>Apie ką pranešti</value></data>
 <data name="Follows.Notices.What" xml:space="preserve"><value>Naujiena</value></data>
@@ -943,6 +944,7 @@
   <data name="Mine.End.vote" xml:space="preserve"><value>Galutinis balsavimas</value></data>
   <data name="Mine.End.rejected" xml:space="preserve"><value>Seimas atmetė</value></data>
   <data name="Mine.End.withdrawn" xml:space="preserve"><value>Iniciatoriai atsiėmė</value></data>
+  <data name="Mine.End.adopted" xml:space="preserve"><value>Seimas priėmė</value></data>
   <data name="Mine.Only" xml:space="preserve"><value>Tik mano</value></data>
   <data name="Mine.Hint" xml:space="preserve"><value>Kas yra „Tik mano“?</value></data>
   <data name="Mine.MpsHintAnswer" xml:space="preserve"><value>Rodo tik Seimo narius, kuriuos sekate.</value></data>

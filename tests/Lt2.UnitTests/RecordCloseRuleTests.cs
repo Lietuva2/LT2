@@ -1,3 +1,4 @@
+using System.Globalization;
 using Lt2.Api.Contracts.Appeals;
 using Lt2.Appeals.Domain;
 using Lt2.SharedKernel;
@@ -54,11 +55,12 @@ public sealed class RecordCloseRuleTests
     [Theory]
     [InlineData("closed", "rejected", true)]
     [InlineData("closed", "withdrawn", true)]
+    [InlineData("closed", "adopted", true)]
     [InlineData("closed", "vote", false)]
     [InlineData("closed", null, false)]
     [InlineData("open", null, false)]
     [InlineData("rejected", "withdrawn", false)]
-    public void Only_a_record_a_moderator_closed_is_reopened_never_one_closed_by_a_vote(string status, string? reason, bool reopens)
+    public void Only_a_record_closed_without_a_final_vote_is_reopened_never_one_closed_by_it(string status, string? reason, bool reopens)
     {
         RecordRules.MayReopen(status, reason).ShouldBe(reopens);
         RecordRules.CheckReopen(status, reason, "Klaida.").ShouldBe(reopens ? null : "moderation.wrong-state");
@@ -116,14 +118,23 @@ public sealed class RecordCloseRuleTests
     public void A_rejection_is_pending_until_held_and_until_a_close_or_a_reopen_handled_it()
     {
         var now = new DateTimeOffset(2026, 11, 19, 10, 0, 0, TimeSpan.Zero);
-        var rejection = new BillRejection(99199700, now.AddMinutes(-5), Source);
-        ClosingRules.IsPendingRejection(null, rejection, now).ShouldBeTrue();
-        ClosingRules.IsPendingRejection(rejection.HeldAt, rejection, now).ShouldBeFalse();
-        ClosingRules.IsPendingRejection(rejection.HeldAt.AddHours(-1), rejection, now).ShouldBeTrue("an earlier handled rejection does not cover a later one");
-        ClosingRules.IsPendingRejection(null, rejection with { VoteId = null }, now).ShouldBeTrue("one only the status tells of");
-        ClosingRules.IsPendingRejection(null, rejection with { HeldAt = now.AddMinutes(5) }, now).ShouldBeFalse("not held yet");
-        ClosingRules.IsPendingRejection(null, null, now).ShouldBeFalse();
+        var rejection = new BillDecision(ClosingReasons.Rejected, 99199700, now.AddMinutes(-5), Source);
+        ClosingRules.IsPendingDecision(null, rejection, now).ShouldBeTrue();
+        ClosingRules.IsPendingDecision(rejection.HeldAt, rejection, now).ShouldBeFalse();
+        ClosingRules.IsPendingDecision(rejection.HeldAt.AddHours(-1), rejection, now).ShouldBeTrue("an earlier handled rejection does not cover a later one");
+        ClosingRules.IsPendingDecision(null, rejection with { VoteId = null }, now).ShouldBeTrue("one only the status tells of");
+        ClosingRules.IsPendingDecision(null, rejection with { HeldAt = now.AddMinutes(5) }, now).ShouldBeFalse("not held yet");
+        ClosingRules.IsPendingDecision(null, null, now).ShouldBeFalse();
     }
+
+    /// <summary>Design 8.6: followers are told of an end found within 14 days of it, as of a vote; an older one closes the record quietly.</summary>
+    [Theory]
+    [InlineData("2026-11-19", true)]
+    [InlineData("2026-11-05", true)]
+    [InlineData("2026-11-04", false)]
+    [InlineData("2025-06-10", false)]
+    public void An_end_is_news_when_the_record_closed_within_14_days_of_it(string decidedOn, bool news) =>
+        RecordClosureFacts.IsNews(DateOnly.Parse(decidedOn, CultureInfo.InvariantCulture), new DateTimeOffset(2026, 11, 18, 22, 30, 0, TimeSpan.Zero)).ShouldBe(news, "closed on 2026-11-19 in Vilnius");
 
     [Theory]
     [InlineData("rejected", "2026-11-17", Source, "Bandymas.", true)]

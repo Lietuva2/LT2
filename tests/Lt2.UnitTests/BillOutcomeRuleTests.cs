@@ -22,7 +22,7 @@ public sealed class BillOutcomeRuleTests
         Vote("Pritarta – dėl šio įstatymo priėmimo", minutes, id, VoteKind.StageResult, BillStage.Adoption);
 
     [Fact]
-    public void The_end_is_the_chronologys_last_line_when_it_is_an_adoption_or_a_rejection()
+    public void The_end_is_the_chronologys_last_line_when_it_is_an_adoption_a_rejection_or_a_withdrawal()
     {
         var registered = new ChronologyEntry(new DateOnly(2026, 9, 4), "Projektas užregistruotas registre", "XVP-0412");
         BillOutcomeRules.Of([]).ShouldBeNull();
@@ -30,6 +30,7 @@ public sealed class BillOutcomeRuleTests
         BillOutcomeRules.Of([registered, new(Day, "Priimtas teisės aktas", "XV-1379")]).ShouldBe(new StatedOutcome("adopted", Day, "XV-1379"));
         BillOutcomeRules.Of([registered, new(Day, "Priimtas teisės aktas", "XVP-0412(2)")]).ShouldBe(new StatedOutcome("adopted", Day, null), "a bill's number is not an act's");
         BillOutcomeRules.Of([registered, new(Day, "Projektas atmestas", "XVP-0412(2)")]).ShouldBe(new StatedOutcome("rejected", Day, null));
+        BillOutcomeRules.Of([registered, new(Day, "Projektas atsiimtas", "XVP-0412")]).ShouldBe(new StatedOutcome("withdrawn", Day, null));
         BillOutcomeRules.Of([new(Day, "Projektas atmestas", null), registered]).ShouldBeNull("the bill goes on after it");
         BillOutcomeRules.Of([registered, new(Day, "Sukurtas naujas projekto variantas", "XVP-0412")]).ShouldBeNull();
     }
@@ -37,7 +38,9 @@ public sealed class BillOutcomeRuleTests
     [Theory]
     [InlineData(Rejection, true)]
     [InlineData("Pritarta – už pasiūlymą jį atmesti", true)]
+    [InlineData("Pritarta – už pasiūlymą laikyti šį įstatymą nepriimtu", true)]
     [InlineData(NoDecision, true)]
+    [InlineData("Sprendimas nepriimtas – dėl šios rezoliucijos priėmimo be pataisų", true)]
     [InlineData("Nepritarta – dėl pagrindinio komiteto siūlymo atmesti šį projektą", false)]
     [InlineData("Pritarta – už pasiūlymą grąžinti šį projektą iniciatoriams tobulinti", false)]
     [InlineData("Sprendimas nepriimtas – dėl pritarimo po pateikimo", false)]
@@ -63,6 +66,22 @@ public sealed class BillOutcomeRuleTests
         BillOutcomeRules.IsDue([Vote("Pritarta – dėl pritarimo po svarstymo")], null, 0, Held.AddHours(1)).ShouldBeFalse();
         BillOutcomeRules.IsDue([], null, 0, Held).ShouldBeFalse();
     }
+
+    [Fact]
+    public void Every_other_open_bills_page_is_asked_for_once_then_weekly()
+    {
+        BillOutcomeRules.IsOpenDue(null, 0, Held).ShouldBeTrue();
+        BillOutcomeRules.IsOpenDue(Held, 0, Held.AddDays(6)).ShouldBeFalse();
+        BillOutcomeRules.IsOpenDue(Held, 0, Held.AddDays(7)).ShouldBeTrue();
+        BillOutcomeRules.IsOpenDue(null, 5, Held).ShouldBeFalse("five failures in a row");
+    }
+
+    [Theory]
+    [InlineData("Pritarta bendru sutarimu – pasiūlymui patvirtinti slapto balsavimo biuletenio pavyzdį", true)]
+    [InlineData(Rejection, false)]
+    [InlineData(null, false)]
+    public void A_vote_on_the_ballot_paper_is_not_the_one_that_ended_the_bill(string? wording, bool expected) =>
+        BillOutcomeRules.IsOnBallotPaper(wording).ShouldBe(expected);
 
     [Fact]
     public void A_bill_is_registered_on_the_day_of_its_first_text_not_of_a_revision()

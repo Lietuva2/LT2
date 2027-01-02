@@ -101,9 +101,9 @@ public sealed record ReasonOnBill(string BillNumber, ReasonInfo Reason, IReadOnl
 /// <param name="Reasons">The first page of each side's arguments (<see cref="ReasonPages.First"/> each, design 8.12.1); the rest by <see cref="IAppealsModule.ReasonsAsync"/>.</param>
 /// <param name="ReasonTotals">How many published arguments each side has.</param>
 /// <param name="ClosedReason">
-/// Why a closed record closed (design 8.1 step 6): <c>vote</c> (the final vote, <paramref name="ClosingVoteId"/>), <c>rejected</c>
-/// or <c>withdrawn</c> (a moderator recorded that the Seimas rejected the bill or its initiators withdrew it, on
-/// <paramref name="ClosedDecidedOn"/>, as <paramref name="ClosedSourceUrl"/> on lrs.lt says); null while open.
+/// Why a closed record closed (design 8.1 step 6): <c>vote</c> (the final vote, <paramref name="ClosingVoteId"/>); or the Seimas
+/// rejected the bill (<c>rejected</c>), its initiators withdrew it (<c>withdrawn</c>) or it was adopted in a vote the open data does
+/// not have (<c>adopted</c>), on <paramref name="ClosedDecidedOn"/>, as <paramref name="ClosedSourceUrl"/> on lrs.lt says; null while open.
 /// </param>
 public sealed record BillRecordInfo(
     Guid? Id,
@@ -615,7 +615,7 @@ public interface IAppealsModule
 
 /// <summary>
 /// How the Seimas finished a bill (design 8.11.2): <paramref name="Reason"/> a <see cref="ClosingReasons"/> value (<c>vote</c>,
-/// the final vote; <c>rejected</c>; <c>withdrawn</c>) on the Vilnius <paramref name="Day"/>.
+/// the final vote; <c>rejected</c>; <c>withdrawn</c>; <c>adopted</c>) on the Vilnius <paramref name="Day"/>.
 /// </summary>
 public sealed record BillEnd(string Reason, DateOnly Day);
 

@@ -182,12 +182,12 @@ public interface IAccountData
 public sealed record BillFacts(string Number, string Title);
 
 /// <summary>
-/// The rejections the Appeals module no longer counts because a moderator reopened the bill's record after them (design 8.1 step
+/// The decisions (<see cref="BillDecision"/>) the Appeals module no longer counts because a moderator reopened the bill's record after them (design 8.1 step
 /// 6), for what Parliament decides by a bill's end (the proposals to it, design 8.33.2). Implemented by the Appeals module.
 /// </summary>
 public interface IHandledRejections
 {
-    /// <summary>Of the given bills, those whose record is not closed though a rejection was handled on it, each with when that rejection was held.</summary>
+    /// <summary>Of the given bills, those whose record is not closed though a decision was handled on it, each with when that decision was made.</summary>
     Task<IReadOnlyDictionary<string, DateTimeOffset>> ReopenedAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
 }
 
@@ -252,7 +252,7 @@ public interface IBillCatalogue
 
     /// <summary>
     /// The Seimas's final vote on the bill: the latest stage result at the adoption stage, or <c>null</c> while there is
-    /// none. For an explicit motion to reject a bill at an earlier stage, see <see cref="RejectionsAsync"/>.
+    /// none. For an end no such vote tells of, see <see cref="DecisionsAsync"/>.
     /// </summary>
     Task<BillFinalVote?> FinalVoteAsync(string number, CancellationToken cancellationToken);
 
@@ -260,10 +260,11 @@ public interface IBillCatalogue
     Task<IReadOnlyDictionary<string, BillFinalVote>> FinalVotesAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The given bills the Seimas rejected before their adoption, keyed by bill number: an approved motion to reject in the full
-    /// sitting proceedings, or e-seimas's status, with no later vote on the bill.
+    /// How the given bills ended without a final vote (<see cref="FinalVoteAsync"/>), keyed by bill number, with no later vote on
+    /// the bill: an approved motion to reject in the full sitting proceedings; or what e-seimas's status says, a rejection, a
+    /// withdrawal or an adoption whose vote the open data does not have (a secret ballot).
     /// </summary>
-    Task<IReadOnlyDictionary<string, BillRejection>> RejectionsAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken);
+    Task<IReadOnlyDictionary<string, BillDecision>> DecisionsAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken);
 
     /// <summary>The stage-result votes on the given bills held at or after <paramref name="since"/>, oldest first (design 8.11.2).</summary>
     Task<IReadOnlyList<StageVoteFacts>> StageResultsAsync(IReadOnlyCollection<string> numbers, DateTimeOffset since, CancellationToken cancellationToken);
@@ -299,10 +300,11 @@ public sealed record MpFacts(long SeimasPersonId, string Slug, string FirstName,
 public sealed record BillFinalVote(long VoteId, DateTimeOffset HeldAt);
 
 /// <summary>
-/// The Seimas rejected the bill (design 7.2, "How a bill ended"): the vote, when it was held and its page on lrs.lt; for a
-/// rejection only e-seimas's status tells of, no vote, the start of the day it names and the bill's e-seimas page.
+/// How a bill ended without a final vote (design 7.2, "How a bill ended"): <paramref name="Reason"/> is one of
+/// <see cref="ClosingReasons"/> but never its <c>vote</c>. A rejection names the vote, when it was held and its page on lrs.lt;
+/// what only e-seimas's status tells of has no vote, the start of the day it names and the bill's e-seimas page.
 /// </summary>
-public sealed record BillRejection(long? VoteId, DateTimeOffset HeldAt, string SourceUrl)
+public sealed record BillDecision(string Reason, long? VoteId, DateTimeOffset HeldAt, string SourceUrl)
 {
     /// <summary>Whether it was held by <paramref name="now"/> and no close or reopen of the bill's record has handled it (<paramref name="handledAt"/>).</summary>
     public bool IsPending(DateTimeOffset? handledAt, DateTimeOffset now) => HeldAt <= now && !(HeldAt <= handledAt);

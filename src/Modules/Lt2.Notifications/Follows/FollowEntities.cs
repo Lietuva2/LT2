@@ -55,7 +55,7 @@ internal sealed class NoticeSetting
     /// <summary>The same kinds on the person's phones (design 8.34.1), apart from the emails: a planned date.</summary>
     public bool PhonePlanned { get; set; } = true;
 
-    /// <summary>On phones: a vote, or a bill rejected or withdrawn.</summary>
+    /// <summary>On phones: a vote, or a bill that ended without one.</summary>
     public bool PhoneVoted { get; set; } = true;
 
     /// <summary>On phones: proposals to change a followed bill.</summary>
