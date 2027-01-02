@@ -1,0 +1,16 @@
+@inject IStringLocalizer<AppealText> T
+
+@* Design 8.13.5: a bill's tags on the line of its number (owner, 2027-01-02), as many as fit: js/lt2-tags.js shows the "…" where they do not all. *@
+@if (Tags.Count > 0)
+{
+    <span class="hashtags hashtags--line small" id="@Id"><span class="hashtags__words"><BillTags Tags="Tags" Quiet="true" /></span><button type="button" class="hashtags__more" aria-label="@T.Format("Tags.More", Number)" hidden>…</button></span>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<string> Tags { get; set; } = [];
+
+    /// <summary>Unique on the page: what was opened stays open by it.</summary>
+    [Parameter, EditorRequired] public string Id { get; set; } = "";
+
+    [Parameter, EditorRequired] public string Number { get; set; } = "";
+}

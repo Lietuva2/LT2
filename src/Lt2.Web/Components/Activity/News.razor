@@ -54,9 +54,11 @@
                 <h2 id="similar-title">@T["Similar.Title"]</h2>
                 <p class="small">@T["Similar.Lead"]</p>
             </div>
-            <ActivityFeed Id="similar-feed" Prefix="similar" Words="news" Bills="view.Similar" Follow="true" LabelledBy="similar-title">
-                <li class="small" @key="context.LikeNumber">@T["Similar.To"] <a href="/seimas/@Uri.EscapeDataString(context.LikeNumber)">@context.LikeTitle</a> <BillTags Tags="[context.Tag]" /></li>
+            <ActivityFeed Id="similar-feed" Prefix="similar" Words="news" Bills="@(AllSimilar ? view.Similar : view.Similar.Take(First).ToList())" Follow="true" LabelledBy="similar-title">
+                <li class="small" @key="context.LikeNumber">@T["Similar.To"] <a href="/seimas/@Uri.EscapeDataString(context.LikeNumber)">@context.LikeTitle</a> <span class="hashtags"><BillTags Tags="context.Tags" Quiet="true" /></span></li>
             </ActivityFeed>
+            <Lt2.Web.Client.Components.ShowMore Id="similar-more" Controls="similar-feed"
+                                                Href="@(!AllSimilar && view.Similar.Count > First ? FormattableString.Invariant($"{AccountScreens.Activity}?rodyti={Take}&panasus=visi&nuo={Visit(view)}") : null)" />
         }
         @if (view.Active.Count > 0)
         {
@@ -90,6 +92,12 @@
     /// </summary>
     [SupplyParameterFromQuery(Name = "nuo")]
     public string? Since { get; set; }
+
+    /// <summary>"Rodyti daugiau" under "Panašūs projektai" was pressed: all of them, not the first alone (design 8.35.5).</summary>
+    [SupplyParameterFromQuery(Name = "panasus")]
+    public string? SimilarFlag { get; set; }
+
+    private bool AllSimilar => SimilarFlag == "visi";
 
     private static string Visit(Lt2.Web.Services.NewsView view) => view.Visit.ToUnixTimeMilliseconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
 

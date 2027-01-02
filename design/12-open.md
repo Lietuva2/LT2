@@ -274,8 +274,8 @@ the site and the first notification work (owner, 2026-12-27).
 15. "Rodyti tik neskaitytas" stands over the news also when nothing is unread, and then says so. If no: only while something is marked.
 16. The open bills under one's own news are ten, and come only after the last of one's own ("Rodyti daugiau" first). If no: more, or always under the first ten.
 17. A text edited after it was seen is "Neskaityta" again in the news, as on the bill's page, and no email tells of it. If no: an edit changes nothing in either.
-18. "Panašūs projektai" are five at most, from a likeness of 0.45 up, one of a package, and stand over the other open bills (8.35.5). If no: another number, a looser or stricter limit, or under them.
-19. A suggestion says which followed bill it is like and by which tag. If no: the bill alone.
+18. "Panašūs projektai" are thirty at most, ten at first, one of a package, and stand over the other open bills; one shared tag is enough when no more than a tenth of the bills have it (8.35.5). If no: another number, a looser or stricter limit, or under them.
+19. A suggestion says which followed bill it is like and by which tags. If no: the bill alone.
 
 **8.25 Public profiles.**
 - 8.25.1: "Apie mane" only with a public profile, one switch and one explanation (built so). Or: "Apie mane" shown in a
