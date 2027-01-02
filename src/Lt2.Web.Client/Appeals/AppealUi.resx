@@ -587,6 +587,9 @@
 <data name="Share.NoLink" xml:space="preserve"><value>Jūsų kvietimo kodas šiuo metu neveikia, todėl nuoroda atveria projektą be jo. Daugiau – paskyros puslapyje.</value></data>
 <data name="Follow.Follow" xml:space="preserve"><value>Sekti</value></data>
 <data name="Follow.Unfollow" xml:space="preserve"><value>Nebesekti</value></data>
+<data name="Similar.Hide" xml:space="preserve"><value>Man neaktualu</value></data>
+<data name="Similar.Hidden" xml:space="preserve"><value>Šio projekto nebesiūlysime.</value></data>
+<data name="Similar.Unhide" xml:space="preserve"><value>Atšaukti</value></data>
 <data name="Follow.Hint" xml:space="preserve"><value>Kas yra sekimas?</value></data>
 <data name="Follow.Private" xml:space="preserve"><value>Kokius pranešimus gauti, pasirenkate paskyroje. Kas ką seka, niekas kitas nemato. Sekėjų skaičius rodo, kiek Lietuva 2.0 dalyvių pasirinko sekti: tai ne palaikymas ir ne reprezentatyvi apklausa.</value></data>
 <data name="Follow.SignIn.bill" xml:space="preserve"><value>Prisijungę galite sekti projektą ir el. paštu sužinoti, kada jis įtrauktas į darbotvarkę ir kaip dėl jo balsavo Seimas.</value></data>

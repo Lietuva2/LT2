@@ -102,6 +102,7 @@ public static class DatabaseRoles
         "notify.pulse", "notify.alert", // design 9.4: when each repeated work last went well, and what each alert says; no address
         "notify.alert_receiver", // design 9.4: which alerts a moderator's or an administrator's account gets
         "notify.news_seen", // design 8.35.4: what stood on a member's screen, for that member alone
+        "notify.hidden_suggestion", // design 8.35.5: the bills a member does not want suggested
         "notify.member_mail_token", // design 8.24.1: the members' stop links, by hash, beside their accounts
         "notify.push_device", "notify.push_message", // design 8.34: the browsers members turned notifications on in, and what waits to go to them
         "notify.introduction_letter", "notify.mp_email_pref", "notify.mp_mail_token", "notify.suppression",

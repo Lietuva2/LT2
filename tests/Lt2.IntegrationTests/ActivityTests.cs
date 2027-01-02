@@ -211,9 +211,22 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
         await SeeAsync(member, Unseen(own));
         (await ReadAsync(News + "?naujos=taip")).Active.ShouldBeEmpty();
 
-        // An end is the last thing of a bill: nothing is left to take part in.
         await Database.UnfollowBillAsync(Bill);
         (await ReadAsync()).Active.ShouldContain($"active-voted-{Considered}");
+
+        // Design 8.35.5: what the member marked "Man neaktualu" among the similar ones does not come back here.
+        async Task MarkAsync(HttpMethod method)
+        {
+            using var marked = await member.SendAsync(method, ApiRoutes.Me.SimilarHiddenOf(Bill));
+            marked.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        await MarkAsync(HttpMethod.Put);
+        (await ReadAsync()).Active.ShouldNotContain(Bill);
+        await MarkAsync(HttpMethod.Delete);
+        (await ReadAsync()).Active.ShouldContain($"active-voted-{Considered}");
+
+        // An end is the last thing of a bill: nothing is left to take part in.
         await Database.ExecuteAsync("UPDATE parliament.vote SET stage = 'Adoption' WHERE id = @v", ("v", Considered));
         (await ReadAsync()).Active.ShouldNotContain(Bill);
     }

@@ -2127,6 +2127,14 @@ main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
 .follow-here { margin-inline-start: auto; }
 .follow-here:has(~ .hashtags--line) { order: 1; margin-inline-end: 0; }
 .row:is(:has(> .hashtags--open), :has(> .hashtags--line a:focus-visible)) > .follow-here { float: inline-end; margin: 0.1875rem 0 -0.5rem var(--sp-2); }
+/* Why a bill is suggested, and "Man neaktualu" (design 8.35.5). Pressed, the entry closes to its number and title until the page is opened again; a bill followed here is not asked about. */
+.why { display: flow-root; }
+/* On the last line of the reason where there is room, or under it. */
+.why > .not-for-me:not(.not-for-me--hidden) { float: inline-end; margin-inline-start: var(--sp-4); }
+.not-for-me > .linkish { color: inherit; }
+.why:has(.not-for-me--hidden) > :first-child,
+.feed__item:has(.not-for-me--hidden) :is(.follow-here, .hashtags--line, .hashtags--open, .tl-item__side),
+.feed__item:has(.follow-here > [aria-pressed="true"]) .not-for-me { display: none; }
 .sheet:has(> .only-new > .tick) { padding-block-start: 0; }
 .only-new:has(> .tick) { padding-block: var(--sp-3); margin-block-end: calc(0px - var(--sp-3)); }
 .only-new:has(~ .feed) { --in: clamp(1.125rem, 3vw, 2rem); position: relative; margin-block-end: calc(-1px - var(--sp-5)); padding-inline: var(--in); background: var(--sheet); }

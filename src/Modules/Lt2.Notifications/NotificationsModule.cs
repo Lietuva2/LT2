@@ -55,6 +55,7 @@ public static class NotificationsModule
         services.AddSingleton<IOfficeCopiesEnd, MpMail.OfficeCopiesEnd>();
         services.AddScoped<IFollows, Follows.FollowService>();
         services.AddScoped<Follows.NewsSeenStore>();
+        services.AddScoped<Follows.HiddenSuggestionStore>();
         services.AddMemoryCache();
         services.AddScoped<Follows.BillEvents>();
         services.AddScoped<Follows.ActiveBills>();

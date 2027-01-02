@@ -92,6 +92,11 @@ public static class ApiRoutes
         /// <summary>News that stood on the caller's screen in "Naujienos" (design 8.35.4).</summary>
         public const string NewsSeen = Root + "/news/seen";
 
+        /// <summary>A similar bill the caller marked "Man neaktualu" in "Veikla" (design 8.35.5).</summary>
+        public const string SimilarHidden = Root + "/similar-bills/{number}/hidden";
+
+        public static string SimilarHiddenOf(string number) => $"{Root}/similar-bills/{Uri.EscapeDataString(number)}/hidden";
+
         public static string SessionById(Guid id) => $"{Sessions}/{id}";
 
         public static string KnownBrowserById(Guid id) => $"{KnownBrowsers}/{id}";

@@ -1167,8 +1167,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   `ITagModeration`, under `AdvisoryLocks.TagsAsync`; renames in `appeals.tag_rename`. The page `Components/Appeals/TagsStaff.razor` (`/moderavimas/zymos`, `#bill-tags-form`, `#tag-rename-form`, `#tag-remove-form`) is forms alone over
   `Services/TagStaff.cs`, no endpoint (an exception in `ModuleBoundaryTests`). `Components/Appeals/BillTags.razor` shows tags as links (`#bill-tags` on the bill's page; `Quiet`, as words, on the number's line `Components/Appeals/TagLine.razor`: `#tags-{number}` on the rows of `/projektai`, from `BillListItemResponse.Tags`, and `#tags-{entry}` in "Veikla", from `BillRecordState.Tags`; `.hashtags--line` keeps them to one line and `js/lt2-tags.js` shows "…" where some do not fit).
   The likeness is the pure `SimilarBillRules`; `Application/SimilarBills` (port `ISimilarBills`) keeps the tagged bills a minute (a test removes `SimilarBills.CacheKey`) with the committees from Parliament's
-  `IBillCommittees`. The bill's page: `AppealsReads.SimilarAsync` (without the bills of `IParliamentQueries.TogetherAsync`), `GET /bills/{number}/similar`, `#similar-bills`. The feed: `NewsPage.Similar`, `#similar-feed`.
-  Tests: `TagRuleTests`, `SimilarBillRuleTests` (unit), `BillTagTests`, `DescriptionSummaryTests` (integration).
+  `IBillCommittees`. The bill's page: `AppealsReads.SimilarAsync` (without the bills of `IParliamentQueries.TogetherAsync`), `GET /bills/{number}/similar`, `#similar-bills`. The feed: `NewsPage.Similar`, `#similar-feed`; "Man neaktualu" is the island `Activity/NotForMe` and `Follows/HiddenSuggestions.cs`, under the same person's lock as `NewsSeenStore`.
+  Tests: `TagRuleTests`, `SimilarBillRuleTests`, `NotForMeTests` (unit), `BillTagTests`, `DescriptionSummaryTests` (integration).
 - **"Prašau aprašymo" (design 8.13.2, owner 2026-11-27).** The island `Appeals/DescriptionAsk.razor` under
   `#no-description` on `BillPage` (`#description-ask`: the toggle `#description-ask-toggle` with `aria-pressed`, or for a
   visitor the sign-in link `#description-ask-sign-in`; `#description-asks` "Aprašymo paprašė: n"; the hint

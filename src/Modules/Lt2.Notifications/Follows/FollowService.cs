@@ -403,6 +403,12 @@ internal sealed class FollowService(
             return Result.Ok();
         }
 
+        if (kind == FollowKinds.Bill)
+        {
+            // Followed after all: "Man neaktualu" no longer holds (design 8.35.5), whatever becomes of the follow.
+            await db.HiddenSuggestions.Where(h => h.UserId == userId && h.BillNumber == key).ExecuteDeleteAsync(ct);
+        }
+
         var now = clock.GetUtcNow();
         db.Follows.Add(new Follow { UserId = userId, Kind = kind, Key = key, CreatedAt = now, LastSeenAt = now });
         await db.SaveChangesAsync(ct);
@@ -439,7 +445,10 @@ internal sealed class FollowAccountData(IDbContextFactory<NotificationsDb> conte
         // Design 8.35.4: when news stood on the person's screen; the code names nothing by itself.
         var newsSeen = await db.NewsSeen.AsNoTracking().Where(s => s.UserId == userId).OrderBy(s => s.SeenAt).ThenBy(s => s.Code)
             .Select(s => new { code = s.Code, seenAt = s.SeenAt }).ToListAsync(cancellationToken);
-        return new { follows, emails = notices, officeCopies, alerts, newsSeen };
+        // Design 8.35.5: the bills marked "Man neaktualu".
+        var hiddenSuggestions = await db.HiddenSuggestions.AsNoTracking().Where(h => h.UserId == userId).OrderBy(h => h.HiddenAt).ThenBy(h => h.BillNumber)
+            .Select(h => new { bill = h.BillNumber, hiddenAt = h.HiddenAt }).ToListAsync(cancellationToken);
+        return new { follows, emails = notices, officeCopies, alerts, newsSeen, hiddenSuggestions };
     }
 
     public async Task EraseAsync(Guid userId, DbTransaction transaction, CancellationToken cancellationToken)
@@ -449,8 +458,8 @@ internal sealed class FollowAccountData(IDbContextFactory<NotificationsDb> conte
             throw new ArgumentException("Erasing needs a PostgreSQL transaction.", nameof(transaction));
         }
 
-        // The lock first, in a statement of its own: what an open page is telling at this moment that the person has seen is then seen by the
-        // deletion, and what comes after finds no account (NewsSeenStore).
+        // The lock first, in a statement of its own: what an open page is telling at this moment that the person has seen, or does not want suggested, is then seen by the
+        // deletion, and what comes after finds no account (NewsSeenStore, HiddenSuggestionStore).
         await using (var locked = new NpgsqlCommand("SELECT pg_advisory_xact_lock(hashtextextended(@key, 0))", connection, npgsql))
         {
             locked.Parameters.AddWithValue("key", NewsSeenStore.PersonLock(userId));
@@ -463,6 +472,7 @@ internal sealed class FollowAccountData(IDbContextFactory<NotificationsDb> conte
                      "DELETE FROM notify.follow WHERE user_id = @user", "DELETE FROM notify.notice_setting WHERE user_id = @user",
                      "DELETE FROM notify.member_mail_token WHERE user_id = @user",
                      "DELETE FROM notify.news_seen WHERE user_id = @user",
+                     "DELETE FROM notify.hidden_suggestion WHERE user_id = @user",
                      "DELETE FROM notify.alert_receiver WHERE user_id = @user",
 
                      // An office member's copies (design 8.19.3): the choice, and the delivery rows that name the account.

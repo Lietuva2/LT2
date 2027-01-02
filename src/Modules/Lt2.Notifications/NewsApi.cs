@@ -135,4 +135,10 @@ public interface INewsFeed
 
     /// <summary>These stood on the member's screen (design 8.35.4), by their <see cref="NewsItem.Codes"/>; kept 30 days.</summary>
     Task SeenAsync(Guid userId, IReadOnlyCollection<Guid> codes, CancellationToken cancellationToken);
+
+    /// <summary>"Man neaktualu" (design 8.35.5): the bill is not suggested to the member again, among the similar ones or the active, until they take it back or follow it.</summary>
+    Task<Result<Unit>> HideSimilarAsync(Guid userId, string billNumber, CancellationToken cancellationToken);
+
+    /// <summary>Takes "Man neaktualu" back.</summary>
+    Task<Result<Unit>> ShowSimilarAsync(Guid userId, string billNumber, CancellationToken cancellationToken);
 }
