@@ -60,7 +60,7 @@
                 <BroadInterestTag />
             }
         </span>
-        <Lt2.Web.Client.Components.BillTitleLink Href="@BillPath" Title="@(Item.PlainTitle ?? Item.Title)" />
+        <span><Lt2.Web.Client.Components.BillTitleLink Href="@BillPath" Title="@(Item.PlainTitle ?? Item.Title)" />@AfterTitle</span>
         @Details
     </div>
     @if (Member)
@@ -126,6 +126,9 @@
 
     /// <summary>More tags after the stage, in the list the planned date ("Planuojama …"); none when not given.</summary>
     [Parameter] public RenderFragment? Tags { get; set; }
+
+    /// <summary>What goes on after the title on its line, in the list what the bill is about (design 8.13.5); none when not given.</summary>
+    [Parameter] public RenderFragment? AfterTitle { get; set; }
 
     /// <summary>More lines under the title, in the list the participants and arguments and the latest activity; none when not given.</summary>
     [Parameter] public RenderFragment? Details { get; set; }

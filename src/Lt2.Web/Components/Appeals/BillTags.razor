@@ -7,7 +7,7 @@
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<string> Tags { get; set; } = [];
 
-    /// <summary>As words, not chips: under a title in a list, where the chips say the bill's stage and day.</summary>
+    /// <summary>As words, not chips: after a title in a list, where the chips say the bill's stage and day.</summary>
     [Parameter] public bool Quiet { get; set; }
 
     public static string Href(string tag) => "/projektai?aktualus=visi&q=" + Uri.EscapeDataString("#" + tag);
