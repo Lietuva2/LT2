@@ -11,7 +11,7 @@ namespace Lt2.Parliament.Infrastructure;
 /// <see cref="IBillCatalogue"/> for the Appeals module: bills by number, a context per call. A bill's votes are every vote it is
 /// on (<see cref="Domain.VoteBill"/>), so a vote on a group of items counts for each bill of the group (design 7.2).
 /// </summary>
-internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : IBillCatalogue
+internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts, TimeProvider clock) : IBillCatalogue
 {
     // Official wordings of an approved motion to reject the bill itself, each seen in the full proceedings of autumn 2026 on
     // bills whose e-seimas status became "Atmestas". The outcome and the motion both matter, so the whole wording is compared;
@@ -24,6 +24,7 @@ internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : 
         "Pritarta bendru sutarimu – pagrindinio komiteto pasiūlymui atmesti šį projektą",
         "Pritarta – už pasiūlymą jį atmesti",
         "Pritarta – už pasiūlymą šį projektą atmesti",
+        "Pritarta – už pasiūlymą laikyti šį įstatymą nepriimtu",
     ];
 
     public async Task<BillFacts?> FindAsync(string number, CancellationToken cancellationToken)
@@ -106,19 +107,19 @@ internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : 
                 StringComparer.OrdinalIgnoreCase);
     }
 
-    public async Task<IReadOnlyDictionary<string, BillRejection>> RejectionsAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken)
+    public async Task<IReadOnlyDictionary<string, BillDecision>> DecisionsAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken)
     {
         var list = numbers.Select(Normalise).Distinct().ToList();
         if (list.Count == 0)
         {
-            return new Dictionary<string, BillRejection>(StringComparer.Ordinal);
+            return new Dictionary<string, BillDecision>(StringComparer.Ordinal);
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         // A bill's votes are every vote it is on, a vote on a group of items included (design 7.2).
         var votes = from l in db.VoteBills.AsNoTracking()
                     join v in db.Votes.AsNoTracking() on l.VoteId equals v.Id
-                    select new { l.BillId, v.Id, v.HeldAt, v.Wording };
+                    select new { l.BillId, v.Id, v.HeldAt, v.Wording, v.Kind, v.Stage };
         var worded = from bill in db.Bills.AsNoTracking()
                      join vote in votes on bill.Id equals vote.BillId
                      where list.Contains(bill.Number) && EF.Constant(ApprovedRejections).Contains(vote.Wording)
@@ -131,11 +132,13 @@ internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : 
                          bill.ESeimasUrl,
                          VoteId = (long?)vote.Id,
                          HeldAt = (DateTimeOffset?)vote.HeldAt,
-                         RejectedOn = (DateOnly?)null,
+                         vote.Wording,
+                         Outcome = (string?)null,
+                         DecidedOn = (DateOnly?)null,
                          AdoptedOn = db.BillOutcomes.Where(o => o.BillId == bill.Id && o.Outcome == BillOutcomeKinds.Adopted).Select(o => o.DecidedOn).FirstOrDefault(),
                      };
 
-        // Design 7.2, "How a bill ended": and the bills e-seimas's status says were rejected, each with its last vote. The asked
+        // Design 7.2, "How a bill ended": and the bills e-seimas's status says ended, each with its last vote. The asked
         // bills are named inside the votes too: the database ranks every vote it is given, and would rank all there are.
         var asked = from vote in votes
                     join bill in db.Bills.AsNoTracking() on vote.BillId equals bill.Id
@@ -143,7 +146,9 @@ internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : 
                     select vote;
         var stated = from outcome in db.BillOutcomes.AsNoTracking()
                      join bill in db.Bills.AsNoTracking() on outcome.BillId equals bill.Id
-                     where outcome.Outcome == BillOutcomeKinds.Rejected && list.Contains(bill.Number)
+                     where outcome.Outcome != null && outcome.DecidedOn != null && list.Contains(bill.Number)
+                         && (outcome.Outcome != BillOutcomeKinds.Adopted
+                             || !votes.Any(v => v.BillId == bill.Id && v.Kind == VoteKind.StageResult && v.Stage == BillStage.Adoption))
                      from last in asked.Where(v => v.BillId == bill.Id).OrderByDescending(v => v.HeldAt).ThenBy(v => v.Id).Take(1).DefaultIfEmpty()
                      select new
                      {
@@ -151,37 +156,47 @@ internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts) : 
                          bill.ESeimasUrl,
                          VoteId = (long?)last.Id,
                          HeldAt = (DateTimeOffset?)last.HeldAt,
-                         RejectedOn = outcome.DecidedOn,
+                         last.Wording,
+                         Outcome = outcome.Outcome,
+                         DecidedOn = outcome.DecidedOn,
                          AdoptedOn = (DateOnly?)null,
                      };
 
         // One command: a page asks this for every bill it lists.
-        var rejections = new Dictionary<string, BillRejection>(StringComparer.Ordinal);
-        foreach (var row in (await worded.Concat(stated).ToListAsync(cancellationToken)).OrderBy(r => r.RejectedOn is null ? 0 : 1).ThenBy(r => r.VoteId))
+        var today = VilniusTime.DateOf(clock.GetUtcNow());
+        var decisions = new Dictionary<string, BillDecision>(StringComparer.Ordinal);
+        foreach (var row in (await worded.Concat(stated).ToListAsync(cancellationToken)).OrderBy(r => r.DecidedOn is null ? 0 : 1).ThenBy(r => r.VoteId))
         {
             var votedOn = row.HeldAt is { } heldAt ? VilniusTime.DateOf(heldAt) : (DateOnly?)null;
-            BillRejection? rejection = null;
-            if (row.RejectedOn is not { } day)
+            BillDecision? decision = null;
+            if (row.DecidedOn is not { } day)
             {
                 // The wording, unless the bill was adopted that day or later.
-                rejection = row.AdoptedOn >= votedOn ? null : new BillRejection(row.VoteId, row.HeldAt!.Value, VoteAddress(row.VoteId!.Value));
+                decision = row.AdoptedOn >= votedOn ? null : new BillDecision(ClosingReasons.Rejected, row.VoteId, row.HeldAt!.Value, VoteAddress(row.VoteId!.Value));
             }
-            else if (votedOn == day)
+            else if (row.Outcome == BillOutcomeKinds.Rejected && votedOn == day && !BillOutcomeRules.IsOnBallotPaper(row.Wording))
             {
-                rejection = new BillRejection(row.VoteId, row.HeldAt!.Value, VoteAddress(row.VoteId!.Value));
+                decision = new BillDecision(ClosingReasons.Rejected, row.VoteId, row.HeldAt!.Value, VoteAddress(row.VoteId!.Value));
             }
-            else if (!(votedOn > day) && BillTextPages.BillDocumentId(row.ESeimasUrl) is { } document)
+            else if (!(votedOn > day) && BillTextPages.BillDocumentId(row.ESeimasUrl) is { } document
+                && (row.Outcome != BillOutcomeKinds.Adopted || today >= day.AddDays(BillOutcomeRules.DaysForTheVote)))
             {
-                rejection = new BillRejection(null, VilniusTime.StartOf(day), BillTextReader.PortalAddress(document));
+                var reason = row.Outcome switch
+                {
+                    BillOutcomeKinds.Adopted => ClosingReasons.Adopted,
+                    BillOutcomeKinds.Withdrawn => ClosingReasons.Withdrawn,
+                    _ => ClosingReasons.Rejected,
+                };
+                decision = new BillDecision(reason, null, VilniusTime.StartOf(day), BillTextReader.PortalAddress(document));
             }
 
-            if (rejection is not null)
+            if (decision is not null)
             {
-                rejections.TryAdd(row.Number, rejection);
+                decisions.TryAdd(row.Number, decision);
             }
         }
 
-        return rejections;
+        return decisions;
     }
 
     /// <summary>A vote's page on lrs.lt.</summary>

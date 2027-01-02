@@ -337,7 +337,7 @@
     /// <summary>The argument's comments, which a merge deletes (design 8.23.7): the confirmation says how many.</summary>
     [Parameter] public int Comments { get; set; }
 
-    /// <summary>For a closed bill: why it closed (<c>vote</c>, <c>rejected</c>, <c>withdrawn</c>); only a moderator's close can be undone (design 8.1 step 6).</summary>
+    /// <summary>For a closed bill: why it closed (<c>vote</c>, <c>rejected</c>, <c>withdrawn</c>, <c>adopted</c>); all but the first can be undone (design 8.1 step 6).</summary>
     [Parameter] public string? ClosedReason { get; set; }
 
     /// <summary>For a bill: its sending is held.</summary>
@@ -427,7 +427,7 @@
         (ReportTargets.Record, BillRecordStatuses.Open) => [.. (HasOpenItems ? new[] { "keep" } : []), .. DescriptionActions, "planned", "threshold", "close", IsHeld ? "release" : "hold", .. (IsHeld ? Array.Empty<string>() : ["urgent"]), "hide"],
         // A finished bill nobody took part in has no record: only its description can be written (owner, 2026-11-26).
         (ReportTargets.Record, BillRecordStatuses.Closed) when Id is null => DescriptionActions,
-        (ReportTargets.Record, BillRecordStatuses.Closed) => [.. (HasOpenItems ? new[] { "keep" } : []), .. DescriptionActions, .. (ClosingReasons.ByModerator.Contains(ClosedReason ?? "") ? new[] { "reopen" } : []), "hide"],
+        (ReportTargets.Record, BillRecordStatuses.Closed) => [.. (HasOpenItems ? new[] { "keep" } : []), .. DescriptionActions, .. (ClosingReasons.WithoutVote.Contains(ClosedReason ?? "") ? new[] { "reopen" } : []), "hide"],
         (ReportTargets.Reason, ReasonStatuses.Published) when RecordStatus == BillRecordStatuses.Closed => [.. KeepReason, "hide"],
         (ReportTargets.Reason, _) when RecordStatus == BillRecordStatuses.Closed => ["hide"],
         (ReportTargets.Reason, ReasonStatuses.Pending) => ["publish", .. (MergeCandidates is { Count: > 0 } ? new[] { "merge" } : []), "restrict", "hide"],

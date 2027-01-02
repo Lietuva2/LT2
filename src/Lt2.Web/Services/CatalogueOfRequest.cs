@@ -5,7 +5,7 @@ namespace Lt2.Web.Services;
 /// <summary>
 /// The bills' catalogue (<see cref="IBillCatalogue"/>, Parliament) as one request reads it (design 9.5), as
 /// <see cref="RecordOfRequest"/> does for a bill's record: while the server renders a bill's page, the page, its islands and
-/// the Appeals and Notifications modules each ask for the same bill, its final vote and its rejection, and the first read of
+/// the Appeals and Notifications modules each ask for the same bill, its final vote and its decision, and the first read of
 /// each bill serves the others, also between a read of one bill and one of many (the facts, the final votes). Scoped, so nothing is kept between
 /// requests. Only a GET or HEAD request shares its reads (the import, which changes the catalogue, runs in the worker); any
 /// other request reads afresh each time (<see cref="KeyedReads{T}"/>). The reads that list (<see cref="IBillCatalogue.ActiveAsync"/>,
@@ -15,7 +15,7 @@ internal sealed class CatalogueOfRequest(IBillCatalogue catalogue, IHttpContextA
 {
     private readonly KeyedReads<BillFacts> facts = new(accessor);
     private readonly KeyedReads<BillFinalVote> finals = new(accessor);
-    private readonly KeyedReads<BillRejection> rejections = new(accessor);
+    private readonly KeyedReads<BillDecision> decisions = new(accessor);
 
     /// <summary>Registers the decorator over the catalogue the Parliament module registered.</summary>
     public static void Register(IServiceCollection services) =>
@@ -39,10 +39,10 @@ internal sealed class CatalogueOfRequest(IBillCatalogue catalogue, IHttpContextA
                 .ToDictionary(f => f.Value.Number, f => f.Value, StringComparer.OrdinalIgnoreCase)
             : await catalogue.FindManyAsync(numbers, cancellationToken);
 
-    public async Task<IReadOnlyDictionary<string, BillRejection>> RejectionsAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken) =>
-        rejections.Shares
-            ? await rejections.ManyAsync(numbers.Select(Key).ToList(), (missing, ct) => catalogue.RejectionsAsync(missing, ct), cancellationToken)
-            : await catalogue.RejectionsAsync(numbers, cancellationToken);
+    public async Task<IReadOnlyDictionary<string, BillDecision>> DecisionsAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken) =>
+        decisions.Shares
+            ? await decisions.ManyAsync(numbers.Select(Key).ToList(), (missing, ct) => catalogue.DecisionsAsync(missing, ct), cancellationToken)
+            : await catalogue.DecisionsAsync(numbers, cancellationToken);
 
     public Task<IReadOnlyList<BillFacts>> AllAsync(CancellationToken cancellationToken) => catalogue.AllAsync(cancellationToken);
 

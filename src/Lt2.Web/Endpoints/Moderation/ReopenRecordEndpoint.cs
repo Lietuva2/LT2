@@ -7,7 +7,7 @@ namespace Lt2.Web.Endpoints.Moderation;
 
 /// <summary>
 /// <c>POST /api/v1/moderation/records/{id}/reopen</c>: "Atšaukti uždarymą" (design 8.1 step 6). A moderator undoes a close made
-/// by a moderator (rejected or withdrawn), never one made by the Seimas's vote: the record is open again with its live counts.
+/// without a final vote (rejected, withdrawn or adopted), never one made by the Seimas's vote: the record is open again with its live counts.
 /// A statement is required; audited <c>record.reopened</c>; nobody is told.
 /// </summary>
 internal static class ReopenRecordEndpoint

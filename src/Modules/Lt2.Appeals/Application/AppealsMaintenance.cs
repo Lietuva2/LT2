@@ -102,14 +102,14 @@ internal sealed class AppealsMaintenance(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         var open = await db.BillRecords.AsNoTracking().Where(a => a.Status == BillRecordStatuses.Open)
             .Select(a => new { a.Id, a.BillNumber, a.LastAutomaticRejectionAt }).ToListAsync(cancellationToken);
-        var rejections = await bills.RejectionsAsync(open.Select(r => r.BillNumber).ToList(), cancellationToken);
+        var decisions = await bills.DecisionsAsync(open.Select(r => r.BillNumber).ToList(), cancellationToken);
         var finals = await bills.FinalVotesAsync(open.Select(r => r.BillNumber).ToList(), cancellationToken);
         var startedAt = clock.GetUtcNow();
         var closed = 0;
         foreach (var candidate in open)
         {
-            // A rejection already handled (closed on, or overruled by a reopen) takes no lock; only a final vote can close it now.
-            var pending = ClosingRules.IsPendingRejection(candidate.LastAutomaticRejectionAt, rejections.GetValueOrDefault(candidate.BillNumber), startedAt);
+            // A decision already handled (closed on, or overruled by a reopen) takes no lock; only a final vote can close it now.
+            var pending = ClosingRules.IsPendingDecision(candidate.LastAutomaticRejectionAt, decisions.GetValueOrDefault(candidate.BillNumber), startedAt);
             if (!pending && !finals.ContainsKey(candidate.BillNumber))
             {
                 continue;
@@ -125,8 +125,8 @@ internal sealed class AppealsMaintenance(
             }
 
             var final = await bills.FinalVoteAsync(record.BillNumber, cancellationToken);
-            var rejection = final is null ? await records.PendingRejectionAsync(record, record.BillNumber, cancellationToken) : null;
-            if (!ClosingRules.ShouldClose(record.Status, final?.VoteId, rejection is not null))
+            var decision = final is null ? await records.PendingDecisionAsync(record, record.BillNumber, cancellationToken) : null;
+            if (!ClosingRules.ShouldClose(record.Status, final?.VoteId, decision is not null))
             {
                 continue;
             }
@@ -136,18 +136,18 @@ internal sealed class AppealsMaintenance(
             var now = clock.GetUtcNow();
             var reason = ClosingReasons.Vote;
             DateOnly? decidedOn = null;
-            if (rejection is not null)
+            if (decision is not null)
             {
-                reason = ClosingReasons.Rejected;
-                decidedOn = VilniusTime.DateOf(rejection.HeldAt);
-                record.LastAutomaticRejectionAt = rejection.HeldAt;
+                reason = decision.Reason;
+                decidedOn = VilniusTime.DateOf(decision.HeldAt);
+                record.LastAutomaticRejectionAt = decision.HeldAt;
             }
 
-            ClosingRules.Close(record, counts, now, reason, final?.VoteId, decidedOn, rejection?.SourceUrl);
+            ClosingRules.Close(record, counts, now, reason, final?.VoteId, decidedOn, decision?.SourceUrl);
             await db.SaveChangesAsync(cancellationToken);
-            var details = rejection is null
+            var details = decision is null
                 ? System.Text.Json.JsonSerializer.SerializeToElement(new { bill = record.BillNumber, reason, vote = final!.VoteId }, System.Text.Json.JsonSerializerOptions.Web)
-                : System.Text.Json.JsonSerializer.SerializeToElement(new { bill = record.BillNumber, reason, vote = rejection.VoteId, decidedOn, sourceUrl = rejection.SourceUrl }, System.Text.Json.JsonSerializerOptions.Web);
+                : System.Text.Json.JsonSerializer.SerializeToElement(new { bill = record.BillNumber, reason, vote = decision.VoteId, decidedOn, sourceUrl = decision.SourceUrl }, System.Text.Json.JsonSerializerOptions.Web);
             await audit.WriteAsync(
                 new AuditEntry("record.closed", null, "system", "record:" + record.Id, details),
                 Microsoft.EntityFrameworkCore.Storage.DbContextTransactionExtensions.GetDbTransaction(transaction),

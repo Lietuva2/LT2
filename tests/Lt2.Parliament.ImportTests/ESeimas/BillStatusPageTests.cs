@@ -27,15 +27,17 @@ public sealed class BillStatusPageTests
     [Fact]
     public void The_recorded_page_of_an_old_revision_has_a_status_and_no_outcome() =>
         BillStatusPage.Parse(RecordedAgendaTests.Recorded("related-docs-1-portal.html.gz"))
-            .ShouldBe(new BillStatusRead("Senas variantas (kai užregistruotas kitas variantas)", null, null) { RegisteredOn = new DateOnly(2026, 4, 3) });
+            .ShouldBe(new BillStatusRead("Senas variantas (kai užregistruotas kitas variantas)", null, null) { RegisteredOn = new DateOnly(2026, 4, 3), IsOlderText = true });
 
     [Fact]
-    public void An_adopted_and_a_rejected_bills_page_give_the_day_and_the_acts_number()
+    public void An_adopted_a_rejected_and_a_withdrawn_bills_page_give_the_day_and_the_acts_number()
     {
         BillStatusPage.Parse(Page("Priimtas teisės aktas", Registered, ("2026-11-12", "Projektas užregistruotas registre", "XVP-0412(2)"), ("2026-12-17", "Priimtas teisės aktas", "XV-1379")))
             .ShouldBe(new BillStatusRead("Priimtas teisės aktas", new StatedOutcome("adopted", new DateOnly(2026, 12, 17), "XV-1379"), null) { RegisteredOn = RegisteredDay });
         BillStatusPage.Parse(Page("Atmestas", Registered, ("2026-12-10", "Projektas atmestas", "XVP-0412")))
             .ShouldBe(new BillStatusRead("Atmestas", new StatedOutcome("rejected", new DateOnly(2026, 12, 10), null), null) { RegisteredOn = RegisteredDay });
+        BillStatusPage.Parse(Page("Atsiimtas", Registered, ("2026-12-11", "Projektas atsiimtas", "XVP-0412")))
+            .ShouldBe(new BillStatusRead("Atsiimtas", new StatedOutcome("withdrawn", new DateOnly(2026, 12, 11), null), null) { RegisteredOn = RegisteredDay });
     }
 
     [Fact]

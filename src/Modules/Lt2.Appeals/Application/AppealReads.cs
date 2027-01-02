@@ -455,13 +455,13 @@ internal sealed class BillRecords(IBillCatalogue bills, TimeProvider clock)
         };
         if (isFinished)
         {
-            // As AppealsMaintenance closes an open record: the final vote, or a rejection the open data holds.
+            // As AppealsMaintenance closes an open record: the final vote, or a decision the open data holds.
             var final = await bills.FinalVoteAsync(bill.Number, ct);
-            var rejection = final is null ? await PendingRejectionAsync(null, bill.Number, ct) : null;
-            record.LastAutomaticRejectionAt = rejection?.HeldAt;
+            var decision = final is null ? await PendingDecisionAsync(null, bill.Number, ct) : null;
+            record.LastAutomaticRejectionAt = decision?.HeldAt;
             ClosingRules.Close(
-                record, new SideCounts(0, 0, 0, 0), now, rejection is null ? ClosingReasons.Vote : ClosingReasons.Rejected, final?.VoteId ?? rejection?.VoteId,
-                rejection is null ? null : VilniusTime.DateOf(rejection.HeldAt), rejection?.SourceUrl);
+                record, new SideCounts(0, 0, 0, 0), now, decision?.Reason ?? ClosingReasons.Vote, final?.VoteId ?? decision?.VoteId,
+                decision is null ? null : VilniusTime.DateOf(decision.HeldAt), decision?.SourceUrl);
         }
 
         db.BillRecords.Add(record);
@@ -489,17 +489,17 @@ internal sealed class BillRecords(IBillCatalogue bills, TimeProvider clock)
     public async Task<IReadOnlyList<BillFacts>> ActiveAsync(AppealsDb db, CancellationToken ct)
     {
         var active = await bills.ActiveAsync(ct);
-        var rejections = await bills.RejectionsAsync(active.Select(b => b.Number).ToList(), ct);
-        if (rejections.Count == 0)
+        var decisions = await bills.DecisionsAsync(active.Select(b => b.Number).ToList(), ct);
+        if (decisions.Count == 0)
         {
             return active;
         }
 
-        var numbers = rejections.Keys.ToList();
+        var numbers = decisions.Keys.ToList();
         var records = await db.BillRecords.AsNoTracking().Where(r => numbers.Contains(r.BillNumber))
             .ToDictionaryAsync(r => r.BillNumber, ct);
         var now = clock.GetUtcNow();
-        return active.Where(b => !IsPendingRejection(records.GetValueOrDefault(b.Number), rejections.GetValueOrDefault(b.Number), now)).ToList();
+        return active.Where(b => !IsPendingDecision(records.GetValueOrDefault(b.Number), decisions.GetValueOrDefault(b.Number), now)).ToList();
     }
 
     /// <summary>Whether the bill has finished, including between the import and the hourly closing job (<see cref="FinishedAsync"/>).</summary>
@@ -511,9 +511,9 @@ internal sealed class BillRecords(IBillCatalogue bills, TimeProvider clock)
 
     /// <summary>
     /// Which of the given bills (normalised numbers, each with its record or null) the Seimas has finished, including between the
-    /// import and the hourly closing job: the record is closed, the bill has a final vote, or a rejection is pending
+    /// import and the hourly closing job: the record is closed, the bill has a final vote, or a decision is pending
     /// (<see cref="RecordRules.IsFinished"/>). Two queries at most however many bills: the final votes of the bills whose record
-    /// is not closed, then the rejections of those without one. Asks the catalogue only for these bills, never for the whole
+    /// is not closed, then the decisions of those without one. Asks the catalogue only for these bills, never for the whole
     /// active list.
     /// </summary>
     public async Task<IReadOnlySet<string>> FinishedAsync(IReadOnlyDictionary<string, BillRecord?> recordsOf, CancellationToken ct)
@@ -533,16 +533,16 @@ internal sealed class BillRecords(IBillCatalogue bills, TimeProvider clock)
             return finished;
         }
 
-        var rejections = await bills.RejectionsAsync(rest, ct);
+        var decisions = await bills.DecisionsAsync(rest, ct);
         var now = clock.GetUtcNow();
-        finished.UnionWith(rest.Where(n => IsPendingRejection(recordsOf[n], rejections.GetValueOrDefault(n), now)));
+        finished.UnionWith(rest.Where(n => IsPendingDecision(recordsOf[n], decisions.GetValueOrDefault(n), now)));
         return finished;
     }
 
     /// <summary>
     /// How the Seimas finished each of the given bills (normalised numbers, each with its record or null), by
     /// <see cref="RecordRules.EndOf"/>: two queries at most however many bills, the final votes (for their day, also on a
-    /// record the job closed), then the rejections of the bills neither closed nor voted. Unfinished bills are missing.
+    /// record the job closed), then the decisions of the bills neither closed nor voted. Unfinished bills are missing.
     /// </summary>
     public async Task<IReadOnlyDictionary<string, BillEnd>> EndsAsync(IReadOnlyDictionary<string, BillRecord?> recordsOf, CancellationToken ct)
     {
@@ -554,14 +554,14 @@ internal sealed class BillRecords(IBillCatalogue bills, TimeProvider clock)
 
         var finals = await bills.FinalVotesAsync(recordsOf.Keys.ToList(), ct);
         var rest = recordsOf.Where(r => r.Value?.Status != BillRecordStatuses.Closed && !finals.ContainsKey(r.Key)).Select(r => r.Key).ToList();
-        var rejections = rest.Count == 0 ? new Dictionary<string, BillRejection>() : await bills.RejectionsAsync(rest, ct);
+        var decisions = rest.Count == 0 ? new Dictionary<string, BillDecision>() : await bills.DecisionsAsync(rest, ct);
         var now = clock.GetUtcNow();
         foreach (var (number, record) in recordsOf)
         {
-            var rejection = rejections.GetValueOrDefault(number);
+            var decision = decisions.GetValueOrDefault(number);
             var end = RecordRules.EndOf(
                 record?.Status, record?.ClosedReason, record?.ClosedDecidedOn, record?.ClosedAt, finals.GetValueOrDefault(number)?.HeldAt,
-                IsPendingRejection(record, rejection, now) ? rejection!.HeldAt : null);
+                IsPendingDecision(record, decision, now) ? decision : null);
             if (end is not null)
             {
                 ends[number] = end;
@@ -571,32 +571,32 @@ internal sealed class BillRecords(IBillCatalogue bills, TimeProvider clock)
         return ends;
     }
 
-    public async Task<BillRejection?> PendingRejectionAsync(BillRecord? record, string billNumber, CancellationToken ct)
+    public async Task<BillDecision?> PendingDecisionAsync(BillRecord? record, string billNumber, CancellationToken ct)
     {
         var number = AppealReads.NormaliseBillNumber(billNumber);
-        var decision = (await bills.RejectionsAsync([number], ct)).GetValueOrDefault(number);
-        return IsPendingRejection(record, decision, clock.GetUtcNow()) ? decision : null;
+        var decision = (await bills.DecisionsAsync([number], ct)).GetValueOrDefault(number);
+        return IsPendingDecision(record, decision, clock.GetUtcNow()) ? decision : null;
     }
 
     /// <summary>
-    /// The explicit rejection the open data holds for the bill now, applied or not; null when there is none. A moderator's
+    /// The explicit decision the open data holds for the bill now, applied or not; null when there is none. A moderator's
     /// reopen records it as handled (<see cref="ClosingRules.Reopen"/>), so the hourly job does not close the record again on
     /// it, also when a moderator had closed the record by hand before the import brought the vote.
     /// </summary>
-    public async Task<BillRejection?> RejectionAsync(string billNumber, CancellationToken ct)
+    public async Task<BillDecision?> DecisionAsync(string billNumber, CancellationToken ct)
     {
         var number = AppealReads.NormaliseBillNumber(billNumber);
-        var decision = (await bills.RejectionsAsync([number], ct)).GetValueOrDefault(number);
+        var decision = (await bills.DecisionsAsync([number], ct)).GetValueOrDefault(number);
         return decision is not null && decision.HeldAt <= clock.GetUtcNow() ? decision : null;
     }
 
-    public async Task<IReadOnlyList<BillRecord>> WithoutPendingRejectionsAsync(IReadOnlyList<BillRecord> records, CancellationToken ct)
+    public async Task<IReadOnlyList<BillRecord>> WithoutPendingDecisionsAsync(IReadOnlyList<BillRecord> records, CancellationToken ct)
     {
-        var rejections = await bills.RejectionsAsync(records.Select(r => r.BillNumber).ToList(), ct);
+        var decisions = await bills.DecisionsAsync(records.Select(r => r.BillNumber).ToList(), ct);
         var now = clock.GetUtcNow();
-        return records.Where(r => !IsPendingRejection(r, rejections.GetValueOrDefault(r.BillNumber), now)).ToList();
+        return records.Where(r => !IsPendingDecision(r, decisions.GetValueOrDefault(r.BillNumber), now)).ToList();
     }
 
-    private static bool IsPendingRejection(BillRecord? record, BillRejection? decision, DateTimeOffset now) =>
-        ClosingRules.IsPendingRejection(record?.LastAutomaticRejectionAt, decision, now);
+    private static bool IsPendingDecision(BillRecord? record, BillDecision? decision, DateTimeOffset now) =>
+        ClosingRules.IsPendingDecision(record?.LastAutomaticRejectionAt, decision, now);
 }

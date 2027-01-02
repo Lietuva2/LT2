@@ -177,7 +177,7 @@ public static class AnalyticsRules
         const string outcome = "sprendimas nepriimtas – ";
         var w = (wording ?? "").Trim().ToLowerInvariant();
         return w.StartsWith(outcome, StringComparison.Ordinal)
-            && w.EndsWith(" priėmimo", StringComparison.Ordinal)
+            && (w.EndsWith(" priėmimo", StringComparison.Ordinal) || w.EndsWith(" priėmimo be pataisų", StringComparison.Ordinal))
             && !w.Contains("konstituci", StringComparison.Ordinal)
             && !w.Contains("statut", StringComparison.Ordinal)
             && @for + against + abstain >= SeimasQuorum

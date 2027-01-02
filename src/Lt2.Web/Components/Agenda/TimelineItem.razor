@@ -137,10 +137,10 @@
     [Parameter] public BillEndResponse? End { get; set; }
 
     /// <summary>
-    /// An end no stage result tells: a rejection is a vote on the committee's proposal, often without numbers, and a withdrawal
-    /// no vote at all, so the row's last stage result would look like the bill went through (owner, 2026-12-29).
+    /// An end no stage result tells: a rejection is a vote on the committee's proposal, often without numbers, and a withdrawal or
+    /// a secret ballot no vote of the open data at all, so the row's last stage result would look like the bill went through (owner, 2026-12-29).
     /// </summary>
-    private BillEndResponse? Ending => End is { Reason: ClosingReasons.Rejected or ClosingReasons.Withdrawn } ? End : null;
+    private BillEndResponse? Ending => End is { Reason: ClosingReasons.Rejected or ClosingReasons.Withdrawn or ClosingReasons.Adopted } ? End : null;
 
     /// <summary>
     /// The Seimas's stage result on the bill on the row's own day (design 8.7, 8.11.1; owner, 2026-12-01: a sitting day is

@@ -56,9 +56,9 @@ internal static class BillOutcomeWrites
             var votes = votesOf[bill].ToList();
             if (!MarkAdoption(votes, outcome.DecidedOn) && !known && !votes.Any(v => v is { Kind: VoteKind.StageResult, Stage: BillStage.Adoption }))
             {
-                // The bill stays open: a record closes on a vote, and the open data has none that could be the adoption. One read
-                // later is marked then (MarkStoredAsync).
-                logger.LogWarning("Bill {BillId} was adopted on {Day} by its e-seimas status, but no vote of that day is on its adoption", bill, outcome.DecidedOn);
+                // The open data has no vote that could be the adoption: a secret ballot, or not received yet. One read later is
+                // marked then (MarkStoredAsync); without one the status ends the bill (BillCatalogue.DecisionsAsync).
+                logger.LogInformation("Bill {BillId} was adopted on {Day} by its e-seimas status, but no vote of that day is on its adoption", bill, outcome.DecidedOn);
             }
         }
     }

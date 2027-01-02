@@ -13,7 +13,7 @@ public static class NewsKinds
     /// <summary>The Seimas held a stage vote on a followed bill.</summary>
     public const string Voted = "voted";
 
-    /// <summary>A followed bill was rejected or withdrawn.</summary>
+    /// <summary>A followed bill ended without a final vote: rejected, withdrawn, or adopted in a secret ballot.</summary>
     public const string Closed = "closed";
 
     /// <summary>Proposals to change a followed bill were registered.</summary>

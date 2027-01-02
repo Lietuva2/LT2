@@ -476,6 +476,7 @@ public sealed class AdoptionWordedAsNoDecisionRuleTests
     [InlineData(Law, 70, 0, 0, false)]
     [InlineData(Law, 40, 20, 20, false)]
     [InlineData(Law, 41, 20, 20, true)]
+    [InlineData("Sprendimas nepriimtas – dėl šios rezoliucijos priėmimo be pataisų", 104, 2, 10, true)]
     [InlineData("Sprendimas nepriimtas – dėl šio konstitucinio įstatymo priėmimo", 72, 7, 25, false)]
     [InlineData("Sprendimas nepriimtas – dėl Konstitucijos 34 straipsnio pakeitimo įstatymo priėmimo", 87, 12, 14, false)]
     [InlineData("Sprendimas nepriimtas – dėl šio statuto priėmimo", 60, 21, 20, false)]

@@ -208,6 +208,7 @@ public sealed class PushTests
         FollowClosedEmail Closed(string reason) => new("", "XVP-0412", "Pataisa", reason, new DateOnly(2026, 11, 19), "https://www.lrs.lt/", "/seimas/XVP-0412", "/paskyra");
         Notes().Of([Message(MessageKinds.FollowClosedEmail, Closed("rejected"))]).Title.ShouldBe("Seimas atmetė projektą");
         Notes().Of([Message(MessageKinds.FollowClosedEmail, Closed("withdrawn"))]).Title.ShouldBe("Iniciatoriai atsiėmė projektą");
+        Notes().Of([Message(MessageKinds.FollowClosedEmail, Closed("adopted"))]).Title.ShouldBe("Seimas priėmė projektą");
 
         FollowResponsesEmail Answered(params FollowedResponse[] answers) => new("", "XVP-0412", "Pataisa", new DateOnly(2026, 11, 19), answers, "/seimas/XVP-0412#mp-responses", "/paskyra");
         var jonas = new FollowedResponse("Jonas Petraitis", "Reformų frakcija", "against");

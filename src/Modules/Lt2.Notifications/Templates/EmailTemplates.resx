@@ -145,8 +145,10 @@
 <data name="Follow.Finished" xml:space="preserve"><value>Seimas šio projekto nebesvarsto. Jį ir kitus baigtus projektus galite nebesekti iš karto: {0}</value></data>
 <data name="Follow.Closed.Subject.rejected" xml:space="preserve"><value>Lietuva 2.0: Seimas atmetė {0}</value></data>
 <data name="Follow.Closed.Subject.withdrawn" xml:space="preserve"><value>Lietuva 2.0: {0} atsiimtas</value></data>
+<data name="Follow.Closed.Subject.adopted" xml:space="preserve"><value>Lietuva 2.0: Seimas priėmė {0}</value></data>
 <data name="Follow.Closed.Body.rejected" xml:space="preserve"><value>{1} Seimas atmetė jūsų sekamą projektą {0}.</value></data>
 <data name="Follow.Closed.Body.withdrawn" xml:space="preserve"><value>{1} jūsų sekamą projektą {0} atsiėmė jo iniciatoriai.</value></data>
+<data name="Follow.Closed.Body.adopted" xml:space="preserve"><value>{1} Seimas priėmė jūsų sekamą projektą {0}.</value></data>
 <data name="Follow.Closed.Ended" xml:space="preserve"><value>Pateikti pozicijos dėl šio projekto nebegalite.</value></data>
 <data name="Follow.Closed.Source" xml:space="preserve"><value>Šaltinis: {0}</value></data>
 <data name="Follow.Reason" xml:space="preserve"><value>Šį laišką gavote, nes sekate šį projektą platformoje „Lietuva 2.0“.</value></data>
@@ -313,6 +315,7 @@
   <data name="Gathered.Closed.Title" xml:space="preserve"><value>Seimas nebesvarsto:</value></data>
   <data name="Gathered.Closed.Line.rejected" xml:space="preserve"><value>– {0} {1}. Seimas projektą atmetė.</value></data>
   <data name="Gathered.Closed.Line.withdrawn" xml:space="preserve"><value>– {0} {1}. Iniciatoriai projektą atsiėmė.</value></data>
+  <data name="Gathered.Closed.Line.adopted" xml:space="preserve"><value>– {0} {1}. Seimas projektą priėmė.</value></data>
   <data name="Gathered.Statement.Title" xml:space="preserve"><value>Organizacijų pozicijos:</value></data>
   <data name="Gathered.Statement.Line" xml:space="preserve"><value>– {0} „{1}“ ({2}) dėl {3}: {4}.</value></data>
   <data name="Gathered.Responses.Title" xml:space="preserve"><value>Seimo narių atsakymai:</value></data>
@@ -484,6 +487,7 @@
   <data name="Push.Voted.Consensus" xml:space="preserve"><value>Seimas pritarė bendru sutarimu</value></data>
   <data name="Push.Closed.rejected" xml:space="preserve"><value>Seimas atmetė projektą</value></data>
   <data name="Push.Closed.withdrawn" xml:space="preserve"><value>Iniciatoriai atsiėmė projektą</value></data>
+  <data name="Push.Closed.adopted" xml:space="preserve"><value>Seimas priėmė projektą</value></data>
   <data name="Push.Proposals.One" xml:space="preserve"><value>{0} naujas pasiūlymas, kaip keisti projektą</value></data>
   <data name="Push.Proposals.Few" xml:space="preserve"><value>{0} nauji pasiūlymai, kaip keisti projektą</value></data>
   <data name="Push.Proposals.Many" xml:space="preserve"><value>{0} naujų pasiūlymų, kaip keisti projektą</value></data>

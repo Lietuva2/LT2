@@ -46,6 +46,7 @@
   <data name="Head.voted" xml:space="preserve"><value>Seimas balsavo</value></data>
   <data name="Head.closed.rejected" xml:space="preserve"><value>Seimas projektą atmetė</value></data>
   <data name="Head.closed.withdrawn" xml:space="preserve"><value>Iniciatoriai projektą atsiėmė</value></data>
+  <data name="Head.closed.adopted" xml:space="preserve"><value>Seimas projektą priėmė</value></data>
   <data name="Head.proposals.One" xml:space="preserve"><value>Užregistruotas {0} pasiūlymas</value></data>
   <data name="Head.proposals.Few" xml:space="preserve"><value>Užregistruoti {0} pasiūlymai</value></data>
   <data name="Head.proposals.Many" xml:space="preserve"><value>Užregistruota {0} pasiūlymų</value></data>

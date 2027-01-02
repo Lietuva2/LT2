@@ -97,6 +97,7 @@
 <data name="Row.State" xml:space="preserve"><value>Būsena</value></data>
 <data name="Row.State.rejected" xml:space="preserve"><value>Atmestas</value></data>
 <data name="Row.State.withdrawn" xml:space="preserve"><value>Atsiimtas</value></data>
+<data name="Row.State.adopted" xml:space="preserve"><value>Priimtas</value></data>
 <data name="Agenda.TakingPartClosed" xml:space="preserve"><value>Dalyvavimas uždarytas</value></data>
   <data name="Home.Lead" xml:space="preserve"><value>Matykite, ką Seimas svarstys artimiausiomis dienomis, ir pasakykite Seimo nariams, ko prašote.</value></data>
   <data name="Home.Slogan" xml:space="preserve"><value>Padėkite Seimui jums atstovauti.</value></data>

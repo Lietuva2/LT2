@@ -131,17 +131,21 @@ stands only on the profile, orders no list and is never added up per faction or 
   like any other.
 - **How a bill ended** (owner, 2026-12-22). The votes come first: they are in the open data within the hour. e-seimas's own
   status of the bill comes hours or days later and confirms or corrects them. It is the last event of the bill's
-  chronology: "Priimtas teisės aktas", with the adopted act's number, or "Projektas atmestas"; any other last event
+  chronology: "Priimtas teisės aktas", with the adopted act's number, "Projektas atmestas" or "Projektas atsiimtas"; any other last event
   (registered, a new revision) says nothing and changes nothing. It is read in two places and kept as one `bill_outcome`
   per bill, with the day e-seimas gives:
   - the TAIS projects (above), for every bill whose status changed that day: in practice the adoptions, some days after
     the vote. No rejected bill has been seen there yet;
   - the bill's e-seimas page (`portal/legalAct/lt/TAP/{id}`, `ESeimas:BaseAddress`; empty: not read), by the worker hourly
     from 07:00 to 22:00, at most 30 pages a run, the newest votes first, stopping after three failed fetches in a row. It
-    reads the pages of bills without an outcome whose last voting day may have ended them: an approved motion with the
-    word "atmesti", or an adoption worded "Sprendimas nepriimtas". Every six hours for a week after the vote, then daily
+    reads first the pages of bills without an outcome whose last voting day may have ended them: an approved motion with the
+    word "atmesti" or "laikyti … nepriimtu", or an adoption worded "Sprendimas nepriimtas". Every six hours for a week after the vote, then daily
     until the thirtieth day, and once however old the vote; after an adoption only from the seventh day, in case the open
-    data missed it. A page is not kept; one that could not be read is on the import log (below), and after five failures
+    data missed it. What is left of the run goes to the other bills without an outcome or a vote on adoption, each once and then
+    weekly, the longest unread first: a secret ballot, a withdrawal and a vote the open data leaves out end a bill without a
+    vote that tells of it. A bill's address may be of an older text, whose page says only "Senas variantas" and does not link to
+    the newer one: that one is found by the bill's number in e-seimas's search, and when it says that the bill ended, its
+    address becomes the bill's. A page is not kept; one that could not be read is on the import log (below), and after five failures
     in a row the bill is left.
 
   The same chronology names the day the bill was registered (the earliest "Projektas užregistruotas registre": each revision is
@@ -159,18 +163,24 @@ stands only on the profile, orders no list and is never added up per faction or 
   What it changes:
   - **A rejection** closes the bill's record (8.1 step 6) unless the bill was voted on after the day of the status. The
     decision is that day's last vote on the bill; with no vote that day, the day itself, with the e-seimas page as the
-    source. Six wordings of an approved motion to reject close it at once, without waiting for the status
+    source, as it is when that vote is on the ballot paper of a secret ballot. Seven wordings of an approved motion to reject close it at once, without waiting for the status
     (`BillCatalogue.ApprovedRejections`); any other wording waits for it. An adoption named for the same day or a later one
     outweighs the wording.
   - **An adoption** makes the day's last vote worded "Sprendimas nepriimtas – dėl … priėmimo" the adoption, whatever its
     numbers, when no vote of that day is classified as one (`vote.adopted_by_status`). A moderator's correction still wins.
-    The status never takes away an adoption the votes show. When no vote of the day is on adoption, the record stays open
-    and the worker logs a warning; when the open data brings that vote later, the import that reads it makes it the adoption.
+    The status never takes away an adoption the votes show. When the open data brings that vote after the status, the import
+    that reads it makes it the adoption. When it has no vote on adoption at all (the Seimas's data leaves out secret ballots,
+    and now and then an open vote), the status closes the record from the third day after the adoption, with that day and the
+    e-seimas page as the source, unless the bill was voted on after it.
+  - **A withdrawal** closes the record on the day e-seimas gives, with its page as the source, unless the bill was voted on after it.
   - **The act's number** is the bill's act in the Register of Legal Acts (below), before any matching by title.
 
   Checked on 2026-12-22 on e-seimas: of 21 bills the Seimas rejected from September to December 2026, 18 read "Atmestas" and
   3, all rejected on 2026-11-05, still "Registruotas"; six adopted bills whose votes were worded "Sprendimas nepriimtas" read
-  "Priimtas teisės aktas"; bills adopted that morning still read "Registruotas".
+  "Priimtas teisės aktas"; bills adopted that morning still read "Registruotas". On 2027-01-02, of the 692 bills open on the
+  trial: 580 "Registruotas", 40 "Priimtas teisės aktas", 12 "Atmestas", 4 "Atsiimtas" (XVP-186, 456, 1256, 1469), 56 "Senas
+  variantas". Of the 56 that had ended, the votes of 11 say so in the wordings above and under "Vote classification"; for the rest the open data has
+  no vote that ended the bill.
 - **Acts the Seimas adopted** (the Register of Legal Acts, owner, 2026-12-16). After the proposals, in the same way (at
   most every six hours, also when the Seimas's answers failed, `LegalActs:BaseAddress`; empty: not read), the walk asks
   for every act the Seimas adopted since the term began (about 1 300 at the end of 2026, one answer; one that holds fewer
@@ -197,13 +207,15 @@ stands only on the profile, orders no list and is never added up per faction or 
   the motion's wording (`VoteRules.Classify`) marks each vote a stage result, an amendment, a procedural vote or "other".
   An attempt reported as `Sprendimas nepriimtas` and anything the rules cannot classify are shown as "other", without a stage.
   The open data gives that same wording to some votes that adopted the bill, so a vote on adoption worded "Sprendimas
-  nepriimtas – dėl … priėmimo" is the adoption all the same when at least 71 MPs voted (more than half of all 141) and more
+  nepriimtas – dėl … priėmimo" (a resolution's "… priėmimo be pataisų") is the adoption all the same when at least 71 MPs voted (more than half of all 141) and more
   than half of those who voted were for (`AnalyticsRules.IsAdoptionWordedAsNoDecision`; owner, 2026-12-22). Not for the
   Constitution, a constitutional law or a statute, which need more votes. It shows once the vote's result is read. Checked
   against the 24 such votes from March to December 2026: all 17 with fewer than 71 MPs voting were voted on again; of the 7
   others, TAR lists 5 as adopted that day, one was voted on again and adopted 7 minutes later, and the Seimas's press
   release says the last (XVP-2135) was adopted. An adoption the numbers do not show is corrected by e-seimas's status
-  ("How a bill ended").
+  ("How a bill ended"). An approved proposal to adopt the whole act is the adoption too: a law the President returned ("Pritarta –
+  dėl pasiūlymo priimti grąžintą įstatymą …"), a resolution ("… priimti šią rezoliuciją …"), not a protocol resolution, which
+  the Seimas may adopt beside a bill that goes on.
   The proceedings can supply an item absent from the agenda.
 - **A vote on a group of items is on every bill of the group** (owner, 2026-12-01). The Seimas often votes on several
   items at once ("Klausimų grupė", for example the presentations of a package of bills); the proceedings list such a

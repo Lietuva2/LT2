@@ -100,24 +100,24 @@ internal sealed class BillRecord
 
     public DateTimeOffset? ClosedAt { get; set; }
 
-    /// <summary>The final adoption-stage vote that closed it; null for a rejection or withdrawal (design 8.1 step 6).</summary>
+    /// <summary>The final adoption-stage vote that closed it; null for an end without one (design 8.1 step 6).</summary>
     public long? ClosingVoteId { get; set; }
 
     /// <summary>Why it closed: one of <see cref="ClosingReasons"/>; null while open.</summary>
     public string? ClosedReason { get; set; }
 
     /// <summary>
-    /// For a rejection or withdrawal: the day
-    /// the Seimas rejected the bill or its initiators withdrew it; null otherwise.
+    /// For an end without a final vote: the day the Seimas rejected or adopted the bill or its initiators withdrew it; null
+    /// otherwise.
     /// </summary>
     public DateOnly? ClosedDecidedOn { get; set; }
 
-    /// <summary>For a rejection or withdrawal: the source on lrs.lt (https, at most 500 characters); null otherwise.</summary>
+    /// <summary>For an end without a final vote: the source on lrs.lt (https, at most 500 characters); null otherwise.</summary>
     public string? ClosedSourceUrl { get; set; }
 
     /// <summary>
-    /// When the last rejection handled was decided (<see cref="Lt2.SharedKernel.BillRejection.HeldAt"/>): applied by the closing
-    /// job, or overruled by a moderator's reopen (whoever had closed the record). Kept on reopening so the same rejection
+    /// When the last decision without a final vote that was handled, whatever it was, was made
+    /// (<see cref="Lt2.SharedKernel.BillDecision.HeldAt"/>): applied by the closing job, or overruled by a moderator's reopen (whoever had closed the record). Kept on reopening so the same decision
     /// cannot close the record again; only a later one can.
     /// </summary>
     public DateTimeOffset? LastAutomaticRejectionAt { get; set; }

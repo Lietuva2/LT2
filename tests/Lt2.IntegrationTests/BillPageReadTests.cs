@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Http;
 namespace Lt2.IntegrationTests;
 
 /// <summary>
-/// Design 9.5: a bill's page reads the bill's record, its catalogue entry, its final vote, its rejection and its planned date
+/// Design 9.5: a bill's page reads the bill's record, its catalogue entry, its final vote, its decision without one and its planned date
 /// once per request, however many of the page's parts, islands and modules ask for them (the Appeals module's
 /// <c>RecordsOfRequest</c>, the web host's <c>CatalogueOfRequest</c> and <c>AgendaOfRequest</c>), and its whole count of
 /// database commands stays where it was measured, so a new caller that reads again shows here.
@@ -25,13 +25,14 @@ public sealed class BillPageReadTests(DatabaseFixture database) : ApiTest(databa
     /// <summary>The same page for the argument's author: as a visitor's, the session and the member's own (91 before).</summary>
     private const int MemberPageCommands = 68;
 
-    /// <summary>The reads each asked for once: the record, the catalogue entry, the final vote, the rejection, the planned date.</summary>
+    /// <summary>The reads each asked for once: the record, the catalogue entry, the final vote, the decision without one, the planned date.</summary>
     private static readonly (string Name, Func<string, bool> Is)[] SharedReads =
     [
         ("the bill's record", sql => sql.Contains("FROM appeals.bill_record AS b", StringComparison.Ordinal) && sql.Contains("b.bill_number = @number", StringComparison.Ordinal)),
         ("the catalogue entry", sql => sql.Contains("FROM parliament.bill AS b", StringComparison.Ordinal) && sql.Contains("SELECT b.number, b.title", StringComparison.Ordinal)),
-        ("the final vote", sql => sql.Contains(".stage = 'Adoption'", StringComparison.Ordinal) && sql.Contains("INNER JOIN parliament.vote AS ", StringComparison.Ordinal)),
-        ("the rejection", sql => sql.Contains("komiteto siūlymo atmesti", StringComparison.Ordinal)),
+        ("the final vote", sql => sql.Contains(".stage = 'Adoption'", StringComparison.Ordinal) && sql.Contains("INNER JOIN parliament.vote AS ", StringComparison.Ordinal)
+            && !sql.Contains("parliament.bill_outcome", StringComparison.Ordinal)),
+        ("the decision without a final vote", sql => sql.Contains("komiteto siūlymo atmesti", StringComparison.Ordinal)),
         ("the planned date", sql => sql.Contains("FROM parliament.planned_item", StringComparison.Ordinal)),
     ];
 

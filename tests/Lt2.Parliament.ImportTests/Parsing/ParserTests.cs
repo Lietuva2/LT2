@@ -552,6 +552,14 @@ public sealed class ParserTests
     public void A_ballot_value_reads_as_a_choice_and_anything_unknown_as_did_not_vote(string? value, object choice) =>
         VoteRules.Choice(value).ShouldBe((BallotChoice)choice);
 
+    /// <summary>A proposal to adopt ends the bill only when it is approved and is about the whole act, not a protocol resolution beside it.</summary>
+    [Theory]
+    [InlineData("Nepritarta – dėl pasiūlymo priimti grąžintą įstatymą be pakeitimų")]
+    [InlineData("Pritarta bendru sutarimu – pasiūlymui priimti šį Seimo protokolinį nutarimą")]
+    [InlineData("Pritarta – dėl Seimo nario pasiūlymo dėl 2 straipsnio")]
+    public void A_proposal_that_is_not_an_approved_adoption_of_the_act_is_no_adoption(string wording) =>
+        VoteRules.Classify(wording, null, totals: null).ShouldNotBe((VoteKind.StageResult, BillStage.Adoption));
+
     [Theory]
     [InlineData("Pritarti projektui po pateikimo", null, VoteKind.StageResult, BillStage.Presentation)]
     [InlineData("Pritarti projektui po svarstymo", null, VoteKind.StageResult, BillStage.Consideration)]
@@ -566,6 +574,10 @@ public sealed class ParserTests
     [InlineData("Sprendimas nepriimtas – dėl šio įstatymo priėmimo", BillStage.Adoption, VoteKind.Other, null)]
     [InlineData("Sprendimas nepriimtas", BillStage.Adoption, VoteKind.Other, null)]
     [InlineData("Pritarta – dėl pagrindinio komiteto siūlymo atmesti šį projektą", BillStage.Consideration, VoteKind.Other, null)]
+    [InlineData("Pritarta – dėl pasiūlymo priimti grąžintą įstatymą be pakeitimų", null, VoteKind.StageResult, BillStage.Adoption)]
+    [InlineData("Pritarta – dėl pasiūlymo priimti grąžintą įstatymą su Respublikos Prezidento pasiūlytomis pataisomis", null, VoteKind.StageResult, BillStage.Adoption)]
+    [InlineData("Pritarta – dėl pasiūlymo priimti šią Seimo rezoliuciją be pataisų", null, VoteKind.StageResult, BillStage.Adoption)]
+    [InlineData("Pritarta – dėl pasiūlymo priimti šią rezoliuciją be pataisų", null, VoteKind.StageResult, BillStage.Adoption)]
     public void A_vote_is_classified_from_its_wording_and_what_the_rules_cannot_place_is_other_without_a_stage(
         string wording, object? itemStage, object kind, object? stage) =>
         VoteRules.Classify(wording, (BillStage?)itemStage, totals: null).ShouldBe(((VoteKind)kind, (BillStage?)stage));

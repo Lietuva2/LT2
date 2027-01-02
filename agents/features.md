@@ -493,7 +493,7 @@ ranking. Integration `MpProposalsTests`. Tests: unit `ProposalRulesTests`, impor
 
 **Supporting proposals (design 8.33; owner 2026-12-22, 2026-12-23).** Parliament owns the proposals and their descriptions
 (`proposal_description`, `proposal_attempt`): `IBillProposals` (SharedKernel; `BillProposalReads`, open or decided by
-`ProposalRules.IsOpen`; the bill's end by `BillRejection.IsPending`, shared with the closing job, and Appeals' `IHandledRejections`), `IProposalDescriptions` (a moderator's; `ProposalDescriptionWrites`) and `IProposalDescriptionRun`
+`ProposalRules.IsOpen`; the bill's end by `BillDecision.IsPending`, shared with the closing job, and Appeals' `IHandledRejections`), `IProposalDescriptions` (a moderator's; `ProposalDescriptionWrites`) and `IProposalDescriptionRun`
 (what the Seimas decided: the pure `ProposalVoteRules` in `Domain/ProposalVotes.cs`, `ProposalOutcomes`, matched on read in `BillProposalReads.DecisionsAsync`; `Settles` says when it closes; a vote's own proposal: `ProposalVoteRules.VotedOn`, `IBillProposals.OfVoteAsync`, `VoteResponse.Proposal`, `#vote-proposal` on `VotePage`; the main committee's opinion: the pure
 `ProposalOpinionRules` in `Domain/ProposalOpinions.cs`, `BillProposalReads.OpinionsAsync`, `#proposal-opinion-{id}`, `#proposal-again-{id}`;
 `Import/Proposals/ProposalDescriptionReader`, job `proposal-descriptions`, worker, hourly at :35, 7-22 Vilnius;
@@ -1219,10 +1219,10 @@ The line of what the approval changed, on the agenda page and the front page (de
   (`ProblemText`). Tests: `ModerationActionsTests`, `AppealContractTests` (unit),
   `ModerationApiTests.A_missing_statement_is_refused_naming_the_author_only_where_the_author_receives_it` (integration).
 - **How a bill ended (design 7.2, owner 2026-12-22).** `Domain/BillOutcomes.cs`: the row `BillOutcome` (`bill_outcome`) and
-  the pure `BillOutcomeRules` (`Of` a chronology, `MayHaveEnded`, `IsDue`, `AdoptingVote`). Two readers, one writer
+  the pure `BillOutcomeRules` (`Of` a chronology, `MayHaveEnded`, `IsDue`, `IsOpenDue` for every other open bill weekly, `AdoptingVote`). Two readers, one writer
   (`BillOutcomeWrites.ApplyAsync`): `ParliamentImporter.ApplyProjects` and `Import/Outcomes/BillStatusReader` (`IBillStatuses`,
   `BillStatusJob` `bill-statuses`, hourly at :45, 07–22; the page is parsed by `BillStatusPage`; problems go to
-  `reading_problem`, source `bill-status`). An adoption sets `vote.adopted_by_status`, which every caller of
+  `reading_problem`, source `bill-status`; an older text's page leads to the newest by `BillSearch`, `NewestAsync`). An adoption sets `vote.adopted_by_status`, which every caller of
   `VoteRules.Classify` passes; `VoteSummaryResponse.AdoptedByStatus` picks the vote page's note (`#vote-outcome-note`,
   `Vote.AdoptedByStatus`); one stored before its vote was read is marked by `BillOutcomeWrites.MarkStoredAsync`, in every
   import after the votes. `LegalActLookup` takes the act by its number first. The same chronology gives `bill.registered_on`
@@ -1231,12 +1231,14 @@ The line of what the approval changed, on the agenda page and the front page (de
   (`Domain/BillInitiators.cs`: `BillInitiatorRules`; `BillStatusPage.PreparedBy`; `BillInitiatorRuleTests`). Tests: `BillOutcomeRuleTests` (unit),
   `BillStatusPageTests`, `ImportTests.A_status_in_the_tais_projects_*` (import), `BillStatusReadingTests`, `RecordCloseTests`,
   `LegalActsTests` (integration).
-- **Closing a rejected or withdrawn bill (design 8.1 step 6).** `BillCatalogue.RejectionsAsync` reads an explicit
-  approved rejection motion from the most recent vote on its bill, or e-seimas's status (`BillRejection`, whose `VoteId` is
-  null when no vote is of that day). `CloseFinishedAsync` freezes the counts and records
-  the date, vote source and system audit. `last_automatic_rejection_at` is when the rejection last handled was decided
-  (`ClosingRules.IsPendingRejection`): set by that close, and by a moderator's reopen to the rejection known then
-  (`BillRecords.RejectionAsync`, also when a moderator had closed the record by hand), and kept on reopening so that
+- **Closing a bill that ended without a final vote (design 8.1 step 6).** `BillCatalogue.DecisionsAsync` reads an explicit
+  approved rejection motion from the most recent vote on its bill, or e-seimas's status: rejected, withdrawn, or adopted with no vote on adoption (`BillDecision`, whose `Reason` is one of
+  `ClosingReasons.WithoutVote` and whose `VoteId` is
+  null when no vote is of that day). `RecordClosureFeed` leaves out a close more than 14 days after its decision
+  (`RecordClosureFacts.IsNews`), so emails, phones and "Veikla" are silent about it. `CloseFinishedAsync` freezes the counts and records
+  the date, vote source and system audit. `last_automatic_rejection_at` is when the decision last handled was made
+  (`ClosingRules.IsPendingDecision`): set by that close, and by a moderator's reopen to the decision known then
+  (`BillRecords.DecisionAsync`, also when a moderator had closed the record by hand), and kept on reopening so that
   decision cannot close the record again. A moderator can close the open record with "Uždaryti: projektas atmestas ar atsiimtas"
   under "Seime" in the record's menu
   (`ModerationActions`, `ClosingReasons` in the contracts), `POST /api/v1/moderation/records/{id}/close`
