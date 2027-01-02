@@ -1,7 +1,7 @@
 @using Lt2.Api.Contracts.Parliament
 @inject Formats F
 
-@* One vote in a list: what it was about, bill, stage and date; the side column is the caller's. *@
+@* One vote in a list: what it was about, bill, stage and date, and what the bill it names is about; the side column is the caller's. *@
 <li id="@Id">
     <div class="rows__main">
         @if (Vote.Bill is { } bill)
@@ -13,10 +13,17 @@
         {
             <a href="@VoteLinks.Page(Vote.Id)">@Vote.Wording</a>
         }
-        <span class="small num">@string.Join(" · ", Facts())@if (Vote.MarkedBills is { Count: > 0 } || Vote.Bill?.BroadInterest == true)
+        <span class="row">
+            <span class="small num">@string.Join(" · ", Facts())</span>
+            @if (Vote.MarkedBills is { Count: > 0 } || Vote.Bill?.BroadInterest == true)
             {
-                @(" ")<BroadInterestTag Bills="Vote.MarkedBills" />
-            }</span>
+                <BroadInterestTag Bills="Vote.MarkedBills" />
+            }
+            @if (Vote.Bill is { Tags: { } tags } about)
+            {
+                <TagLine Tags="tags" Id="@($"tags-vote-{Vote.Id}")" Number="@about.Number" />
+            }
+        </span>
     </div>
     <div class="rows__side">
         @ChildContent

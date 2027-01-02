@@ -75,6 +75,7 @@ internal sealed class AgendaReads(
                                 LatestSeimas = result is null ? seimas.Latest(p.BillNumber) : null,
                                 Committee = CommitteeMapping.Map(committeeNext.GetValueOrDefault(p.BillNumber)),
                                 BroadInterest = state?.BroadInterest == true,
+                                Tags = TagsOf(state),
                             };
                         }),
                         i => ActivityOf(i.Number), i => i.Seimas is not null,
@@ -91,6 +92,7 @@ internal sealed class AgendaReads(
                 RecordOf(states.GetValueOrDefault(v.Vote.Bill.Number)), PlainOf(v.Vote.Bill.Number))
             {
                 BroadInterest = states.GetValueOrDefault(v.Vote.Bill.Number)?.BroadInterest == true,
+                Tags = TagsOf(states.GetValueOrDefault(v.Vote.Bill.Number)),
             })
             .GroupBy(v => VilniusTime.DateOf(v.HeldAt))
             .OrderByDescending(g => g.Key)
@@ -104,6 +106,9 @@ internal sealed class AgendaReads(
             return new AgendaDayChangesResponse(c.Added.Select(Bill).ToList(), c.Dropped.Select(Bill).ToList());
         }
     }
+
+    /// <summary>What the row says the bill is about (design 8.13.5); null for nothing.</summary>
+    internal static IReadOnlyList<string>? TagsOf(BillRecordState? state) => state is { Tags.Count: > 0 } ? state.Tags : null;
 
     /// <summary>A bill the catalogue knows has numbers (zeros while nobody took part); one it does not know has none.</summary>
     internal static AgendaRecordResponse? RecordOf(BillRecordState? state) =>

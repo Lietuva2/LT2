@@ -1434,6 +1434,13 @@ internal sealed class AppealsService(
         return await BroadInterestMarks.OfAsync(db, cancellationToken);
     }
 
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> TagsAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return (await BillTags.Tagged(db).Where(r => billNumbers.Contains(r.BillNumber)).Select(r => new { r.BillNumber, r.Tags }).ToListAsync(cancellationToken))
+            .ToDictionary(r => r.BillNumber, r => (IReadOnlyList<string>)r.Tags, StringComparer.Ordinal);
+    }
+
     public async Task<IReadOnlyDictionary<string, string>> MySidesAsync(Guid userId, IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken)
     {
         var numbers = billNumbers.Select(AppealReads.NormaliseBillNumber).Distinct().ToList();

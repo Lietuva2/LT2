@@ -32,6 +32,7 @@ internal sealed class CommitteeRows(IAppealsModule appeals, IParliamentQueries p
                     {
                         LatestSeimas = seimas.Latest(b.Number),
                         BroadInterest = state?.BroadInterest == true,
+                        Tags = AgendaReads.TagsOf(state),
                     };
                 }).ToList()))
             .ToList();

@@ -31,6 +31,10 @@
         {
             <BroadInterestTag />
         }
+        @if (Number is not null)
+        {
+            <TagLine Tags="Tags ?? []" Id="@($"tags-voted-{VoteId}")" Number="@Number" />
+        }
     </span>
     <Lt2.Web.Client.Components.BillTitleLink Href="@VoteLinks.Page(VoteId)" Title="@Title" PlainTitle="@PlainTitle" />
     @if (Wording is not null)
@@ -61,6 +65,9 @@
 
     /// <summary>The bill is marked "Aktualus" (design 8.13.4).</summary>
     [Parameter] public bool BroadInterest { get; set; }
+
+    /// <summary>What the bill is about (design 8.13.5).</summary>
+    [Parameter] public IReadOnlyList<string>? Tags { get; set; }
 
     /// <summary>The vote's kind, said when it is not a stage result; null where every row is one (the start page).</summary>
     [Parameter] public string? Kind { get; set; }

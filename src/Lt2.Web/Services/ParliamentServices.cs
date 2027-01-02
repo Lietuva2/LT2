@@ -73,25 +73,25 @@ internal sealed class ParliamentReads(IParliamentQueries queries, Lt2.Appeals.IB
                 await FollowersAsync(seimasPersonId, ct));
     }
 
-    /// <summary>What the rows of a list of votes say of their bills: the readable titles and which are marked "Aktualus".</summary>
-    private sealed record RowWords(IReadOnlyDictionary<string, string> Titles, IReadOnlySet<string> Marked);
+    /// <summary>What the rows of a list of votes say of their bills: the readable titles, which are marked "Aktualus" and their tags.</summary>
+    private sealed record RowWords(IReadOnlyDictionary<string, string> Titles, IReadOnlySet<string> Marked, IReadOnlyDictionary<string, IReadOnlyList<string>> Tags);
 
     /// <summary>
-    /// Design 8.13.1, 8.13.4: the readable titles and the marks of the bills a list of votes names, each read once for the answer
+    /// Design 8.13.1, 8.13.4, 8.13.5: the readable titles, the marks and the tags of the bills a list of votes names, each read once for the answer
     /// (open and closed records only).
     /// </summary>
     private async Task<RowWords> RowWordsAsync(IEnumerable<VoteLink> votes, CancellationToken ct)
     {
         var numbers = votes.Where(v => v.Bill is not null).Select(v => v.Bill!.Number).Distinct().ToList();
         return numbers.Count == 0
-            ? new RowWords(new Dictionary<string, string>(), new HashSet<string>())
-            : new RowWords(await PlainTitlesAsync(numbers, ct), await appeals.BroadInterestBillsAsync(ct));
+            ? new RowWords(new Dictionary<string, string>(), new HashSet<string>(), new Dictionary<string, IReadOnlyList<string>>())
+            : new RowWords(await PlainTitlesAsync(numbers, ct), await appeals.BroadInterestBillsAsync(ct), await appeals.TagsAsync(numbers, ct));
     }
 
     private static VoteLink Worded(VoteLink v, RowWords words)
     {
         var titled = Titled(v, words.Titles);
-        return titled.Bill is { } b && words.Marked.Contains(b.Number) ? titled with { Bill = b with { BroadInterest = true } } : titled;
+        return titled.Bill is { } b ? titled with { Bill = b with { BroadInterest = words.Marked.Contains(b.Number), Tags = words.Tags.GetValueOrDefault(b.Number) } } : titled;
     }
 
     /// <summary>A row of a list by vote: a vote on several bills also says which of them are marked, as the row names only one.</summary>

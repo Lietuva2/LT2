@@ -581,6 +581,9 @@ public interface IAppealsModule
     /// </summary>
     Task<IReadOnlySet<string>> BroadInterestBillsAsync(CancellationToken cancellationToken);
 
+    /// <summary>The tags (design 8.13.5) of those of the given bills whose page shows any, by number, one query. For composing other modules' lists.</summary>
+    Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> TagsAsync(IReadOnlyCollection<string> billNumbers, CancellationToken cancellationToken);
+
     /// <summary>
     /// The caller's own side on each given bill that has one, in one read (design 8.7, the front page): the person's own,
     /// never anyone else's. A bill whose record the moderators hid is left out, as its page shows no taking part.

@@ -9,7 +9,7 @@
    browser, keyed by the row's place) with the mark under the title: the island stands after the main column and the row's
    grid puts the mark there. *@
 <li class="tl-item" id="@Lt2.Web.Client.Agenda.AgendaPaging.VotedRowId(Vote.VoteId)">
-    <VotedItemMain VoteId="Vote.VoteId" Number="@Vote.Number" Title="@Vote.Title" PlainTitle="@Vote.PlainTitle" Stage="@Vote.Stage" BroadInterest="Vote.BroadInterest" OfficialNote="@Vote.OfficialNote" />
+    <VotedItemMain VoteId="Vote.VoteId" Number="@Vote.Number" Title="@Vote.Title" PlainTitle="@Vote.PlainTitle" Stage="@Vote.Stage" BroadInterest="Vote.BroadInterest" Tags="Vote.Tags" OfficialNote="@Vote.OfficialNote" />
     @if (Member)
     {
         <Lt2.Web.Client.Agenda.MyAgendaItem @key="Place" Number="@Vote.Number" Place="@Place" @rendermode="Islands.Mode" />

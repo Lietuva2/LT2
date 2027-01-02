@@ -82,6 +82,7 @@
                             {
                                 <BroadInterestTag />
                             }
+                            <TagLine Tags="bill.Tags ?? []" Id="@("tags-" + bill.Number)" Number="@bill.Number" />
                         </span>
                         <h2 class="prop-group__title"><a class="tl-item__title" href="/seimas/@Uri.EscapeDataString(bill.Number)">@(bill.PlainTitle ?? bill.Title)</a></h2>
                         <ProposalRows Id="@($"proposals-{bill.Number}")" BillNumber="@bill.Number" Items="item.Proposals" OnList="true" @rendermode="Islands.Mode" />
