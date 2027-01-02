@@ -385,6 +385,7 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.13.5, 8.35.5: tags and similar bills: "Kaip parenkamos žymos", the moderators' page "Žymos" (`AppealText` `Tags.*`, `AppealUi` `Mod.Tags`, `PageText` `Nav.Tags`), the refusals (`ProblemText` `tag.*`), the search's "Pavadinimas, numeris ar #žyma", the methodology (`Method.Tags*`), "Panašūs projektai" on the bill's page and in "Veikla" with the sentence under it and "Panašus į projektą" (`ActivityText` `Similar.*`), "Man neaktualu" with "Šio projekto nebesiūlysime." (`AppealUi` `Similar.*`), the setting's help, the privacy notice's words on them (`LegalText` `Privacy.Data.Fact6`), and the tags the AI gives.
 - 8.13.1: "Trumpas pavadinimas", its hint, "Oficialus pavadinimas: …", "Oficialus" alone on a phone, the readable-title rules in both prompts, and the
   methodology's sentence on what the summaries carry (`Method.Descriptions.NotSent`).
+- 8.13: the methodology's first paragraph on descriptions, with the reason and the aim (`AppealText` `Method.Descriptions.1`).
 - 7.2: how a bill ended: the vote page's line "Seimo duomenyse prie šio balsavimo parašyta „Sprendimas nepriimtas“, tačiau
   „e-seimas“ skelbia, kad tą dieną teisės aktas priimtas, todėl projektą laikome priimtu." (`ParliamentText`
   `Vote.AdoptedByStatus`), the row's "Būsena" with "Atmestas" or "Atsiimtas" (`PageText` `Row.State*`), the bill page's "Registruotas {0}"

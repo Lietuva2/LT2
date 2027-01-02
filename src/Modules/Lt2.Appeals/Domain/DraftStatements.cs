@@ -112,6 +112,7 @@ internal static partial class DraftStatements
     private static string Name(string kind) => kind switch
     {
         BillDocumentKinds.ExplanatoryNote => "aiškinamasis raštas",
+        BillDocumentKinds.EarlierExplanatoryNote => "ankstesnės projekto redakcijos aiškinamasis raštas",
         BillDocumentKinds.BillText => "projekto tekstas",
         BillDocumentKinds.Comparison => "lyginamasis variantas",
         _ => "moderatoriaus pateiktas tekstas",

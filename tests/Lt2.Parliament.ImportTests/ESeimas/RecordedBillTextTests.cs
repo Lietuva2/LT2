@@ -58,6 +58,20 @@ public sealed class RecordedBillTextTests
         BillTextPages.Comparison(related.Take(6)).ShouldBeNull();
     }
 
+    [Fact]
+    public void The_version_before_is_known_by_its_heading_and_another_bill_on_the_same_matter_is_not_it()
+    {
+        var recorded = RecordedAgendaTests.Recorded("related-docs-2-response.xml.gz");
+        var related = BillTextPages.Related(recorded).ShouldNotBeNull();
+        related.ShouldContain(d => d.Group.StartsWith("Kitas projekto variantas", StringComparison.Ordinal) && d.Category == "TAP");
+        related[^1].Group.ShouldStartWith("Projektą lydintis dokumentas");
+        BillTextPages.EarlierVersion(related).ShouldBeNull("a first version");
+
+        // The heading as e-seimas writes it on a second version's page (XVP-1221(2), 2027-01-02).
+        var second = BillTextPages.Related(recorded.Replace("Kitas projekto variantas", "Ankstesnis projekto variantas", StringComparison.Ordinal)).ShouldNotBeNull();
+        BillTextPages.EarlierVersion(second).ShouldBe(related.First(d => d.Group.StartsWith("Kitas projekto variantas", StringComparison.Ordinal)).Id);
+    }
+
     /// <summary>An answer that ends early may lack the latest document: it is no list, wherever it was cut.</summary>
     [Fact]
     public void A_related_documents_answer_cut_before_its_end_gives_no_list()

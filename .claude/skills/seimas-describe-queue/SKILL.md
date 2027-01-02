@@ -120,7 +120,7 @@ the changes below.
 3. Read e-seimas exactly as in seimas-project-description (Reg. Nr. check, bill text, aiškinamasis raštas,
    conclusions). If e-seimas shows a "Performing security verification" page, wait a few seconds and look again; never
    try to get past it. If it does not clear, skip the bill. Do not download attachments in this run: if the
-   aiškinamasis raštas is only a download, write without the stated-aim paragraph and note it for the report.
+   aiškinamasis raštas is only a download, write without the paragraph on why and note it for the report.
 4. Write the fields as that skill says, with this **Viešas paaiškinimas**. It is **public** in the change history, so it
    must be accurate (nobody reads it before it is saved) and hold nothing that should not be public:
 

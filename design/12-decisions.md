@@ -482,6 +482,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - When the explanatory note and the bill's text are not enough for the AI to say what a bill changes, the server also reads the
   bill's comparison version and asks once more (8.13, 2026-12-30); so it does when the AI described the bill but says it lacked that
   version (2026-12-31).
+- A description also says why the bill is proposed, as its explanatory note states it: the reason, the aim, and money or negative
+  consequences only where the note names them; a version without a note takes the one of the version before it (8.13, 2027-01-02).
 - The links beside a description are named by what they open: "Aiškinamasis raštas" and "Projekto tekstas"; a description made from
   a document the site does not recognise keeps the general "Oficialus tekstas, iš kurio parengta" (8.13, 2026-12-30).
   A description is also checked as soon as the bill has a newer version, not only after Svarstymas and publication (8.13.3), and

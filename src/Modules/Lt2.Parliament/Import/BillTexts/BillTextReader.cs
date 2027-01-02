@@ -13,8 +13,9 @@ namespace Lt2.Parliament.Import.BillTexts;
 /// Design 8.13, "Reading the official texts": the one <see cref="IBillTextSource"/> that reads, in the web host (a moderator's
 /// AI draft) and in the worker (the summary job), when <c>ESeimas:BaseAddress</c> is set. The bill's e-seimas address
 /// (<c>parliament.bill.e_seimas_url</c>, the latest revision the open data linked) names its text; its explanatory note is
-/// the "Aiškinamasis raštas" its portal page's related-documents tab lists. Both are read as the browser skill reads them,
-/// the note first, each with its portal address; nothing is kept. A request that fails, or a page whose form or list is
+/// the "Aiškinamasis raštas" its portal page's related-documents tab lists, or, when that version came without one, the one of the
+/// nearest earlier version that has it, as a kind of its own. Both are read as the browser skill reads them,
+/// the bill's own note first (an earlier version's last), each with its portal address; nothing is kept. A request that fails, or a page whose form or list is
 /// not where it was, is noted for <c>/seimo-duomenys</c> and leaves that document out; a bill none of whose documents could
 /// be read gives nothing (the summary job tries it again after seven days). A bill the Seimas data gave no address for is
 /// looked up by its number in e-seimas's document search (<see cref="BillSearch"/>) and the address is stored with the bill;
@@ -28,6 +29,9 @@ internal sealed class BillTextReader(
     TimeProvider clock,
     ILogger<BillTextReader> logger) : IBillTextSource
 {
+    /// <summary>How many versions back an explanatory note is looked for: two requests each.</summary>
+    private const int EarlierVersionsRead = 5;
+
     public bool CanRead => options.Value.BaseAddress is not null;
 
     /// <summary>The portal address of a bill's text, the address a description rests on.</summary>
@@ -61,7 +65,8 @@ internal sealed class BillTextReader(
             problems.Add(new ReadingProblemNote(portal, null, ReadingProblems.NoRelated, relatedProblem));
         }
 
-        if (BillTextPages.ExplanatoryNote(related)?.Id is { } noteId)
+        var (foundNote, noteKind) = await NoteIdAsync(client, baseAddress, id, related, problems, cancellationToken);
+        if (foundNote is { } noteId)
         {
             var notePortal = AgendaDocumentReader.PortalAddress(noteId);
             var (note, noteProblem) = await TextAsync(client, new Uri(baseAddress, $"rs/legalact/TAK/{noteId}/"), cancellationToken);
@@ -71,7 +76,7 @@ internal sealed class BillTextReader(
             }
             else if (note.Length > 0)
             {
-                documents.Add(new BillDocument(BillDocumentKinds.ExplanatoryNote, note, notePortal));
+                documents.Add(new BillDocument(noteKind, note, notePortal));
             }
         }
 
@@ -82,12 +87,44 @@ internal sealed class BillTextReader(
         }
         else if (text.Length > 0)
         {
-            documents.Add(new BillDocument(BillDocumentKinds.BillText, text, portal));
+            // Before an earlier version's note: when both do not fit into a request, the bill's own text is the one it needs.
+            documents.Insert(noteKind == BillDocumentKinds.EarlierExplanatoryNote ? 0 : documents.Count, new BillDocument(BillDocumentKinds.BillText, text, portal));
         }
 
         await NoteAsync(db, billNumber, problems, cancellationToken);
         logger.LogInformation("Official texts of {Bill}: {Documents} read", billNumber, documents.Count);
         return new BillReading(portal, documents);
+    }
+
+    /// <summary>
+    /// The id of the explanatory note <paramref name="related"/> lists; when there is none, of the nearest earlier version's that has one.
+    /// An earlier version whose list cannot be read is added to <paramref name="problems"/> and ends the search.
+    /// </summary>
+    private static async Task<(string? Id, string Kind)> NoteIdAsync(
+        HttpClient client, Uri baseAddress, string id, IReadOnlyList<RelatedDocument> related, List<ReadingProblemNote> problems, CancellationToken cancellationToken)
+    {
+        var kind = BillDocumentKinds.ExplanatoryNote;
+        var read = new HashSet<string>(StringComparer.Ordinal) { id };
+        while (true)
+        {
+            if (BillTextPages.ExplanatoryNote(related)?.Id is { } noteId)
+            {
+                return (noteId, kind);
+            }
+
+            if (read.Count > EarlierVersionsRead || BillTextPages.EarlierVersion(related) is not { } earlier || !read.Add(earlier))
+            {
+                return (null, kind);
+            }
+
+            kind = BillDocumentKinds.EarlierExplanatoryNote;
+            (related, var problem) = await RelatedAsync(client, baseAddress, earlier, cancellationToken);
+            if (problem is not null)
+            {
+                problems.Add(new ReadingProblemNote(PortalAddress(earlier), null, ReadingProblems.NoRelated, problem));
+                return (null, kind);
+            }
+        }
     }
 
     public async Task<BillNote?> ReadNoteAsync(string billNumber, CancellationToken cancellationToken)

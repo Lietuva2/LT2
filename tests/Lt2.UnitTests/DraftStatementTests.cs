@@ -29,6 +29,11 @@ public sealed class DraftStatementTests
     public void A_claim_about_a_comparison_version_that_was_not_sent_is_not_published(string statement, string published) =>
         DraftStatements.Publishable(statement, [Note, Text]).ShouldBe(published);
 
+    [Fact]
+    public void An_earlier_versions_note_is_named_as_such() =>
+        DraftStatements.Publishable("Lyginamasis variantas nepateiktas.", [Text, new(BillDocumentKinds.EarlierExplanatoryNote, "Raštas.", null)])
+            .ShouldBe("Perskaityta: projekto tekstas, ankstesnės projekto redakcijos aiškinamasis raštas.");
+
     [Theory]
     [InlineData("Perskaitytas projekto tekstas. Lyginamasis variantas prie projekto nebuvo pateiktas.", "Perskaitytas projekto tekstas.")]
     [InlineData("Nepateiktas lyginamasis variantas. Praleista: teisininkų pastabos.",

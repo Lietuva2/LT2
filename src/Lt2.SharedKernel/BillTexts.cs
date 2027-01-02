@@ -4,12 +4,17 @@ namespace Lt2.SharedKernel;
 
 /// <summary>
 /// What an official document is to the AI (design 8.11.4, 8.13): the bill's own text, its explanatory note (aiškinamasis
-/// raštas), its comparison version (lyginamasis variantas: the law's text with what the bill takes out and puts in marked), or
-/// official text a moderator pasted, whose document and address the assistant does not know.
+/// raštas), or that of an earlier version when its own version has none, its comparison version (lyginamasis variantas: the
+/// law's text with what the bill takes out and puts in marked), or official text a moderator pasted, whose
+/// document and address the assistant does not know.
 /// </summary>
 public static class BillDocumentKinds
 {
     public const string ExplanatoryNote = "explanatory-note";
+
+    /// <summary>The explanatory note of an earlier version of the bill: the bill may no longer do all it speaks of.</summary>
+    public const string EarlierExplanatoryNote = "explanatory-note-earlier";
+
     public const string BillText = "bill-text";
     public const string Comparison = "comparison";
     public const string Pasted = "pasted";

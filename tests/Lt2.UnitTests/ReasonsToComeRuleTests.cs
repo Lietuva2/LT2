@@ -111,6 +111,9 @@ public sealed class AiDraftRuleTests
         AiDraftRules.SourceAddress([note, text, comparison], 1, text.Address).ShouldBe(note.Address);
         AiDraftRules.SourceAddress([comparison], 1, text.Address).ShouldBe(text.Address, "also when the bill's text was not sent");
         AiDraftRules.SourceAddress([BillText("Tekstas.", null)], 1, null).ShouldBeNull();
+
+        var earlier = new BillDocument(BillDocumentKinds.EarlierExplanatoryNote, "Raštas.", "https://e-seimas.lrs.lt/a");
+        AiDraftRules.SourceAddress([text, earlier], 2, text.Address).ShouldBe(text.Address, "an earlier version's note does not say what this version changes");
     }
 
     [Fact]
@@ -139,7 +142,6 @@ public sealed class AiDraftRuleTests
         prompt.ShouldContain("{{title}}");
         prompt.ShouldContain("one opening sentence saying in general what the bill changes");
         prompt.ShouldContain("on its own line starting with „- “");
-        prompt.ShouldContain("only if the explanatory note states it");
         prompt.ShouldContain("Do not give arguments for or against the bill");
         prompt.ShouldContain("Iš pateikto teksto neaišku");
     }
@@ -164,7 +166,34 @@ public sealed class AiDraftRuleTests
             large.ShouldContain("only its main changes, related ones grouped on one line");
             large.ShouldNotContain("each change");
             lines.Where(l => l.Contains("2,500", StringComparison.Ordinal)).ShouldHaveSingleItem()
-                .ShouldBe("The whole description, with the opening sentence, the changes, the aim and the costs, is never over 2,500 characters.");
+                .ShouldBe("The whole description, with the opening sentence, the changes and the paragraph on why, is never over 2,500 characters.");
+        }
+    }
+
+    /// <summary>Owner, 2027-01-02: why the bill is proposed, always as the note's own words, and no sentence saying that nothing is needed.</summary>
+    [Fact]
+    public void Both_prompts_ask_why_the_bill_is_proposed_as_the_notes_statement_and_nothing_about_what_it_does_not_need()
+    {
+        foreach (var prompt in new[] { AiPrompts.DescriptionDraft, AiPrompts.DescriptionSummary })
+        {
+            prompt.ShouldContain("one short paragraph on why the bill is proposed, only from the explanatory note and only what it states");
+            prompt.ShouldContain("- the reason: the problem or the event that the note says led to the bill");
+            prompt.ShouldContain("- the aim the note states");
+            prompt.ShouldContain("never that no money is needed");
+            prompt.ShouldContain("- a negative consequence, only when the note itself names one");
+            prompt.ShouldContain("begin with „Aiškinamajame rašte nurodyta …“");
+            prompt.ShouldContain("with how it is now when a document says so and the change cannot be understood without it");
+        }
+    }
+
+    [Fact]
+    public void Both_prompts_take_from_an_earlier_versions_note_only_what_still_fits_the_bill()
+    {
+        foreach (var prompt in new[] { AiPrompts.DescriptionDraft, AiPrompts.DescriptionSummary })
+        {
+            prompt.ShouldContain("Say what the bill changes only from the bill's text or the comparison version");
+            prompt.ShouldContain("when the bill no longer does what a reason, an aim or a cost in the note is about, leave it out");
+            prompt.ShouldContain("always when the note is of an earlier version");
         }
     }
 
