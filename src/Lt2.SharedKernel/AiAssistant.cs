@@ -23,6 +23,9 @@ public sealed record DraftSource(string BillNumber, string BillTitle, IReadOnlyL
         new(billNumber, billTitle, [new BillDocument(BillDocumentKinds.Pasted, text, null)]);
 }
 
+/// <summary>A provider's answer: its text, and the model that was asked, for the audit log (<c>Ai:DraftModel</c> can change before the answer is stored).</summary>
+public sealed record AiAnswer(string Text, string Model);
+
 /// <summary>
 /// The one interface to an AI provider (design 3, 8.11.4): the Claude API (decided by the owner on 2026-11-13), on only with
 /// <c>Ai:Provider</c> = <c>claude</c> and a key; otherwise the "not configured" implementation answers, and nothing in the
@@ -38,44 +41,44 @@ public interface IAiAssistant
     /// source says the bill changes, the document they rest on and a public statement), read by the module;
     /// <c>draft.not-configured</c> without a provider.
     /// </summary>
-    Task<Result<string>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken);
+    Task<Result<AiAnswer>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken);
 
     /// <summary>
     /// The provider's answer in the check prompt's fixed form (design 8.13.3): whether a description is accurate against the
     /// Seimas's newer text, or the exact places to change, read by the module; <c>draft.not-configured</c> without a provider.
     /// </summary>
-    Task<Result<string>> CheckDescriptionAsync(DescriptionCheckSource request, CancellationToken cancellationToken) =>
-        Task.FromResult<Result<string>>(Error.Conflict("draft.not-configured"));
+    Task<Result<AiAnswer>> CheckDescriptionAsync(DescriptionCheckSource request, CancellationToken cancellationToken) =>
+        Task.FromResult<Result<AiAnswer>>(Error.Conflict("draft.not-configured"));
 
     /// <summary>
     /// The provider's answer in the interest prompt's fixed form (design 8.13.4): for each bill by number, whether many people
     /// are likely to care about it, with a short reason when so, read by the module; <c>draft.not-configured</c> without a
     /// provider.
     /// </summary>
-    Task<Result<string>> JudgeBroadInterestAsync(BroadInterestSource request, CancellationToken cancellationToken) =>
-        Task.FromResult<Result<string>>(Error.Conflict("draft.not-configured"));
+    Task<Result<AiAnswer>> JudgeBroadInterestAsync(BroadInterestSource request, CancellationToken cancellationToken) =>
+        Task.FromResult<Result<AiAnswer>>(Error.Conflict("draft.not-configured"));
 
     /// <summary>
     /// The provider's answer in the tags prompt's fixed form (design 8.13.5): for each bill by number, two to five tags on what it
     /// is about, read by the module; <c>draft.not-configured</c> without a provider.
     /// </summary>
-    Task<Result<string>> TagBillsAsync(BillTagsSource request, CancellationToken cancellationToken) =>
-        Task.FromResult<Result<string>>(Error.Conflict("draft.not-configured"));
+    Task<Result<AiAnswer>> TagBillsAsync(BillTagsSource request, CancellationToken cancellationToken) =>
+        Task.FromResult<Result<AiAnswer>>(Error.Conflict("draft.not-configured"));
 
     /// <summary>
     /// The provider's answer in the debate prompt's fixed form (design 8.29.4): for each speaker by number, the motive and a
     /// summary of what they said in the stenogram's part, read by the Parliament module; <c>draft.not-configured</c> without
     /// a provider.
     /// </summary>
-    Task<Result<string>> SummariseDebateAsync(DebateSource request, CancellationToken cancellationToken) =>
-        Task.FromResult<Result<string>>(Error.Conflict("draft.not-configured"));
+    Task<Result<AiAnswer>> SummariseDebateAsync(DebateSource request, CancellationToken cancellationToken) =>
+        Task.FromResult<Result<AiAnswer>>(Error.Conflict("draft.not-configured"));
 
     /// <summary>
     /// The provider's answer in the proposal prompt's fixed form (design 8.33.3): a short title and what the proposal would change
     /// in the bill, read by the Parliament module; <c>draft.not-configured</c> without a provider.
     /// </summary>
-    Task<Result<string>> DescribeProposalAsync(ProposalSource request, CancellationToken cancellationToken) =>
-        Task.FromResult<Result<string>>(Error.Conflict("draft.not-configured"));
+    Task<Result<AiAnswer>> DescribeProposalAsync(ProposalSource request, CancellationToken cancellationToken) =>
+        Task.FromResult<Result<AiAnswer>>(Error.Conflict("draft.not-configured"));
 }
 
 /// <summary>What a proposal's description is made from (design 8.33.3): the bill's number and official title, and the proposal's public document. No personal data beyond it.</summary>

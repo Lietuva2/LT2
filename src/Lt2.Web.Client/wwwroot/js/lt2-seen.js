@@ -102,7 +102,7 @@ function rows(state) {
       drop(state, element, row);
     }
 
-    state.rows.set(element, { codes, height: 0, observer: null, timer: 0, seen: false });
+    state.rows.set(element, { codes, height: 0, part: 0, observer: null, timer: 0, seen: false });
     state.sizes.observe(element);
   });
 }
@@ -116,8 +116,12 @@ function drop(state, element, row) {
 
 // How much of the row must stand in view: more than half of it, or what fills half the window. An observer speaks only when its threshold is
 // crossed, so the row has one of its own, at that very part of it, made again when the row's or the window's height changes. A second already
-// running goes on: the new observer says at once whether the row still stands there.
+// running goes on, unless the old one had yet to say that the row went: the new observer says at once whether it still stands there.
 function aim(state, element, row) {
+  if (wasGone(row, row.observer?.takeRecords() ?? [])) {
+    leave(row);
+  }
+
   row.observer?.disconnect();
   row.observer = null;
   if (row.seen) {
@@ -129,17 +133,27 @@ function aim(state, element, row) {
     return;
   }
 
-  const part = Math.min(0.5, window.innerHeight / 2 / row.height);
+  row.part = Math.min(0.5, window.innerHeight / 2 / row.height);
   row.observer = new IntersectionObserver((entries) => {
-    // The last one is how it stands now.
-    const stands = entries[entries.length - 1];
-    if (!stands.isIntersecting || stands.intersectionRatio < part - 0.001 || document.visibilityState !== "visible") {
+    // Several at once say how it went and came since the last time: a second runs anew after each time it was gone.
+    if (wasGone(row, entries) || document.visibilityState !== "visible") {
       leave(row);
-    } else if (row.timer === 0) {
+    }
+
+    // The last one is how it stands now.
+    if (stands(row, entries[entries.length - 1]) && document.visibilityState === "visible" && row.timer === 0) {
       row.timer = setTimeout(() => seen(state, element, row), STAYS);
     }
-  }, { threshold: part });
+  }, { threshold: row.part });
   row.observer.observe(element);
+}
+
+function stands(row, entry) {
+  return entry.isIntersecting && entry.intersectionRatio >= row.part - 0.001;
+}
+
+function wasGone(row, entries) {
+  return entries.some((entry) => !stands(row, entry));
 }
 
 function leave(row) {
@@ -147,7 +161,7 @@ function leave(row) {
   row.timer = 0;
 }
 
-// Asked again when the second is over: an observer may speak late.
+// Asked again when the second is over: an observer may speak late, and may have yet to say that the row was gone in between.
 function inView(element) {
   const box = element.getBoundingClientRect();
   const shown = Math.min(box.bottom, window.innerHeight) - Math.max(box.top, 0);
@@ -157,7 +171,7 @@ function inView(element) {
 
 function seen(state, element, row) {
   row.timer = 0;
-  if (!inView(element)) {
+  if (wasGone(row, row.observer?.takeRecords() ?? []) || !inView(element)) {
     // Its observer speaks when it is back; made again, in case it has already.
     aim(state, element, row);
     return;

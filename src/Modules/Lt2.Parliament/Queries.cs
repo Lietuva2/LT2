@@ -303,6 +303,9 @@ public interface IParliamentQueries
 
     Task<BillDetail?> BillAsync(string number, CancellationToken cancellationToken);
 
+    /// <summary>The bills the Seimas considers together with this one, as <see cref="BillDetail.Together"/> has them, alone; none for an unknown bill.</summary>
+    Task<IReadOnlyList<BillRef>> TogetherAsync(string number, CancellationToken cancellationToken);
+
     /// <summary>
     /// Design 8.29.5: the debates with summaries on the agenda items of a bill's votes, the latest first, each with the vote it
     /// stands on; null for an unknown bill.

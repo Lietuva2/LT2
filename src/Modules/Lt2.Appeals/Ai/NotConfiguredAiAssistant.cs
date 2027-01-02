@@ -11,8 +11,8 @@ internal sealed class NotConfiguredAiAssistant : IAiAssistant
 {
     public bool IsConfigured => false;
 
-    public Task<Result<string>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken) =>
-        Task.FromResult<Result<string>>(Error.Conflict("draft.not-configured"));
+    public Task<Result<AiAnswer>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken) =>
+        Task.FromResult<Result<AiAnswer>>(Error.Conflict("draft.not-configured"));
 }
 
 /// <summary>

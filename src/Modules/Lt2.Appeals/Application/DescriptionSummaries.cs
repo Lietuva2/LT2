@@ -109,7 +109,7 @@ internal sealed class DescriptionSummaries(
             }
 
             asked++;
-            var (_, read, sent) = await DescriptionDrafting.AskAsync(assistant, texts, bill, reading, DraftPurpose.Summary, cancellationToken);
+            var (raw, read, sent) = await DescriptionDrafting.AskAsync(assistant, texts, bill, reading, DraftPurpose.Summary, cancellationToken);
             if (read.Kind == DraftAnswerKind.Invalid)
             {
                 logger.LogWarning("AI summary for bill {Bill} not made: the provider gave no usable answer ({Problem})", bill.Number, read.Problem);
@@ -124,7 +124,7 @@ internal sealed class DescriptionSummaries(
                 continue;
             }
 
-            if (await StoreAsync(bill.Number, read, reading with { Documents = sent }, wanted, cancellationToken))
+            if (await StoreAsync(bill.Number, read, raw.Value.Model, reading with { Documents = sent }, wanted, cancellationToken))
             {
                 made++;
             }
@@ -196,13 +196,12 @@ internal sealed class DescriptionSummaries(
     /// in the public history with it (design 8.13). Audited with the system as the actor: the bill, the model, the time;
     /// never the text.
     /// </summary>
-    private async Task<bool> StoreAsync(string billNumber, DraftAnswer answer, BillReading reading, bool asked, CancellationToken ct)
+    private async Task<bool> StoreAsync(string billNumber, DraftAnswer answer, string model, BillReading reading, bool asked, CancellationToken ct)
     {
         var title = answer.Title!;
         var summary = answer.Description!;
         var documentAddress = AiDraftRules.SourceAddress(reading.Documents, answer.Source, reading.Address);
         var address = documentAddress is not null && RecordRules.CheckDescriptionUrl(documentAddress) is null ? RecordRules.NormaliseDescriptionUrl(documentAddress) : null;
-        var model = await settings.GetAsync(SettingKeys.AiDraftModel, ct);
         await using var db = await contexts.CreateDbContextAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var now = clock.GetUtcNow();

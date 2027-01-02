@@ -139,7 +139,7 @@
     {
         _billTags = string.IsNullOrWhiteSpace(Number) ? null : await Staff.Tags.OfAsync(Number, HttpContext.RequestAborted);
         _all = await Staff.Tags.AllAsync(HttpContext.RequestAborted);
-        _chosen = _all.FirstOrDefault(t => t.Tag == Tag);
+        _chosen = Tag is null ? null : _all.FirstOrDefault(t => SearchText.Fold(t.Tag) == SearchText.Fold(Tag));
     }
 
     private async Task SaveBillAsync()

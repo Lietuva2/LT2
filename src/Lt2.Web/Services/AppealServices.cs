@@ -160,7 +160,7 @@ internal static class AppealMapping
 /// </summary>
 internal sealed class AppealsReads(
     IAppealsModule appeals, Lt2.Notifications.IFollows follows, RecordOfRequest record, IDescriptionAsks asks, BillListReads list, FollowsOfRequest followsOfRequest,
-    IPublicProfiles profiles, ISimilarBills similar, IBillCatalogue bills, IHttpContextAccessor accessor)
+    IPublicProfiles profiles, ISimilarBills similar, IBillCatalogue bills, Lt2.Parliament.IParliamentQueries parliament, IHttpContextAccessor accessor)
 {
     /// <summary>How many bills like it a bill's page shows (design 8.13.5).</summary>
     private const int SimilarShown = 5;
@@ -203,10 +203,11 @@ internal sealed class AppealsReads(
     public async Task<Result<RecordDescriptionResponse>> RecordDescriptionAsync(string number, CancellationToken ct) =>
         Mapped(await appeals.RecordDescriptionAsync(number, ct), d => new RecordDescriptionResponse(d.Status, d.Description, d.DescriptionSource, d.PlainTitle, d.DescriptionReported));
 
-    /// <summary>The open bills like this one (design 8.13.5), the same for everyone.</summary>
+    /// <summary>The open bills like this one (design 8.13.5), the same for everyone, without those the Seimas considers together with it, which its page names already.</summary>
     public async Task<Result<IReadOnlyList<SimilarBillResponse>>> SimilarAsync(string number, CancellationToken ct)
     {
-        var found = await similar.ToAsync([number], [], SimilarShown, ct);
+        var together = await parliament.TogetherAsync(number.Trim().ToUpperInvariant(), ct);
+        var found = await similar.ToAsync([number], together.Select(b => b.Number).ToList(), SimilarShown, ct);
         if (found.Count == 0)
         {
             return Result<IReadOnlyList<SimilarBillResponse>>.Success([]);

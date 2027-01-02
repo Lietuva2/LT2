@@ -29,6 +29,12 @@ public sealed record NewsItem(string Kind, DateTimeOffset At, string BillNumber,
     /// <summary>The code of what a text says now, once it was edited in public (<see cref="SeenTexts.RevisionOf"/>); it is among <see cref="Codes"/>.</summary>
     public Guid? Revision { get; init; }
 
+    /// <summary>
+    /// What must have stood on the screen for it to be seen: an edited text as it says now, as on its bill's page (<see cref="SeenTexts.Has"/>; its own code, for the
+    /// emails, may be gone from the records before); of everything else all its codes.
+    /// </summary>
+    internal IReadOnlyList<Guid> SeenBy => Revision is { } revision ? [revision] : Codes;
+
     /// <summary>It has not stood on the person's screen yet, or not all of it.</summary>
     public bool Unseen { get; init; }
 

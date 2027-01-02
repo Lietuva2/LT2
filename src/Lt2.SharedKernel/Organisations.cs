@@ -29,12 +29,13 @@ public interface IOrganisationDirectory
     /// <summary>
     /// The public statements of the given organisations that first became public at or after <paramref name="since"/>:
     /// published, of an active organisation. Hidden, waiting and withdrawn statements and those of blocked or closed
-    /// organisations are not among them.
+    /// organisations are not among them, nor those <paramref name="notBy"/> wrote or last changed: who did is told to nobody, them included.
     /// </summary>
-    Task<IReadOnlyList<PublicStatementFacts>> PublicStatementsAsync(IReadOnlyCollection<Guid> organisationIds, DateTimeOffset since, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PublicStatementFacts>> PublicStatementsAsync(
+        IReadOnlyCollection<Guid> organisationIds, DateTimeOffset since, CancellationToken cancellationToken, Guid? notBy = null);
 
     /// <summary>The same of every organisation on the given bills, for the news of the MP who initiated them (design 8.35.1).</summary>
-    Task<IReadOnlyList<PublicStatementFacts>> PublicStatementsOnAsync(IReadOnlyCollection<string> billNumbers, DateTimeOffset since, CancellationToken cancellationToken);
+    Task<IReadOnlyList<PublicStatementFacts>> PublicStatementsOnAsync(IReadOnlyCollection<string> billNumbers, DateTimeOffset since, Guid? notBy, CancellationToken cancellationToken);
 }
 
 /// <summary>Whether an organisation's invitation codes may work (design 8.14.14, stage B): its state as the Appeals module knows it.</summary>

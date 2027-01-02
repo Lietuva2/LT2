@@ -163,6 +163,43 @@ public sealed partial class NewsSeenTests(DatabaseFixture database) : ApiTest(da
         (await CountAsync()).ShouldBe(0);
     }
 
+    /// <summary>The code of the text itself can be the oldest kept and go; what it says now still was seen.</summary>
+    [Fact]
+    public async Task An_edited_text_stays_read_when_only_what_it_says_now_is_still_kept()
+    {
+        var (author, _, profileId) = await Factory.PublicMemberAsync("Rūta Mockutė");
+        using var _a = author;
+        var (member, email) = await Factory.MemberAsync();
+        using var _m = member;
+        await member.FollowMemberAsync(profileId);
+        await member.FollowBillAsync(Bill);
+        using var written = await author.WriteReasonAsync(Bill, "for", "Argumentas, kurį autorė taisys.");
+        var id = (await written.ReadAsync<ReasonCreatedResponse>()).Id;
+        async Task EditAsync(string text)
+        {
+            using var saved = await author.SendAsync(HttpMethod.Put, AppealRoutes.ReasonOf(id), new ReasonRequest { Side = "for", Text = text });
+            saved.StatusCode.ShouldBe(HttpStatusCode.OK, await saved.Content.ReadAsStringAsync());
+        }
+
+        async Task<IReadOnlyList<WatchedTextResponse>> WatchedAsync()
+        {
+            using var opened = await member.PostAsync(ApiRoutes.Me.BillSeenOf(Bill));
+            return (await opened.ReadAsync<BillSeenResponse>())!.Watch;
+        }
+
+        var stable = Unseen(await PageAsync(member)).ShouldHaveSingleItem();
+        await EditAsync("Argumentas po taisymo.");
+        await SeenAsync(member, Unseen(await PageAsync(member)));
+        await Database.ExecuteAsync("DELETE FROM notify.news_seen WHERE user_id = @u AND code = @c", ("u", await Database.UserIdAsync(email)), ("c", stable));
+
+        Unseen(await PageAsync(member)).ShouldBeEmpty();
+        (await WatchedAsync()).ShouldBeEmpty();
+
+        await EditAsync("Argumentas po antro taisymo.");
+        Unseen(await PageAsync(member)).ShouldNotBeEmpty();
+        (await WatchedAsync()).ShouldHaveSingleItem().Id.ShouldBe(id);
+    }
+
     [Fact]
     public async Task At_the_limit_what_is_told_now_always_fits_and_the_oldest_goes()
     {

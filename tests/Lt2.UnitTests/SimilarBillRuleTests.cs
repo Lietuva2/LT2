@@ -72,6 +72,12 @@ public sealed class SimilarBillRuleTests
     }
 
     [Fact]
+    public void Two_writings_of_a_tag_are_one()
+    {
+        Of([Bill("F", "seima")], [Bill("A", "šeima"), Bill("B", "Šeima", "atliekos")]).ShouldBe(["A", "B"]);
+    }
+
+    [Fact]
     public void Without_tags_nothing_is_alike()
     {
         Of([Bill("F")], [Bill("A"), Bill("B", "šeima")]).ShouldBeEmpty();

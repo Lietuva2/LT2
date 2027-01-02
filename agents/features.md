@@ -1161,12 +1161,13 @@ The line of what the approval changed, on the agenda page and the front page (de
   the queue. Tests: `BroadInterestRuleTests`, `ModerationActionsTests` (unit), `BroadInterestTests` (integration).
 - **Tags and similar bills (design 8.13.5, 8.35.5, owner 2027-01-01).** `DescriptionSummaryJob` calls `ITagRun` (`Application/TagRun`) after the mark "Aktualus": described records with
   `bill_record.tags_by` null, twenty a request through `IAiAssistant.TagBillsAsync` (`Ai/bill-tags.prompt.md`), at most `Ai:TagsPerDay` a Vilnius day, counted by `tags_tried_at`.
-  `IBillTextSource.ReadNoteAsync` gives the explanatory note (`AuthorKeywords` finds the authors' keywords in it) and the bill's "Susijęs projektas" list (`related_bills`, a package).
+  `IBillTextSource.ReadNoteAsync` gives the explanatory note (`AuthorKeywords` finds the authors' keywords in it) and the bill's "Susijęs projektas" list (`related_bills`, a package);
+  where it was not read then (`related_read_at` null), `TagRun.ReadPackagesAsync` reads it by `ReadPackageAsync`, before and apart from the tagging. An answer comes with the model that gave it (`AiAnswer`), which every job's audit entry uses.
   `TagRules` holds a tag's form, its key (folded) and the answer's reading. `BillTags` is the module's one reading of them, the "#" search (called by `BillCards.SearchAsync`) and
   `ITagModeration`, under `AdvisoryLocks.TagsAsync`; renames in `appeals.tag_rename`. The page `Components/Appeals/TagsStaff.razor` (`/moderavimas/zymos`, `#bill-tags-form`, `#tag-rename-form`, `#tag-remove-form`) is forms alone over
   `Services/TagStaff.cs`, no endpoint (an exception in `ModuleBoundaryTests`). `Components/Appeals/BillTags.razor` shows tags as links (`#bill-tags` on the bill's page; `Quiet`, as words, `#tags-{number}` at the end of the number's line on the rows of `/projektai`, from `BillListItemResponse.Tags`; `.hashtags--line` keeps them to one line and `js/lt2-tags.js` shows "…" where some do not fit).
   The likeness is the pure `SimilarBillRules`; `Application/SimilarBills` (port `ISimilarBills`) keeps the tagged bills a minute (a test removes `SimilarBills.CacheKey`) with the committees from Parliament's
-  `IBillCommittees`. The bill's page: `AppealsReads.SimilarAsync`, `GET /bills/{number}/similar`, `#similar-bills`. The feed: `NewsPage.Similar`, `#similar-feed`.
+  `IBillCommittees`. The bill's page: `AppealsReads.SimilarAsync` (without the bills of `IParliamentQueries.TogetherAsync`), `GET /bills/{number}/similar`, `#similar-bills`. The feed: `NewsPage.Similar`, `#similar-feed`.
   Tests: `TagRuleTests`, `SimilarBillRuleTests` (unit), `BillTagTests`, `DescriptionSummaryTests` (integration).
 - **"Prašau aprašymo" (design 8.13.2, owner 2026-11-27).** The island `Appeals/DescriptionAsk.razor` under
   `#no-description` on `BillPage` (`#description-ask`: the toggle `#description-ask-toggle` with `aria-pressed`, or for a
@@ -1905,7 +1906,7 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   `committee-conclusion.entered`) and `ICommitteeReads` (days, a bill's committee, conclusions, `InCommitteeAsync`).
   `Infrastructure/CommitteeAgenda.cs` implements the SharedKernel port `ICommitteeAgenda`.
 - The bills a committee has had (8.32.2, owner 2027-01-01): `KeepPastSittingsAsync` notes the term's earlier sittings in `past_committee_sitting`, `ImportPastCommitteeAgendasAsync` reads their agendas
-  (last of the import's committee part; `CommitteeSittingRules.PastPerRun`, `PastFailures`) into `bill_committee` and fills an empty `lead_committee_id`; an older parser's are applied again from storage.
+  (last of the import's committee part; `CommitteeSittingRules.PastPerRun`, `PastFailures`, `PastRetry` with `failed_at`) into `bill_committee` and fills an empty `lead_committee_id`; an older parser's are applied again from storage.
   Read through `IBillCommittees` (`Infrastructure/BillCommitteeReads`).
 - Agendas read by the server (8.32.2, owner 2026-12-21): `ParliamentImporter` reads `p2b.ad_seimo_kk_posedziai`
   (`ApplyCommitteeSittings`), then each sitting ahead's `p2b.ad_seimo_kk_pos_darb` (`ApplyCommitteeAgenda`: item count, lines,
@@ -1968,7 +1969,7 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   answer that comes after a later one's (`CommentThread.ReadAsync` then asks again), `Know` tells what the server confirmed without a reading (an edit,
   a deletion, a hiding). `CommentsReread.Missing` says which comments are gone, never those pushed onto the next page, and `Over` puts a shorter reading before the row's own later comments;
   "Rodyti daugiau komentarų" reads from the start, never by offset. `MyAgendaState.FollowedAsync` keeps what a confirmed press made of following until a later read answers. `js/lt2-fold.js` (every page) counts
-  a fold again and moves its first row out when a comment goes, with the words in the summary's `data-older-*` and `data-new-*`. In `lt2.css`: `.feed__gone`
+  a fold again and moves its first row out when a comment goes and the last open one in when it is back, with the words in the summary's `data-older-*` and `data-new-*`. In `lt2.css`: `.feed__gone`
   takes the thing away, `.feed__held` (something half written) keeps it, and a fold or a bill's entry goes without `[data-stays]` (`ActivityEvent.MayGo`), `.feed__there` or `.feed__held`. Never `Navigation.Refresh()` here: when the list has moved, it recreates the islands and loses what is half written. The islands are keyed by the row's id: "Rodyti daugiau" keeps a half-written comment.
 - Codes: `ActivityCodes.cs` (`NewsKinds`, `NewsTargets`, `OwnActivityKinds`). A new kind of news needs its source in `NewsFeed`, its `Head.{kind}` text and
   its facts in `NewsEntryView`.
@@ -1980,5 +1981,5 @@ marks, counts or sign-in, is never shown to anyone else, and goes with the accou
   code (`NewsItem.Codes`, `NewsCodes.Of`), so a new kind sets its codes in `NewsFeed` by the same key as its events; `NoticePass.Tells(userId, event, …)` or `HasSeen` leaves the seen out. The page marks an unseen
   row with `data-news="{codes}"`; the island `Activity/NewsSeen` watches those rows, and `WhatsNew` a bill's texts, through `SeenWatch` and `js/lt2-seen.js`, which posts the codes (`IMyNewsApi`). `SeenTexts` (SharedKernel) is the same record as Appeals
   (`IBillNews`) asks it; an MP's answer has its event's code and its text's. A text edited in public has a second code, its revision (`SeenTexts.RevisionOf`; `NewsItem.Revision`, `IBillNews.RevisionsAsync`), which the bill's page carries as
-  `data-revision` and `lt2-seen.js` compares with `WatchedTextResponse.Revision`; the emails ask by the text's own code. `NewsSeenStore.KeepAsync` and the erasure take one lock a person. The form with `data-after-seen` goes after what was seen is told. "Rodyti tik neskaitytas" is `NewsRead.OnlyNew`, a GET form with one `button.tick[role=checkbox]`; `nuo=` (`NewsVisit`) in "Rodyti daugiau" alone keeps a visit's marks, and `lt2-seen.js` takes it out of the address. Nothing on the page changes by it.
+  `data-revision` and `lt2-seen.js` compares with `WatchedTextResponse.Revision`; the emails ask by the text's own code, the feed of an edited text by its revision (`NewsItem.SeenBy`). `NewsSeenStore.KeepAsync` and the erasure take one lock a person. The form with `data-after-seen` goes after what was seen is told. "Rodyti tik neskaitytas" is `NewsRead.OnlyNew`, a GET form with one `button.tick[role=checkbox]`; `nuo=` (`NewsVisit`) in "Rodyti daugiau" alone keeps a visit's marks, and `lt2-seen.js` takes it out of the address. Nothing on the page changes by it.
 - Tests: `BillFeedTests`, `FeedRuleTests`, `TextActionsTests`, `FollowHereTests` (unit), `ActivityTests`, `NewsSeenTests`, `RhythmKindsTests` (integration). `lt2-seen.js` and `lt2-fold.js` have none: look at them in a browser.

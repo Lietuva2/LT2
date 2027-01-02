@@ -287,6 +287,14 @@ namespace Lt2.Appeals.Infrastructure.Migrations
                         .HasColumnName("related_bills")
                         .HasDefaultValueSql("'{}'");
 
+                    b.Property<DateTimeOffset?>("RelatedReadAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("related_read_at");
+
+                    b.Property<DateTimeOffset?>("RelatedTriedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("related_tried_at");
+
                     b.Property<string>("Sending")
                         .IsRequired()
                         .HasMaxLength(20)

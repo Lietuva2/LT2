@@ -80,6 +80,12 @@ internal sealed class BillRecord
     /// <summary>The numbers of the other bills its e-seimas page lists beside it (its package), as read for its tags: of one package one bill is suggested.</summary>
     public List<string> RelatedBills { get; set; } = [];
 
+    /// <summary>When <see cref="RelatedBills"/> was read; null while it was not, and the tag run reads it for an open tagged bill.</summary>
+    public DateTimeOffset? RelatedReadAt { get; set; }
+
+    /// <summary>When reading it last failed: the next try is <see cref="TagRules.Retry"/> after.</summary>
+    public DateTimeOffset? RelatedTriedAt { get; set; }
+
     /// <summary>See <see cref="BillRecordStatuses"/>.</summary>
     public string Status { get; set; } = BillRecordStatuses.Open;
 

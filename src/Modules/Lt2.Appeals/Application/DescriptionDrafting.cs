@@ -4,7 +4,7 @@ using Lt2.SharedKernel;
 namespace Lt2.Appeals.Application;
 
 /// <summary>What the assistant answered on a bill, read, and the documents the answer numbers; an error when the provider gave none.</summary>
-internal sealed record DescriptionAnswer(Result<string> Raw, DraftAnswer Read, IReadOnlyList<BillDocument> Documents);
+internal sealed record DescriptionAnswer(Result<AiAnswer> Raw, DraftAnswer Read, IReadOnlyList<BillDocument> Documents);
 
 /// <summary>
 /// Asking the assistant for a bill's description from the documents the server read (design 8.11.4, 8.13), the same for the
@@ -40,7 +40,7 @@ internal static class DescriptionDrafting
         IAiAssistant assistant, BillFacts bill, IReadOnlyList<BillDocument> documents, DraftPurpose purpose, CancellationToken cancellationToken)
     {
         var raw = await assistant.DraftDescriptionAsync(new DraftSource(bill.Number, bill.Title, documents, purpose), cancellationToken);
-        var read = raw.IsSuccess ? DraftAnswers.Read(raw.Value, documents.Count) : DraftAnswer.Invalid("no-answer");
+        var read = raw.IsSuccess ? DraftAnswers.Read(raw.Value.Text, documents.Count) : DraftAnswer.Invalid("no-answer");
         return new DescriptionAnswer(raw, read.Statement is { } statement ? read with { Statement = DraftStatements.Publishable(statement, documents) } : read, documents);
     }
 }

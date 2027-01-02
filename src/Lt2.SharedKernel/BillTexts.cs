@@ -91,6 +91,9 @@ public interface IBillTextSource
     /// </summary>
     Task<BillNote?> ReadNoteAsync(string billNumber, CancellationToken cancellationToken) => Task.FromResult<BillNote?>(null);
 
+    /// <summary>The bills alone that the bill's page lists beside it, its package; null when it could not be read now, or the bill has no address.</summary>
+    Task<IReadOnlyList<string>?> ReadPackageAsync(string billNumber, CancellationToken cancellationToken) => Task.FromResult<IReadOnlyList<string>?>(null);
+
     /// <summary>
     /// The comparison version of the bill's version at <paramref name="address"/> (<see cref="BillReading.Address"/>), so that it is never
     /// put beside another version's documents, with what it takes out and puts in marked; null when it has none or it could not be read now.
@@ -99,8 +102,11 @@ public interface IBillTextSource
     Task<BillDocument?> ReadComparisonAsync(string billNumber, string? address, CancellationToken cancellationToken);
 }
 
-/// <summary>A bill's explanatory note (null when none is listed or it could not be read) and the numbers of the bills its page lists beside it, its package.</summary>
-public sealed record BillNote(string? Text, IReadOnlyList<string> Related);
+/// <summary>
+/// A bill's explanatory note (null when none is listed or it could not be read) and the numbers of the bills its page lists beside it, its package
+/// (null while the bill has no address to read them from).
+/// </summary>
+public sealed record BillNote(string? Text, IReadOnlyList<string>? Related);
 
 /// <summary>
 /// The Seimas's newest text on a bill, whole, for checking its description (design 8.13.3): the text itself, the number it is

@@ -116,7 +116,7 @@
 <data name="report.too-long" xml:space="preserve"><value>Paaiškinimas per ilgas: ne daugiau kaip 1 000 ženklų.</value></data>
 <data name="report.target" xml:space="preserve"><value>Nenurodyta, apie ką pranešate.</value></data>
 <data name="report.target-not-found" xml:space="preserve"><value>To, apie ką pranešate, nebėra.</value></data>
-<data name="tag.invalid" xml:space="preserve"><value>Žymą sudaro raidės ir skaičiai, iki 40 ženklų; projektas gali turėti ne daugiau kaip 5 žymas.</value></data>
+<data name="tag.invalid" xml:space="preserve"><value>Žymą sudaro raidės ir skaičiai, iki trijų žodžių ir 40 ženklų; projektas gali turėti ne daugiau kaip 5 žymas.</value></data>
 <data name="tag.unknown" xml:space="preserve"><value>Tokios žymos nebeturi nė vienas projektas.</value></data>
 <data name="moderation.wrong-state" xml:space="preserve"><value>Šiam turiniui šio veiksmo atlikti negalima.</value></data>
 <data name="closing.reason" xml:space="preserve"><value>Pasirinkite, ar Seimas projektą atmetė, ar iniciatoriai jį atsiėmė.</value></data>

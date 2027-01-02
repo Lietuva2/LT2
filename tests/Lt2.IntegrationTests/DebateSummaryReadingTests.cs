@@ -601,10 +601,10 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
 
         public Func<Task>? Before { get; set; }
 
-        public Task<Result<string>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken) =>
+        public Task<Result<AiAnswer>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("Not asked here");
 
-        public async Task<Result<string>> SummariseDebateAsync(DebateSource request, CancellationToken cancellationToken)
+        public async Task<Result<AiAnswer>> SummariseDebateAsync(DebateSource request, CancellationToken cancellationToken)
         {
             Asked.Add(request);
             if (Before is not null)
@@ -612,13 +612,13 @@ public sealed class DebateSummaryReadingTests(DatabaseFixture database) : ApiTes
                 await Before();
             }
 
-            return Answer ?? string.Join("\n\n", request.Speakers.Select((s, i) => $"[{i + 1}]\n" + s.Name switch
+            return new AiAnswer(Answer ?? string.Join("\n\n", request.Speakers.Select((s, i) => $"[{i + 1}]\n" + s.Name switch
             {
                 "Laura Žukienė" => "Motyvai: nenurodyta\nSantrauka: Pristatė pataisą.\nAtsakė:\nAtsakymas:",
                 "Marius Ąžuolaitis" => "Motyvai: už\nSantrauka: Motyvuodamas už sakė, kad pataisa reikalinga.",
                 "Jonas Petraitis" => "Motyvai: nenurodyta\nSantrauka: Klausė apie tarifą.\nAtsakė: 1\nAtsakymas: Atsakė, kad tarifas nesikeičia.",
                 _ => "Motyvai: nenurodyta\nSantrauka:",
-            }));
+            })), "fake-model");
         }
     }
 

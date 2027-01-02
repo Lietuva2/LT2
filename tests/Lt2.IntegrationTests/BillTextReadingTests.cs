@@ -201,6 +201,32 @@ public sealed class BillTextReadingTests(DatabaseFixture database) : ApiTest(dat
         (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.bill WHERE number = 'XVP-9402' AND e_seimas_url IS NULL")).ShouldBe(1);
     }
 
+    /// <summary>Design 8.13.5: the package is known by the document an address names, not by the letters of the address.</summary>
+    [Theory]
+    [InlineData(OtherPortal)]
+    [InlineData(OtherPortal + "/")]
+    [InlineData(OtherPortal + "?jfwid=a1b2")]
+    [InlineData(OtherPortal + "#tekstas")]
+    public async Task A_package_is_read_however_the_other_bills_address_is_written(string address)
+    {
+        await Database.ExecuteAsync("UPDATE parliament.bill SET e_seimas_url = @u WHERE number = 'XVP-9402'", ("u", address));
+        _eSeimas.Answer = Answer("<div><span style=\"font-weight: bold\">1. </span>Susijęs projektas XVP-9402 2026-04-03"
+            + $"<a href=\"/portal/legalAct/lt?documentId={OtherId}&amp;category=TAP\" class=\"actualEditionLink\">PROJEKTAS</a></div>");
+
+        (await Source().ReadPackageAsync("XVP-9401", CancellationToken.None)).ShouldBe(["XVP-9402"]);
+        (await Source().ReadNoteAsync("XVP-9401", CancellationToken.None))!.Related.ShouldBe(["XVP-9402"]);
+    }
+
+    [Fact]
+    public async Task A_package_that_cannot_be_read_is_not_an_empty_one()
+    {
+        (await Source().ReadPackageAsync("XVP-9401", CancellationToken.None)).ShouldBe([]);
+
+        _eSeimas.Answer = "<html>Sistemos klaida</html>";
+        (await Source().ReadPackageAsync("XVP-9401", CancellationToken.None)).ShouldBeNull();
+        (await Source().ReadPackageAsync("XVP-9402", CancellationToken.None)).ShouldBeNull("its address is not known");
+    }
+
     [Theory]
     [InlineData("</tr>")] // after the first revision's row
     [InlineData("XVP-9402(2)")] // inside the second's

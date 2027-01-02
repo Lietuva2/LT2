@@ -118,7 +118,7 @@ internal sealed class DescriptionCheckRun(
                 record.BillNumber, bill?.Title ?? record.BillNumber, record.PlainTitle, record.Description,
                 !DescriptionCheckRules.MayCorrect(record.DescriptionSource), isAct, text.Number, text.Text),
             ct);
-        var read = answer.IsSuccess ? DescriptionCheckAnswers.Read(answer.Value, record.PlainTitle, record.Description) : CheckAnswer.Of(CheckVerdict.Invalid);
+        var read = answer.IsSuccess ? DescriptionCheckAnswers.Read(answer.Value.Text, record.PlainTitle, record.Description) : CheckAnswer.Of(CheckVerdict.Invalid);
         var outcome = read.Verdict switch
         {
             CheckVerdict.Accurate => DescriptionCheckOutcomes.Accurate,
@@ -134,7 +134,7 @@ internal sealed class DescriptionCheckRun(
             return (outcome, true);
         }
 
-        return (await StoreAsync(item, outcome, read, isAct ? item.Points.ActKind ?? "" : null, text, ct), true);
+        return (await StoreAsync(item, outcome, read, answer.Value.Model, isAct ? item.Points.ActKind ?? "" : null, text, ct), true);
     }
 
     /// <summary>
@@ -153,10 +153,9 @@ internal sealed class DescriptionCheckRun(
     /// the text compared does not answer: then nothing of it is used. The revisions carry no person.
     /// </summary>
     private async Task<string> StoreAsync(
-        DescriptionCheckReads.DueCheck item, string outcome, CheckAnswer read, string? actKind, NewestBillText text, CancellationToken ct)
+        DescriptionCheckReads.DueCheck item, string outcome, CheckAnswer read, string model, string? actKind, NewestBillText text, CancellationToken ct)
     {
         var seen = item.Record;
-        var model = await settings.GetAsync(SettingKeys.AiDraftModel, ct);
         await using var db = await contexts.CreateDbContextAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var now = clock.GetUtcNow();

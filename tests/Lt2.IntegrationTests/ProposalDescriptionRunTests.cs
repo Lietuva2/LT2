@@ -404,10 +404,10 @@ public sealed class ProposalDescriptionRunTests(DatabaseFixture database) : ApiT
 
         public Func<Task>? Before { get; set; }
 
-        public Task<Result<string>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken) =>
+        public Task<Result<AiAnswer>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("Not asked here");
 
-        public async Task<Result<string>> DescribeProposalAsync(ProposalSource request, CancellationToken cancellationToken)
+        public async Task<Result<AiAnswer>> DescribeProposalAsync(ProposalSource request, CancellationToken cancellationToken)
         {
             Asked.Add(request);
             if (Before is not null)
@@ -415,7 +415,7 @@ public sealed class ProposalDescriptionRunTests(DatabaseFixture database) : ApiT
                 await Before();
             }
 
-            return Answer;
+            return new AiAnswer(Answer, "fake-model");
         }
     }
 

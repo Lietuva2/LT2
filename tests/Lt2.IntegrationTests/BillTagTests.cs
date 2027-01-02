@@ -37,8 +37,10 @@ public sealed partial class BillTagTests(DatabaseFixture database) : ApiTest(dat
     {
         Server.Assistant.Tags.Clear();
         Server.TextSource.Notes.Clear();
+        Server.TextSource.Packages.Clear();
+        await Database.ExecuteAsync("DELETE FROM parliament.agenda_item WHERE id IN (99403201, 99403202)");
         await CleanAsync();
-        await Database.ExecuteAsync("UPDATE appeals.bill_record SET tags = '{}', tags_by = NULL, tags_tried_at = NULL, related_bills = '{}'");
+        await Database.ExecuteAsync("UPDATE appeals.bill_record SET tags = '{}', tags_by = NULL, tags_tried_at = NULL, related_bills = '{}', related_read_at = NULL, related_tried_at = NULL");
         GC.SuppressFinalize(this);
     }
 
@@ -161,6 +163,158 @@ public sealed partial class BillTagTests(DatabaseFixture database) : ApiTest(dat
         (await TagsAsync(visitor, Third)).ShouldBe(["atliekos", "aplinkos_apsauga"]);
         (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'bill.tags.set' AND target = @t", ("t", "bill:" + Third))).ShouldBeGreaterThan(0);
         (await Database.ScalarAsync<long>("SELECT count(*) FROM audit.event WHERE action = 'bill.tag.renamed' AND target = 'tag:mokestis'")).ShouldBeGreaterThan(0);
+    }
+
+    /// <summary>Design 8.13.5: a note ends with who wrote it; the provider gets the authors' keywords and nothing of that.</summary>
+    [Fact]
+    public async Task Who_wrote_a_bills_note_is_not_sent_to_the_provider_and_the_log_names_the_model_that_answered()
+    {
+        using var moderator = await StaffMembers.SharedAsync(Server, Database, "moderator");
+        await DescribeAsync(moderator.Browser, First, Second);
+        (Server.Assistant.Tags[First], Server.Assistant.Tags[Second]) = ("mokesčiai", "mokesčiai");
+        const string Heading = "15. Reikšminiai žodžiai, kurių reikia šiam projektui įtraukti į kompiuterinę paieškos sistemą: ";
+        Server.TextSource.Notes[First] = new BillNote(Heading + "pajamų mokestis\nParengė: Vardenė Pavardenė, autorius@pavyzdys.test", []);
+        Server.TextSource.Notes[Second] = new BillNote(Heading + "pajamų mokestis, Vardenė Pavardenė, autorius@pavyzdys.test", []);
+
+        (await RunAsync()).Tagged.ShouldBe(2);
+
+        var sent = Server.Assistant.Tagged.Last();
+        sent.Bills.ToDictionary(b => b.BillNumber, b => b.Keywords).ShouldBe(new Dictionary<string, string?> { [First] = "pajamų mokestis", [Second] = null }, ignoreOrder: true);
+        System.Text.Json.JsonSerializer.Serialize(sent, System.Text.Json.JsonSerializerOptions.Web).ShouldNotContain("avyzdys.test");
+        (await Database.ScalarAsync<string>("SELECT details ->> 'model' FROM audit.event WHERE action = 'bill.tagged' AND target = @t ORDER BY id DESC LIMIT 1", ("t", "bill:" + First)))
+            .ShouldBe(SummaryAssistant.Model, "the one that answered, not the one the setting names when it is stored");
+    }
+
+    /// <summary>One tag written two ways: when a bill whose tags do not show comes back, and where both writings are already kept.</summary>
+    [Fact]
+    public async Task A_tag_is_one_however_bills_write_it()
+    {
+        using var staff = await StaffMembers.SharedAsync(Server, Database, "moderator");
+        var moderator = staff.Browser;
+        await DescribeAsync(moderator, First, Second);
+        (await PostAsync(moderator, TagStaffPage.OfBill(First), "bill-tags", "Bill.Tags", "šeima")).ShouldContain("Projekto žymos išsaugotos.");
+        using (var removed = await moderator.PostAsync(AppealRoutes.RemoveDescriptionOf(First), new StatementRequest { Statement = "Bandymas." }))
+        {
+            removed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        (await PostAsync(moderator, TagStaffPage.OfBill(Second), "bill-tags", "Bill.Tags", "seima")).ShouldContain("Projekto žymos išsaugotos.");
+        using var visitor = Server.NewBrowser();
+        (await TagsAsync(visitor, Second)).ShouldBe(["šeima"], "as the bill writes it that shows none now");
+
+        await DescribeAsync(moderator, First);
+        await Database.ExecuteAsync("UPDATE appeals.bill_record SET tags = '{seima}' WHERE bill_number = @b", ("b", Second));
+        await using (var scope = Server.Services.CreateAsyncScope())
+        {
+            (await scope.ServiceProvider.GetRequiredService<ITagModeration>().AllAsync(CancellationToken.None)).ShouldHaveSingleItem().Bills.ShouldBe(2);
+        }
+
+        Server.Services.GetRequiredService<IMemoryCache>().Remove(Lt2.Appeals.Application.SimilarBills.CacheKey);
+        (await visitor.GetJsonAsync<List<SimilarBillResponse>>(AppealRoutes.SimilarOf(First))).ShouldHaveSingleItem().Number.ShouldBe(Second);
+        (await PostAsync(moderator, TagStaffPage.OfTag("šeima"), "tag-rename", "Rename.To", "Šeimos")).ShouldContain("Projektų: 2.");
+        (await TagsAsync(visitor, First)).ShouldBe(["šeimos"]);
+        (await TagsAsync(visitor, Second)).ShouldBe(["šeimos"]);
+
+        await Database.ExecuteAsync("UPDATE appeals.bill_record SET tags = '{seimos}' WHERE bill_number = @b", ("b", Second));
+        (await PostAsync(moderator, TagStaffPage.OfTag("šeimos"), "tag-remove")).ShouldContain("Projektų: 2.");
+        (await TagsAsync(visitor, First)).ShouldBeEmpty();
+        (await TagsAsync(visitor, Second)).ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_tag_renamed_while_a_bills_description_goes_does_not_come_back_to_it(bool renamedFirst)
+    {
+        using var staff = await StaffMembers.SharedAsync(Server, Database, "moderator");
+        var moderator = staff.Browser;
+        await DescribeAsync(moderator, First, Second);
+        (Server.Assistant.Tags[First], Server.Assistant.Tags[Second]) = ("mokestis", "mokestis");
+        (await RunAsync()).Tagged.ShouldBe(2);
+
+        const string Key = "lt2.bill-tags";
+        await using var held = await Database.HoldLockAsync(Key);
+        Task RenameAsync() => PostAsync(moderator, TagStaffPage.OfTag("mokestis"), "tag-rename", "Rename.To", "mokesčiai");
+        async Task RemoveAsync()
+        {
+            using var removed = await moderator.PostAsync(AppealRoutes.RemoveDescriptionOf(First), new StatementRequest { Statement = "Bandymas." });
+            removed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        var first = renamedFirst ? RenameAsync() : RemoveAsync();
+        await Database.WaitingForLockAsync(Key, first);
+        var second = renamedFirst ? RemoveAsync() : RenameAsync();
+        await Database.WaitingForLockAsync(Key, second, 2);
+        first.IsCompleted.ShouldBeFalse();
+        second.IsCompleted.ShouldBeFalse("both wait for the tags");
+        await held.ReleaseAsync();
+        await first;
+        await second;
+
+        (await Database.ScalarAsync<bool>("SELECT tags = '{}' AND tags_by IS NULL AND description = '' FROM appeals.bill_record WHERE bill_number = @b", ("b", First))).ShouldBeTrue();
+        using var visitor = Server.NewBrowser();
+        (await TagsAsync(visitor, Second)).ShouldBe(["mokesčiai"]);
+    }
+
+    /// <summary>Design 8.13.5: a package that was not read with the tags is read later, whoever gave them, with no request to the provider.</summary>
+    [Fact]
+    public async Task The_packages_of_tagged_bills_are_read_apart_from_tagging_and_a_page_that_fails_is_asked_again_in_a_day()
+    {
+        using var staff = await StaffMembers.SharedAsync(Server, Database, "moderator");
+        using var admin = await StaffMembers.SharedAsync(Server, Database, "administrator");
+        await DescribeAsync(staff.Browser, First, Second);
+        foreach (var bill in new[] { First, Second })
+        {
+            (await PostAsync(staff.Browser, TagStaffPage.OfBill(bill), "bill-tags", "Bill.Tags", "mokesčiai")).ShouldContain("Projekto žymos išsaugotos.");
+        }
+
+        Server.TextSource.Packages[First] = [Second];
+        Task<string> RelatedAsync(string bill) =>
+            Database.ScalarAsync<string>("SELECT array_to_string(related_bills, ',') || '|' || (related_read_at IS NOT NULL) FROM appeals.bill_record WHERE bill_number = @b", ("b", bill))!;
+        var (requests, pages) = (Server.Assistant.Tagged.Count, Server.TextSource.PackagesAsked.Count);
+
+        await using (await admin.Browser.WithSettingAsync("Ai:TagsPerDay", 0))
+        {
+            (await RunAsync()).Status.ShouldBe("off");
+        }
+
+        (await RelatedAsync(First)).ShouldBe(Second + "|true");
+        (await RelatedAsync(Second)).ShouldBe("|false");
+        Server.TextSource.PackagesAsked.Skip(pages).ShouldBe([First, Second], ignoreOrder: true);
+
+        Server.TextSource.Packages[Second] = [];
+        await RunAsync();
+        Server.TextSource.PackagesAsked.Count.ShouldBe(pages + 2, "the one that failed waits a day, the other is read");
+        await Database.ExecuteAsync("UPDATE appeals.bill_record SET related_tried_at = now() - interval '25 hours' WHERE bill_number = @b", ("b", Second));
+        await RunAsync();
+        (await RelatedAsync(Second)).ShouldBe("|true", "a page that lists no other bill is read too");
+        Server.TextSource.PackagesAsked.Count.ShouldBe(pages + 3);
+        Server.Assistant.Tagged.Count.ShouldBe(requests);
+    }
+
+    /// <summary>Design 8.13.5: those under "Kelias Seime" are not named again.</summary>
+    [Fact]
+    public async Task Bills_considered_together_are_not_among_the_similar_ones()
+    {
+        using var staff = await StaffMembers.SharedAsync(Server, Database, "moderator");
+        await DescribeAsync(staff.Browser, First, Second, Third);
+        (Server.Assistant.Tags[First], Server.Assistant.Tags[Second], Server.Assistant.Tags[Third]) = ("šeima", "šeima", "šeima");
+        (await RunAsync()).Tagged.ShouldBe(3);
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.agenda_item (id, sitting_id, bill_id, number, title, stage, position, listed)
+            SELECT i.id, (SELECT a.sitting_id FROM parliament.vote v JOIN parliament.agenda_item a ON a.id = v.agenda_item_id WHERE v.id = 99100101),
+                   (SELECT id FROM parliament.bill WHERE number = i.bill), i.number, 'Kartu svarstoma', 'Svarstymas', NULL, true
+            FROM (VALUES (99403201, '1 -  8. 1.', @a), (99403202, '1 -  8. 2.', @b)) AS i(id, number, bill)
+            """,
+            ("a", First), ("b", Second));
+
+        using var visitor = Server.NewBrowser();
+        (await visitor.GetJsonAsync<List<SimilarBillResponse>>(AppealRoutes.SimilarOf(First))).ShouldHaveSingleItem().Number.ShouldBe(Third);
+        (await visitor.GetJsonAsync<List<SimilarBillResponse>>(AppealRoutes.SimilarOf(Third))).Select(b => b.Number).ShouldBe([First, Second], ignoreOrder: true);
+        var page = await PageAsync(visitor, "/seimas/" + First);
+        page.ShouldContain($"id=\"similar-{Third}\"");
+        page.ShouldNotContain($"id=\"similar-{Second}\"");
     }
 
     [Fact]
