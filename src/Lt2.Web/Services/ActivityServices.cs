@@ -17,6 +17,9 @@ public sealed record BillEntry<T>(string Number, string Title, bool BroadInteres
 
     /// <summary>What the bill is about (design 8.13.5), as its page shows it.</summary>
     public IReadOnlyList<string> Tags { get; init; } = [];
+
+    /// <summary>Those of its tags the reader follows, when its news came by them (design 8.11.9).</summary>
+    public IReadOnlyList<string> ByTags { get; init; } = [];
 }
 
 /// <summary>One piece of news as "Naujienos" shows it (design 8.35.1).</summary>
@@ -101,7 +104,7 @@ internal sealed class ActivityReads(
                     e.Text,
                     e.Text?.Author?.SeimasPersonId is { } mp ? speakers.GetValueOrDefault(mp) : null))
                 .ToList(),
-                Side(b.BillNumber)) with { Initiated = page.Initiated.Contains(b.BillNumber) })
+                Side(b.BillNumber)) with { Initiated = page.Initiated.Contains(b.BillNumber), ByTags = page.ByTags.GetValueOrDefault(b.BillNumber) ?? [] })
             .Where(b => b.Items.Count > 0)
             .ToList();
         return new NewsView(Entries(page.Bills, "news"), page.More, page.FollowsAnything, await ModeratorAsync(), page.OfMp)

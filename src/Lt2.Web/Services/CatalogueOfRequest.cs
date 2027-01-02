@@ -48,6 +48,9 @@ internal sealed class CatalogueOfRequest(IBillCatalogue catalogue, IHttpContextA
 
     public Task<IReadOnlyList<BillFacts>> ActiveAsync(CancellationToken cancellationToken) => catalogue.ActiveAsync(cancellationToken);
 
+    public Task<IReadOnlyDictionary<string, DateOnly>> RegisteredSinceAsync(DateOnly since, CancellationToken cancellationToken) =>
+        catalogue.RegisteredSinceAsync(since, cancellationToken);
+
     public Task<IReadOnlyList<StageVoteFacts>> StageResultsAsync(IReadOnlyCollection<string> numbers, DateTimeOffset since, CancellationToken cancellationToken) =>
         catalogue.StageResultsAsync(numbers, since, cancellationToken);
 

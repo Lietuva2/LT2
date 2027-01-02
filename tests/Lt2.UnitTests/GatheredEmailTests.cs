@@ -33,6 +33,7 @@ public sealed class GatheredEmailTests
             new NoticePart<CommentNoticeEmail>(MessageKinds.CommentNoticeEmail, 60, follow.Comments, follow.CommentsPart),
             new NoticePart<ProposalNewsEmail>(MessageKinds.ProposalNewsEmail, 70, follow.Proposal, follow.ProposalsPart),
             new NoticePart<FollowProposalsEmail>(MessageKinds.FollowProposalsEmail, 28, follow.NewProposals, follow.NewProposalsPart),
+            new NoticePart<FollowTagBillEmail>(MessageKinds.FollowTagBillEmail, 29, follow.TagBill, follow.TagBillsPart),
             new NoticePart<FollowMemberEmail>(MessageKinds.FollowMemberEmail, 50, follow.Member, follow.MemberPart),
         ];
         return new GatheredTemplates(L, site, parts);
@@ -91,6 +92,22 @@ public sealed class GatheredEmailTests
         text.ShouldContain("Perkelta Seimo darbotvarkėje:\n– XVP-0413 · Akcizų įstatymo pataisa. Planuojama 2026-12-03, etapas: svarstymas (anksčiau planuota 2026-12-01).\n  Projektas: https://lietuva2.test/seimas/XVP-0413");
         text.IndexOf("Perkelta", StringComparison.Ordinal).ShouldBeGreaterThan(text.IndexOf("Įtraukta", StringComparison.Ordinal));
         text.ShouldContain("darbotvarkė dar gali keistis");
+    }
+
+    /// <summary>Design 8.11.9: a line that came by a tag names it; one about a followed bill stays as it is.</summary>
+    [Fact]
+    public void Bills_told_by_a_tag_stand_with_the_followed_ones_and_name_the_tag()
+    {
+        var email = new GatheredNoticesEmail(To, "weekly",
+        [
+            Item(MessageKinds.FollowTagBillEmail, new FollowTagBillEmail(To, "XVP-0533", "Vaiko teisių įstatymo pataisa", new DateOnly(2026, 11, 12), ["šeima"], "/seimas/XVP-0533", "/paskyra/pranesimai#email-frequency")),
+            Item(MessageKinds.FollowPlannedEmail, new FollowPlannedEmail(To, Bill, Title, "adoption", new DateOnly(2026, 12, 1), "/seimas/XVP-0412", "/paskyra/pranesimai#email-frequency")),
+            Item(MessageKinds.FollowPlannedEmail, new FollowPlannedEmail(To, "XVP-0533", "Vaiko teisių įstatymo pataisa", "consideration", new DateOnly(2026, 12, 3), "/seimas/XVP-0533", "/paskyra/pranesimai#email-frequency", Tags: ["šeima"])),
+        ], "/paskyra/pranesimai#email-frequency");
+        var text = Templates().Render(email).TextBody;
+        text.ShouldContain("– XVP-0412 · " + Title + ". Planuojama 2026-12-01, etapas: priėmimas.\n  Projektas: ");
+        text.ShouldContain("– XVP-0533 · Vaiko teisių įstatymo pataisa. Planuojama 2026-12-03, etapas: svarstymas.\n  Jūsų sekamos žymos: #šeima\n  Projektas: ");
+        text.ShouldContain("Užregistruoti projektai:\n– XVP-0533 · Vaiko teisių įstatymo pataisa. Užregistruotas 2026-11-12.\n  Jūsų sekamos žymos: #šeima\n  Projektas: https://lietuva2.test/seimas/XVP-0533");
     }
 
     [Fact]

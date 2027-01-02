@@ -1171,6 +1171,12 @@ The line of what the approval changed, on the agenda page and the front page (de
   The likeness is the pure `SimilarBillRules`; `Application/SimilarBills` (port `ISimilarBills`) keeps the tagged bills a minute (a test removes `SimilarBills.CacheKey`) with the committees from Parliament's
   `IBillCommittees`. The bill's page: `AppealsReads.SimilarAsync` (without the bills of `IParliamentQueries.TogetherAsync`), `GET /bills/{number}/similar`, `#similar-bills`. The feed: `NewsPage.Similar`, `#similar-feed`; "Man neaktualu" is the island `Activity/NotForMe` and `Follows/HiddenSuggestions.cs`, under the same person's lock as `NewsSeenStore`.
   Tests: `TagRuleTests`, `SimilarBillRuleTests`, `NotForMeTests` (unit), `BillTagTests`, `DescriptionSummaryTests` (integration).
+- **Following a tag (design 8.11.9, owner 2027-01-02).** `follow` kind `tag`, key `SearchText.Fold` of the tag; `GET /me/tags`, `PUT|DELETE /tags/{tag}/follow` (`tag.unknown`). Appeals gives the tags through `ITagDirectory`
+  (`Application/TagDirectory`, over the tagged bills kept a minute: a test removes `TaggedBills.CacheKey`); `ITagModeration.RenameAsync` moves the follows in its transaction through `ITagFollows` (Notifications, `Follows/TagFollows`, under
+  the tag's lock `LockKey`, which a new follow takes too). Emails: `SeimasNoticeKind` (`Follows/TagNotices.cs`) is the base of the planned, committee, voted and closed kinds and gives each bill's followers, themselves or by a tag
+  (`BillFollower.Tags`), with the switch of each (`tag_seimas`); `TagBillNotices` is the kind `registered` (`tag_new`, `email.follow-tag-bill`). The payloads carry `Tags`, and the texts of who is told by a tag have the keys that end in `.Tag`.
+  The feed: `NewsFeed` reads `BillEvents.OfTaggedAsync`, `NewsPage.ByTags`, `#by-tags-{number}`, with `NotForMe`. "Ką seku": the component `Appeals/TagFollows.razor` inside `FollowList` (`#followed-tags`, `#tag-search`, `#tags-suggested`).
+  Tests: `TagRuleTests`, `TagFollowsTests`, `FollowTemplateTests`, `GatheredEmailTests`, `PushTests` (unit), `TagFollowTests`, `PhoneNoticeTests.A_tags_bills_…`, `MemberStopLinkTests` (integration).
 - **"Prašau aprašymo" (design 8.13.2, owner 2026-11-27).** The island `Appeals/DescriptionAsk.razor` under
   `#no-description` on `BillPage` (`#description-ask`: the toggle `#description-ask-toggle` with `aria-pressed`, or for a
   visitor the sign-in link `#description-ask-sign-in`; `#description-asks` "Aprašymo paprašė: n"; the hint
@@ -1485,7 +1491,7 @@ The line of what the approval changed, on the agenda page and the front page (de
   `IMemberNoticeKind` (record, then take per pass and mark its events) and its email with its part (`AddNotice`). The kinds: planned,
   voted, statements, MPs' answers, followed members (`MemberNotices`, switch `members`) and comments under one's arguments
   (`CommentNotices`, switch `comments`), what became of supported proposals (`ProposalNotices`, switch `proposals`), new proposals
-  (`NewProposalNotices`, switch `new_proposals`); codes, account and moderation
+  (`NewProposalNotices`, switch `new_proposals`), registered bills with a followed tag (`TagBillNotices`, switch `tag_new`, off at first); codes, account and moderation
   notices, feedback and MP mail never go through it.
 - **Phone notifications (design 8.34; owner 2026-12-27: a site for the home screen, not an app).** `Lt2.Notifications/Push`:
   `PushRules` (pure: hosts, hours, freshness, retries), `WebPush` (RFC 8291 encryption, RFC 8292 signature; no package),

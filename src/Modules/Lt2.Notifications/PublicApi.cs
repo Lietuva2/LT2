@@ -493,6 +493,10 @@ public sealed record MyFollows(
     IReadOnlyList<Lt2.SharedKernel.OrganisationFacts> Organisations,
     IReadOnlyList<FollowedMember>? Members = null);
 
+/// <summary>The person's tags (design 8.11.9): those they follow, in the order they followed them, those suggested to them, and every tag there is, by name.</summary>
+public sealed record MyTags(
+    IReadOnlyList<Lt2.SharedKernel.TagFacts> Followed, IReadOnlyList<Lt2.SharedKernel.TagFacts> Suggested, IReadOnlyList<Lt2.SharedKernel.TagFacts> All);
+
 /// <summary>A member with a public profile the person follows (design 8.25.5): the public id and the display name.</summary>
 public sealed record FollowedMember(string ProfileId, string DisplayName)
 {
@@ -503,12 +507,15 @@ public sealed record FollowedMember(string ProfileId, string DisplayName)
 /// <summary>
 /// Which follow emails are on: planned and voted bills (design 8.11.2), organisations' statements (design 8.14.14), MPs' responses
 /// on followed bills (design 8.20.1), followed members' arguments (design 8.25.5), comments under the person's own arguments
-/// (design 8.23.9), what became of the proposals the person supports (design 8.33.8), new proposals to followed bills (design 8.33.9).
+/// (design 8.23.9), what became of the proposals the person supports (design 8.33.8), new proposals to followed bills (design 8.33.9); and, off until turned on,
+/// the bills registered with a followed tag and what the Seimas does with the bills that have one (design 8.11.9).
 /// </summary>
-public sealed record NoticeSettings(bool Planned, bool Voted, bool Statements = true, bool Responses = true, bool Members = true, bool Comments = true, bool Proposals = true, bool NewProposals = true, PhoneKinds? Phone = null);
+public sealed record NoticeSettings(bool Planned, bool Voted, bool Statements = true, bool Responses = true, bool Members = true, bool Comments = true, bool Proposals = true, bool NewProposals = true, PhoneKinds? Phone = null,
+    bool TagNew = false, bool TagSeimas = false);
 
 /// <summary>Which of the same kinds the person's phones show (design 8.34.1), apart from the emails' switches.</summary>
-public sealed record PhoneKinds(bool Planned, bool Voted, bool NewProposals, bool Responses, bool Statements, bool Members, bool Comments, bool Proposals);
+public sealed record PhoneKinds(bool Planned, bool Voted, bool NewProposals, bool Responses, bool Statements, bool Members, bool Comments, bool Proposals,
+    bool TagNew = false, bool TagSeimas = false);
 
 /// <summary>
 /// A change of the choices (design 8.34.1): only what is named changes, null stays as it is now. So a page opened earlier never
@@ -516,11 +523,12 @@ public sealed record PhoneKinds(bool Planned, bool Voted, bool NewProposals, boo
 /// </summary>
 public sealed record NoticeChange(
     bool? Planned = null, bool? Voted = null, bool? Statements = null, bool? Responses = null, bool? Members = null, bool? Comments = null, bool? Proposals = null, bool? NewProposals = null,
-    PhoneChange? Phone = null);
+    PhoneChange? Phone = null, bool? TagNew = null, bool? TagSeimas = null);
 
 /// <summary>The same for what the phones show.</summary>
 public sealed record PhoneChange(
-    bool? Planned = null, bool? Voted = null, bool? NewProposals = null, bool? Responses = null, bool? Statements = null, bool? Members = null, bool? Comments = null, bool? Proposals = null);
+    bool? Planned = null, bool? Voted = null, bool? NewProposals = null, bool? Responses = null, bool? Statements = null, bool? Members = null, bool? Comments = null, bool? Proposals = null,
+    bool? TagNew = null, bool? TagSeimas = null);
 
 /// <summary>What one run of the follow job did: events recorded, events sent, emails written to the outbox.</summary>
 public sealed record FollowRunOutcome(int Recorded, int Sent, int Emails);
@@ -535,8 +543,8 @@ public interface IFollows
 
     /// <summary>
     /// Whether the person follows one thing (the follow button, design 8.11.2): <paramref name="kind"/> is a
-    /// <see cref="FollowKinds"/> value, <paramref name="key"/> the bill's number, the MP's or the organisation's profile slug or
-    /// the member's public profile id, as the follow operations take them; an unknown thing is not followed, an unknown kind is
+    /// <see cref="FollowKinds"/> value, <paramref name="key"/> the bill's number, the MP's or the organisation's profile slug,
+    /// the member's public profile id or the tag, as the follow operations take them; an unknown thing is not followed, an unknown kind is
     /// <c>not-found</c>. Their own only.
     /// </summary>
     Task<Lt2.SharedKernel.Result<bool>> IsFollowingAsync(Guid userId, string kind, string key, CancellationToken cancellationToken);
@@ -588,6 +596,14 @@ public interface IFollows
     Task<Lt2.SharedKernel.Result<Lt2.SharedKernel.Unit>> FollowMemberAsync(Guid userId, string profileId, CancellationToken cancellationToken);
 
     Task<Lt2.SharedKernel.Result<Lt2.SharedKernel.Unit>> UnfollowMemberAsync(Guid userId, string profileId, CancellationToken cancellationToken);
+
+    /// <summary>The tags the person follows, and what they can choose from (design 8.11.9). The suggestions are worked out when asked, and not kept.</summary>
+    Task<MyTags> TagsAsync(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>Follows a tag of the bills, typed with or without "#" (design 8.11.9): <c>tag.unknown</c> when no bill shown has it, <c>member.required</c>.</summary>
+    Task<Lt2.SharedKernel.Result<Lt2.SharedKernel.Unit>> FollowTagAsync(Guid userId, string tag, CancellationToken cancellationToken);
+
+    Task<Lt2.SharedKernel.Result<Lt2.SharedKernel.Unit>> UnfollowTagAsync(Guid userId, string tag, CancellationToken cancellationToken);
 
     Task<NoticeSettings> NoticesAsync(Guid userId, CancellationToken cancellationToken);
 

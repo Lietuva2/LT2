@@ -92,6 +92,9 @@ public sealed record NewsPage(IReadOnlyList<BillFeedEntry<NewsItem>> Bills, bool
     /// <summary>The bills that MP initiated, of any time.</summary>
     public IReadOnlySet<string> Initiated { get; init; } = new HashSet<string>();
 
+    /// <summary>The bills of <see cref="Bills"/> whose news came by a tag the person follows (design 8.11.9), each with those of its tags.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> ByTags { get; init; } = new Dictionary<string, IReadOnlyList<string>>();
+
     /// <summary>The person has seen something in the period, so what they have not is marked "Neskaityta" and can be asked for alone.</summary>
     public bool Marks { get; init; }
 

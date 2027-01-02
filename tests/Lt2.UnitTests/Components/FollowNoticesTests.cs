@@ -46,10 +46,10 @@ public sealed class FollowNoticesTests : BunitContext
         var list = List(new PhoneNoticeKinds(Voted: false));
         list.FindAll("#follow-notices thead th").Select(h => h.TextContent).ShouldBe(["Naujiena", "Laiškai", "Telefonas"]);
         list.FindAll("#follow-notices input[id^=notice-]").Select(i => i.Id).ShouldBe(
-            ["notice-planned", "notice-voted", "notice-new-proposals", "notice-responses", "notice-statements", "notice-members", "notice-comments", "notice-proposals"]);
+            ["notice-planned", "notice-voted", "notice-new-proposals", "notice-responses", "notice-statements", "notice-members", "notice-tag-new", "notice-tag-seimas", "notice-comments", "notice-proposals"]);
         list.FindAll("#follow-notices input[id^=phone-notice-]").Select(i => (i.Id, i.HasAttribute("checked"))).ShouldBe(
             [("phone-notice-planned", true), ("phone-notice-voted", false), ("phone-notice-new-proposals", true), ("phone-notice-responses", true),
-             ("phone-notice-statements", true), ("phone-notice-members", true), ("phone-notice-comments", true), ("phone-notice-proposals", true)]);
+             ("phone-notice-statements", true), ("phone-notice-members", true), ("phone-notice-tag-new", false), ("phone-notice-tag-seimas", false), ("phone-notice-comments", true), ("phone-notice-proposals", true)]);
         list.Find("#phone-notice-voted").GetAttribute("aria-label").ShouldBe("Telefonas: Kai Seimas balsuoja dėl sekamo projekto");
         list.FindAll("#notice-phones").ShouldHaveSingleItem("which devices show them");
     }
@@ -92,7 +92,7 @@ public sealed class FollowNoticesTests : BunitContext
         list.FindAll("[id^=phone-notice-], #notice-phones").ShouldBeEmpty();
 
         list.Render(p => p.Add(l => l.PhonesOn, true));
-        list.FindAll("[id^=phone-notice-]").Count.ShouldBe(8);
+        list.FindAll("[id^=phone-notice-]").Count.ShouldBe(10);
         list.Find("#phone-notice-voted").HasAttribute("checked").ShouldBeFalse("what was chosen before is kept");
 
         list.Render(p => p.Add(l => l.PhonesOn, false));

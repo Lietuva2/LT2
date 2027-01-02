@@ -1070,6 +1070,9 @@ fieldset.stack--tight > legend { margin-block-end: var(--sp-3); }
 .suggest { max-block-size: 18rem; overflow-y: auto; background: var(--sheet); border: 1px solid var(--rule); }
 /* After "@" in the text: js/lt2-mention.js puts it right under the box, over the hints. */
 .suggest--text { position: absolute; z-index: 2; max-block-size: 14rem; box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 0.2); }
+/* "Žymos" on "Ką seku" (design 8.11.9): the field is as wide as a tag needs, and the suggested tags go on in a line. */
+.tag-pick { max-inline-size: 28rem; }
+.tag-suggestions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-3) var(--sp-2); }
 .suggest__group { padding: var(--sp-2) var(--sp-3) 0; }
 .suggest__item { display: grid; align-content: center; min-block-size: 2.75rem; padding: var(--sp-2) var(--sp-3); font-size: var(--fs-1); line-height: 1.35; cursor: pointer; }
 .suggest__item:hover { background: var(--slate-tint); }
@@ -2134,6 +2137,7 @@ main > .account-views + .stack { margin-block-start: calc(0px - var(--sp-7)); }
 .not-for-me > .linkish { color: inherit; }
 .why:has(.not-for-me--hidden) > :first-child,
 .feed__item:has(.not-for-me--hidden) :is(.follow-here, .hashtags--line, .hashtags--open, .tl-item__side),
+.tl-item__main:has(.not-for-me--hidden) ~ .feed__events,
 .feed__item:has(.follow-here > [aria-pressed="true"]) .not-for-me { display: none; }
 .sheet:has(> .only-new > .tick) { padding-block-start: 0; }
 .only-new:has(> .tick) { padding-block: var(--sp-3); margin-block-end: calc(0px - var(--sp-3)); }

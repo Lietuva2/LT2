@@ -10,5 +10,5 @@
     /// <summary>As words, not chips: in a list, where the chips say the bill's number and stage.</summary>
     [Parameter] public bool Quiet { get; set; }
 
-    public static string Href(string tag) => "/projektai?aktualus=visi&q=" + Uri.EscapeDataString("#" + tag);
+    public static string Href(string tag) => Lt2.Api.Contracts.Follows.TagResponse.PageOf(tag);
 }

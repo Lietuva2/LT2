@@ -57,6 +57,7 @@ internal static class EmailStreams
         [MessageKinds.GatheredNoticesEmail] = Notices,
         [MessageKinds.CommentNoticeEmail] = Notices,
         [MessageKinds.FollowProposalsEmail] = Notices,
+        [MessageKinds.FollowTagBillEmail] = Notices,
         [MessageKinds.ProposalNewsEmail] = Notices,
         [MessageKinds.OrganisationNoticeEmail] = Notices,
         [MessageKinds.MpOfficeInvitationEmail] = Notices,

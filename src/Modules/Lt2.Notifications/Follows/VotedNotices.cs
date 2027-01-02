@@ -10,8 +10,8 @@ namespace Lt2.Notifications.Follows;
 /// The Seimas held a stage vote on a followed bill (design 8.11.2, kind <c>voted</c>, key: the vote): the result, the official
 /// note and how each MP the person follows voted. Told to those who followed before the vote was held and before it was seen.
 /// </summary>
-internal sealed class VotedNotices(IDbContextFactory<NotificationsDb> contexts, IBillCatalogue bills, IReadableTitles titles, IMpDirectory mps)
-    : FollowNoticeKind(bills, titles)
+internal sealed class VotedNotices(IDbContextFactory<NotificationsDb> contexts, IBillCatalogue bills, IReadableTitles titles, ITagDirectory tags, IMpDirectory mps)
+    : SeimasNoticeKind(bills, titles, tags)
 {
     private static readonly StringComparer LithuanianOrder = StringComparer.Create(CultureInfo.GetCultureInfo("lt-LT"), false);
 
@@ -23,7 +23,7 @@ internal sealed class VotedNotices(IDbContextFactory<NotificationsDb> contexts, 
     {
         ArgumentNullException.ThrowIfNull(run);
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var numbers = await FollowEvents.FollowedAsync(run, db, FollowKinds.Bill, cancellationToken);
+        var numbers = await FollowedBillsAsync(run, db, cancellationToken);
         if (numbers.Count == 0)
         {
             return 0;
@@ -41,14 +41,14 @@ internal sealed class VotedNotices(IDbContextFactory<NotificationsDb> contexts, 
     protected override async Task<IReadOnlyList<DueNotice>> TakeAsync(NoticePass pass, List<BillEvent> events, CancellationToken cancellationToken)
     {
         var numbers = events.Select(e => e.BillNumber).Distinct().ToList();
-        var followers = await FollowEvents.FollowersAsync(pass, FollowKinds.Bill, numbers, cancellationToken);
+        var followers = await FollowersAsync(pass, numbers, cancellationToken);
 
         // One vote can be on several bills (a joint vote): it is found by the bill and the vote together.
         var votes = (await StageVotesAsync(pass, numbers, cancellationToken))
             .SelectMany(b => b.Value.Select(v => (Bill: b.Key, Vote: v)))
             .ToDictionary(v => (v.Bill, FollowRules.VotedKey(v.Vote.VoteId)), v => v.Vote);
         var facts = await BillsAsync(pass, numbers, cancellationToken);
-        var told = new List<(BillEvent Event, StageVoteFacts Vote, List<Guid> People)>();
+        var told = new List<(BillEvent Event, StageVoteFacts Vote, List<BillFollower> People)>();
         foreach (var e in events)
         {
             if (votes.GetValueOrDefault((e.BillNumber, e.Key)) is not { } vote)
@@ -59,14 +59,12 @@ internal sealed class VotedNotices(IDbContextFactory<NotificationsDb> contexts, 
             }
 
             told.Add((e, vote, followers[e.BillNumber]
-                .Where(f => FollowRules.IsRecipient(f.CreatedAt, e.FirstSeen, vote.HeldAt) && pass.Tells(f.UserId, e, Switch))
-                .Select(f => f.UserId)
-                .Distinct()
+                .Where(f => FollowRules.IsRecipient(f.Since, e.FirstSeen, vote.HeldAt) && Tells(pass, f, e))
                 .ToList()));
         }
 
         // The MPs each told person follows and their names: read once for the whole pass, not per vote.
-        var people = told.SelectMany(t => t.People).Distinct().ToList();
+        var people = told.SelectMany(t => t.People).Select(p => p.UserId).Distinct().ToList();
         var followedMps = people.Count == 0
             ? Enumerable.Empty<(Guid UserId, long Mp)>().ToLookup(x => x.UserId, x => x.Mp)
             : (await pass.Db.Follows.AsNoTracking().Where(f => people.Contains(f.UserId) && f.Kind == FollowKinds.Mp).Select(f => new { f.UserId, f.Key }).ToListAsync(cancellationToken))
@@ -80,20 +78,20 @@ internal sealed class VotedNotices(IDbContextFactory<NotificationsDb> contexts, 
             var bill = Bill(facts, e.BillNumber);
 
             // One read per vote, of only the ballots of MPs someone told follows.
-            var wanted = toldPeople.SelectMany(p => followedMps[p]).Distinct().Where(mpFacts.ContainsKey).ToList();
+            var wanted = toldPeople.SelectMany(p => followedMps[p.UserId]).Distinct().Where(mpFacts.ContainsKey).ToList();
             var ballots = vote.HasResult && wanted.Count > 0 ? await Bills.ChoicesAsync(vote.VoteId, wanted, cancellationToken) : new Dictionary<long, string>();
             var day = VilniusTime.DateOf(vote.HeldAt);
             var votePath = VoteLinks.Page(vote.VoteId);
-            foreach (var userId in toldPeople)
+            foreach (var f in toldPeople)
             {
-                var theirs = followedMps[userId]
+                var theirs = followedMps[f.UserId]
                     .Where(mpFacts.ContainsKey)
                     .Select(id => new FollowedMpChoice(mpFacts[id].FirstName + " " + mpFacts[id].LastName, vote.HasResult ? ballots.GetValueOrDefault(id, BallotChoices.DidNotVote) : null))
                     .OrderBy(c => c.Name, LithuanianOrder)
                     .ToList();
-                due.Add(new DueNotice(userId, e.FirstSeen, to => OutboxMessage.Create(MessageKinds.FollowVotedEmail, new FollowVotedEmail(
+                due.Add(new DueNotice(f.UserId, e.FirstSeen, to => OutboxMessage.Create(MessageKinds.FollowVotedEmail, new FollowVotedEmail(
                     to.To, bill.Number, bill.Title, vote.Stage, day, vote.IsConsensus, vote.For, vote.Against, vote.Abstain,
-                    vote.OfficialNote, votePath, theirs, NoticeDelivery.AccountPath, to.StopToken))));
+                    vote.OfficialNote, votePath, theirs, NoticeDelivery.AccountPath, to.StopToken, f.Tags))));
             }
 
             FollowEvents.Taken(e, pass);

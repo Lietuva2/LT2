@@ -12,7 +12,7 @@ using Npgsql;
 namespace Lt2.Notifications.Follows;
 
 /// <summary>
-/// Following bills and MPs (design 8.11.2) and organisations (design 8.14.14, stage B), and the follow emails. Reads the Seimas
+/// Following bills and MPs (design 8.11.2) and organisations (design 8.14.14, stage B) and tags (design 8.11.9), and the follow emails. Reads the Seimas
 /// through <see cref="IBillCatalogue"/>, <see cref="IPlannedAgenda"/> and <see cref="IMpDirectory"/>, organisations through
 /// <see cref="IOrganisationDirectory"/>, MPs' responses through <see cref="IMpResponseFeed"/> (design 8.20.1), people through
 /// <see cref="IParticipants"/> and <see cref="IMpLinks"/>; never a side.
@@ -26,6 +26,7 @@ internal sealed class FollowService(
     IMpDirectory mps,
     IOrganisationDirectory organisations,
     IPublicProfiles profiles,
+    ITagDirectory tags,
     NoticeDelivery delivery,
     IAuditLog audit,
     TimeProvider clock,
@@ -78,6 +79,9 @@ internal sealed class FollowService(
                 break;
             case FollowKinds.Member:
                 stored = key;
+                break;
+            case FollowKinds.Tag:
+                stored = TagKey(key);
                 break;
             default:
                 return Error.NotFound("not-found");
@@ -160,7 +164,8 @@ internal sealed class FollowService(
         var row = await db.NoticeSettings.AsNoTracking().FirstOrDefaultAsync(n => n.UserId == userId, cancellationToken);
         return new NoticeSettings(row?.Planned ?? true, row?.Voted ?? true, row?.Statements ?? true, row?.Responses ?? true, row?.Members ?? true, row?.Comments ?? true, row?.Proposals ?? true, row?.NewProposals ?? true,
             new PhoneKinds(row?.PhonePlanned ?? true, row?.PhoneVoted ?? true, row?.PhoneNewProposals ?? true, row?.PhoneResponses ?? true,
-                row?.PhoneStatements ?? true, row?.PhoneMembers ?? true, row?.PhoneComments ?? true, row?.PhoneProposals ?? true));
+                row?.PhoneStatements ?? true, row?.PhoneMembers ?? true, row?.PhoneComments ?? true, row?.PhoneProposals ?? true, row?.PhoneTagNew ?? false, row?.PhoneTagSeimas ?? false),
+            row?.TagNew ?? false, row?.TagSeimas ?? false);
     }
 
     public async Task<Result<Unit>> ChangeNoticesAsync(Guid userId, NoticeChange change, CancellationToken cancellationToken)
@@ -188,6 +193,8 @@ internal sealed class FollowService(
         row.Comments = change.Comments ?? row.Comments;
         row.Proposals = change.Proposals ?? row.Proposals;
         row.NewProposals = change.NewProposals ?? row.NewProposals;
+        row.TagNew = change.TagNew ?? row.TagNew;
+        row.TagSeimas = change.TagSeimas ?? row.TagSeimas;
         if (change.Phone is { } phone)
         {
             row.PhonePlanned = phone.Planned ?? row.PhonePlanned;
@@ -198,6 +205,8 @@ internal sealed class FollowService(
             row.PhoneMembers = phone.Members ?? row.PhoneMembers;
             row.PhoneComments = phone.Comments ?? row.PhoneComments;
             row.PhoneProposals = phone.Proposals ?? row.PhoneProposals;
+            row.PhoneTagNew = phone.TagNew ?? row.PhoneTagNew;
+            row.PhoneTagSeimas = phone.TagSeimas ?? row.PhoneTagSeimas;
         }
 
         row.ChangedAt = clock.GetUtcNow();
@@ -238,6 +247,37 @@ internal sealed class FollowService(
 
     public async Task<Result<Unit>> UnfollowMemberAsync(Guid userId, string profileId, CancellationToken cancellationToken) =>
         await RemoveAsync(userId, FollowKinds.Member, profileId, cancellationToken);
+
+    public async Task<MyTags> TagsAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        var follows = (await db.Follows.AsNoTracking().Where(f => f.UserId == userId && (f.Kind == FollowKinds.Tag || f.Kind == FollowKinds.Bill))
+            .OrderBy(f => f.CreatedAt).Select(f => new { f.Kind, f.Key }).ToListAsync(cancellationToken)).ToLookup(f => f.Kind, f => f.Key);
+        var all = await tags.AllAsync(cancellationToken);
+        var known = all.ToDictionary(t => t.Key, StringComparer.Ordinal);
+        var followed = follows[FollowKinds.Tag].ToList();
+        return new MyTags(
+            // A tag the last bill lost since is still followed: a bill may have it again.
+            followed.Select(k => known.GetValueOrDefault(k) ?? new TagFacts(k, k, 0)).ToList(),
+            await tags.SuggestedAsync(userId, follows[FollowKinds.Bill].ToList(), followed, SuggestedTags, cancellationToken),
+            all);
+    }
+
+    public async Task<Result<Unit>> FollowTagAsync(Guid userId, string tag, CancellationToken cancellationToken)
+    {
+        if (await tags.FindAsync(tag, cancellationToken) is not { } found)
+        {
+            return Error.NotFound("tag.unknown");
+        }
+
+        // Asked again under the tag's lock, which a moderator's rename takes too (TagFollows): a follow is moved with the tag, or refused.
+        var added = await AddAsync(userId, FollowKinds.Tag, found.Key, cancellationToken, TagFollows.LockKey(found.Key), async () =>
+            await tags.FindAsync(found.Key, cancellationToken) is not null);
+        return added is { IsSuccess: false, Error.Code: "tag.not-found" } ? Error.NotFound("tag.unknown") : added;
+    }
+
+    public async Task<Result<Unit>> UnfollowTagAsync(Guid userId, string tag, CancellationToken cancellationToken) =>
+        await RemoveAsync(userId, FollowKinds.Tag, TagKey(tag), cancellationToken);
 
     public async Task<string> FrequencyAsync(Guid userId, CancellationToken cancellationToken)
     {
@@ -313,7 +353,7 @@ internal sealed class FollowService(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await LockNoticeSettingsAsync(db, id, cancellationToken);
         var row = await db.NoticeSettings.FirstOrDefaultAsync(n => n.UserId == id, cancellationToken);
-        if (row is { Planned: false, Voted: false, Statements: false, Responses: false, Members: false, Comments: false, Proposals: false, NewProposals: false })
+        if (row is { Planned: false, Voted: false, Statements: false, Responses: false, Members: false, Comments: false, Proposals: false, NewProposals: false, TagNew: false, TagSeimas: false })
         {
             return;
         }
@@ -324,7 +364,7 @@ internal sealed class FollowService(
             db.NoticeSettings.Add(row);
         }
 
-        row.Planned = row.Voted = row.Statements = row.Responses = row.Members = row.Comments = row.Proposals = row.NewProposals = false;
+        row.Planned = row.Voted = row.Statements = row.Responses = row.Members = row.Comments = row.Proposals = row.NewProposals = row.TagNew = row.TagSeimas = false;
         row.ChangedAt = clock.GetUtcNow();
         await db.SaveChangesAsync(cancellationToken);
 
@@ -360,6 +400,11 @@ internal sealed class FollowService(
         var seen = await db.NewsSeen.Where(s => s.SeenAt < seenUntil).ExecuteDeleteAsync(cancellationToken);
         return events + passes + seen;
     }
+
+    /// <summary>How many tags are suggested at once (design 8.11.9).</summary>
+    private const int SuggestedTags = 8;
+
+    private static string TagKey(string tag) => SearchText.Fold(tag.Trim().TrimStart('#'));
 
     private static List<long> MpIds(IEnumerable<Follow> follows) =>
         follows.Where(f => f.Kind == FollowKinds.Mp).Select(f => long.Parse(f.Key, CultureInfo.InvariantCulture)).ToList();
@@ -435,7 +480,7 @@ internal sealed class FollowAccountData(IDbContextFactory<NotificationsDb> conte
             .Select(f => new { kind = f.Kind, key = f.Key, followedAt = f.CreatedAt, lastSeenAt = f.Kind == FollowKinds.Bill ? f.LastSeenAt : (DateTimeOffset?)null, argumentsToldAt = f.ArgumentsToldAt })
             .ToListAsync(cancellationToken);
         var notices = await db.NoticeSettings.AsNoTracking().Where(n => n.UserId == userId)
-            .Select(n => new { planned = n.Planned, voted = n.Voted, statements = n.Statements, responses = n.Responses, members = n.Members, comments = n.Comments, proposals = n.Proposals, newProposals = n.NewProposals, phone = new { planned = n.PhonePlanned, voted = n.PhoneVoted, newProposals = n.PhoneNewProposals, responses = n.PhoneResponses, statements = n.PhoneStatements, members = n.PhoneMembers, comments = n.PhoneComments, proposals = n.PhoneProposals }, frequency = n.Frequency, frequencySince = n.FrequencySince, previousFrequency = n.PreviousFrequency, previousSince = n.PreviousSince, changedAt = n.ChangedAt }).FirstOrDefaultAsync(cancellationToken);
+            .Select(n => new { planned = n.Planned, voted = n.Voted, statements = n.Statements, responses = n.Responses, members = n.Members, comments = n.Comments, proposals = n.Proposals, newProposals = n.NewProposals, tagNew = n.TagNew, tagSeimas = n.TagSeimas, phone = new { planned = n.PhonePlanned, voted = n.PhoneVoted, newProposals = n.PhoneNewProposals, responses = n.PhoneResponses, statements = n.PhoneStatements, members = n.PhoneMembers, comments = n.PhoneComments, proposals = n.PhoneProposals, tagNew = n.PhoneTagNew, tagSeimas = n.PhoneTagSeimas }, frequency = n.Frequency, frequencySince = n.FrequencySince, previousFrequency = n.PreviousFrequency, previousSince = n.PreviousSince, changedAt = n.ChangedAt }).FirstOrDefaultAsync(cancellationToken);
         // Design 8.19.3 (owner, 2026-11-17): an office member's own choice of copies of the MP's summaries.
         var officeCopies = await db.OfficeCopies.AsNoTracking().Where(c => c.UserId == userId)
             .Select(c => new { mpSeimasPersonId = c.SeimasPersonId, frequency = c.Frequency, changedAt = c.ChangedAt }).ToListAsync(cancellationToken);

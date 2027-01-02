@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
+using Lt2.Appeals.Application;
 using Lt2.SharedKernel;
 
 namespace Lt2.Appeals.Domain;
@@ -105,6 +106,27 @@ internal static partial class TagRules
         tags.Select(t => renamed.TryGetValue(Key(t), out var to) ? to : t).OfType<string>()
             .Select(t => inUse.GetValueOrDefault(Key(t), t))
             .DistinctBy(Key).Take(MaxPerBill).ToList();
+
+    /// <summary>Each tag the bills have, in its one writing, with how many of the open ones have it (design 8.11.9).</summary>
+    public static IReadOnlyList<TagFacts> Facts(TaggedBillSet bills)
+    {
+        var open = bills.Open.SelectMany(b => b.Keyed.Keys).GroupBy(k => k, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+        return Writings(bills.ByNumber.Values.SelectMany(b => b.Keyed.Values)).Select(t => new TagFacts(t.Key, t.Value, open.GetValueOrDefault(t.Key))).ToList();
+    }
+
+    /// <summary>
+    /// The tags suggested to who has to do with the <paramref name="own"/> bills (design 8.11.9): those an open bill has, the more of the person's bills have
+    /// one and the fewer bills in all, the sooner. When their bills give none, the ones most open bills have.
+    /// </summary>
+    public static IReadOnlyList<TagFacts> Suggested(IReadOnlyCollection<TaggedBill> own, TaggedBillSet bills, IReadOnlySet<string> except, int take)
+    {
+        var offered = Facts(bills).Where(t => t.Open > 0 && !except.Contains(t.Key)).ToList();
+        var theirs = own.SelectMany(b => b.Keyed.Keys).GroupBy(k => k, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Count() * bills.Weights.GetValueOrDefault(g.Key), StringComparer.Ordinal);
+        var of = offered.Where(t => theirs.ContainsKey(t.Key)).ToList();
+        return (of.Count > 0 ? of.OrderByDescending(t => theirs[t.Key]) : offered.OrderByDescending(t => t.Open))
+            .ThenByDescending(t => t.Open).ThenBy(t => t.Key, StringComparer.Ordinal).Take(take).ToList();
+    }
 
     [GeneratedRegex(@"^(\d{1,3})\s*[:.]\s*(\S.*)$", RegexOptions.CultureInvariant)]
     private static partial Regex Line();

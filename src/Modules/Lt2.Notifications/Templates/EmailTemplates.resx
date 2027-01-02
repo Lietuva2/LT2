@@ -152,6 +152,20 @@
 <data name="Follow.Closed.Ended" xml:space="preserve"><value>Pateikti pozicijos dėl šio projekto nebegalite.</value></data>
 <data name="Follow.Closed.Source" xml:space="preserve"><value>Šaltinis: {0}</value></data>
 <data name="Follow.Reason" xml:space="preserve"><value>Šį laišką gavote, nes sekate šį projektą platformoje „Lietuva 2.0“.</value></data>
+<data name="Follow.Reason.Tag" xml:space="preserve"><value>Šį laišką gavote, nes platformoje „Lietuva 2.0“ sekate žymą, kurią turi šis projektas.</value></data>
+<data name="Follow.Tags" xml:space="preserve"><value>Jūsų sekamos žymos: {0}</value></data>
+<data name="Follow.Planned.Body.Tag" xml:space="preserve"><value>projektas {0} įtrauktas į Seimo posėdžio darbotvarkės projektą.</value></data>
+<data name="Follow.Planned.Body.Moved.Tag" xml:space="preserve"><value>projektas {0} Seimo darbotvarkėje perkeltas į kitą dieną.</value></data>
+<data name="Follow.Committee.Body.Tag" xml:space="preserve"><value>projektas {0} įtrauktas į pagrindinio komiteto posėdžio darbotvarkę. Komitetas: {1}.</value></data>
+<data name="Follow.Voted.Body.Tag" xml:space="preserve"><value>{1} Seimas balsavo dėl projekto {0}.</value></data>
+<data name="Follow.Closed.Body.rejected.Tag" xml:space="preserve"><value>{1} Seimas atmetė projektą {0}.</value></data>
+<data name="Follow.Closed.Body.withdrawn.Tag" xml:space="preserve"><value>{1} projektą {0} atsiėmė jo iniciatoriai.</value></data>
+<data name="Follow.Closed.Body.adopted.Tag" xml:space="preserve"><value>{1} Seimas priėmė projektą {0}.</value></data>
+<data name="Follow.TagBill.Subject" xml:space="preserve"><value>Lietuva 2.0: užregistruotas projektas {0} ({1})</value></data>
+<data name="Follow.TagBill.Body" xml:space="preserve"><value>{1} Seime užregistruotas projektas {0}.</value></data>
+<data name="Gathered.TagBills.Title" xml:space="preserve"><value>Užregistruoti projektai:</value></data>
+<data name="Gathered.TagBills.Line" xml:space="preserve"><value>– {0}. Užregistruotas {1}.</value></data>
+<data name="Push.TagBill" xml:space="preserve"><value>Užregistruotas projektas: {0}</value></data>
 <data name="Organisation.Code.Subject" xml:space="preserve"><value>Lietuva 2.0 organizacijos patvirtinimo kodas: {0}</value></data>
 <data name="Organisation.Code.Intro" xml:space="preserve"><value>kodas, kuriuo patvirtinsite, kad organizacija „{0}“ valdo domeną {1}:</value></data>
 <data name="Organisation.Code.What" xml:space="preserve"><value>Įveskite kodą organizacijos puslapyje platformoje „Lietuva 2.0“. Patvirtinus domeną, prie organizacijos bus rodoma „Patvirtinta per el. pašto adresą @{1}“. Išsaugome tik domeną.</value></data>

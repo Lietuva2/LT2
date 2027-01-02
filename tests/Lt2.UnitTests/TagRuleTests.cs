@@ -1,4 +1,6 @@
+using Lt2.Appeals.Application;
 using Lt2.Appeals.Domain;
+using Lt2.SharedKernel;
 using Lt2.Vocabulary;
 
 namespace Lt2.UnitTests;
@@ -128,4 +130,32 @@ public sealed class TagRuleTests
     [InlineData("šeima, vaikai (+370 600 00000)", null)]
     public void Who_wrote_the_note_is_never_among_the_keywords(string section, string? words) =>
         AuthorKeywords.Of("15. Reikšminiai žodžiai, kurių reikia šiam projektui įtraukti į kompiuterinę paieškos sistemą: " + section).ShouldBe(words);
+
+    private static TaggedBillSet Bills(params (string Number, string[] Tags, bool Open)[] bills)
+    {
+        var all = bills.Select(b => new TaggedBill(b.Number, b.Tags, false, [], null, null)).ToDictionary(b => b.Number, StringComparer.Ordinal);
+        return new TaggedBillSet(all, bills.Where(b => b.Open).Select(b => all[b.Number]).ToList(), SimilarBillRules.Weights(all.Values.ToList()));
+    }
+
+    /// <summary>Design 8.11.9.</summary>
+    [Fact]
+    public void Each_tag_is_counted_once_in_its_most_used_writing_on_the_open_bills_alone() =>
+        TagRules.Facts(Bills(("A", ["šeima"], true), ("B", ["šeima", "miškai"], false), ("C", ["seima"], true))).ShouldBe(
+            [new TagFacts("seima", "šeima", 2), new TagFacts("miskai", "miškai", 0)], ignoreOrder: true);
+
+    /// <summary>Design 8.11.9: the more of the person's bills have a tag the sooner, never one followed or with no open bill; the most used ones to who has none.</summary>
+    [Fact]
+    public void Tags_are_suggested_from_the_persons_own_bills_or_else_the_most_used()
+    {
+        var bills = Bills(
+            ("A", ["šeima", "mokesčiai"], true), ("B", ["šeima", "vaikai"], true), ("C", ["mokesčiai"], true), ("D", ["mokesčiai", "senas"], false), ("E", ["mokesčiai", "miškai"], true));
+        string[] Suggested(string[] own, params string[] except) =>
+            [.. TagRules.Suggested(own.Select(n => bills.ByNumber[n]).ToList(), bills, except.ToHashSet(StringComparer.Ordinal), 2).Select(t => t.Tag)];
+
+        Suggested(["A", "B"])[0].ShouldBe("šeima");
+        Suggested(["A", "B"], "seima").ShouldNotContain("šeima");
+        Suggested(["D"]).ShouldBe(["mokesčiai"], "no open bill has the other");
+        Suggested([]).ShouldBe(["mokesčiai", "šeima"]);
+        Suggested(["D"], "mokesciai").ShouldBe(["šeima", "miškai"], "nothing is left of their own");
+    }
 }

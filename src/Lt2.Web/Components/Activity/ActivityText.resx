@@ -9,10 +9,10 @@
   <data name="View.News" xml:space="preserve"><value>Naujienos</value></data>
   <data name="View.Own" xml:space="preserve"><value>Mano veikla</value></data>
   <data name="View.Follows" xml:space="preserve"><value>Ką seku</value></data>
-  <data name="News.Hint" xml:space="preserve"><value>Paskutinių 30 dienų įvykiai: dėl jūsų sekamų projektų, Seimo narių, organizacijų ir dalyvių, po jūsų argumentais ir dėl pasiūlymų, kuriuos palaikote. Šį puslapį matote tik jūs.</value></data>
+  <data name="News.Hint" xml:space="preserve"><value>Paskutinių 30 dienų įvykiai: dėl jūsų sekamų projektų, žymų, Seimo narių, organizacijų ir dalyvių, po jūsų argumentais ir dėl pasiūlymų, kuriuos palaikote. Šį puslapį matote tik jūs.</value></data>
   <data name="News.Hint.Mp" xml:space="preserve"><value>Paskutinių 30 dienų įvykiai: dėl jūsų inicijuotų projektų, jūsų pasiūlymų ir visko, ką sekate, ir komentarai po jūsų atsakymais. Šį puslapį matote tik jūs.</value></data>
   <data name="Own.Hint" xml:space="preserve"><value>Jūsų pozicijos, argumentai, komentarai ir pasiūlymai, kuriuos palaikote. Šį puslapį matote tik jūs.</value></data>
-  <data name="Follows.Hint" xml:space="preserve"><value>Jūsų sekami projektai, Seimo nariai, organizacijos ir dalyviai. Šį puslapį matote tik jūs.</value></data>
+  <data name="Follows.Hint" xml:space="preserve"><value>Jūsų sekamos žymos, projektai, Seimo nariai, organizacijos ir dalyviai. Šį puslapį matote tik jūs.</value></data>
   <data name="Follows.ToNotices" xml:space="preserve"><value>Pasirinkti, apie ką pranešti →</value></data>
   <data name="ToAgenda" xml:space="preserve"><value>Artimiausi Seimo projektai →</value></data>
   <data name="news.Older.One" xml:space="preserve"><value>Dar {0} įvykis</value></data>
@@ -27,7 +27,7 @@
   <data name="Older.OnBill" xml:space="preserve"><value>Ankstesni – projekto puslapyje →</value></data>
   <data name="Day.Today" xml:space="preserve"><value>Šiandien</value></data>
   <data name="Day.Yesterday" xml:space="preserve"><value>Vakar</value></data>
-  <data name="News.NoFollows" xml:space="preserve"><value>Kol kas nieko nesekate. Kai seksite projektą, Seimo narį, organizaciją ar dalyvį, čia matysite, kas vyksta.</value></data>
+  <data name="News.NoFollows" xml:space="preserve"><value>Kol kas nieko nesekate. Kai seksite projektą, žymą, Seimo narį, organizaciją ar dalyvį, čia matysite, kas vyksta.</value></data>
   <data name="News.None" xml:space="preserve"><value>Per paskutines 30 dienų dėl to, ką sekate, nieko neįvyko.</value></data>
   <data name="News.OnlyNew" xml:space="preserve"><value>Rodyti tik neskaitytas</value></data>
   <data name="News.None.New" xml:space="preserve"><value>Neskaitytų naujienų nėra.</value></data>
@@ -41,6 +41,8 @@
   <data name="Initiated" xml:space="preserve"><value>Jūsų inicijuotas</value></data>
   <data name="Own.None" xml:space="preserve"><value>Čia matysite savo pozicijas, argumentus, komentarus ir pasiūlymus, kuriuos palaikote.</value></data>
   <data name="Proposals.ByAi" xml:space="preserve"><value>Pasiūlymų pavadinimus sukūrė DI, nes registruoti pasiūlymai savo pavadinimų neturi.</value></data>
+  <data name="ByTags" xml:space="preserve"><value>Jūsų sekamos žymos:</value></data>
+  <data name="Head.registered" xml:space="preserve"><value>Užregistruotas Seime</value></data>
   <data name="Head.planned" xml:space="preserve"><value>Įtraukta į Seimo darbotvarkę</value></data>
   <data name="Head.committee" xml:space="preserve"><value>Įtraukta į komiteto darbotvarkę</value></data>
   <data name="Head.voted" xml:space="preserve"><value>Seimas balsavo</value></data>
