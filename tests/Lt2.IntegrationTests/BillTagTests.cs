@@ -130,6 +130,7 @@ public sealed partial class BillTagTests(DatabaseFixture database) : ApiTest(dat
         (await FoundAsync(visitor, "rinkliavos tvarka")).ShouldBe([Second], "one word in a tag, the other in the title");
         (await FoundAsync(visitor, "rinkliavos " + First)).ShouldBeEmpty("every word is needed");
         var list = await PageAsync(visitor, "/projektai?aktualus=visi&q=%23rinkliavos");
+        list.ShouldContain("data-share=\"/projektai?q=%23rinkliavos\" data-share-title=\"Svarstomi projektai · #rinkliavos\"", customMessage: "the list of a tag can be shared (design 8.11.5)");
         list.ShouldContain($"id=\"bill-{Second}\"");
         list.ShouldContain($"id=\"tags-{Second}\"", customMessage: "the row says what the bill is about");
         list.ShouldContain($"aria-label=\"Rodyti visas projekto {Second} žymas\" hidden>…</button>", customMessage: "the script shows it where they do not fit");

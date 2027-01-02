@@ -3,9 +3,11 @@
 @using Lt2.Api.Contracts.Meta
 @using Lt2.Web.Client.Parliament
 @using Lt2.Web.Components.Appeals
+@using Lt2.Web.Previews
 @inject IParliamentApi Api
 @inject IMetaApi Meta
 @inject Formats F
+@inject IStringLocalizer<PageText> P
 @inject IStringLocalizer<Lt2.Web.Components.Appeals.AppealText> A
 @inject IStringLocalizer<Lt2.Web.Client.Appeals.AppealUi> U
 
@@ -16,11 +18,16 @@
    is the address (VoteList.Seimas reads it); the controls are one GET form on the ground above the list's sheet (8.16). The
    votes are read and counted a part at a time by the API (GET /api/v1/votes), never all loaded. *@
 <PageTitle>@F.T["Votes.Title"] · Lietuva 2.0</PageTitle>
-<LinkPreview Title="@F.T["Votes.Title"]" />
+<LinkPreview List="Shared" />
 
 @* Design 8.21, 8.16.5: the page's name with what it holds behind an "i", then the search. *@
 <div class="list-tabs">
-    <PageHeading Title="@F.T["Votes.Heading"]" Hint="@ListPartWords.Explained(F.T["Votes.Lead"], _state.Part, votes: true, A, U)" />
+    <PageHeading Title="@F.T["Votes.Heading"]" Hint="@ListPartWords.Explained(F.T["Votes.Lead"], _state.Part, votes: true, A, U)">
+        @if (_read && !_state.Mine)
+        {
+            <ShareButton Path="@Shared.Address" Title="@Shared.Title" />
+        }
+    </PageHeading>
     <ListSwitch Votes="true" Shown="_state.Part" Marked="_marked" Mine="_mine" All="_all" Href="_state.WithPart" />
 </div>
 
@@ -98,6 +105,10 @@
     private VoteListState _state = VoteList.Seimas.Read();
     private IReadOnlyList<VoteListItem> _items = [];
     private int _total;
+    private bool _read;
+
+    /// <summary>The list as it is shared (design 8.11.5).</summary>
+    private ListPreview Shared => ListPartWords.Shared(_state, F.T["Votes.Title"], P["Preview.List.Call.Votes"], _total, _committees, F, P);
 
     /// <summary>What the same search and filters find in all, and on the marked bills (design 8.18).</summary>
     private int _all;
@@ -159,6 +170,7 @@
             page = await ReadAsync();
         }
 
+        _read = page is not null;
         _items = page?.Items ?? [];
         _total = page?.Total ?? 0;
         _all = page?.AllTotal ?? 0;

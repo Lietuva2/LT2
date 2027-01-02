@@ -12,7 +12,8 @@
  * picks. Elsewhere, or where the browser has no share sheet or refuses it, the link is copied and the status beside the button
  * says so; when copying is refused too, the status shows the address to copy by hand.
  *
- * The address is the one in data-share on this site: never the address bar's, whose query or fragment is the reader's own. For a
+ * The address is the one in data-share on this site, which the page wrote (a list's with its filters): never the address bar's, whose
+ * query or fragment is the reader's own. For a
  * signed-in member (data-share-code) their invitation code goes after its '#' (owner, 2027-01-01), read at the press, so a code replaced
  * meanwhile is never shared; when it does not work now, or the answer fails or is late, the plain address is shared.
  * Nothing is stored. The one listener sits on the document, so a page brought by enhanced navigation works as well.

@@ -149,7 +149,7 @@ Read before changing a page, a component or an island. The rules behind it are d
   bar, the footer and "Kur ką rasti" follow. Never write a menu or footer link by hand.
 - **A new public, server-rendered page puts `<LinkPreview Title="…" Description="…" />` beside its `<PageTitle>`** (design
   8.22.5: the title without " · Lietuva 2.0", one or two sentences, never counts or a member's own text; `Path` when the page's
-  own address differs from the requested path). A page behind sign-in, a staff page or a token page puts none; such a path
+  own address differs from the requested path; a list of bills or votes gives `List`, its `ListPreview`, instead of a title). A page behind sign-in, a staff page or a token page puts none; such a path
   goes on `SecurityHeaders.IsPrivatePage` so it is not indexed. Only one `<HeadContent>` shows per page: a page with the
   preview has no other. A public page that is the same for every visitor and posts no form goes on `VisitorCache.Pages` (design
   9.5: visitors are answered from a copy kept 10 s) and into `VisitorCacheTests.Every_kept_page_is_the_same_for_every_visitor`.

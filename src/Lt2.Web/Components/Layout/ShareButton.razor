@@ -2,11 +2,11 @@
 @inject Lt2.Web.Services.Islands Islands
 
 @* "Dalintis", an icon (owner, 2026-12-30), under the title of a page about one thing: a bill, a vote, an MP, an organisation, a
-   faction or a committee, a member, a summary, the support campaign (design 8.11.5; owner, 2026-12-29: an installed app has no
+   faction or a committee, a member, a summary, the support campaign, and of a list of bills or votes as it is filtered (owner, 2027-01-02; design 8.11.5; owner, 2026-12-29: an installed app has no
    address bar to copy from). For everyone: a visitor shares the thing's plain address, a signed-in member the same address with their
    invitation code after the "#" (owner, 2027-01-01), which the script asks for at the press (data-share-code): the code is never in the
    served page. Server-rendered, since a visitor gets no island: js/lt2-share.js opens the phone's own share sheet, or copies the link and says so in the live region. Without
-   script the button is not shown (lt2.css, .share). It stands in .follow-line__do, or in .share-line on a page without that. *@
+   script the button is not shown (lt2.css, .share). It stands in .follow-line__do, in .share-line on a page without that, or on a list at the end of its name's line (PageHeading). *@
 <div class="share">
     <button type="button" class="icon-button" id="share" aria-label="@T["Share.Button"]" title="@T["Share.Button"]"
             data-share="@Path" data-share-title="@Title" data-share-code="@(Islands.On ? Lt2.Api.Contracts.ApiRoutes.Me.Invitation : null)"
@@ -15,7 +15,7 @@
 </div>
 
 @code {
-    /// <summary>The thing's own address on this site, a path without a query or a fragment.</summary>
+    /// <summary>The thing's own address on this site, a path without a fragment; only a list's has a query, its filters (<c>ListPreview.Address</c>).</summary>
     [Parameter, EditorRequired] public string Path { get; set; } = "";
 
     /// <summary>What the share sheet is given as the title: the title of the page's link preview (design 8.22.5).</summary>

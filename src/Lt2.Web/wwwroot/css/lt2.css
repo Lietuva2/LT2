@@ -2362,6 +2362,9 @@ main > :has(> .share-line:last-child) + * { margin-block-start: calc(var(--sp-2)
 .share-line--cut { padding-inline-end: calc(var(--cut) * 1.4142); }
 @media (min-width: 54.01rem) { :has(+ .vote-grid) > .share-line--cut { padding-inline-end: 0; } .bill-page:has(> .bill-grid) .follow-line__do { padding-inline-end: calc(var(--cut) * 1.4142); } }
 @media (max-width: 54rem) { .follow-line--cut .follow-line__do { padding-inline-end: calc(var(--cut) * 1.4142); } }
+/* "Dalintis" of a list (owner, 2027-01-02): at the right end of the line of its name, what it says on a line under it. */
+.page-title:has(> .share), main > .page-head:has(> .share) { display: grid; grid-template-columns: minmax(0, auto) auto minmax(0, 1fr); align-items: center; gap: var(--sp-2) var(--sp-3); }
+:is(.page-title, .page-head) > .share > .icon-button { grid-area: 1 / 3; justify-self: end; }
 @media (scripting: none) { .share { display: none; } }
 /* Design 8.23.6: "Komentarai" lies on its target's sheet, below it and set in; the list is not a sheet, the writing box a quiet one.
    Owner, 2026-11-30: a comment answers the argument above it, so it reads quieter: the interface's own font at body size in a

@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using Lt2.Api.Contracts.Me;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.Web.Components.Layout;
+using Lt2.Web.Previews;
 
 namespace Lt2.IntegrationTests;
 
@@ -54,7 +55,7 @@ public sealed partial class LinkPreviewTests(DatabaseFixture database) : ApiTest
         if (Share().Match(html) is { Success: true } share)
         {
             // Design 8.11.5: "Dalintis" gives what the preview shows, the same address and the same title.
-            share.Groups[1].Value.ShouldBe(address, path);
+            WebUtility.HtmlDecode(share.Groups[1].Value).ShouldBe(address, path);
             WebUtility.HtmlDecode(share.Groups[2].Value).ShouldBe(tags["og:title"], path);
         }
 
@@ -68,7 +69,7 @@ public sealed partial class LinkPreviewTests(DatabaseFixture database) : ApiTest
         tags["twitter:card"].ShouldBe("summary_large_image");
         tags["og:url"].ShouldBe(Site + address, path);
         tags["og:url"].ShouldNotContain("#");
-        tags["og:url"].ShouldNotContain("?");
+        tags["og:url"].Contains('?', StringComparison.Ordinal).ShouldBe(address.Contains('?', StringComparison.Ordinal), path);
         tags["og:title"].ShouldNotBeNullOrWhiteSpace();
         tags["og:description"].ShouldNotBeNullOrWhiteSpace();
         tags["og:description"].Length.ShouldBeLessThanOrEqualTo(LinkPreviewText.MaxLength);
@@ -119,7 +120,7 @@ public sealed partial class LinkPreviewTests(DatabaseFixture database) : ApiTest
         bill["og:image"].ShouldNotStartWith(Site + "/img/link-preview-home");
         mp["og:image"].ShouldStartWith(Site + "/img/link-preview.");
 
-        foreach (var (path, heading) in new[] { ("/darbotvarke", "Seimo darbotvarkė"), ("/projektai", "Projektai"), ("/statistika", null), ("/metodika", "Metodika") })
+        foreach (var (path, heading) in new[] { ("/darbotvarke", "Seimo darbotvarkė"), ("/projektai", "Svarstomi projektai"), ("/statistika", null), ("/metodika", "Metodika") })
         {
             var tags = await PreviewAsync(visitor, path, path);
             if (heading is not null)
@@ -278,6 +279,102 @@ public sealed partial class LinkPreviewTests(DatabaseFixture database) : ApiTest
             }
         }
     }
+
+    /// <summary>
+    /// Design 8.11.5, 8.22.5 (owner, 2027-01-02): a list of bills or votes is shared as it is filtered, so its preview names the address
+    /// with its filters, in the page's own words (an unknown value or how far the list was grown is not in it), and its title says what
+    /// was chosen. <c>PreviewAsync</c> checks that "Dalintis" shares the same.
+    /// </summary>
+    [Fact]
+    public async Task A_list_is_shared_as_it_is_filtered_and_its_preview_says_what_was_chosen()
+    {
+        const string Budget = "biudzeto-ir-finansu-komitetas";
+        var site = SiteHost;
+        using var visitor = site.NewBrowser();
+        foreach (var (path, address, title) in new[]
+        {
+            ("/projektai?q=XVP-0412&aktualus=visi&rodyti=70&nuo=0&kita=1", "/projektai?q=XVP-0412", "Svarstomi projektai · „XVP-0412“"),
+            ("/projektai?q=%23XVP-0412", "/projektai?q=%23XVP-0412", "Svarstomi projektai"),
+            ("/projektai?q=Visai+ne+apie+tai", "/projektai?q=Visai%20ne%20apie%20tai", "Svarstomi projektai"),
+            ($"/projektai?komitetas={Budget}&planuojami=taip&rikiuoti=data", $"/projektai?rikiuoti=data&planuojami=taip&komitetas={Budget}", "Svarstomi projektai · Biudžeto ir finansų komitetas, planuojami per 14 dienų"),
+            ("/projektai?komitetas=nera-tokio&mano=taip", "/projektai", "Svarstomi projektai"),
+            ("/projektai/uzdaryti?rikiuoti=aktyvumas", "/projektai/uzdaryti?rikiuoti=aktyvumas", "Baigti svarstyti projektai"),
+            ($"/projektai/pasiulymai?komitetas={Budget}", $"/projektai/pasiulymai?komitetas={Budget}", "Pasiūlymai projektams · Biudžeto ir finansų komitetas"),
+            ("/darbotvarke?rikiuoti=seimo&komitetas=nera-tokio", "/darbotvarke?rikiuoti=seimo", "Seimo darbotvarkė"),
+            ($"/seimas/balsavimai?kas=priemimai&iki=2026-12-01&komitetas={Budget}&rodyti=80", $"/seimas/balsavimai?kas=priemimai&iki=2026-12-01&komitetas={Budget}", "Seimo balsavimai · dėl priėmimo, Biudžeto ir finansų komitetas, iki 2026-12-01"),
+            ("/seimas/balsavimai?kas=visi", "/seimas/balsavimai?kas=visi", "Seimo balsavimai"),
+            ("/p/jonas-petraitis/balsavimai?balsas=pries&aktualus=taip", "/p/jonas-petraitis/balsavimai?balsas=pries", "Jonas Petraitis: balsavimai · „Prieš“"),
+        })
+        {
+            var tags = await PreviewAsync(visitor, path, address);
+            (tags["og:title"], tags["og:image:alt"]).ShouldBe((title, "Lietuva 2.0: " + title), path);
+            tags["og:image"].ShouldStartWith(Site + "/img/lists/", Case.Sensitive, path);
+            Share().IsMatch(await PageAsync(visitor, path)).ShouldBeTrue(path);
+        }
+
+        // "Mano" is the reader's own list: nothing to share, and the preview is the whole list's.
+        using var member = site.NewBrowser();
+        await member.RegisterAndSignInAsync();
+        foreach (var path in new[] { "/projektai", "/projektai/uzdaryti", "/projektai/pasiulymai", "/darbotvarke", "/seimas/balsavimai", "/p/jonas-petraitis/balsavimai" })
+        {
+            Share().IsMatch(await PageAsync(member, path + "?mano=taip")).ShouldBeFalse(path);
+            TagsOf(await PageAsync(member, path + "?mano=taip"))["og:url"].ShouldBe(Site + path);
+            Share().IsMatch(await PageAsync(member, path)).ShouldBeTrue(path);
+        }
+    }
+
+    /// <summary>
+    /// A list's picture is drawn from the words in its address, which are signed: the same list has the same picture, kept, and an
+    /// address anyone else wrote leads to the site's own image (design 8.22.5).
+    /// </summary>
+    [Fact]
+    public async Task A_lists_picture_is_drawn_only_from_an_address_the_site_wrote()
+    {
+        var site = SiteHost;
+        using var visitor = site.NewBrowser();
+        async Task<string> ImageAsync(string path) => TagsOf(await PageAsync(visitor, path))["og:image"][Site.Length..];
+        async Task<HttpResponseMessage> GetAsync(string path) => await visitor.Client.GetAsync(path, TestContext.Current.CancellationToken);
+
+        var image = await ImageAsync("/projektai?q=XVP-0412");
+        (await ImageAsync("/projektai?q=XVP-0412&rodyti=70")).ShouldBe(image);
+        var other = await ImageAsync("/projektai/uzdaryti");
+        other.ShouldNotBe(image);
+        using var served = await GetAsync(image);
+        served.Headers.CacheControl?.ToString().ShouldBe("public, max-age=31536000, immutable");
+        using var second = await GetAsync(other);
+        (await second.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken))
+            .ShouldNotBe(await served.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken), "each list has its own");
+
+        var (words, signature) = (other.Split('/')[3], image.Split('/')[4]);
+        foreach (var forged in new[] { $"/img/lists/{words}/{signature}", $"/img/lists/{words}/x.png", "/img/lists/%F0%9F%98%80/0.png", $"/img/lists/{new string('A', 5000)}/{signature}" })
+        {
+            using var refused = await GetAsync(forged);
+            refused.StatusCode.ShouldBe(HttpStatusCode.Redirect, forged);
+            refused.Headers.Location?.ToString().ShouldBe("/" + LinkPreviewText.Image);
+        }
+    }
+
+    [Fact]
+    public void A_lists_card_has_the_first_choice_as_its_title_and_the_list_itself_when_nothing_is_chosen()
+    {
+        ListCard.Of(ListPreview.Of("/projektai", "Svarstomi projektai", "Kvietimas", "#šeima", null, "aktualūs daugeliui", "Biudžeto ir finansų komitetas"))
+            .ShouldBe(new ListCard("Svarstomi projektai", "#šeima", "aktualūs daugeliui · Biudžeto ir finansų komitetas", "Kvietimas"));
+        ListCard.Of(ListPreview.Of("/projektai", "Svarstomi projektai", null, "aktualūs daugeliui")).ShouldBe(new ListCard("Svarstomi projektai", "Aktualūs daugeliui", null, null));
+        ListCard.Of(ListPreview.Of("/projektai", "Svarstomi projektai", "Kvietimas")).ShouldBe(new ListCard(null, "Svarstomi projektai", null, "Kvietimas"));
+    }
+
+    /// <summary>A preview carries the site's name, so a link with anyone's words in it says only what bills here hold, and no more words than are looked for.</summary>
+    [Theory]
+    [InlineData("#šeima", 3, "#šeima")]
+    [InlineData(" #šeima   #vaikai ", 3, "#šeima #vaikai")]
+    [InlineData("#šeima mokesčiai", 3, "„#šeima mokesčiai“")]
+    [InlineData("#", 3, "„#“")]
+    [InlineData("Seimas paleistas", 0, null)]
+    [InlineData("į į į į į į į į Seimas paleistas", 3, null)]
+    [InlineData("  ", 3, null)]
+    [InlineData(null, 3, null)]
+    public void A_lists_title_names_a_search_only_when_it_found_something(string? query, int found, string? expected) =>
+        ListPreview.Search(query, found).ShouldBe(expected);
 
     [Theory]
     [InlineData("Trumpas aprašymas.", "Trumpas aprašymas.")]

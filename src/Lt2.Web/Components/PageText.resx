@@ -147,6 +147,17 @@
   <data name="Preview.Digest" xml:space="preserve"><value>Vieša suvestinės Seimo nariams kopija. Joje pateikiami abiejų pusių dalyvių skaičiai ir argumentai.</value></data>
   <data name="Preview.Agenda" xml:space="preserve"><value>Ką Seimas planuoja svarstyti artimiausiomis dienomis ir ko prašo Lietuva 2.0 dalyviai.</value></data>
   <data name="Preview.Projects" xml:space="preserve"><value>Seimo projektai, dėl kurių Lietuva 2.0 dalyviai prašo balsuoti už ar prieš ir pateikia argumentus.</value></data>
+  <data name="Preview.List.Active" xml:space="preserve"><value>Svarstomi projektai</value></data>
+  <data name="Preview.List.Closed" xml:space="preserve"><value>Baigti svarstyti projektai</value></data>
+  <data name="Preview.List.Marked" xml:space="preserve"><value>aktualūs daugeliui</value></data>
+  <data name="Preview.List.Planned" xml:space="preserve"><value>planuojami per 14 dienų</value></data>
+  <data name="Preview.List.InCommittee" xml:space="preserve"><value>svarstomi komitete per 14 dienų</value></data>
+  <data name="Preview.List.Adoptions" xml:space="preserve"><value>dėl priėmimo</value></data>
+  <data name="Preview.List.Stages" xml:space="preserve"><value>projektų etapai</value></data>
+  <data name="Preview.List.Call.Votes" xml:space="preserve"><value>Pažiūrėkite, kaip balsavo Seimas</value></data>
+  <data name="Preview.List.Call.Proposals" xml:space="preserve"><value>Palaikykite tuos, kuriems Seimas turėtų pritarti</value></data>
+  <data name="Preview.List.ImageAlt" xml:space="preserve"><value>Lietuva 2.0: {0}</value></data>
+  <data name="Preview.List.Until" xml:space="preserve"><value>iki {0}</value></data>
   <data name="Preview.Statistics" xml:space="preserve"><value>Kaip Seimas balsavo ir ko prašė „Lietuva 2.0“ dalyviai dėl baigtų svarstyti projektų. Frakcijų balsavimo vieningumas.</value></data>
   <data name="Preview.Methodology" xml:space="preserve"><value>Kaip veikia „Lietuva 2.0“: dalyvių pozicijos ir argumentai, duomenų skaičiavimo metodai ir projektų atranka į suvestines Seimo nariams.</value></data>
   <data name="Filter.Toggle" xml:space="preserve"><value>Filtrai</value></data>

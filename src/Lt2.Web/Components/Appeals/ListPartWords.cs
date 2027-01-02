@@ -1,6 +1,9 @@
+using Lt2.Api.Contracts.Parliament;
 using Lt2.Web.Client;
 using Lt2.Web.Client.Appeals;
 using Lt2.Web.Client.Parliament;
+using Lt2.Web.Components.Parliament;
+using Lt2.Web.Previews;
 using Microsoft.Extensions.Localization;
 
 namespace Lt2.Web.Components.Appeals;
@@ -18,6 +21,36 @@ internal static class ListPartWords
             _ => null,
         };
         return lead is null || words is null ? lead ?? words : lead + "\n" + words;
+    }
+
+    /// <summary>
+    /// A list of votes as it is shared (design 8.11.5): <paramref name="name"/> with what its address chooses; never "Mano". The kind
+    /// "Visi balsavimai" adds nothing to the name.
+    /// </summary>
+    public static ListPreview Shared(
+        VoteListState state, string name, string? call, int found, IReadOnlyList<BodyListItem> committees, Formats formats, IStringLocalizer<PageText> text)
+    {
+        if (state.Mine)
+        {
+            return ListPreview.Of(state.List.Path, name, call);
+        }
+
+        string? kind = state.Kind == state.List.DefaultKind ? null : state.ApiKind switch
+        {
+            VoteListQuery.Adoptions => text["Preview.List.Adoptions"].Value,
+            VoteListQuery.StageResults => text["Preview.List.Stages"].Value,
+            _ => null,
+        };
+        return ListPreview.Of(
+            (state with { Shown = state.List.First }).Address(),
+            name,
+            call,
+            state.Choice is { } choice ? "„" + formats.Choice(choice) + "“" : null,
+            ListPreview.Search(state.Query, found),
+            state.Part == ListPart.Marked && !state.OpensMarked ? text["Preview.List.Marked"].Value : null,
+            kind,
+            committees.FirstOrDefault(c => c.Slug == state.Committee)?.Name,
+            state.Until is { } until ? text.Format("Preview.List.Until", Display.Day(until)) : null);
     }
 
     /// <summary>The link from a part of a list of votes to all of them, by what they are (<see cref="VoteListState.Whole"/>).</summary>

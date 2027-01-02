@@ -148,7 +148,8 @@ code review.
   `/seimo-narys/perimti#…`, an office member's `/seimo-narys/biuras#…`, the old address's link back after the account's
   address changed `/paskyra/el-pastas/grazinti#…`, design 6.2); the page reads it and sends it in a request body
   (design 6.8). The old `?kodas=` form is not read any more (owner, 2026-11-17: no old links). A link preview's `og:url` is the
-  page's path alone, never a query or a fragment (design 8.22.5).
+  page's path alone, never a query or a fragment (design 8.22.5), but for a list of bills or votes, whose filters the page writes itself (`ListPreview.Address`). Its picture's address
+  holds the words to draw with an HMAC (`ListPreviewImages`, a key derived from `Security:IpHashKey`): never draw words from an address that is not signed.
   The secret of those last four links is a typeable one-time code (owner, 2026-11-17: `OneTimeCode` in Lt2.Vocabulary: twelve characters of the invitation alphabet in three groups, stored only as `OneTimeCode.Hash`
   of its one form, one use, the link's lifetime): the email gives it under the link with the page to open, a representative sees
   it beside the copied link, and the page opened without a `#` asks for it (`<CodeEntry>`, which puts it after the page's own `#`).

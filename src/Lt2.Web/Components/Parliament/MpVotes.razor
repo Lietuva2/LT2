@@ -15,7 +15,8 @@
 @if (_mp is { } p && _votes is { } votes)
 {
     <PageTitle>@F.T.Format("Mp.Votes.Title", $"{p.Mp.FirstName} {p.Mp.LastName}") · Lietuva 2.0</PageTitle>
-    <LinkPreview Title="@F.T.Format("Mp.Votes.Title", $"{p.Mp.FirstName} {p.Mp.LastName}")" />
+    var shared = ListPartWords.Shared(_state, F.T.Format("Mp.Votes.Title", $"{p.Mp.FirstName} {p.Mp.LastName}"), null, votes.Total, _committees, F, P);
+    <LinkPreview List="shared" />
     @* Design 8.16.5 (owner, 2026-11-21): the list's sheet has no heading of its own, so the page's title stays at the top of
        the screen while the list scrolls past, the days' dates just under it; the way back above it, and the form, scroll away. *@
     <ol class="crumbs">
@@ -27,6 +28,10 @@
         @if (ListPartWords.Explained(null, _state.Part, votes: true, A, U) is { } what)
         {
             <Lt2.Web.Client.Components.Hint Id="page-what" Icon="true" Text="@P["Page.What"]" Answer="@what" />
+        }
+        @if (!_state.Mine)
+        {
+            <ShareButton Path="@shared.Address" Title="@shared.Title" />
         }
     </div>
 
