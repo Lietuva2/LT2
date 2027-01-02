@@ -218,6 +218,7 @@
 <data name="Tags.Renamed" xml:space="preserve"><value>Žyma #{0} pakeista į #{1}. Projektų: {2}.</value></data>
 <data name="Tags.Removed" xml:space="preserve"><value>Žyma #{0} pašalinta. Projektų: {1}.</value></data>
 <data name="Tags.All" xml:space="preserve"><value>Visos žymos</value></data>
+<data name="Tags.More" xml:space="preserve"><value>Rodyti visas projekto {0} žymas</value></data>
 <data name="Tags.None" xml:space="preserve"><value>Nė vienas projektas žymų neturi.</value></data>
 <data name="Tags.Count.One" xml:space="preserve"><value>{0} projektas</value></data>
 <data name="Tags.Count.Few" xml:space="preserve"><value>{0} projektai</value></data>

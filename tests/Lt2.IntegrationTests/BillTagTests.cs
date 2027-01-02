@@ -127,6 +127,7 @@ public sealed partial class BillTagTests(DatabaseFixture database) : ApiTest(dat
         var list = await PageAsync(visitor, "/projektai?aktualus=visi&q=%23rinkliavos");
         list.ShouldContain($"id=\"bill-{Second}\"");
         list.ShouldContain($"id=\"tags-{Second}\"", customMessage: "the row says what the bill is about");
+        list.ShouldContain($"aria-label=\"Rodyti visas projekto {Second} žymas\" hidden>…</button>", customMessage: "the script shows it where they do not fit");
     }
 
     [Fact]

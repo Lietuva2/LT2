@@ -502,10 +502,24 @@ lt2-logo-spin > svg { display: block; width: 100%; height: auto; }
 /* A tag that is a link keeps the tag's look: no link colour or underline until it is pointed at. */
 a.tag { text-decoration: none; }
 a.tag:hover { text-decoration: underline; text-decoration-thickness: 1.5px; }
-/* What a bill is about, after its title in a list (design 8.13.5), on the same line while there is room: "#" says it is a link. */
+/* What a bill is about, in a list (design 8.13.5), on one line with what stands before it: "#" says it is a link. */
 :has(+ .hashtags), .hashtags a { margin-inline-end: var(--sp-2); }
 .hashtags a:any-link { display: inline-block; color: inherit; font-weight: inherit; text-decoration: none; }
 .hashtags a:any-link:hover { text-decoration: underline; }
+/* On the line of a row's number only the tags that fit whole (owner, 2027-01-02): the rest wrap out of sight and "…" (js/lt2-tags.js)
+   shows them all. Opened, reached by the keyboard or without script, they go on in the row as its other tags do. */
+.hashtags--line { display: flex; align-items: center; flex: 1 1 2rem; min-width: 0; }
+.hashtags__words { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-2); flex: 0 1 auto; min-width: 0; height: 1lh; overflow: clip; }
+.hashtags--line a { margin-inline-end: var(--sp-1); white-space: nowrap; }
+.hashtags__more { flex: none; min-width: 2rem; padding: 0 var(--sp-2); border: 0; background: none; color: var(--link); font: inherit; font-weight: 700; cursor: pointer; position: relative; }
+.hashtags__more::after { content: ""; position: absolute; inset: -0.375rem 0; } /* a finger's room */
+.hashtags__more[hidden] { display: none; }
+.hashtags--none .hashtags__words { display: none; }
+.hashtags--none .hashtags__more { padding-inline-start: 0; text-align: start; }
+.hashtags--open, .hashtags--open .hashtags__words,
+.hashtags--line:has(a:focus-visible), .hashtags--line:has(a:focus-visible) .hashtags__words { display: contents; }
+.hashtags--line:has(a:focus-visible) .hashtags__more { display: none; }
+@media (scripting: none) { .hashtags--line, .hashtags__words { display: contents; } }
 .tag--people { background: var(--leaf-tint); color: var(--leaf-ink); }
 .tag--brand { background: var(--brand-tint); color: var(--link); }
 .tag--ink { background: var(--ink); color: var(--sheet); }
