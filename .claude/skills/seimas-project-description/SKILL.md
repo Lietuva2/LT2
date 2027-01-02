@@ -55,7 +55,7 @@ Keep the bill's tab on the bill page; open a second tab for e-seimas, reuse it, 
   `a[href*=lasupplement]`. A document titled like the bill itself may be a "Projekto lyginamasis variantas" (comparison
   text), not the raštas: check its first line.
 - When the aiškinamasis raštas is only a download, do not download it without asking: write from the bill text and the
-  conclusions, leave out the stated-aim paragraph, say so in the statement, and offer the user to download it (name and
+  conclusions, leave out the paragraph on why, say so in the statement, and offer the user to download it (name and
   approximate size).
 - The main committee's conclusion (pagrindinio komiteto išvada) quotes most other institutions' remarks (Teisės
   departamentas, Vyriausybė, STT, VTEK): one read often covers them all.
@@ -73,10 +73,18 @@ Vyriausybės, pagrindinio komiteto išvada, protokolai) for context and for the 
 - **Trumpas pavadinimas**: at most 90 characters; what changes, plain and neutral, no evaluation.
 - **Apie ką projektas**: short and neutral, only what the official text changes (the field takes up to 3 000
   characters; a few hundred is the aim). One opening sentence, then a list, each item on its own line starting with
-  "- " (the page lays out paragraphs and such lists; no Markdown). Then at most one short paragraph with the stated aim,
-  attributed ("Aiškinamajame rašte nurodytas tikslas – …"), and key cost figures if stated. Do **not** put critics'
+  "- " (the page lays out paragraphs and such lists; no Markdown); say how it is now when the change cannot be understood
+  without it ("Balsuoti galėtų asmenys nuo 16 metų (dabar – nuo 18)."). Then one short paragraph on **why the bill is proposed**,
+  only what the aiškinamasis raštas states, at most four sentences and 600 characters, in this order:
+  - the reason: the problem or event that led to the bill, with the one figure that shows it best ("Aiškinamajame rašte nurodyta
+    priežastis – …");
+  - the aim, in everyday words: what the change is for, not the change itself again ("Nurodytas tikslas – …");
+  - money, only an amount, a need, a loss or a saving the raštas names; never that no money is needed;
+  - a negative consequence, only when the raštas itself names one.
+  When the raštas is an earlier version's, check that each of them still fits the current text and leave out what does not.
+  When one raštas covers several bills, take what it says of this one. Leave the paragraph out when nothing is stated. Do **not** put critics'
   conclusions or the committee's or the Seimas's decisions in it: both sides read it, and votes are shown on the page.
-- **Oficialaus teksto adresas**: if everything in the description is covered by the aiškinamasis raštas, set its
+- **Oficialaus teksto adresas**: if everything in the description is covered by the current version's aiškinamasis raštas, set its
   address in portal form `https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/<docId>`. If the description relies on the
   bill text (definitions, dates or details only there), keep the bill's e-seimas address the form has filled in.
 - **Viešas paaiškinimas** (required, at most 1 000 characters): **public**. It is shown in the description's change

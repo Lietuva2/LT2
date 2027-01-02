@@ -9,8 +9,11 @@ namespace Lt2.Parliament.Import.BillTexts;
 /// <summary>A bill's portal page's form as e-seimas left it: where its partial requests go, and its view state.</summary>
 internal sealed record PortalForm(string Action, string ViewState);
 
-/// <summary>One document of a bill's related-documents tab: what kind it is ("Aiškinamasis raštas"), its id, category and date.</summary>
-internal sealed record RelatedDocument(string Kind, string Id, string Category, DateOnly? Day);
+/// <summary>
+/// One document of a bill's related-documents tab: what kind it is ("Aiškinamasis raštas"), its id, category and date, and the heading it
+/// stands under ("Projektą lydintis dokumentas (3)"; empty when there is none).
+/// </summary>
+internal sealed record RelatedDocument(string Kind, string Id, string Category, DateOnly? Day, string Group = "");
 
 /// <summary>
 /// Design 8.13, "Reading the official texts": what the e-seimas pages a bill's official texts come from hold, read as the
@@ -31,8 +34,14 @@ internal static partial class BillTextPages
     /// <summary>The kind of a comparison version in the related-documents tab.</summary>
     public const string ComparisonKind = "Lyginamasis variantas";
 
+    /// <summary>The heading of the version before the page's own in the related-documents tab ("Kitas projekto variantas" is somebody else's bill on the same matter).</summary>
+    public const string EarlierVersionGroup = "Ankstesnis projekto variantas";
+
     [GeneratedRegex(@"^[0-9a-f]{32}$", RegexOptions.CultureInvariant)]
     private static partial Regex HexId();
+
+    [GeneratedRegex(@"(?i)<div\b[^>]*\bui-datalist-header\b[^>]*>(?<group>[^<]*)</div>", RegexOptions.CultureInvariant)]
+    private static partial Regex GroupHeading();
 
     [GeneratedRegex(@"(?i)<form\b[^>]*\bid=""mainForm""[^>]*>", RegexOptions.CultureInvariant)]
     private static partial Regex FormStart();
@@ -162,15 +171,18 @@ internal static partial class BillTextPages
             return null;
         }
 
+        var html = tab.Groups["html"].Value;
+        var headings = GroupHeading().Matches(html);
         var documents = new List<RelatedDocument>();
-        foreach (Match row in RelatedRow().Matches(tab.Groups["html"].Value))
+        foreach (Match row in RelatedRow().Matches(html))
         {
+            var heading = headings.LastOrDefault(h => h.Index < row.Index)?.Groups["group"].Value ?? "";
             var kind = Spaces().Replace(WebUtility.HtmlDecode(row.Groups["kind"].Value), " ").Trim();
             DateOnly? day = TrailingDate().Match(kind) is { Success: true } d
                 && DateOnly.TryParseExact(d.Groups["date"].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
                     ? parsed
                     : null;
-            documents.Add(new RelatedDocument(kind, row.Groups["id"].Value, row.Groups["category"].Value, day));
+            documents.Add(new RelatedDocument(kind, row.Groups["id"].Value, row.Groups["category"].Value, day, WebUtility.HtmlDecode(heading).Trim()));
         }
 
         return documents;
@@ -182,6 +194,13 @@ internal static partial class BillTextPages
     /// dated when there are several; null when there is none.
     /// </summary>
     public static RelatedDocument? ExplanatoryNote(IEnumerable<RelatedDocument> related) => Latest(related, ExplanatoryNoteKind);
+
+    /// <summary>
+    /// The id of the bill's version before this one among its related documents, null for a first version. A new version often comes
+    /// without an explanatory note: the bill's note then stays on the version it was registered with.
+    /// </summary>
+    public static string? EarlierVersion(IEnumerable<RelatedDocument> related) =>
+        related.FirstOrDefault(d => d.Category == "TAP" && d.Group.StartsWith(EarlierVersionGroup, StringComparison.OrdinalIgnoreCase) && HexId().IsMatch(d.Id))?.Id;
 
     /// <summary>The bill's comparison version among its related documents, chosen as its explanatory note is; null when there is none.</summary>
     public static RelatedDocument? Comparison(IEnumerable<RelatedDocument> related) => Latest(related, ComparisonKind);

@@ -80,6 +80,41 @@ public sealed class BillTextReadingTests(DatabaseFixture database) : ApiTest(dat
         (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.reading_problem WHERE source = 'bill-text' AND address LIKE '%cccc11f1cccc%'")).ShouldBe(0);
     }
 
+    /// <summary>A new version often comes without an explanatory note: the one of the nearest earlier version that has it is read, as such, after the bill's text.</summary>
+    [Fact]
+    public async Task A_version_without_an_explanatory_note_gives_the_earlier_version_s_as_a_kind_of_its_own()
+    {
+        const string First = "00000000cccc11f1cccc000000009407";
+        var withNote = _eSeimas.Answer;
+        _eSeimas.Answer = EarlierVersion(OtherId);
+        _eSeimas.Earlier[OtherId] = EarlierVersion(First);
+        _eSeimas.Earlier[First] = withNote;
+
+        var (address, documents) = await Source().ReadAsync("XVP-9401", CancellationToken.None);
+
+        address.ShouldBe(BillPortal, "the description is of this version");
+        documents.Select(d => $"{d.Kind} | {d.Address}").ShouldBe([$"bill-text | {BillPortal}", $"explanatory-note-earlier | {NotePortal}"]);
+        (await Database.ScalarAsync<long>("SELECT count(*) FROM parliament.reading_problem WHERE source = 'bill-text' AND address LIKE '%cccc11f1cccc%'")).ShouldBe(0);
+
+        _eSeimas.Earlier[OtherId] = "<html><body>Just a moment...</body></html>";
+        (await Source().ReadAsync("XVP-9401", CancellationToken.None)).Documents.ShouldHaveSingleItem().Kind.ShouldBe(BillDocumentKinds.BillText);
+        (await Database.ScalarAsync<string>("SELECT code || ' ' || detail FROM parliament.reading_problem WHERE source = 'bill-text' AND address = @u", ("u", OtherPortal)))
+            .ShouldBe("no-related no-list");
+    }
+
+    [Fact]
+    public async Task Versions_that_name_each_other_end_the_search_for_a_note()
+    {
+        _eSeimas.Answer = EarlierVersion(OtherId);
+        _eSeimas.Earlier[OtherId] = EarlierVersion(BillId);
+
+        (await Source().ReadAsync("XVP-9401", CancellationToken.None)).Documents.ShouldHaveSingleItem().Kind.ShouldBe(BillDocumentKinds.BillText);
+    }
+
+    private static string EarlierVersion(string id) => Answer(
+        $"<div><span style=\"font-weight: bold\">1. </span>Įstatymo projektas <a href=\"/portal/legalAct/lt?documentId={id}&amp;category=TAP\" class=\"actualEditionLink\">PROJEKTAS</a></div>",
+        "Ankstesnis projekto variantas (1)");
+
     [Fact]
     public async Task The_comparison_version_is_read_apart_with_its_marks_and_noted_when_it_cannot_be()
     {
@@ -286,9 +321,9 @@ public sealed class BillTextReadingTests(DatabaseFixture database) : ApiTest(dat
         return services.BuildServiceProvider();
     }
 
-    private static string Answer(string rows) =>
+    private static string Answer(string rows, string heading = "Projektą lydintis dokumentas (1)") =>
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?><partial-response id=\"j_id__v_0\"><changes><update id=\"mainForm:accordionRight\"><![CDATA["
-        + "<div id=\"mainForm:accordionRight:tabRelatedDocuments\"><div class=\"ui-datalist-header\">Projektą lydintis dokumentas (1)</div>"
+        + $"<div id=\"mainForm:accordionRight:tabRelatedDocuments\"><div class=\"ui-datalist-header\">{heading}</div>"
         + rows + "</div>]]></update></changes></partial-response>";
 
     private async Task ForgetAsync()
@@ -313,6 +348,9 @@ public sealed class BillTextReadingTests(DatabaseFixture database) : ApiTest(dat
         public string Answer { get; set; } = BillTextReadingTests.Answer(
             "<div><span style=\"font-weight: bold\">1. </span>Aiškinamasis raštas XVP-9401 2026-04-03"
             + $"<a href=\"/portal/legalAct/lt?documentId={NoteId}&amp;category=TAK\" class=\"actualEditionLink\">AIŠKINAMASIS RAŠTAS</a></div>");
+
+        /// <summary>The related-documents answers of the bill's earlier versions, by id.</summary>
+        public Dictionary<string, string> Earlier { get; } = new(StringComparer.Ordinal);
 
         public HttpStatusCode TextStatus { get; set; } = HttpStatusCode.OK;
 
@@ -344,12 +382,12 @@ public sealed class BillTextReadingTests(DatabaseFixture database) : ApiTest(dat
         {
             Asked++;
             var url = request.RequestUri!.ToString();
-            if (url == $"https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/{BillId}")
+            if (Earlier.Keys.Append(BillId).FirstOrDefault(id => url == $"https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/{id}") is { } opened)
             {
                 var page = new HttpResponseMessage(HttpStatusCode.OK)
                 {
                     Content = new StringContent(
-                        $"<html><body><form id=\"mainForm\" name=\"mainForm\" method=\"post\" action=\"/portal/legalAct/lt?documentId={BillId}&amp;category=TAP&amp;buildNumber=b1\">"
+                        $"<html><body><form id=\"mainForm\" name=\"mainForm\" method=\"post\" action=\"/portal/legalAct/lt?documentId={opened}&amp;category=TAP&amp;buildNumber=b1\">"
                         + "<input type=\"hidden\" name=\"jakarta.faces.ViewState\" id=\"j_id__v_0:jakarta.faces.ViewState:1\" value=\"vs+1\" /></form></body></html>",
                         Encoding.UTF8, "text/html"),
                 };
@@ -357,12 +395,13 @@ public sealed class BillTextReadingTests(DatabaseFixture database) : ApiTest(dat
                 return page;
             }
 
-            if (url == $"https://e-seimas.lrs.lt/portal/legalAct/lt?documentId={BillId}&category=TAP&buildNumber=b1" && request.Method == HttpMethod.Post)
+            if (request.Method == HttpMethod.Post
+                && Earlier.Keys.Append(BillId).FirstOrDefault(id => url == $"https://e-seimas.lrs.lt/portal/legalAct/lt?documentId={id}&category=TAP&buildNumber=b1") is { } listed)
             {
                 request.Headers.GetValues("Faces-Request").ShouldBe(["partial/ajax"]);
                 Cookie = request.Headers.TryGetValues("Cookie", out var cookie) ? string.Join("; ", cookie) : null;
                 Form = await request.Content!.ReadAsStringAsync(cancellationToken);
-                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(Answer, Encoding.UTF8, "text/xml") };
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(listed == BillId ? Answer : Earlier[listed], Encoding.UTF8, "text/xml") };
             }
 
             const string Search = "https://e-seimas.lrs.lt/portal/documentSearch/lt";

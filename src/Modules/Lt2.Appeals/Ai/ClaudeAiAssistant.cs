@@ -88,6 +88,7 @@ internal static class ClaudeDraftMapping
     public static string KindName(string kind) => kind switch
     {
         BillDocumentKinds.ExplanatoryNote => "explanatory note (aiškinamasis raštas)",
+        BillDocumentKinds.EarlierExplanatoryNote => "explanatory note of an earlier version of the bill (ankstesnės projekto redakcijos aiškinamasis raštas)",
         BillDocumentKinds.BillText => "bill text (projekto tekstas)",
         BillDocumentKinds.Comparison => "comparison version (lyginamasis variantas)",
         _ => "official text pasted by the moderator",
@@ -134,7 +135,7 @@ internal static class ClaudeCheckMapping
     /// <summary>The published act is described in the present tense (design 8.13.3), but a person's text is not reported for its tense alone.</summary>
     private static string Tense(DescriptionCheckSource source) => (source.IsAct, source.ByPerson) switch
     {
-        (true, false) => "The act is adopted, so the description says what it does in the present or future tense: change each „būtų“, „įsigaliotų“, „galėtų“ and similar form, and „projektas“ where it means this act, even where the facts are right.",
+        (true, false) => "The act is adopted, so the description says what it does in the present or future tense: change each „būtų“, „įsigaliotų“, „galėtų“ and similar form, „projektas“ where it means this act, and „dabar“ or „šiuo metu“ where it means the rules before this act („iki tol“), even where the facts are right.",
         (true, true) => "The act is adopted, but do not report the tense („būtų“, „įsigaliotų“) or the word „projektas“: only facts.",
         _ => "The bill is not adopted yet, so forms such as „būtų“ and „įsigaliotų“ are right.",
     };

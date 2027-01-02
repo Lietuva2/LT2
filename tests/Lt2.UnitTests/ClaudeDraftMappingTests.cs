@@ -113,6 +113,7 @@ public sealed class ClaudeDraftMappingTests
 
     [Theory]
     [InlineData(BillDocumentKinds.ExplanatoryNote, "explanatory note (aiškinamasis raštas)")]
+    [InlineData(BillDocumentKinds.EarlierExplanatoryNote, "explanatory note of an earlier version of the bill (ankstesnės projekto redakcijos aiškinamasis raštas)")]
     [InlineData(BillDocumentKinds.BillText, "bill text (projekto tekstas)")]
     [InlineData(BillDocumentKinds.Comparison, "comparison version (lyginamasis variantas)")]
     [InlineData(BillDocumentKinds.Pasted, "official text pasted by the moderator")]

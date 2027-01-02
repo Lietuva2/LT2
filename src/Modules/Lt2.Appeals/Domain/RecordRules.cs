@@ -142,7 +142,7 @@ internal static class RecordRules
     /// from it can say so; null without one, or when the description's address rule refuses it.
     /// </summary>
     public static string? ExplanatoryNoteUrl(IEnumerable<BillDocument> documents) =>
-        documents.FirstOrDefault(d => d.Kind == BillDocumentKinds.ExplanatoryNote)?.Address is { } address && CheckDescriptionUrl(address) is null
+        documents.FirstOrDefault(d => d.Kind is BillDocumentKinds.ExplanatoryNote or BillDocumentKinds.EarlierExplanatoryNote)?.Address is { } address && CheckDescriptionUrl(address) is null
             ? NormaliseDescriptionUrl(address)
             : null;
 
@@ -417,12 +417,13 @@ internal static class AiDraftRules
     /// <summary>
     /// The address of the document an answer rests on (from 1). The comparison version shows the bill's own changes, so an
     /// answer that names it has the address of the bill's version all were read for (<see cref="BillReading.Address"/>), whether
-    /// or not its text was sent: the version a description is later compared by.
+    /// or not its text was sent: the version a description is later compared by. So has one that names an earlier version's
+    /// explanatory note, which only adds why the bill was proposed.
     /// </summary>
     public static string? SourceAddress(IReadOnlyList<BillDocument> documents, int source, string? billAddress)
     {
         var named = documents[source - 1];
-        return named.Kind == BillDocumentKinds.Comparison ? billAddress ?? named.Address : named.Address;
+        return named.Kind is BillDocumentKinds.Comparison or BillDocumentKinds.EarlierExplanatoryNote ? billAddress ?? named.Address : named.Address;
     }
 
     /// <summary>

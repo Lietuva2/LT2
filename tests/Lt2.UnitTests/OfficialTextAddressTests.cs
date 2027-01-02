@@ -78,6 +78,7 @@ public sealed class OfficialTextAddressTests
         const string Note = "https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/rastas";
         var bill = new BillDocument(BillDocumentKinds.BillText, "Tekstas.", "https://e-seimas.lrs.lt/portal/legalAct/lt/TAP/projektas");
         RecordRules.ExplanatoryNoteUrl([new(BillDocumentKinds.ExplanatoryNote, "Raštas.", Note), bill]).ShouldBe(Note);
+        RecordRules.ExplanatoryNoteUrl([bill, new(BillDocumentKinds.EarlierExplanatoryNote, "Raštas.", Note)]).ShouldBe(Note);
         RecordRules.ExplanatoryNoteUrl([bill]).ShouldBeNull();
         RecordRules.ExplanatoryNoteUrl([new(BillDocumentKinds.ExplanatoryNote, "Raštas.", "https://pavyzdys.test/rastas")]).ShouldBeNull("the description's address rule refuses it");
 

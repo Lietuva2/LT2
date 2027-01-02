@@ -987,7 +987,8 @@ The line of what the approval changed, on the agenda page and the front page (de
   `.history-statement` through `TypedText`, " · aprašymas patvirtintas be pakeitimų"). The moderators' log keeps its own
   copy. The summary job's entry carries the AI's statement.
 - **The AI's document choice and statement** (design 8.11.4, 8.13, owner 2026-11-25): `IBillTextSource.ReadAsync` gives a
-  `BillReading`: the address of the version read (null while none is known) and its `BillDocument`s (`BillDocumentKinds`: explanatory note, bill text; `pasted` for the form's text); on a "not enough" answer,
+  `BillReading`: the address of the version read (null while none is known) and its `BillDocument`s (`BillDocumentKinds`: explanatory note, bill text; `pasted` for the form's text;
+  `explanatory-note-earlier` from `BillTextReader.NoteIdAsync` when this version has no note: `BillTextPages.EarlierVersion`, `SourceAddress` gives the bill's text's address for it); on a "not enough" answer,
   or a valid one with `DraftAnswer.WantsComparison` (the line "Lyginamasis variantas: reikia", or a statement naming that version),
   `DescriptionDrafting.AskAsync` (the job's and the draft's one way to ask) reads `ReadComparisonAsync` for that address (the comparison version, `MarkedText`)
   and asks once more (`AiDraftRules.WithComparison`, from all that was read, not only what the first request sent; it drops the note before the bill's text; an answer naming it gets the bill's text's address, `SourceAddress`);

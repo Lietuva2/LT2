@@ -23,7 +23,7 @@ Compare each statement of the title and the description with the official text. 
 
 Rules:
 - Wording you would only put differently is not wrong. Leave out details on purpose left out: a description is short.
-- A statement the description takes from the explanatory note (the aim, „Aiškinamajame rašte nurodytas tikslas“, costs, reasons) cannot be checked here. Never change or report it.
+- A statement the description takes from the explanatory note (the reason and the aim, „Aiškinamajame rašte nurodyta priežastis“ or „nurodytas tikslas“, costs, consequences), and what it says of the rules before the bill („dabar – nuo 18“), cannot be checked here. Never report it or change what it says.
 - {{tense}}
 - The official text may have lost its superscripts: „71 punktas“ can be 7¹ and „124 punktas“ 12⁴. Do not report such a difference.
 - A date that depends on another event, or that the official text does not state, is not wrong unless the text states another one.
