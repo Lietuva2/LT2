@@ -59,6 +59,10 @@ public sealed record AgendaItemResponse(
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool BroadInterest { get; init; }
+
+    /// <summary>What the bill is about (design 8.13.5), at the end of its row's tags; left out when it has none.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? Tags { get; init; }
 }
 
 /// <summary>
@@ -107,6 +111,10 @@ public sealed record AgendaVoteResponse(
     /// <summary>Whether the bill is marked "Aktualus", which its row shows (design 8.13.4); left out when it is not.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool BroadInterest { get; init; }
+
+    /// <summary>What the bill is about (design 8.13.5), at the end of its row's tags; left out when it has none.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? Tags { get; init; }
 }
 
 /// <param name="RecentVotes">By Vilnius day, newest day first; within a day in the agenda's order (as the planned items).</param>

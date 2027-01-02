@@ -507,7 +507,7 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
   finished bills, the agenda, the votes and an MP's votes, opens with only them and shows a clear way to see all
   (8.13.4, 8.12.5, 8.11.1, 8.18, 2026-12-22).
 - Bills get free tags from the AI, no fixed list of topics (the 2011 to 2020 site's fixed list did not fit every entry); "#" finds them in the search and they decide which bills are alike;
-  members do not tag, moderators rename and merge (8.13.5, 2027-01-01). The bill's page lists up to five similar open bills, in half the width, and the rows of "Projektai" show the tags on the line of the number, cut to that line with "…"; the planned day is not among them (2027-01-02). The entries of "Veikla" have them too;
+  members do not tag, moderators rename and merge (8.13.5, 2027-01-01). The bill's page lists up to five similar open bills, in half the width, and every public list of bills and votes shows the tags on the line of the number, cut to that line with "…", as do the entries of "Veikla"; on "Svarstomi" the planned day is not among them (2027-01-02);
   one shared wide tag is enough for a bill to be offered as similar there, with every shared tag named and the most alike first (8.35.5, 2027-01-02). A member can mark one as not relevant, for themselves alone (2027-01-02).
 - Follower numbers may order lists of bills and be counted into their order; the rule against ranking by followers
   stays for MPs, members and organisations, at whom it was aimed. A bill's row still shows no follower number (8.11.2,

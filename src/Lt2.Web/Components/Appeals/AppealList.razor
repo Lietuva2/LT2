@@ -94,7 +94,7 @@
                Seimas's result, both sides' figures with the bar, "Prašau balsuoti" for a visitor (links to sign
                in and back) and, for a member, the islands of their own mark and side column, filled in the browser; the same
                HTML for every member (as AgendaPage). A closed record has no sides to take. What only this list says comes as
-               the row's Tags and Details. *@
+               the row's Details. *@
             <ul class="tl-items" id="appeals">
                 <AuthorizeView>
                     <Authorized>@Rows(true)</Authorized>
@@ -133,9 +133,6 @@
         foreach (var item in _page!.Items.Take(_shown))
         {
             <TimelineItem @key="item.Bill.Number" Item="AsRow(item)" End="item.End" Member="member">
-                <Tags>
-                    <TagLine Tags="item.Tags" Id="@("tags-" + item.Bill.Number)" Number="@item.Bill.Number" />
-                </Tags>
                 <Details>
                     @* Owner, 2027-01-02: no planned day among the tags; a list ordered or filtered by it says it under the title. *@
                     @if ((Planned || Sort == "data") && item.Planned is { } plan)
@@ -163,6 +160,7 @@
     {
         LatestSeimas = item.Seimas,
         BroadInterest = item.BroadInterest,
+        Tags = item.Tags,
     };
 
     [SupplyParameterFromQuery(Name = "q")] public string? Q { get; set; }

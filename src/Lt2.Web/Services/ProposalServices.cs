@@ -138,7 +138,7 @@ internal sealed class ProposalReads(
         var named = await MentionsAsync(infos.Keys, null, ct);
         return new ProposalBillsResponse(
             page.Select(b => new ProposalBillResponse(
-                new BillLink(b.Number, titles.GetValueOrDefault(b.Number)?.Title ?? b.Number, states[b.Number].PlainTitle),
+                new BillLink(b.Number, titles.GetValueOrDefault(b.Number)?.Title ?? b.Number, states[b.Number].PlainTitle) { Tags = AgendaReads.TagsOf(states[b.Number]) },
                 AppealMapping.Map(planned.GetValueOrDefault(b.Number)),
                 states[b.Number].BroadInterest,
                 Responses(b.Proposals.Take(ProposalLimits.PerBill), infos, named),

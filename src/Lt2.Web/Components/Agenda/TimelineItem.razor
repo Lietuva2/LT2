@@ -20,9 +20,10 @@
 
    The list of bills (/projektai, owner 2026-11-23) has the same row, under no day: its place is the bill's number and its
    anchor "bill-{number}"; what only the list says (what the bill is about, the day the list is ordered or filtered by)
-   comes as Tags and Details, built by the list.
+   comes as Details, built by the list.
 
-   A bill marked "Aktualus" says so after the row's other tags (BroadInterestTag, design 8.13.4; owner, 2026-12-22).
+   A bill marked "Aktualus" says so after the row's other tags (BroadInterestTag, design 8.13.4; owner, 2026-12-22), and what it is about ends the line (TagLine, design 8.13.5;
+   owner, 2027-01-02).
 
    The title is the bill's readable title when its record has one, alone: the official one is on the bill's page (owner,
    2026-12-28: the row stays short, design 8.13.1).
@@ -58,7 +59,7 @@
             {
                 <BroadInterestTag />
             }
-            @Tags
+            <TagLine Tags="Item.Tags ?? []" Id="@("tags-" + Place)" Number="@Item.Number" />
         </span>
         <Lt2.Web.Client.Components.BillTitleLink Href="@BillPath" Title="@(Item.PlainTitle ?? Item.Title)" />
         @Details
@@ -123,9 +124,6 @@
     /// day ("committee-{address}", design 8.32.4) beside the plenary's. Part of the row's id and place; none on the agenda's days.
     /// </summary>
     [Parameter] public string? Scope { get; set; }
-
-    /// <summary>What ends the line of tags, in the list what the bill is about (design 8.13.5); none when not given.</summary>
-    [Parameter] public RenderFragment? Tags { get; set; }
 
     /// <summary>More lines under the title, in the list the day it is ordered or filtered by; none when not given.</summary>
     [Parameter] public RenderFragment? Details { get; set; }

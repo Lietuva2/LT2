@@ -5,6 +5,7 @@ using Lt2.Api.Contracts.Appeals;
 using Lt2.Appeals;
 using Lt2.IntegrationTests.Infrastructure;
 using Lt2.SharedKernel;
+using Lt2.Web.Services;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using BillListResponse = Lt2.Api.Contracts.Appeals.BillListResponse;
@@ -134,6 +135,67 @@ public sealed partial class BillTagTests(DatabaseFixture database) : ApiTest(dat
         list.ShouldContain($"id=\"bill-{Second}\"");
         list.ShouldContain($"id=\"tags-{Second}\"", customMessage: "the row says what the bill is about");
         list.ShouldContain($"aria-label=\"Rodyti visas projekto {Second} žymas\" hidden>…</button>", customMessage: "the script shows it where they do not fit");
+    }
+
+    /// <summary>Owner, 2027-01-02: a bill's tags stand in every list of bills, not only "Svarstomi" and "Baigti".</summary>
+    [Fact]
+    public async Task Every_list_of_bills_shows_their_tags()
+    {
+        const string tag = ">#mokesčiai</a>";
+        using var moderator = await StaffMembers.SharedAsync(Server, Database, "moderator");
+        await DescribeAsync(moderator.Browser, First);
+        Server.Assistant.Tags[First] = "mokesčiai";
+        (await RunAsync()).Tagged.ShouldBe(1);
+        var day = ReasonsToComeSteps.VilniusToday().AddDays(7);
+        var proposal = Guid.Parse("00000000-0000-4000-8000-000000009651");
+        await Database.PlanAsync(First, day, "adoption", position: 1);
+        await Database.PlanInCommitteeAsync(First, "biudzeto-ir-finansu-komitetas", day);
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO parliament.bill_proposal (id, bill_id, revision, registered_on, url, withdrawn, institution)
+            SELECT @id, id, number, date '2026-11-01', 'https://e-seimas.lrs.lt/portal/legalAct/lt/TAK/zymos1', false, 'Pavyzdinė asociacija' FROM parliament.bill WHERE number = @b;
+            INSERT INTO parliament.proposal_description (proposal_id, title, text, source, written_at, first_written_at)
+            VALUES (@id, 'Didesnė riba', 'Kas keistųsi.', 'ai', now(), now());
+            """, ("id", proposal), ("b", First));
+        try
+        {
+            using var visitor = Server.NewBrowser();
+            async Task<string> ReadAsync(string path)
+            {
+                Server.Services.GetRequiredService<IMemoryCache>().Remove(FrontPageAgenda.CacheKey);
+                return await PageAsync(visitor, path);
+            }
+
+            string[] lists =
+            [
+                "/", "/darbotvarke?aktualus=visi", "/seimas/balsavimai?aktualus=visi&q=" + First, "/projektai/pasiulymai?rodyti=200", "/p/jonas-petraitis/balsavimai?aktualus=visi&q=" + First,
+            ];
+            foreach (var list in lists)
+            {
+                var page = await ReadAsync(list);
+                page.ShouldContain(tag, customMessage: list);
+                var ids = TagLineId().Matches(page).Select(m => m.Value).ToList();
+                ids.ShouldBe(ids.Distinct(), list + ": a bill may stand twice on a page, its tags' ids may not");
+            }
+
+            var agenda = await ReadAsync("/darbotvarke?aktualus=visi");
+            agenda[agenda.IndexOf("id=\"agenda-committees\"", StringComparison.Ordinal)..].ShouldContain(tag, customMessage: "the committees' days");
+
+            // What the bill's page does not show, no list does.
+            using var removed = await moderator.Browser.SendAsync(HttpMethod.Post, AppealRoutes.RemoveDescriptionOf(First), new StatementRequest { Statement = "Netikslus." });
+            removed.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            foreach (var list in lists)
+            {
+                (await ReadAsync(list)).ShouldNotContain(tag, customMessage: list);
+            }
+        }
+        finally
+        {
+            await Database.UnplanAsync(First);
+            await Database.ClearCommitteesAsync();
+            await Database.ExecuteAsync("DELETE FROM parliament.proposal_description WHERE proposal_id = @id; DELETE FROM parliament.bill_proposal WHERE id = @id", ("id", proposal));
+            Server.Services.GetRequiredService<IMemoryCache>().Remove(FrontPageAgenda.CacheKey);
+        }
     }
 
     [Fact]
@@ -428,6 +490,9 @@ public sealed partial class BillTagTests(DatabaseFixture database) : ApiTest(dat
         (await member.SendAsync(HttpMethod.Delete, ApiRoutes.Me.Root)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
         (await KeptAsync()).ShouldBe(0);
     }
+
+    [GeneratedRegex("(?<= id=\")tags-[^\"]+(?=\")")]
+    private static partial Regex TagLineId();
 
     [GeneratedRegex("name=\"__RequestVerificationToken\" value=\"([^\"]+)\"")]
     private static partial Regex Token();

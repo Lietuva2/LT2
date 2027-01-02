@@ -35,6 +35,10 @@ public sealed record BillLink(string Number, string Title, string? PlainTitle = 
     /// <summary>Whether the bill is marked "Aktualus" (design 8.13.4), said in the lists of votes; left out when it is not and elsewhere.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool BroadInterest { get; init; }
+
+    /// <summary>What the bill is about (design 8.13.5), at the end of its row's tags; left out when it has none and outside the lists of votes and of proposals.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? Tags { get; init; }
 }
 
 public sealed record VoteLink(long Id, DateTimeOffset HeldAt, string Wording, string Kind, string? Stage, bool IsConsensus, bool HasResult, BillLink? Bill, int OtherBills = 0)
