@@ -11,8 +11,8 @@ namespace Lt2.Notifications.Follows;
 /// sitting comes before the person's next gathered email (design 8.24). A date already past, or no longer the bill's, is left out.
 /// Each says whether the bill was put on the agenda or its date moved, and from which date.
 /// </summary>
-internal sealed class PlannedNotices(IDbContextFactory<NotificationsDb> contexts, IBillCatalogue bills, IReadableTitles titles, IPlannedAgenda agenda)
-    : FollowNoticeKind(bills, titles)
+internal sealed class PlannedNotices(IDbContextFactory<NotificationsDb> contexts, IBillCatalogue bills, IReadableTitles titles, ITagDirectory tags, IPlannedAgenda agenda)
+    : SeimasNoticeKind(bills, titles, tags)
 {
     protected override string Kind => BillEventKinds.Planned;
 
@@ -24,7 +24,7 @@ internal sealed class PlannedNotices(IDbContextFactory<NotificationsDb> contexts
     {
         ArgumentNullException.ThrowIfNull(run);
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var numbers = await FollowEvents.FollowedAsync(run, db, FollowKinds.Bill, cancellationToken);
+        var numbers = await FollowedBillsAsync(run, db, cancellationToken);
         if (numbers.Count == 0)
         {
             return 0;
@@ -42,7 +42,7 @@ internal sealed class PlannedNotices(IDbContextFactory<NotificationsDb> contexts
     protected override async Task<IReadOnlyList<DueNotice>> TakeAsync(NoticePass pass, List<BillEvent> events, CancellationToken cancellationToken)
     {
         var numbers = events.Select(e => e.BillNumber).Distinct().ToList();
-        var followers = await FollowEvents.FollowersAsync(pass, FollowKinds.Bill, numbers, cancellationToken);
+        var followers = await FollowersAsync(pass, numbers, cancellationToken);
         var planned = await pass.Run.ManyAsync<string, PlannedDate>("planned", numbers, missing => agenda.ForBillsAsync(missing, cancellationToken));
         var facts = await BillsAsync(pass, numbers, cancellationToken);
 
@@ -96,7 +96,7 @@ internal sealed class PlannedNotices(IDbContextFactory<NotificationsDb> contexts
             var movedFrom = FollowRules.PlannedMovedFrom(date, e.FirstSeen, earlier[e.BillNumber]);
             foreach (var f in followers[e.BillNumber])
             {
-                if (!FollowRules.IsPlannedRecipient(f.CreatedAt, e.FirstSeen, plan.Since) || !pass.Tells(f.UserId, e, Switch))
+                if (!FollowRules.IsPlannedRecipient(f.Since, e.FirstSeen, plan.Since) || !Tells(pass, f, e))
                 {
                     continue;
                 }
@@ -114,7 +114,7 @@ internal sealed class PlannedNotices(IDbContextFactory<NotificationsDb> contexts
                 if (tell)
                 {
                     due.Add(new DueNotice(f.UserId, e.FirstSeen, to => OutboxMessage.Create(MessageKinds.FollowPlannedEmail, new FollowPlannedEmail(
-                        to.To, bill.Number, bill.Title, plan.Stage, plan.Date, FollowEvents.BillPath(bill.Number), NoticeDelivery.AccountPath, to.StopToken, movedFrom))));
+                        to.To, bill.Number, bill.Title, plan.Stage, plan.Date, FollowEvents.BillPath(bill.Number), NoticeDelivery.AccountPath, to.StopToken, movedFrom, f.Tags))));
                 }
             }
 

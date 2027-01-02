@@ -597,7 +597,7 @@
 <data name="Follow.What.bill" xml:space="preserve"><value>Gausite pranešimą, kai projektas bus įtrauktas į darbotvarkę, kai bus užregistruota pasiūlymų, kaip jį keisti, ir kai Seimas dėl jo balsuos.</value></data>
 <data name="Follow.What.mp" xml:space="preserve"><value>Laiškuose apie jūsų sekamus projektus matysite, kaip balsavo šis Seimo narys.</value></data>
 <data name="Follows.Title" xml:space="preserve"><value>Ką sekate</value></data>
-<data name="Follows.None" xml:space="preserve"><value>Kol kas nieko nesekate. Projektą, Seimo narį ar organizaciją galite sekti jų puslapyje.</value></data>
+<data name="Follows.None" xml:space="preserve"><value>Projektų, Seimo narių ir organizacijų kol kas nesekate. Sekti juos galite jų puslapiuose.</value></data>
 <data name="Follows.ToAgenda" xml:space="preserve"><value>Seimo darbotvarkė →</value></data>
 <data name="Follows.Bills" xml:space="preserve"><value>Projektai</value></data>
 <data name="Follows.Mps" xml:space="preserve"><value>Seimo nariai</value></data>
@@ -1271,6 +1271,17 @@
   <data name="Follows.Email.comments" xml:space="preserve"><value>Kai mano argumentą pakomentuoja</value></data>
   <data name="Follows.Email.new-proposals" xml:space="preserve"><value>Kai užregistruojami pasiūlymai, kaip keisti sekamą projektą</value></data>
   <data name="Follows.Email.ArgumentCounts" xml:space="preserve"><value>Dėl naujų argumentų atskirų laiškų nesiunčiame: kiek jų paskelbta, parašome kartu su kitomis naujienomis.</value></data>
+  <data name="Follows.Email.tag-new" xml:space="preserve"><value>Kai užregistruojamas projektas su sekama žyma</value></data>
+  <data name="Follows.Email.tag-seimas" xml:space="preserve"><value>Kai projektas su sekama žyma įtraukiamas į darbotvarkę arba Seimas dėl jo balsuoja</value></data>
+  <data name="Tags.Title" xml:space="preserve"><value>Žymos</value></data>
+  <data name="Tags.Label" xml:space="preserve"><value>Pridėti žymą</value></data>
+  <data name="Tags.Placeholder" xml:space="preserve"><value>Pavyzdžiui, šeima</value></data>
+  <data name="Tags.Lead" xml:space="preserve"><value>Projektų su sekama žyma naujienas matysite „Veikloje“. Kad gautumėte ir laiškus, įjunkite juos puslapyje „Pranešimai“.</value></data>
+  <data name="Tags.NotFound" xml:space="preserve"><value>Tokios žymos neturi nė vienas projektas.</value></data>
+  <data name="Tags.Already" xml:space="preserve"><value>Šią žymą jau sekate.</value></data>
+  <data name="Tags.Suggested" xml:space="preserve"><value>Siūlomos:</value></data>
+  <data name="Tags.Open" xml:space="preserve"><value>Svarstomų projektų: {0}</value></data>
+  <data name="Tags.Followed" xml:space="preserve"><value>Sekate žymą {0}.</value></data>
   <data name="Follows.Email.proposals" xml:space="preserve"><value>Kai paaiškėja, kas nutiko mano palaikomam pasiūlymui</value></data>
   <data name="Sides.Older" xml:space="preserve"><value>iš jų {0} – paskyros senesnės nei 30 d.</value></data>
   <data name="Sides.Confirmed" xml:space="preserve"><value>iš jų patvirtintų asmenų: {0}</value></data>

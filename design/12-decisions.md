@@ -846,6 +846,8 @@ sections say how each is built; what is still open is in [12-open.md](12-open.md
 - What is new in "Naujienos" and on a bill's page is one thing: what is seen in one is not new in the other (8.11.8, 8.35.4, 2027-01-01); the feed can show only the new, as the bill's page does.
 - Under the news of what one follows stand the active bills one does not follow, each with "Sekti", so the page is never empty (8.35.1, 2027-01-01).
 - Between the two stand up to five bills like the ones one follows, by their tags first and by their committees a little; not by what others follow, and not stored (8.35.5, 2027-01-01).
+- A member can follow tags of the bills, from a list on "Ką seku" where they are typed, with suggestions from the person's activity, not by a button on the lists of bills (8.11.9, 2027-01-02). Whether emails and phone
+  notifications come of them is chosen on "Pranešimai" (2027-01-02).
 
 ## 8.36 Mentioning people
 

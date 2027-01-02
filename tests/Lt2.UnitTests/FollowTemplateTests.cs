@@ -215,6 +215,46 @@ public sealed class FollowTemplateTests
         email.TextBody.ShouldNotContain("{", Case.Sensitive);
     }
 
+    private const string TaxBill = "Gyventojų pajamų mokesčio įstatymo pataisa";
+    private static readonly string[] TwoTags = ["šeima", "mokesčiai"];
+
+    /// <summary>Design 8.11.9.</summary>
+    [Fact]
+    public void The_email_about_a_registered_bill_names_the_followed_tags_it_has()
+    {
+        var email = Templates().TagBill(new FollowTagBillEmail("ruta@pavyzdys.test", "XVP-0412", TaxBill, new DateOnly(2026, 11, 17), TwoTags, "/seimas/XVP-0412", "/paskyra/pranesimai#email-frequency"));
+        email.Subject.ShouldBe("Lietuva 2.0: užregistruotas projektas XVP-0412 (#šeima, #mokesčiai)");
+        email.TextBody.ShouldContain("2026-11-17 Seime užregistruotas projektas XVP-0412 · " + TaxBill + ".");
+        email.TextBody.ShouldContain("Jūsų sekamos žymos: #šeima, #mokesčiai");
+        email.TextBody.ShouldContain("sekate žymą, kurią turi šis projektas");
+        email.TextBody.ShouldNotContain("{", Case.Sensitive);
+    }
+
+    /// <summary>Design 8.11.9: who is told by a tag does not follow the bill, so its emails neither say so nor offer to stop following finished bills.</summary>
+    [Fact]
+    public void Emails_that_come_by_a_tag_name_it_and_do_not_call_the_bill_a_followed_one()
+    {
+        const string to = "ruta@pavyzdys.test";
+        const string account = "/paskyra/pranesimai#email-frequency";
+        var day = new DateOnly(2026, 11, 17);
+        string[] bodies =
+        [
+            Templates().Planned(new FollowPlannedEmail(to, "XVP-0412", TaxBill, "adoption", day, "/seimas/XVP-0412", account, Tags: TwoTags)).TextBody,
+            Templates().Planned(new FollowPlannedEmail(to, "XVP-0412", TaxBill, "adoption", day, "/seimas/XVP-0412", account, MovedFrom: day.AddDays(-2), Tags: TwoTags)).TextBody,
+            Templates().Voted(new FollowVotedEmail(to, "XVP-0412", TaxBill, "adoption", day, false, 74, 44, 10, null, "/seimas/balsavimai/1", [], account, Tags: TwoTags)).TextBody,
+            .. new[] { "rejected", "withdrawn", "adopted" }.Select(r =>
+                Templates().Closed(new FollowClosedEmail(to, "XVP-0412", TaxBill, r, day, "https://e-seimas.lrs.lt/1", "/seimas/XVP-0412", account, Tags: TwoTags)).TextBody),
+        ];
+        foreach (var body in bodies)
+        {
+            body.ShouldContain("Jūsų sekamos žymos: #šeima, #mokesčiai");
+            body.ShouldNotContain("jūsų sekam", Case.Sensitive);
+            body.ShouldNotContain("nebesekti", Case.Insensitive);
+            body.ShouldNotContain("sekate šį projektą");
+            body.ShouldNotContain("{", Case.Sensitive);
+        }
+    }
+
     private static string Proposal(bool notKnown, params ProposalNewsLine[] lines) =>
         Templates().Proposal(new ProposalNewsEmail("ruta@pavyzdys.test", "XVP-0412", "Gyventojų pajamų mokesčio įstatymo pataisa", "Mažesnis tarifas parduodant šeimos verslą", true,
             lines, notKnown, "/seimas/XVP-0412?pasiulymai=5#proposals-list", "/paskyra/pranesimai#email-frequency")).TextBody;

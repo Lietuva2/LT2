@@ -3,7 +3,7 @@ using Lt2.Api.Contracts.Organisations;
 
 namespace Lt2.Api.Contracts.Follows;
 
-// Design 8.11.2: following bills and MPs; design 8.14.14 (stage B): following organisations; design 8.25.5: following members.
+// Design 8.11.2: following bills and MPs; design 8.14.14 (stage B): following organisations; design 8.25.5: following members; design 8.11.9: following the bills' tags.
 // Only the caller's own follows leave the server, never combined with sides or invitations; how many follow a thing is a
 // public number (design 8.11.2, owner 2026-11-16), never who.
 
@@ -40,6 +40,19 @@ public sealed record MyFollowsResponse(
 /// </summary>
 public sealed record FollowingResponse(bool Following);
 
+/// <summary>A tag of the bills (design 8.13.5), without "#", and how many open bills have it.</summary>
+public sealed record TagResponse(string Tag, int Open)
+{
+    /// <summary>The list of the bills that have it.</summary>
+    public static string PageOf(string tag) => "/projektai?aktualus=visi&q=" + Uri.EscapeDataString("#" + tag);
+}
+
+/// <summary>
+/// The caller's tags (design 8.11.9): those they follow, in the order they followed them; those suggested to them from the bills they follow and wrote on, or
+/// the most used when these say nothing; and every tag there is, by name, to choose from. Never cached.
+/// </summary>
+public sealed record MyTagsResponse(IReadOnlyList<TagResponse> Followed, IReadOnlyList<TagResponse> Suggested, IReadOnlyList<TagResponse> All);
+
 /// <summary>A member with a public profile the caller follows (design 8.25.5).</summary>
 public sealed record FollowedMemberResponse(string ProfileId, string DisplayName);
 
@@ -50,6 +63,8 @@ public sealed record FollowedMemberResponse(string ProfileId, string DisplayName
 /// the person supports (design 8.33.8); proposals to change a followed bill were registered (design 8.33.9); and how often they come
 /// (<see cref="NoticeFrequencies"/>, design 8.24; changed at <see cref="NoticeFrequencyRoutes.Mine"/>).
 /// </summary>
+/// <param name="TagNew">A bill with a followed tag was registered (design 8.11.9); off until turned on.</param>
+/// <param name="TagSeimas">A bill with a followed tag is planned, or the Seimas voted on it (design 8.11.9); off until turned on.</param>
 /// <param name="Phone">What the person's phones show (design 8.34.1); null where the site offers no phone notifications.</param>
 public sealed record NoticeSettingsResponse(
     bool Planned,
@@ -61,7 +76,9 @@ public sealed record NoticeSettingsResponse(
     bool Proposals = true,
     string Frequency = NoticeFrequencies.Immediate,
     bool NewProposals = true,
-    PhoneNoticeKinds? Phone = null)
+    PhoneNoticeKinds? Phone = null,
+    bool TagNew = false,
+    bool TagSeimas = false)
 {
     /// <summary>These choices with <paramref name="change"/> made to them.</summary>
     public NoticeSettingsResponse With(NoticeSettingsRequest change)
@@ -71,10 +88,12 @@ public sealed record NoticeSettingsResponse(
         {
             Planned = change.Planned ?? Planned, Voted = change.Voted ?? Voted, Statements = change.Statements ?? Statements, Responses = change.Responses ?? Responses,
             Members = change.Members ?? Members, Comments = change.Comments ?? Comments, Proposals = change.Proposals ?? Proposals, NewProposals = change.NewProposals ?? NewProposals,
+            TagNew = change.TagNew ?? TagNew, TagSeimas = change.TagSeimas ?? TagSeimas,
             Phone = change.Phone is { } p && Phone is { } now
                 ? new PhoneNoticeKinds(
                     p.Planned ?? now.Planned, p.Voted ?? now.Voted, p.NewProposals ?? now.NewProposals, p.Responses ?? now.Responses,
-                    p.Statements ?? now.Statements, p.Members ?? now.Members, p.Comments ?? now.Comments, p.Proposals ?? now.Proposals)
+                    p.Statements ?? now.Statements, p.Members ?? now.Members, p.Comments ?? now.Comments, p.Proposals ?? now.Proposals,
+                    p.TagNew ?? now.TagNew, p.TagSeimas ?? now.TagSeimas)
                 : Phone,
         };
     }
@@ -85,7 +104,8 @@ public sealed record NoticeSettingsResponse(
 /// </summary>
 public sealed record PhoneNoticeKinds(
     bool Planned = true, bool Voted = true, bool NewProposals = true, bool Responses = true,
-    bool Statements = true, bool Members = true, bool Comments = true, bool Proposals = true);
+    bool Statements = true, bool Members = true, bool Comments = true, bool Proposals = true,
+    bool TagNew = false, bool TagSeimas = false);
 
 /// <summary>
 /// A change of the choices: only what is named changes, and everything else stays as it is on the server now. A page sends the one
@@ -113,6 +133,12 @@ public sealed record NoticeSettingsRequest
     /// <summary>"Kai užregistruojami pasiūlymai, kaip keisti sekamą projektą" (design 8.33.9).</summary>
     public bool? NewProposals { get; init; }
 
+    /// <summary>"Kai užregistruojamas projektas su sekama žyma" (design 8.11.9).</summary>
+    public bool? TagNew { get; init; }
+
+    /// <summary>"Kai projektas su sekama žyma įtraukiamas į darbotvarkę arba dėl jo balsuojama" (design 8.11.9).</summary>
+    public bool? TagSeimas { get; init; }
+
     /// <summary>What the person's phones show (design 8.34.1).</summary>
     public PhoneNoticesChange? Phone { get; init; }
 }
@@ -120,7 +146,8 @@ public sealed record NoticeSettingsRequest
 /// <summary>The same for the person's phones: only what is named changes.</summary>
 public sealed record PhoneNoticesChange(
     bool? Planned = null, bool? Voted = null, bool? NewProposals = null, bool? Responses = null,
-    bool? Statements = null, bool? Members = null, bool? Comments = null, bool? Proposals = null);
+    bool? Statements = null, bool? Members = null, bool? Comments = null, bool? Proposals = null,
+    bool? TagNew = null, bool? TagSeimas = null);
 
 public static class FollowRoutes
 {
@@ -128,7 +155,7 @@ public static class FollowRoutes
 
     /// <summary>
     /// Whether the caller follows one thing: <c>{kind}</c> a <see cref="FollowKinds"/> value, <c>{key}</c> the bill's number,
-    /// the MP's or the organisation's slug or the member's public profile id.
+    /// the MP's or the organisation's slug, the member's public profile id or the tag.
     /// </summary>
     public const string MineOne = ApiRoutes.Prefix + "/me/follows/{kind}/{key}";
 
@@ -137,6 +164,13 @@ public static class FollowRoutes
     public const string Bill = ApiRoutes.Prefix + "/bills/{number}/follow";
     public const string Mp = ApiRoutes.Prefix + "/mps/{slug}/follow";
     public const string Organisation = ApiRoutes.Prefix + "/organisations/{slug}/follow";
+
+    /// <summary>The caller's tags, and those to choose from (design 8.11.9).</summary>
+    public const string MyTags = ApiRoutes.Prefix + "/me/tags";
+
+    public const string Tag = ApiRoutes.Prefix + "/tags/{tag}/follow";
+
+    public static string TagOf(string tag) => $"{ApiRoutes.Prefix}/tags/{Uri.EscapeDataString(tag)}/follow";
 
     /// <summary>Stops following every followed bill the Seimas has finished (design 8.11.2, "Nebesekti visų baigtų").</summary>
     public const string FinishedBills = ApiRoutes.Prefix + "/me/follows/finished-bills";
@@ -191,6 +225,16 @@ public interface IFollowsApi
         throw BrowserOnly.Write<IFollowsApi>();
 
     Task<ApiResult> UnfollowMemberAsync(string profileId, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IFollowsApi>();
+
+    /// <summary>The tags the caller follows, those suggested to them and all there are (design 8.11.9).</summary>
+    Task<ApiResult<MyTagsResponse>> GetTagsAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Design 8.11.9: <c>tag.unknown</c> for a tag no bill shown has.</summary>
+    Task<ApiResult> FollowTagAsync(string tag, CancellationToken cancellationToken = default) =>
+        throw BrowserOnly.Write<IFollowsApi>();
+
+    Task<ApiResult> UnfollowTagAsync(string tag, CancellationToken cancellationToken = default) =>
         throw BrowserOnly.Write<IFollowsApi>();
 
     /// <summary>How many follow a bill (public; design 8.11.2).</summary>

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Options;
 namespace Lt2.Notifications.Templates;
 
 /// <summary>
-/// The follow emails of design 8.11.2 (planned, voted). Each is about the bill and the Seimas only: never the person's
+/// The follow emails of design 8.11.2 (planned, voted); one that came by a tag (design 8.11.9) names the person's tags and not a followed bill. Each is about the bill and the Seimas only: never the person's
 /// side, a bill's counts or anyone else. No tracking; links are the site's own pages, with the full address when
 /// <c>Site:Address</c> is configured.
 /// </summary>
@@ -19,7 +19,7 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         var paragraphs = new List<string>
         {
             l[EmailText.Greeting],
-            Format(model.MovedFrom is null ? "Follow.Planned.Body" : "Follow.Planned.Body.Moved", $"{model.BillNumber} · {model.BillTitle}"),
+            Format((model.MovedFrom is null ? "Follow.Planned.Body" : "Follow.Planned.Body.Moved") + ByTag(model.Tags), $"{model.BillNumber} · {model.BillTitle}"),
         };
         if (model.Stage is { } stage)
         {
@@ -28,9 +28,10 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
 
         paragraphs.Add(model.MovedFrom is { } before ? Format("Follow.Planned.DateMoved", day, Day(before)) : Format("Follow.Planned.Date", day));
         paragraphs.Add(l["Follow.Planned.Moves"]);
+        paragraphs.AddRange(TagsLine(model.Tags));
         paragraphs.Add(Format("Follow.BillLink", Link(model.BillPath)));
         paragraphs.Add(l[EmailText.Signature]);
-        return Message(model.To, Format("Follow.Planned.Subject", model.BillNumber, day), paragraphs, l["Follow.Reason"], model.AccountPath, model.StopToken);
+        return Message(model.To, Format("Follow.Planned.Subject", model.BillNumber, day), paragraphs, l["Follow.Reason" + ByTag(model.Tags)], model.AccountPath, model.StopToken);
     }
 
     /// <summary>A followed bill's day on its main committee's agenda (design 8.32.6).</summary>
@@ -40,7 +41,7 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         var paragraphs = new List<string>
         {
             l[EmailText.Greeting],
-            Format("Follow.Committee.Body", $"{model.BillNumber} · {model.BillTitle}", model.CommitteeName),
+            Format("Follow.Committee.Body" + ByTag(model.Tags), $"{model.BillNumber} · {model.BillTitle}", model.CommitteeName),
         };
         if (model.Stage is { } stage)
         {
@@ -49,10 +50,11 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
 
         paragraphs.Add(Format("Follow.Planned.Date", CommitteeWhen(model)));
         paragraphs.Add(l["Follow.Committee.Moves"]);
+        paragraphs.AddRange(TagsLine(model.Tags));
         paragraphs.Add(Format("Follow.BillLink", Link(model.BillPath)));
         paragraphs.Add(Format("Follow.Committee.Link", Link("/komitetai/" + Uri.EscapeDataString(model.Committee))));
         paragraphs.Add(l[EmailText.Signature]);
-        return Message(model.To, Format("Follow.Committee.Subject", model.BillNumber, Day(model.Day)), paragraphs, l["Follow.Reason"], model.AccountPath, model.StopToken);
+        return Message(model.To, Format("Follow.Committee.Subject", model.BillNumber, Day(model.Day)), paragraphs, l["Follow.Reason" + ByTag(model.Tags)], model.AccountPath, model.StopToken);
     }
 
     /// <summary>The "committee" part of a gathered email (design 8.32.6): a line per bill with its committee, day and stage.</summary>
@@ -63,7 +65,7 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
             "Gathered.Committee.Line",
             $"{m.BillNumber} · {m.BillTitle}",
             m.Stage is { } stage ? Format("Gathered.Planned.DateStage", CommitteeWhen(m), l["Stage." + stage]) : CommitteeWhen(m),
-            m.CommitteeName) + BillLinkLine(m.BillPath));
+            m.CommitteeName) + Of(m.Tags) + BillLinkLine(m.BillPath));
         return l["Gathered.Committee.Title"] + "\n" + string.Join("\n", lines) + "\n\n" + l["Follow.Committee.Moves"];
     }
 
@@ -77,7 +79,7 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         var paragraphs = new List<string>
         {
             l[EmailText.Greeting],
-            Format("Follow.Voted.Body", $"{model.BillNumber} · {model.BillTitle}", Day(model.Day)),
+            Format("Follow.Voted.Body" + ByTag(model.Tags), $"{model.BillNumber} · {model.BillTitle}", Day(model.Day)),
         };
         if (model.Stage is { } stage)
         {
@@ -97,15 +99,16 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
             paragraphs.Add(l["Follow.Voted.Mps"] + "\n" + string.Join("\n", model.Mps.Select(m => Format("Follow.Voted.Mp", m.Name, l["Choice." + (m.Choice ?? "none")]))));
         }
 
+        paragraphs.AddRange(TagsLine(model.Tags));
         paragraphs.Add(Format("Follow.VoteLink", Link(model.VotePath)));
-        if (model.Stage == BillStages.Adoption)
+        if (model is { Stage: BillStages.Adoption, Tags: null })
         {
             // Design 8.11.2: the final vote finishes the bill; its followers are shown where to stop following finished bills.
             paragraphs.Add(FinishedLine());
         }
 
         paragraphs.Add(l[EmailText.Signature]);
-        return Message(model.To, Format("Follow.Voted.Subject", model.BillNumber), paragraphs, l["Follow.Reason"], model.AccountPath, model.StopToken);
+        return Message(model.To, Format("Follow.Voted.Subject", model.BillNumber), paragraphs, l["Follow.Reason" + ByTag(model.Tags)], model.AccountPath, model.StopToken);
     }
 
     /// <summary>
@@ -120,14 +123,19 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         var paragraphs = new List<string>
         {
             l[EmailText.Greeting],
-            Format("Follow.Closed.Body." + reason, $"{model.BillNumber} · {model.BillTitle}", Day(model.Day)),
+            Format("Follow.Closed.Body." + reason + ByTag(model.Tags), $"{model.BillNumber} · {model.BillTitle}", Day(model.Day)),
             l["Follow.Closed.Ended"],
             Format("Follow.Closed.Source", model.SourceUrl),
-            Format("Follow.BillLink", Link(model.BillPath)),
-            FinishedLine(),
-            l[EmailText.Signature],
         };
-        return Message(model.To, Format("Follow.Closed.Subject." + reason, model.BillNumber), paragraphs, l["Follow.Reason"], model.AccountPath, model.StopToken);
+        paragraphs.AddRange(TagsLine(model.Tags));
+        paragraphs.Add(Format("Follow.BillLink", Link(model.BillPath)));
+        if (model.Tags is null)
+        {
+            paragraphs.Add(FinishedLine());
+        }
+
+        paragraphs.Add(l[EmailText.Signature]);
+        return Message(model.To, Format("Follow.Closed.Subject." + reason, model.BillNumber), paragraphs, l["Follow.Reason" + ByTag(model.Tags)], model.AccountPath, model.StopToken);
     }
 
     /// <summary>
@@ -160,6 +168,40 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
             Day(m.LatestOn)) + "\n  " + Format("Follow.Proposals.Link", Link(m.ProposalsPath)));
         return l["Gathered.NewProposals.Title"] + "\n" + string.Join("\n", lines);
     }
+
+    /// <summary>A bill with a tag the person follows was registered (design 8.11.9): the bill, the day and the tags.</summary>
+    public EmailMessage TagBill(FollowTagBillEmail model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var paragraphs = new List<string>
+        {
+            l[EmailText.Greeting],
+            Format("Follow.TagBill.Body", $"{model.BillNumber} · {model.BillTitle}", Day(model.RegisteredOn)),
+        };
+        paragraphs.AddRange(TagsLine(model.Tags));
+        paragraphs.Add(Format("Follow.BillLink", Link(model.BillPath)));
+        paragraphs.Add(l[EmailText.Signature]);
+        return Message(model.To, Format("Follow.TagBill.Subject", model.BillNumber, Tags(model.Tags)), paragraphs, l["Follow.Reason.Tag"], model.AccountPath, model.StopToken);
+    }
+
+    /// <summary>The registered bills' part of a gathered email (design 8.11.9): a line per bill with its day and the person's tags it has.</summary>
+    public string TagBillsPart(IReadOnlyList<FollowTagBillEmail> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        return l["Gathered.TagBills.Title"] + "\n" + string.Join("\n", items.Select(m =>
+            Format("Gathered.TagBills.Line", $"{m.BillNumber} · {m.BillTitle}", Day(m.RegisteredOn)) + Of(m.Tags) + BillLinkLine(m.BillPath)));
+    }
+
+    /// <summary>"#šeima, #vaikai".</summary>
+    internal static string Tags(IReadOnlyList<string> tags) => string.Join(", ", tags.Select(t => "#" + t));
+
+    /// <summary>The ending of the keys whose text does not call the bill a followed one.</summary>
+    private static string ByTag(IReadOnlyList<string>? tags) => tags is null ? "" : ".Tag";
+
+    private IEnumerable<string> TagsLine(IReadOnlyList<string>? tags) => tags is null ? [] : [Format("Follow.Tags", Tags(tags))];
+
+    /// <summary>The same under a line of a gathered email.</summary>
+    private string Of(IReadOnlyList<string>? tags) => string.Concat(TagsLine(tags).Select(t => "\n  " + t));
 
     /// <summary>
     /// An organisation the person follows made its statement on a bill public (design 8.14.14, stage B): the organisation
@@ -245,13 +287,13 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
         var added = items.Where(m => m.MovedFrom is null).ToList();
         if (added.Count > 0)
         {
-            groups.Add(l["Gathered.Planned.Title"] + "\n" + string.Join("\n", added.Select(m => Format("Gathered.Planned.Line", $"{m.BillNumber} · {m.BillTitle}", PlannedWhen(m)) + BillLinkLine(m.BillPath))));
+            groups.Add(l["Gathered.Planned.Title"] + "\n" + string.Join("\n", added.Select(m => Format("Gathered.Planned.Line", $"{m.BillNumber} · {m.BillTitle}", PlannedWhen(m)) + Of(m.Tags) + BillLinkLine(m.BillPath))));
         }
 
         var moved = items.Where(m => m.MovedFrom is not null).ToList();
         if (moved.Count > 0)
         {
-            groups.Add(l["Gathered.Planned.MovedTitle"] + "\n" + string.Join("\n", moved.Select(m => Format("Gathered.Planned.MovedLine", $"{m.BillNumber} · {m.BillTitle}", PlannedWhen(m), Day(m.MovedFrom!.Value)) + BillLinkLine(m.BillPath))));
+            groups.Add(l["Gathered.Planned.MovedTitle"] + "\n" + string.Join("\n", moved.Select(m => Format("Gathered.Planned.MovedLine", $"{m.BillNumber} · {m.BillTitle}", PlannedWhen(m), Day(m.MovedFrom!.Value)) + Of(m.Tags) + BillLinkLine(m.BillPath))));
         }
 
         groups.Add(l["Follow.Planned.Moves"]);
@@ -273,7 +315,7 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
                 Day(m.Day),
                 $"{m.BillNumber} · {m.BillTitle}" + (m.Stage is { } stage ? " (" + l["Stage." + stage] + ")" : ""),
                 result)
-                + "\n  " + Format("Follow.VoteLink", Link(m.VotePath));
+                + Of(m.Tags) + "\n  " + Format("Follow.VoteLink", Link(m.VotePath));
             if (!string.IsNullOrWhiteSpace(m.OfficialNote))
             {
                 line += "\n  " + Format("Follow.Voted.Note", m.OfficialNote);
@@ -284,7 +326,7 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
                 : line + "\n  " + l["Follow.Voted.Mps"] + "\n" + string.Join("\n", m.Mps.Select(c => "  " + Format("Follow.Voted.Mp", c.Name, l["Choice." + (c.Choice ?? "none")])));
         });
         var part = l["Gathered.Voted.Title"] + "\n" + string.Join("\n", lines);
-        return items.Any(m => m.Stage == BillStages.Adoption) ? part + "\n" + FinishedLine("Gathered.Finished") : part;
+        return items.Any(m => m is { Stage: BillStages.Adoption, Tags: null }) ? part + "\n" + FinishedLine("Gathered.Finished") : part;
     }
 
     /// <summary>
@@ -295,8 +337,9 @@ internal sealed class FollowTemplates(IStringLocalizer<EmailTemplates> l, IOptio
     {
         ArgumentNullException.ThrowIfNull(items);
         var lines = items.Select(m => Format("Gathered.Closed.Line." + ClosedReason(m.Reason), Day(m.Day), $"{m.BillNumber} · {m.BillTitle}")
-            + BillLinkLine(m.BillPath) + "\n  " + Format("Follow.Closed.Source", m.SourceUrl));
-        return l["Gathered.Closed.Title"] + "\n" + string.Join("\n", lines) + "\n" + FinishedLine("Gathered.Finished");
+            + Of(m.Tags) + BillLinkLine(m.BillPath) + "\n  " + Format("Follow.Closed.Source", m.SourceUrl));
+        var part = l["Gathered.Closed.Title"] + "\n" + string.Join("\n", lines);
+        return items.Any(m => m.Tags is null) ? part + "\n" + FinishedLine("Gathered.Finished") : part;
     }
 
     /// <summary>The statements' part: a line per statement with the day it became public, the organisation and its label, and the stance.</summary>

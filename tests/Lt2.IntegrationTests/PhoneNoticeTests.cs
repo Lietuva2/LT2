@@ -327,6 +327,51 @@ public sealed class PhoneNoticeTests(DatabaseFixture database) : ApiTest(databas
         }
     }
 
+    /// <summary>Design 8.11.9: a tag's bills come to the phone by ticks of their own, off at first and whatever the emails' are.</summary>
+    [Fact]
+    public async Task A_tags_bills_are_told_on_the_phone_only_once_turned_on_there()
+    {
+        const string tag = "telefono_bandymas";
+        var vote = await StartAsync();
+        void Fresh() => Site.Services.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>().Remove(Lt2.Appeals.Application.TaggedBills.CacheKey);
+        await Database.FreeBillAsync(VotedBill);
+        await Database.ExecuteAsync(
+            """
+            INSERT INTO appeals.bill_record (id, bill_number, description, description_source, description_at, status, opened_at, published_at, sending, threshold_set_by, changed_at, tags)
+            VALUES (gen_random_uuid(), @b, 'Aprašymas.', 'moderator', now(), 'open', now(), now(), 'automatic', 'default', now(), @t)
+            """,
+            ("t", new[] { tag }), ("b", VotedBill));
+        Fresh();
+        try
+        {
+            var (told, toldEmail, phone) = await FollowerAsync();
+            using var _t = told;
+            var (quiet, quietEmail, silent) = await FollowerAsync();
+            using var _q = quiet;
+            foreach (var (member, email) in new[] { (told, toldEmail), (quiet, quietEmail) })
+            {
+                (await member.SendAsync(HttpMethod.Put, FollowRoutes.TagOf(tag))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+                await Database.AgeFollowsAsync(email, TimeSpan.FromDays(400));
+            }
+
+            (await told.SendAsync(HttpMethod.Put, FollowRoutes.Notices, new NoticeSettingsRequest { Phone = new PhoneNoticesChange(TagSeimas: true) })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            (await quiet.SendAsync(HttpMethod.Put, FollowRoutes.Notices, new NoticeSettingsRequest { TagSeimas = true })).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+            await RunAtAsync(At(10));
+
+            (await WaitingAsync(phone)).ShouldHaveSingleItem();
+            (await WaitingAsync(silent)).ShouldBeEmpty();
+            (await Database.EmailsAsync(MessageKinds.FollowVotedEmail, toldEmail)).ShouldBe(0);
+            (await Database.EmailsAsync(MessageKinds.FollowVotedEmail, quietEmail)).ShouldBe(1);
+        }
+        finally
+        {
+            await Database.ExecuteAsync("DELETE FROM notify.follow WHERE kind = 'tag' AND key = @k", ("k", tag));
+            await Database.FreeBillAsync(VotedBill);
+            Fresh();
+            await EndAsync(vote);
+        }
+    }
+
     /// <summary>Design 8.33.9 and 8.34.1: how many came, once a day a bill, each phone by when it was turned on, whatever the emails' switch says.</summary>
     [Fact]
     public async Task New_proposals_are_told_once_a_day_with_how_many_came()

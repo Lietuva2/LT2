@@ -4,6 +4,9 @@ namespace Lt2.Vocabulary;
 /// <summary>What happened, in "Naujienos" (design 8.35.1).</summary>
 public static class NewsKinds
 {
+    /// <summary>A bill with a followed tag was registered (design 8.11.9).</summary>
+    public const string Registered = "registered";
+
     /// <summary>A followed bill has a planned sitting of the Seimas.</summary>
     public const string Planned = "planned";
 

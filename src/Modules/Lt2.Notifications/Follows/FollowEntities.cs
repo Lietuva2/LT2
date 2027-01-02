@@ -4,14 +4,14 @@ namespace Lt2.Notifications.Follows;
 
 /// <summary>
 /// <c>notify.follow</c> (design 5.4, 8.11.2, 8.14.14): a member follows a bill (key: its number), an MP (key: the Seimas
-/// person id) or an organisation (key: its id in the Appeals module). Private: shown to nobody but the person; exported and
+/// person id), an organisation (key: its id in the Appeals module) or a tag of the bills (design 8.11.9; key: <see cref="TagFacts.Key"/>). Private: shown to nobody but the person; exported and
 /// deleted with the account; never combined with sides or invitations.
 /// </summary>
 internal sealed class Follow
 {
     public Guid UserId { get; set; }
 
-    /// <summary><see cref="FollowKinds"/>: a bill, an MP, an organisation or a member.</summary>
+    /// <summary><see cref="FollowKinds"/>: a bill, an MP, an organisation, a member or a tag.</summary>
     public string Kind { get; set; } = "";
 
     public string Key { get; set; } = "";
@@ -31,7 +31,7 @@ internal sealed class Follow
     public DateTimeOffset? ArgumentsToldAt { get; set; }
 }
 
-/// <summary><c>notify.notice_setting</c>: which follow emails a person gets; no row means all on (design 8.11.2, 8.14.14, 8.20.1).</summary>
+/// <summary><c>notify.notice_setting</c>: which follow emails a person gets; no row means all on (design 8.11.2, 8.14.14, 8.20.1) but the followed tags' (8.11.9).</summary>
 internal sealed class NoticeSetting
 {
     public Guid UserId { get; set; }
@@ -51,6 +51,12 @@ internal sealed class NoticeSetting
 
     /// <summary>Proposals to change a bill the person follows were registered (design 8.33.9).</summary>
     public bool NewProposals { get; set; } = true;
+
+    /// <summary>A bill with a tag the person follows was registered (design 8.11.9). Off until the person turns it on: a tag can have a hundred bills.</summary>
+    public bool TagNew { get; set; }
+
+    /// <summary>A bill with a tag the person follows, and not followed itself, is planned or was voted on (design 8.11.9). Off as <see cref="TagNew"/>.</summary>
+    public bool TagSeimas { get; set; }
 
     /// <summary>The same kinds on the person's phones (design 8.34.1), apart from the emails: a planned date.</summary>
     public bool PhonePlanned { get; set; } = true;
@@ -75,6 +81,12 @@ internal sealed class NoticeSetting
 
     /// <summary>On phones: what became of a proposal the person supports.</summary>
     public bool PhoneProposals { get; set; } = true;
+
+    /// <summary>On phones: a registered bill with a followed tag. Off until turned on.</summary>
+    public bool PhoneTagNew { get; set; }
+
+    /// <summary>On phones: a planned date or a vote of a bill with a followed tag. Off until turned on.</summary>
+    public bool PhoneTagSeimas { get; set; }
 
     /// <summary>How often the emails come (design 8.24): one of <see cref="Rhythm.Frequencies"/>; no row means "Iš karto".</summary>
     public string Frequency { get; set; } = Rhythm.Frequencies.Immediate;
@@ -193,6 +205,9 @@ internal static class BillEventKinds
     /// the import that found them). No person.
     /// </summary>
     public const string NewProposals = "proposed";
+
+    /// <summary>A bill with a followed tag was registered (design 8.11.9; key: <see cref="FollowRules.RegisteredKey"/>, the day). No person, and not the tag.</summary>
+    public const string Registered = "registered";
 }
 
 internal static class BillEventOutcomes

@@ -35,7 +35,7 @@ that starts with it. Read the files a change touches, not the whole design.
 | [08.07-public-record.md](08.07-public-record.md) | Public copies of summaries; the front page |
 | [08.08-api.md](08.08-api.md) | The API's routes and who may call each |
 | [08.10-feedback.md](08.10-feedback.md) | Feedback from members |
-| [08.11-reasons-to-come.md](08.11-reasons-to-come.md) | The agenda, following, the AI draft, the share line, what is new on a followed bill |
+| [08.11-reasons-to-come.md](08.11-reasons-to-come.md) | The agenda, following, the AI draft, the share line, what is new on a followed bill, following a tag |
 | [08.12-one-object.md](08.12-one-object.md) | Every bill is open: what a bill offers, threshold, moderation after the fact, lists |
 | [08.13-description.md](08.13-description.md) | The description ("Apie ką projektas"), the AI summary job, the readable title and members asking for a description |
 | [08.14-organisations.md](08.14-organisations.md) | Organisations: what one is, statements, goals, bringing members, keeping it honest, how it works |

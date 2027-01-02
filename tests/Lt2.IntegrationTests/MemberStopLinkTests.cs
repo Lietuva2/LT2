@@ -118,8 +118,9 @@ public sealed partial class MemberStopLinkTests(DatabaseFixture database) : ApiT
             (await member.SendAsync(HttpMethod.Put, FollowRoutes.Notices, new NoticeSettingsRequest
             {
                 Planned = true, Voted = true, Statements = true, Responses = true, Members = true, Comments = true, Proposals = true, NewProposals = true,
+                TagNew = true, TagSeimas = true,
             })).Dispose();
-            (await member.GetJsonAsync<NoticeSettingsResponse>(FollowRoutes.Notices)).ShouldBe(AllOn);
+            (await member.GetJsonAsync<NoticeSettingsResponse>(FollowRoutes.Notices)).ShouldBe(AllOn with { TagNew = true, TagSeimas = true });
             (await mailProgram.PostAsync(NoticeStopRoutes.StopOf(token), null)).StatusCode.ShouldBe(HttpStatusCode.NoContent);
             (await member.GetJsonAsync<NoticeSettingsResponse>(FollowRoutes.Notices)).ShouldBe(AllOff);
         }

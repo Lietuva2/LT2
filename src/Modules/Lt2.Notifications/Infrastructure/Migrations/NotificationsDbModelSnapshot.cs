@@ -877,6 +877,14 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("phone_statements");
 
+                    b.Property<bool>("PhoneTagNew")
+                        .HasColumnType("boolean")
+                        .HasColumnName("phone_tag_new");
+
+                    b.Property<bool>("PhoneTagSeimas")
+                        .HasColumnType("boolean")
+                        .HasColumnName("phone_tag_seimas");
+
                     b.Property<bool>("PhoneVoted")
                         .HasColumnType("boolean")
                         .HasColumnName("phone_voted");
@@ -905,6 +913,14 @@ namespace Lt2.Notifications.Infrastructure.Migrations
                     b.Property<bool>("Statements")
                         .HasColumnType("boolean")
                         .HasColumnName("statements");
+
+                    b.Property<bool>("TagNew")
+                        .HasColumnType("boolean")
+                        .HasColumnName("tag_new");
+
+                    b.Property<bool>("TagSeimas")
+                        .HasColumnType("boolean")
+                        .HasColumnName("tag_seimas");
 
                     b.Property<bool>("Voted")
                         .HasColumnType("boolean")

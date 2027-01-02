@@ -69,7 +69,8 @@ src/Lt2.SharedKernel       Result type, identifiers (UUID v7), outbox, audit and
                            EnqueueAsync, EnqueueManyAsync, ForgetAsync; Identity, when an address changes: MoveNoticesAsync), IAuditLog.WriteAsync (Audit; any module, the
                            transaction optional), IPositionErasure (Appeals; Identity: consent withdrawn, an account
                            taken over), IAccountData.EraseAsync (Appeals, Notifications; Identity: account deleted),
-                           IMemberFollowEnd (Notifications; Identity: profile switched off or deleted), IOfficeCopiesEnd
+                           IMemberFollowEnd (Notifications; Identity: profile switched off or deleted), ITagFollows (Notifications;
+                           Appeals: a tag renamed, merged or removed), IOfficeCopiesEnd
                            (Notifications; Identity: an office link ends), IOrganisationCodeSwitch (Identity; Appeals: an
                            organisation blocked, unblocked or closed), IOrganisationRoles.EndAllAsync (Appeals; Identity:
                            an MP's profile taken over, its IsOnlyRepresentativeAsync the read before, and

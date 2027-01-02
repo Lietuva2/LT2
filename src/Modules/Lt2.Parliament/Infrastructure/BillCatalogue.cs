@@ -71,6 +71,14 @@ internal sealed class BillCatalogue(IDbContextFactory<ParliamentDb> contexts, Ti
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyDictionary<string, DateOnly>> RegisteredSinceAsync(DateOnly since, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        return await db.Bills.AsNoTracking()
+            .Where(b => b.RegisteredOn >= since)
+            .ToDictionaryAsync(b => b.Number, b => b.RegisteredOn!.Value, StringComparer.OrdinalIgnoreCase, cancellationToken);
+    }
+
     public async Task<BillFinalVote?> FinalVoteAsync(string number, CancellationToken cancellationToken)
     {
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);

@@ -3,7 +3,7 @@
 @inject IFollowsApi Follows
 
 @* "Apie ką pranešti" (design 8.34.1): each kind of news with a tick for emails and one for phones (MPs' responses, design 8.20.1;
-   new proposals, 8.33.9; followed members, 8.25.5; comments under one's arguments, 8.23.9). It stands right under the switch
+   new proposals, 8.33.9; followed members, 8.25.5; followed tags, 8.11.9; comments under one's arguments, 8.23.9). It stands right under the switch
    of the phone notifications (PhoneNotices; owner, 2026-12-31). The person's own choices only. *@
 <section class="stack" aria-labelledby="follow-notices-title" id="follow-notices">
     <h3 id="follow-notices-title">@L["Follows.Emails"]</h3>
@@ -31,6 +31,9 @@
                     @NoticeRow("responses", L["Follows.Email.responses"], notices.Responses, on => new() { Responses = on }, phone?.Responses, on => new(Responses: on))
                     @NoticeRow("statements", L["Follows.Email.statements"], notices.Statements, on => new() { Statements = on }, phone?.Statements, on => new(Statements: on))
                     @NoticeRow("members", L["Follows.Email.members"], notices.Members, on => new() { Members = on }, phone?.Members, on => new(Members: on))
+                    @* Design 8.11.9: the followed tags, off until turned on. *@
+                    @NoticeRow("tag-new", L["Follows.Email.tag-new"], notices.TagNew, on => new() { TagNew = on }, phone?.TagNew, on => new(TagNew: on))
+                    @NoticeRow("tag-seimas", L["Follows.Email.tag-seimas"], notices.TagSeimas, on => new() { TagSeimas = on }, phone?.TagSeimas, on => new(TagSeimas: on))
                     @* Design 8.23.9: the last two, about the person's own arguments and proposals rather than what they follow. *@
                     @NoticeRow("comments", L["Follows.Email.comments"], notices.Comments, on => new() { Comments = on }, phone?.Comments, on => new(Comments: on))
                     @NoticeRow("proposals", L["Follows.Email.proposals"], notices.Proposals, on => new() { Proposals = on }, phone?.Proposals, on => new(Proposals: on))

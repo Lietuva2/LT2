@@ -23,7 +23,7 @@
                     {
                         <span class="tag">@T["Initiated"]</span>
                     }
-                    @if (Follow)
+                    @if (Follow || bill.ByTags.Count > 0)
                     {
                         <Lt2.Web.Client.Activity.FollowHere Number="@bill.Number" Title="@bill.Title" @rendermode="Islands.Mode" />
                     }
@@ -31,6 +31,14 @@
                     <Lt2.Web.Components.Appeals.TagLine Tags="bill.Tags" Id="@("tags-" + place)" Number="@bill.Number" />
                 </span>
                 <BillTitleLink Href="@Path(bill)" Title="@bill.Title" />
+                @if (bill.ByTags.Count > 0)
+                {
+                    @* Design 8.11.9: why the bill is here, and "Man neaktualu" as on the similar ones (8.35.5). *@
+                    <div class="small why" id="@("by-tags-" + bill.Number)">
+                        <span>@T["ByTags"] <span class="hashtags"><BillTags Tags="bill.ByTags" Quiet="true" /></span></span>
+                        <Lt2.Web.Client.Activity.NotForMe Number="@bill.Number" Title="@bill.Title" @rendermode="Islands.Mode" />
+                    </div>
+                }
             </div>
             <div class="feed__events">
                 <ul class="feed__list">

@@ -201,6 +201,9 @@ public static class DemoEmailSet
         Add(MessageKinds.FollowClosedEmail, "follow-closed-withdrawn", to => follows.Withdrawn with { To = to });
         Add(MessageKinds.FollowProposalsEmail, "follow-proposals", to => follows.Proposals with { To = to });
         Add(MessageKinds.FollowProposalsEmail, "follow-proposals-one", to => follows.OneProposal with { To = to });
+        Add(MessageKinds.FollowTagBillEmail, "follow-tag-bill", to => follows.TagBill with { To = to });
+        Add(MessageKinds.FollowPlannedEmail, "follow-planned-tag", to => follows.Planned with { To = to, Tags = follows.TagBill.Tags });
+        Add(MessageKinds.FollowVotedEmail, "follow-voted-tag", to => follows.Voted with { To = to, Tags = follows.TagBill.Tags });
         Add(MessageKinds.FollowStatementEmail, "follow-statement", to => follows.Statement with { To = to });
         Add(MessageKinds.FollowStatementEmail, "follow-statement-unconfirmed", to => follows.StatementUnconfirmed with { To = to });
         Add(MessageKinds.FollowResponsesEmail, "follow-responses", to => follows.Responses with { To = to });
@@ -226,6 +229,7 @@ public static class DemoEmailSet
                     Part(MessageKinds.FollowClosedEmail, follows.Rejected with { To = to }),
                     Part(MessageKinds.FollowProposalsEmail, follows.Proposals with { To = to }),
                     Part(MessageKinds.FollowProposalsEmail, follows.OneProposal with { To = to }),
+                    Part(MessageKinds.FollowTagBillEmail, follows.TagBill with { To = to }),
                     Part(MessageKinds.FollowStatementEmail, follows.Statement with { To = to }),
                     Part(MessageKinds.FollowResponsesEmail, follows.Responses with { To = to }),
                     Part(MessageKinds.FollowMemberEmail, follows.MemberArgument with { To = to }),
@@ -263,7 +267,8 @@ public static class DemoEmailSet
         ProposalNewsEmail ProposalDecided,
         ProposalNewsEmail ProposalFinalVote,
         FollowProposalsEmail Proposals,
-        FollowProposalsEmail OneProposal);
+        FollowProposalsEmail OneProposal,
+        FollowTagBillEmail TagBill);
 
     private static FollowSet FollowPayloads(DateOnly today)
     {
@@ -326,7 +331,8 @@ public static class DemoEmailSet
                 ProposalPath = BillTextLinks.ToProposal(OtherBill, proposalId),
             },
             new FollowProposalsEmail(to, Bill, BillTitle, 3, today.AddDays(-1), BillTextLinks.ToProposals(Bill), account, Token),
-            new FollowProposalsEmail(to, OtherBill, OtherBillTitle, 1, today.AddDays(-2), BillTextLinks.ToProposals(OtherBill), account, Token));
+            new FollowProposalsEmail(to, OtherBill, OtherBillTitle, 1, today.AddDays(-2), BillTextLinks.ToProposals(OtherBill), account, Token),
+            new FollowTagBillEmail(to, OtherBill, OtherBillTitle, today.AddDays(-1), ["mokesčiai", "verslas"], OtherBillPath, account, Token));
     }
 
     private static void AddMpMail(List<DemoEmail> list, DateTimeOffset now, DateOnly today)

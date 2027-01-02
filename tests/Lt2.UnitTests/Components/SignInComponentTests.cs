@@ -1610,6 +1610,9 @@ public sealed class SignInComponentTests : BunitContext
         public Task<ApiResult<Lt2.Api.Contracts.Follows.MyFollowsResponse>> GetMineAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(ApiResult<Lt2.Api.Contracts.Follows.MyFollowsResponse>.Ok(new([], [], [])));
 
+        public Task<ApiResult<Lt2.Api.Contracts.Follows.MyTagsResponse>> GetTagsAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(ApiResult<Lt2.Api.Contracts.Follows.MyTagsResponse>.Ok(new([], [], [])));
+
         public Task<ApiResult<Lt2.Api.Contracts.Follows.FollowingResponse>> GetFollowingAsync(string kind, string key, CancellationToken cancellationToken = default) =>
             Task.FromResult(ApiResult<Lt2.Api.Contracts.Follows.FollowingResponse>.Ok(new(false)));
 

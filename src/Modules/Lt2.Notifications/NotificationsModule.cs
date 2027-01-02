@@ -79,11 +79,13 @@ public static class NotificationsModule
         services.AddScoped<Rhythm.IMemberNoticeKind, Follows.CommentNotices>();
         services.AddScoped<Rhythm.IMemberNoticeKind, Follows.ProposalNotices>();
         services.AddScoped<Rhythm.IMemberNoticeKind, Follows.NewProposalNotices>();
+        services.AddScoped<Rhythm.IMemberNoticeKind, Follows.TagBillNotices>();
         services.AddScoped<Rhythm.ArgumentCounts>();
         services.AddScoped<IAccountData, Follows.FollowAccountData>();
 
         // Design 8.25, 8.11.2: following a member ends with their public profile; how many follow a thing is a number only.
         services.AddSingleton<IMemberFollowEnd, Follows.MemberFollowEnd>();
+        services.AddSingleton<ITagFollows, Follows.TagFollows>();
         services.AddScoped<IFollowerCounts, Follows.FollowerCounts>();
         services.AddSingleton<IModuleDatabase, NotificationsModuleDatabase>();
         services.AddOutboxRetry();
@@ -160,6 +162,7 @@ public static class NotificationsModule
         services.AddNotice<FollowVotedEmail, FollowTemplates>(MessageKinds.FollowVotedEmail, 20, t => t.Voted, t => t.VotedPart);
         services.AddNotice<FollowClosedEmail, FollowTemplates>(MessageKinds.FollowClosedEmail, 25, t => t.Closed, t => t.ClosedPart);
         services.AddNotice<FollowProposalsEmail, FollowTemplates>(MessageKinds.FollowProposalsEmail, 28, t => t.NewProposals, t => t.NewProposalsPart);
+        services.AddNotice<FollowTagBillEmail, FollowTemplates>(MessageKinds.FollowTagBillEmail, 29, t => t.TagBill, t => t.TagBillsPart);
         services.AddNotice<FollowStatementEmail, FollowTemplates>(MessageKinds.FollowStatementEmail, 30, t => t.Statement, t => t.StatementPart);
         services.AddNotice<FollowResponsesEmail, FollowTemplates>(MessageKinds.FollowResponsesEmail, 40, t => t.Responses, t => t.ResponsesPart);
         services.AddNotice<FollowMemberEmail, FollowTemplates>(MessageKinds.FollowMemberEmail, 50, t => t.Member, t => t.MemberPart);
@@ -222,7 +225,7 @@ public static class NotificationsModule
     /// A kind of the rhythm (design 8.24): <paramref name="kind"/> is the outbox kind of the email the thing is alone, which
     /// <paramref name="alone"/> writes; <paramref name="part"/> writes its part of the gathered email (heading and lines) from the things
     /// of that kind, at the place <paramref name="order"/> (the switches' order: 10 planned, 20 voted, 25 closed without a vote (the voted
-    /// switch), 28 new proposals, 30 statements, 40 answers, 50 followed members, 60 comments under one's own arguments, 70 supported proposals).
+    /// switch), 28 new proposals, 29 bills registered with a followed tag, 30 statements, 40 answers, 50 followed members, 60 comments under one's own arguments, 70 supported proposals).
     /// </summary>
     private static void AddNotice<TModel, TTemplate>(
         this IServiceCollection services, string kind, int order, Func<TTemplate, Func<TModel, EmailMessage>> alone, Func<TTemplate, Func<IReadOnlyList<TModel>, string>> part)

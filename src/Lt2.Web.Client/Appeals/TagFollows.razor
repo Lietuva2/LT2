@@ -1,0 +1,143 @@
+@using Lt2.Api.Contracts.Follows
+@inherits InteractiveBase<AppealUi>
+@inject IFollowsApi Follows
+
+@* "Žymos" on "Ką seku" (design 8.11.9): the tags the person follows, each with the list of its bills and "Nebesekti"; a field to type one into,
+   which offers the tags there are; and a few suggested from the bills they follow and take part in. The person's own data only. *@
+<section class="stack stack--tight" aria-labelledby="follows-tags-title" id="followed-tags">
+    <h3 id="follows-tags-title">@L["Tags.Title"]</h3>
+    @if (Mine is { } mine)
+    {
+        @if (mine.Followed.Count > 0)
+        {
+            <ul class="rows" id="follows-tags">
+                @foreach (var t in mine.Followed)
+                {
+                    <li @key="t.Tag">
+                        <div class="rows__main"><a href="@TagResponse.PageOf(t.Tag)">#@t.Tag</a> <span class="small num">@Open(t)</span></div>
+                        <div class="rows__side">
+                            <button type="button" class="btn btn--plain btn--compact" aria-label="@(L["Follow.Unfollow"] + ": #" + t.Tag)" disabled="@Locked" @onclick="() => UnfollowAsync(t)">@L["Follow.Unfollow"]</button>
+                        </div>
+                    </li>
+                }
+            </ul>
+        }
+        <div class="field tag-pick">
+            <label for="tag-search">@L["Tags.Label"]</label>
+            <input class="input" type="text" id="tag-search" placeholder="@L["Tags.Placeholder"]" autocomplete="off" autocapitalize="none" role="combobox" aria-autocomplete="list" aria-expanded="@(_found.Count > 0 ? "true" : "false")"
+                   aria-controls="tag-list" aria-activedescendant="@(_found.Count > 0 ? OptionId(_active) : null)" aria-describedby="tag-hint" value="@_words" disabled="@(!RendererInfo.IsInteractive)"
+                   @oninput="@(e => Find(e.Value?.ToString() ?? ""))" @onkeydown="@(e => KeyAsync(e.Key))" />
+            @if (_found.Count > 0)
+            {
+                @* The press must not take the focus out of the field. *@
+                <div class="suggest" id="tag-list" role="listbox" aria-label="@L["Tags.Title"]" @onmousedown:preventDefault>
+                    @for (var i = 0; i < _found.Count; i++)
+                    {
+                        var (t, at) = (_found[i], i);
+                        <div class="suggest__item" role="option" id="@OptionId(at)" aria-selected="@(at == _active ? "true" : "false")" @key="t.Tag" @onclick="() => FollowAsync(t)">
+                            <span>#@t.Tag</span>
+                            <span class="fine num">@Open(t)</span>
+                        </div>
+                    }
+                </div>
+            }
+            <p class="field__hint" id="tag-hint" role="status">@(_words.Trim().Length > 0 && _found.Count == 0 ? L[_followed ? "Tags.Already" : "Tags.NotFound"] : L["Tags.Lead"])</p>
+        </div>
+        @if (mine.Suggested.Count > 0)
+        {
+            <div class="tag-suggestions" role="group" aria-labelledby="tags-suggested-title" id="tags-suggested">
+                <span class="small" id="tags-suggested-title">@L["Tags.Suggested"]</span>
+                @foreach (var t in mine.Suggested)
+                {
+                    <button type="button" class="btn btn--plain btn--compact" @key="t.Tag" aria-label="@(L["Follow.Follow"] + ": #" + t.Tag)" disabled="@Locked" @onclick="() => FollowAsync(t)">+ #@t.Tag</button>
+                }
+            </div>
+        }
+    }
+    <Messages Message="@Message" Info="@Info" />
+</section>
+
+@code {
+    /// <summary>How many tags the list under the field shows; more letters narrow it.</summary>
+    private const int Shown = 8;
+
+    private string _words = "";
+    private IReadOnlyList<TagResponse> _found = [];
+    private int _active;
+
+    /// <summary>What was typed means only tags the person follows already.</summary>
+    private bool _followed;
+
+    [PersistentState(AllowUpdates = true)] public MyTagsResponse? Mine { get; set; }
+
+    protected override async Task OnInitializedAsync() => Mine ??= (await StartReadAsync(() => Follows.GetTagsAsync())).Value;
+
+    private static string OptionId(int i) => "tag-option-" + i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    private string Open(TagResponse t) => L.Format("Tags.Open", Display.Number(t.Open));
+
+    /// <summary>The tags that hold every word typed, without Lithuanian letters too; first those that begin with what was typed, then the most used.</summary>
+    private void Find(string words)
+    {
+        (_words, _active, _followed) = (words, 0, false);
+        var wanted = PlainLetters.Words(words);
+        if (Mine is not { } mine || wanted.Count == 0)
+        {
+            _found = [];
+            return;
+        }
+
+        var all = mine.All.Select(t => (Tag: t, Plain: PlainLetters.Of(t.Tag))).Where(t => wanted.All(w => t.Plain.Contains(w, StringComparison.Ordinal))).ToList();
+        var theirs = mine.Followed.Select(t => t.Tag).ToHashSet(StringComparer.Ordinal);
+        _found = all.Where(t => !theirs.Contains(t.Tag.Tag))
+            .OrderByDescending(t => t.Plain.StartsWith(wanted[0], StringComparison.Ordinal)).ThenByDescending(t => t.Tag.Open)
+            .Select(t => t.Tag).Take(Shown).ToList();
+        _followed = _found.Count == 0 && all.Count > 0;
+    }
+
+    private async Task KeyAsync(string key)
+    {
+        switch (key)
+        {
+            case "ArrowDown" when _found.Count > 0:
+                _active = (_active + 1) % _found.Count;
+                break;
+            case "ArrowUp" when _found.Count > 0:
+                _active = (_active + _found.Count - 1) % _found.Count;
+                break;
+            case "Enter" when _found.Count > 0:
+                await FollowAsync(_found[_active]);
+                break;
+            case "Escape":
+                Find("");
+                break;
+        }
+    }
+
+    private Task FollowAsync(TagResponse tag) => RunAsync(async () =>
+    {
+        if (!Succeeded(await Follows.FollowTagAsync(tag.Tag)))
+        {
+            return;
+        }
+
+        Find("");
+        await AfterAsync(m => m with { Followed = [.. m.Followed.Where(t => t.Tag != tag.Tag), tag], Suggested = m.Suggested.Where(t => t.Tag != tag.Tag).ToList() });
+        Info = L.Format("Tags.Followed", "#" + tag.Tag);
+    });
+
+    private Task UnfollowAsync(TagResponse tag) => RunAsync(async () =>
+    {
+        if (Succeeded(await Follows.UnfollowTagAsync(tag.Tag)))
+        {
+            await AfterAsync(m => m with { Followed = m.Followed.Where(t => t.Tag != tag.Tag).ToList() });
+        }
+    });
+
+    /// <summary>What was saved stands at once; then what the server says, with other suggestions.</summary>
+    private async Task AfterAsync(Func<MyTagsResponse, MyTagsResponse> saved)
+    {
+        Mine = Mine is { } mine ? saved(mine) : null;
+        Mine = (await Follows.GetTagsAsync()).Value ?? Mine;
+    }
+}
