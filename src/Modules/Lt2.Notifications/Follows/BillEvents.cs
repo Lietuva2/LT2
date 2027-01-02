@@ -3,7 +3,7 @@ using Lt2.SharedKernel;
 namespace Lt2.Notifications.Follows;
 
 /// <summary>
-/// What happened on bills, for the followed ones and for the active ones under them (design 8.35.1), read afresh from the same sources as the follow
+/// What happened on bills, for the followed ones, those with a followed tag and for the active ones under them (design 8.35.1), read afresh from the same sources as the follow
 /// emails. The same for everyone.
 /// </summary>
 internal sealed class BillEvents(
@@ -35,6 +35,20 @@ internal sealed class BillEvents(
                 // Named for the news shown (WithProposalsAsync).
                 Proposals = g.Select(p => new NamedProposal(p.Id, "", false)).ToList(),
             }));
+        return news;
+    }
+
+    /// <summary>
+    /// For the bills with a followed tag (design 8.11.9), which may be a hundred: that they were registered, and what the Seimas and its committees did with
+    /// them; not the proposals and texts on them, which are for who follows the bill.
+    /// </summary>
+    public async Task<List<NewsItem>> OfTaggedAsync(List<string> numbers, DateTimeOffset since, DateTimeOffset now, CancellationToken ct)
+    {
+        var given = numbers.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var news = (await OfBillsAsync(numbers, since, now, ct)).Where(n => n.Kind != NewsKinds.Proposals).ToList();
+        news.AddRange((await bills.RegisteredSinceAsync(VilniusTime.DateOf(since), ct))
+            .Where(b => given.Contains(b.Key))
+            .Select(b => new NewsItem(NewsKinds.Registered, VilniusTime.StartOf(b.Value), b.Key, NewsTarget.Bill(b.Key)) { Codes = [NewsCodes.Of(BillEventKinds.Registered, b.Key, FollowRules.RegisteredKey(b.Value))] }));
         return news;
     }
 

@@ -144,6 +144,16 @@ internal static class FollowRules
     public static bool PlannedStillHolds(DateOnly waitingDate, DateOnly? currentDate, DateTimeOffset now) =>
         currentDate == waitingDate && waitingDate >= VilniusTime.DateOf(now);
 
+    /// <summary>The key of a bill's registration as an event (design 8.11.9): its day.</summary>
+    public static string RegisteredKey(DateOnly day) => PlannedKey(day);
+
+    /// <summary>How many calendar days after its registration a bill may first be known with a followed tag and still be told of: its tags come with its description.</summary>
+    public const int RegisteredNewsDays = 14;
+
+    /// <summary>A registered bill goes to those who followed one of its tags by the end of the day it was registered; what was there before is on the tag's list.</summary>
+    public static bool IsRegisteredRecipient(DateTimeOffset followedAt, DateTimeOffset firstSeen, DateOnly registeredOn) =>
+        IsRecipient(followedAt, firstSeen, VilniusTime.StartOf(registeredOn.AddDays(1)));
+
     /// <summary>The key of a bill's new proposals as an event (design 8.33.9): the moment of the import that found them, one for all it found.</summary>
     public static string ProposalsKey(DateTimeOffset listedAt) => listedAt.UtcTicks.ToString(CultureInfo.InvariantCulture);
 

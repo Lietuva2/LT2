@@ -53,7 +53,7 @@ public sealed partial class BillTagTests(DatabaseFixture database) : ApiTest(dat
         }
 
         await Database.ExecuteAsync("DELETE FROM appeals.tag_rename");
-        Server.Services.GetRequiredService<IMemoryCache>().Remove(Lt2.Appeals.Application.SimilarBills.CacheKey);
+        Server.Services.GetRequiredService<IMemoryCache>().Remove(Lt2.Appeals.Application.TaggedBills.CacheKey);
     }
 
     private async Task<TagRunResult> RunAsync()
@@ -213,7 +213,7 @@ public sealed partial class BillTagTests(DatabaseFixture database) : ApiTest(dat
             (await scope.ServiceProvider.GetRequiredService<ITagModeration>().AllAsync(CancellationToken.None)).ShouldHaveSingleItem().Bills.ShouldBe(2);
         }
 
-        Server.Services.GetRequiredService<IMemoryCache>().Remove(Lt2.Appeals.Application.SimilarBills.CacheKey);
+        Server.Services.GetRequiredService<IMemoryCache>().Remove(Lt2.Appeals.Application.TaggedBills.CacheKey);
         (await visitor.GetJsonAsync<List<SimilarBillResponse>>(AppealRoutes.SimilarOf(First))).ShouldHaveSingleItem().Number.ShouldBe(Second);
         (await PostAsync(moderator, TagStaffPage.OfTag("šeima"), "tag-rename", "Rename.To", "Šeimos")).ShouldContain("Projektų: 2.");
         (await TagsAsync(visitor, First)).ShouldBe(["šeimos"]);

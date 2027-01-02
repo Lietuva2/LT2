@@ -63,6 +63,19 @@ internal sealed class FollowReads(IFollows follows, IBillNews news, INewsFeed fe
         return result.IsSuccess ? new FollowingResponse(result.Value) : result.Error!;
     }
 
+    /// <summary>The caller's tags and those to choose from (design 8.11.9).</summary>
+    public async Task<Result<MyTagsResponse>> TagsAsync(CancellationToken ct)
+    {
+        if (await MemberAsync() is not { } userId)
+        {
+            return Refused();
+        }
+
+        static List<TagResponse> Map(IReadOnlyList<TagFacts> tags) => tags.Select(t => new TagResponse(t.Tag, t.Open)).ToList();
+        var tags = await follows.TagsAsync(userId, ct);
+        return new MyTagsResponse(Map(tags.Followed), Map(tags.Suggested), Map(tags.All));
+    }
+
     /// <summary>How many follow the bill (design 8.11.2): a number only, public.</summary>
     public async Task<Result<FollowersResponse>> BillFollowersAsync(string number, CancellationToken ct) =>
         new FollowersResponse(await followers.BillAsync(number, ct));
@@ -76,7 +89,8 @@ internal sealed class FollowReads(IFollows follows, IBillNews news, INewsFeed fe
 
         var n = await follows.NoticesAsync(userId, ct);
         return new NoticeSettingsResponse(n.Planned, n.Voted, n.Statements, n.Responses, n.Members, n.Comments, n.Proposals, await follows.FrequencyAsync(userId, ct), n.NewProposals,
-            phones.PublicKey is not null && n.Phone is { } p ? new PhoneNoticeKinds(p.Planned, p.Voted, p.NewProposals, p.Responses, p.Statements, p.Members, p.Comments, p.Proposals) : null);
+            phones.PublicKey is not null && n.Phone is { } p ? new PhoneNoticeKinds(p.Planned, p.Voted, p.NewProposals, p.Responses, p.Statements, p.Members, p.Comments, p.Proposals, p.TagNew, p.TagSeimas) : null,
+            n.TagNew, n.TagSeimas);
     }
 
     public async Task<Result<NoticeFrequencyResponse>> FrequencyAsync(CancellationToken ct) =>
@@ -105,6 +119,9 @@ internal sealed class ServerFollowsApi(FollowReads reads, ErrorMapper errors) : 
 
     public async Task<ApiResult<FollowingResponse>> GetFollowingAsync(string kind, string key, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.FollowingAsync(kind, key, cancellationToken));
+
+    public async Task<ApiResult<MyTagsResponse>> GetTagsAsync(CancellationToken cancellationToken = default) =>
+        errors.ToApiResult(await reads.TagsAsync(cancellationToken));
 
     public async Task<ApiResult<FollowersResponse>> GetBillFollowersAsync(string number, CancellationToken cancellationToken = default) =>
         errors.ToApiResult(await reads.BillFollowersAsync(number, cancellationToken));

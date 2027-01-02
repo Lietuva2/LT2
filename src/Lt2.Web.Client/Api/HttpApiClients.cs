@@ -357,6 +357,15 @@ internal sealed class HttpFollowsApi(ApiHttp http) : Lt2.Api.Contracts.Follows.I
     public Task<ApiResult> UnfollowMemberAsync(string profileId, CancellationToken cancellationToken = default) =>
         http.SendAsync(HttpMethod.Delete, Lt2.Api.Contracts.Me.ProfileRoutes.FollowOf(profileId), null, cancellationToken);
 
+    public Task<ApiResult<Lt2.Api.Contracts.Follows.MyTagsResponse>> GetTagsAsync(CancellationToken cancellationToken = default) =>
+        http.SendAsync<Lt2.Api.Contracts.Follows.MyTagsResponse>(HttpMethod.Get, Lt2.Api.Contracts.Follows.FollowRoutes.MyTags, null, cancellationToken);
+
+    public Task<ApiResult> FollowTagAsync(string tag, CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Put, Lt2.Api.Contracts.Follows.FollowRoutes.TagOf(tag), null, cancellationToken);
+
+    public Task<ApiResult> UnfollowTagAsync(string tag, CancellationToken cancellationToken = default) =>
+        http.SendAsync(HttpMethod.Delete, Lt2.Api.Contracts.Follows.FollowRoutes.TagOf(tag), null, cancellationToken);
+
     public Task<ApiResult<Lt2.Api.Contracts.Me.FollowersResponse>> GetBillFollowersAsync(string number, CancellationToken cancellationToken = default) =>
         http.SendAsync<Lt2.Api.Contracts.Me.FollowersResponse>(HttpMethod.Get, Lt2.Api.Contracts.Follows.FollowRoutes.BillFollowersOf(number), null, cancellationToken);
 

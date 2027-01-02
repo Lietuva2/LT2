@@ -13,8 +13,8 @@ namespace Lt2.Notifications.Follows;
 /// made is left out. Told to those who followed before the job and the site first had the day.
 /// </summary>
 internal sealed class CommitteeNotices(
-    IDbContextFactory<NotificationsDb> contexts, IBillCatalogue bills, IReadableTitles titles, ICommitteeAgenda committees)
-    : FollowNoticeKind(bills, titles)
+    IDbContextFactory<NotificationsDb> contexts, IBillCatalogue bills, IReadableTitles titles, ITagDirectory tags, ICommitteeAgenda committees)
+    : SeimasNoticeKind(bills, titles, tags)
 {
     protected override string Kind => BillEventKinds.Committee;
 
@@ -24,7 +24,7 @@ internal sealed class CommitteeNotices(
     {
         ArgumentNullException.ThrowIfNull(run);
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        var numbers = await FollowEvents.FollowedAsync(run, db, FollowKinds.Bill, cancellationToken);
+        var numbers = await FollowedBillsAsync(run, db, cancellationToken);
         if (numbers.Count == 0)
         {
             return 0;
@@ -42,7 +42,7 @@ internal sealed class CommitteeNotices(
     protected override async Task<IReadOnlyList<DueNotice>> TakeAsync(NoticePass pass, List<BillEvent> events, CancellationToken cancellationToken)
     {
         var numbers = events.Select(e => e.BillNumber).Distinct().ToList();
-        var followers = await FollowEvents.FollowersAsync(pass, FollowKinds.Bill, numbers, cancellationToken);
+        var followers = await FollowersAsync(pass, numbers, cancellationToken);
         var plans = await pass.Run.ManyAsync<string, BillCommitteeDay>(
             "committee", numbers, missing => committees.NextForBillsAsync(missing, VilniusTime.DateOf(pass.Now), cancellationToken));
         var facts = await BillsAsync(pass, numbers, cancellationToken);
@@ -59,11 +59,11 @@ internal sealed class CommitteeNotices(
             var bill = Bill(facts, e.BillNumber);
             foreach (var f in followers[e.BillNumber])
             {
-                if (FollowRules.IsPlannedRecipient(f.CreatedAt, e.FirstSeen, plan!.Since) && pass.Tells(f.UserId, e, Switch))
+                if (FollowRules.IsPlannedRecipient(f.Since, e.FirstSeen, plan!.Since) && Tells(pass, f, e))
                 {
                     due.Add(new DueNotice(f.UserId, e.FirstSeen, to => OutboxMessage.Create(MessageKinds.FollowCommitteeEmail, new FollowCommitteeEmail(
                         to.To, bill.Number, bill.Title, plan.Committee, plan.CommitteeName, plan.Day, plan.StartsAt, plan.Stage,
-                        FollowEvents.BillPath(bill.Number), NoticeDelivery.AccountPath, to.StopToken))));
+                        FollowEvents.BillPath(bill.Number), NoticeDelivery.AccountPath, to.StopToken, f.Tags))));
                 }
             }
 

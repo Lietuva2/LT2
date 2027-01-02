@@ -76,6 +76,7 @@ internal sealed class PushNotes(IStringLocalizer<EmailTemplates> l)
         MessageKinds.FollowClosedEmail => Closed(Read<FollowClosedEmail>(thing)),
         MessageKinds.FollowResponsesEmail => Responses(Read<FollowResponsesEmail>(thing)),
         MessageKinds.FollowProposalsEmail => NewProposals(Read<FollowProposalsEmail>(thing)),
+        MessageKinds.FollowTagBillEmail => TagBill(Read<FollowTagBillEmail>(thing)),
         MessageKinds.FollowCommitteeEmail => Committee(Read<FollowCommitteeEmail>(thing)),
         MessageKinds.FollowStatementEmail => Statement(Read<FollowStatementEmail>(thing)),
         MessageKinds.FollowMemberEmail => Member(Read<FollowMemberEmail>(thing)),
@@ -113,6 +114,9 @@ internal sealed class PushNotes(IStringLocalizer<EmailTemplates> l)
 
     private (string, PushNote) NewProposals(FollowProposalsEmail m) =>
         (m.BillNumber, new PushNote(Format("Push.Proposals." + LithuanianCounts.Pick(m.Count, "One", "Few", "Many"), m.Count), Bill(m.BillNumber, m.BillTitle), m.ProposalsPath));
+
+    private (string, PushNote) TagBill(FollowTagBillEmail m) =>
+        (m.BillNumber, new PushNote(Format("Push.TagBill", FollowTemplates.Tags(m.Tags)), Bill(m.BillNumber, m.BillTitle), m.BillPath));
 
     private (string, PushNote) Committee(FollowCommitteeEmail m) =>
         (m.BillNumber, new PushNote(Format("Push.Committee", Day(m.Day)), Bill(m.BillNumber, m.BillTitle) + "\n" + m.CommitteeName, m.BillPath));

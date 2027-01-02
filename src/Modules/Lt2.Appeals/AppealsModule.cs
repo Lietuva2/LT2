@@ -131,7 +131,9 @@ public static class AppealsModule
         services.AddScoped<IBroadInterestMarks, BroadInterestMarks>();
         services.AddScoped<IOpenBills, OpenBills>();
         services.AddMemoryCache();
+        services.AddScoped<TaggedBills>();
         services.AddScoped<ISimilarBills, SimilarBills>();
+        services.AddScoped<ITagDirectory, TagDirectory>();
 
         // Design 8.14.14 (stage B): following organisations reads them through this; the codes are Identity's (IOrganisationCodeSwitch).
         services.AddScoped<IOrganisationDirectory, OrganisationDirectory>();

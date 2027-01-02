@@ -1,6 +1,6 @@
 namespace Lt2.Vocabulary;
 
-/// <summary>What a person follows (design 8.11.2, 8.14.14, 8.25.5): the kind stored on each follow and asked about by the follow button.</summary>
+/// <summary>What a person follows (design 8.11.2, 8.11.9, 8.14.14, 8.25.5): the kind stored on each follow and asked about by the follow button.</summary>
 public static class FollowKinds
 {
     /// <summary>A bill; key: its number.</summary>
@@ -14,4 +14,7 @@ public static class FollowKinds
 
     /// <summary>A member with a public profile (design 8.25.5); key: the public profile id. Ended when it is switched off.</summary>
     public const string Member = "member";
+
+    /// <summary>A tag of the bills (design 8.11.9); asked by the tag, stored by the form all its writings share.</summary>
+    public const string Tag = "tag";
 }

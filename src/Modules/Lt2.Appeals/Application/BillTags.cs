@@ -11,7 +11,7 @@ using NpgsqlTypes;
 namespace Lt2.Appeals.Application;
 
 /// <summary>The bills' tags (design 8.13.5): the one reading of them within the module, and the moderators' work on them.</summary>
-internal sealed class BillTags(IDbContextFactory<AppealsDb> contexts, IAuditLog audit, TimeProvider clock) : ITagModeration
+internal sealed class BillTags(IDbContextFactory<AppealsDb> contexts, IAuditLog audit, ITagFollows follows, TimeProvider clock) : ITagModeration
 {
     /// <summary>The tags a bill's page shows: with its description, as "Aktualus" is.</summary>
     public static IReadOnlyList<string> Of(BillRecord record) => record.Description.Length > 0 ? record.Tags : [];
@@ -165,6 +165,11 @@ internal sealed class BillTags(IDbContextFactory<AppealsDb> contexts, IAuditLog 
         }
 
         await db.SaveChangesAsync(cancellationToken);
+        if (key != from)
+        {
+            await follows.MovedAsync(from, key, transaction.GetDbTransaction(), cancellationToken);
+        }
+
         await WriteAsync(transaction, "bill.tag.renamed", "tag:" + old, new { from = old, to = target, bills = records.Count }, moderator, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return records.Count;

@@ -273,6 +273,9 @@ the site and the first notification work (owner, 2026-12-27).
 17. A text edited after it was seen is "Neskaityta" again in the news, as on the bill's page, and no email tells of it. If no: an edit changes nothing in either.
 18. "Panašūs projektai" are thirty at most, ten at first, one of a package, and stand over the other open bills; one shared tag is enough when no more than a tenth of the bills have it (8.35.5). If no: another number, a looser or stricter limit, or under them.
 19. A suggestion says which followed bill it is like and by which tags. If no: the bill alone.
+20. Emails and phone notifications about the bills with a followed tag are off until turned on, by two ticks: registered ones, and those the Seimas deals with (8.11.9). If no: on at first, or one tick for both.
+21. A followed tag brings its bills' days, votes and ends into the news, and their registration, not proposals, arguments or answers (8.11.9). If no: these too, or registrations alone.
+22. Tags are suggested from the bills one follows and wrote on, eight at most (8.11.9). If no: another number, or no suggestions.
 
 **8.25 Public profiles.**
 - 8.25.1: "Apie mane" only with a public profile, one switch and one explanation (built so). Or: "Apie mane" shown in a
@@ -384,6 +387,7 @@ the site and the first notification work (owner, 2026-12-27).
   methodology (`Method.Interest*`), the moderators' two actions (`AppealUi` `Mod.*interest`), the setting's help, the privacy
   notice's `Privacy.Others.2`, and the reasons the AI writes.
 - 8.13.5, 8.35.5: tags and similar bills: "Kaip parenkamos žymos", the moderators' page "Žymos" (`AppealText` `Tags.*`, `AppealUi` `Mod.Tags`, `PageText` `Nav.Tags`), the refusals (`ProblemText` `tag.*`), the search's "Pavadinimas, numeris ar #žyma", the methodology (`Method.Tags*`), "Panašūs projektai" on the bill's page and in "Veikla" with the sentence under it and "Panašus į projektą" (`ActivityText` `Similar.*`), "Man neaktualu" with "Šio projekto nebesiūlysime." (`AppealUi` `Similar.*`), the setting's help, the privacy notice's words on them (`LegalText` `Privacy.Data.Fact6`), and the tags the AI gives.
+- 8.11.9: following tags: the part "Žymos" on "Ką seku" (`AppealUi` `Tags.*`, `Follows.None`), the two rows "Kai užregistruojamas projektas su sekama žyma" and "Kai projektas su sekama žyma įtraukiamas į darbotvarkę arba Seimas dėl jo balsuoja" (`Follows.Email.tag-new`, `.tag-seimas`), "Jūsų sekamos žymos" and "Užregistruotas Seime" in "Veikla" (`ActivityText`), the emails and the notification (`EmailTemplates` `Follow.TagBill.*`, the keys that end in `.Tag`, `Gathered.TagBills.*`, `Push.TagBill`).
 - 8.13.1: "Trumpas pavadinimas", its hint, "Oficialus pavadinimas: …", "Oficialus" alone on a phone, the readable-title rules in both prompts, and the
   methodology's sentence on what the summaries carry (`Method.Descriptions.NotSent`).
 - 8.13: the methodology's first paragraph on descriptions, with the reason and the aim (`AppealText` `Method.Descriptions.1`).

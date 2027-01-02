@@ -12,8 +12,8 @@ namespace Lt2.Notifications.Follows;
 /// the counts or anyone's side. Told to those who followed before the close; a close undone (reopened) by the time the email is
 /// made is left out.
 /// </summary>
-internal sealed class ClosedNotices(IDbContextFactory<NotificationsDb> contexts, IBillCatalogue bills, IReadableTitles titles, IRecordClosureFeed closures)
-    : FollowNoticeKind(bills, titles)
+internal sealed class ClosedNotices(IDbContextFactory<NotificationsDb> contexts, IBillCatalogue bills, IReadableTitles titles, ITagDirectory tags, IRecordClosureFeed closures)
+    : SeimasNoticeKind(bills, titles, tags)
 {
     protected override string Kind => BillEventKinds.Closed;
 
@@ -29,8 +29,8 @@ internal sealed class ClosedNotices(IDbContextFactory<NotificationsDb> contexts,
             return 0;
         }
 
-        // An event is recorded only for a followed bill, as a vote's.
-        var followed = (await FollowEvents.FollowedAsync(run, db, FollowKinds.Bill, cancellationToken)).ToHashSet(StringComparer.Ordinal);
+        // An event is recorded only for a bill followed itself or by its tag, as a vote's.
+        var followed = (await FollowedBillsAsync(run, db, cancellationToken)).ToHashSet(StringComparer.Ordinal);
         return await FollowEvents.RecordNewAsync(
             db,
             Kind,
@@ -47,7 +47,7 @@ internal sealed class ClosedNotices(IDbContextFactory<NotificationsDb> contexts,
         var closedNow = (await pass.Run.OnceAsync("closed", () => closures.ClosedAsync(pass.Now - FollowRules.EventLookBack, pass.Now.AddSeconds(1), cancellationToken)))
             .ToDictionary(c => (c.BillNumber, FollowRules.ClosedKey(c.ClosedAt)));
         var numbers = events.Select(e => e.BillNumber).Distinct().ToList();
-        var followers = await FollowEvents.FollowersAsync(pass, FollowKinds.Bill, numbers, cancellationToken);
+        var followers = await FollowersAsync(pass, numbers, cancellationToken);
         var facts = await BillsAsync(pass, numbers, cancellationToken);
         var due = new List<DueNotice>();
         foreach (var e in events)
@@ -61,11 +61,11 @@ internal sealed class ClosedNotices(IDbContextFactory<NotificationsDb> contexts,
             var bill = Bill(facts, e.BillNumber);
             foreach (var f in followers[e.BillNumber])
             {
-                if (FollowRules.IsRecipient(f.CreatedAt, e.FirstSeen, closure.ClosedAt) && pass.Tells(f.UserId, e, Switch))
+                if (FollowRules.IsRecipient(f.Since, e.FirstSeen, closure.ClosedAt) && Tells(pass, f, e))
                 {
                     due.Add(new DueNotice(f.UserId, e.FirstSeen, to => OutboxMessage.Create(MessageKinds.FollowClosedEmail, new FollowClosedEmail(
                         to.To, bill.Number, bill.Title, closure.Reason, closure.DecidedOn, closure.SourceUrl, FollowEvents.BillPath(bill.Number),
-                        NoticeDelivery.AccountPath, to.StopToken))));
+                        NoticeDelivery.AccountPath, to.StopToken, f.Tags))));
                 }
             }
 

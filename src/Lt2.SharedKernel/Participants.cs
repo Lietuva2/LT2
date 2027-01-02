@@ -266,6 +266,9 @@ public interface IBillCatalogue
     /// </summary>
     Task<IReadOnlyDictionary<string, BillDecision>> DecisionsAsync(IReadOnlyCollection<string> numbers, CancellationToken cancellationToken);
 
+    /// <summary>The bills registered on <paramref name="since"/> or later, by number with the day; one whose day the sources do not say is missing.</summary>
+    Task<IReadOnlyDictionary<string, DateOnly>> RegisteredSinceAsync(DateOnly since, CancellationToken cancellationToken);
+
     /// <summary>The stage-result votes on the given bills held at or after <paramref name="since"/>, oldest first (design 8.11.2).</summary>
     Task<IReadOnlyList<StageVoteFacts>> StageResultsAsync(IReadOnlyCollection<string> numbers, DateTimeOffset since, CancellationToken cancellationToken);
 

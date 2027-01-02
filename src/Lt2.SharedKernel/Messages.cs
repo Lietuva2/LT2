@@ -105,6 +105,9 @@ public static class MessageKinds
     /// <summary>Proposals to change a bill the person follows were registered (design 8.33.9), in the person's email rhythm.</summary>
     public const string FollowProposalsEmail = "email.follow-proposals";
 
+    /// <summary>A bill with a tag the person follows was registered (design 8.11.9), in the person's email rhythm.</summary>
+    public const string FollowTagBillEmail = "email.follow-tag-bill";
+
     /// <summary>What became of a proposal the person supports (design 8.33.8), in the person's email rhythm.</summary>
     public const string ProposalNewsEmail = "email.proposal-news";
 
@@ -311,8 +314,10 @@ public static class OrganisationNotices
 /// </summary>
 /// <param name="Stage"><c>presentation</c>, <c>consideration</c>, <c>adoption</c> or null.</param>
 /// <param name="MovedFrom">The date the bill was planned for before, when the date moved (<c>FollowRules.PlannedMovedFrom</c>); null when the bill was put on the agenda.</param>
+/// <param name="Tags">The bill's tags the person follows, when they follow those and not the bill (design 8.11.9); null for a followed bill.</param>
 public sealed record FollowPlannedEmail(
-    string To, string BillNumber, string BillTitle, string? Stage, DateOnly Date, string BillPath, string AccountPath, string? StopToken = null, DateOnly? MovedFrom = null);
+    string To, string BillNumber, string BillTitle, string? Stage, DateOnly Date, string BillPath, string AccountPath, string? StopToken = null, DateOnly? MovedFrom = null,
+    IReadOnlyList<string>? Tags = null);
 
 /// <summary>
 /// Payload of <see cref="MessageKinds.FollowCommitteeEmail"/> (design 8.32.6): a followed bill's day on its main committee's
@@ -321,9 +326,10 @@ public sealed record FollowPlannedEmail(
 /// <param name="Committee">The committee's address on the site (<c>/komitetai/{Committee}</c>).</param>
 /// <param name="StartsAt">The committee's first sitting that day, when the open data lists one.</param>
 /// <param name="Stage"><c>presentation</c>, <c>consideration</c>, <c>adoption</c> or null.</param>
+/// <param name="Tags">As in <see cref="FollowPlannedEmail"/>.</param>
 public sealed record FollowCommitteeEmail(
     string To, string BillNumber, string BillTitle, string Committee, string CommitteeName, DateOnly Day, DateTimeOffset? StartsAt, string? Stage,
-    string BillPath, string AccountPath, string? StopToken = null);
+    string BillPath, string AccountPath, string? StopToken = null, IReadOnlyList<string>? Tags = null);
 
 /// <summary>How one MP the person follows voted: <c>for</c>, <c>against</c>, <c>abstain</c>, <c>did-not-vote</c>, or null (no per-MP votes).</summary>
 public sealed record FollowedMpChoice(string Name, string? Choice);
@@ -332,6 +338,7 @@ public sealed record FollowedMpChoice(string Name, string? Choice);
 /// Payload of <see cref="MessageKinds.FollowVotedEmail"/> (design 8.11.2): a stage vote on a followed bill, with the result
 /// and the official note, and how each MP the person follows voted. Nothing about the person's side or other people.
 /// </summary>
+/// <param name="Tags">As in <see cref="FollowPlannedEmail"/>.</param>
 public sealed record FollowVotedEmail(
     string To,
     string BillNumber,
@@ -346,7 +353,16 @@ public sealed record FollowVotedEmail(
     string VotePath,
     IReadOnlyList<FollowedMpChoice> Mps,
     string AccountPath,
-    string? StopToken = null);
+    string? StopToken = null,
+    IReadOnlyList<string>? Tags = null);
+
+/// <summary>
+/// Payload of <see cref="MessageKinds.FollowTagBillEmail"/> (design 8.11.9): a bill with a tag the person follows was registered.
+/// Nothing about the person's side, the counts or other people.
+/// </summary>
+/// <param name="Tags">Those of the bill's tags the person follows, without "#".</param>
+public sealed record FollowTagBillEmail(
+    string To, string BillNumber, string BillTitle, DateOnly RegisteredOn, IReadOnlyList<string> Tags, string BillPath, string AccountPath, string? StopToken = null);
 
 /// <summary>
 /// Payload of <see cref="MessageKinds.FollowClosedEmail"/> (design 8.1 step 6, 8.6): a followed bill was rejected by the Seimas
@@ -354,6 +370,7 @@ public sealed record FollowVotedEmail(
 /// not have (<c>adopted</c>) on <paramref name="Day"/>, as
 /// the source on lrs.lt says; taking part on it has closed. Nothing about the person's side, the counts or other people.
 /// </summary>
+/// <param name="Tags">As in <see cref="FollowPlannedEmail"/>.</param>
 public sealed record FollowClosedEmail(
     string To,
     string BillNumber,
@@ -363,7 +380,8 @@ public sealed record FollowClosedEmail(
     string SourceUrl,
     string BillPath,
     string AccountPath,
-    string? StopToken = null);
+    string? StopToken = null,
+    IReadOnlyList<string>? Tags = null);
 
 /// <summary>
 /// Payload of <see cref="MessageKinds.FollowProposalsEmail"/> (design 8.33.9): how many proposals to change a followed bill are

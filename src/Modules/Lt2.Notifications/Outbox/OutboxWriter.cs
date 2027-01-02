@@ -24,7 +24,7 @@ internal sealed class OutboxWriter(TimeProvider clock) : IOutbox
     [
         MessageKinds.FollowPlannedEmail, MessageKinds.FollowCommitteeEmail, MessageKinds.FollowVotedEmail, MessageKinds.FollowClosedEmail,
         MessageKinds.FollowStatementEmail, MessageKinds.FollowResponsesEmail, MessageKinds.FollowMemberEmail, MessageKinds.CommentNoticeEmail,
-        MessageKinds.FollowProposalsEmail, MessageKinds.ProposalNewsEmail, MessageKinds.GatheredNoticesEmail, .. OutboxDispatcher.StaffKinds,
+        MessageKinds.FollowProposalsEmail, MessageKinds.FollowTagBillEmail, MessageKinds.ProposalNewsEmail, MessageKinds.GatheredNoticesEmail, .. OutboxDispatcher.StaffKinds,
     ];
 
     /// <summary>The <c>last_error</c> of a code's row emptied because a newer code took its place (<see cref="WithdrawAsync"/>).</summary>
