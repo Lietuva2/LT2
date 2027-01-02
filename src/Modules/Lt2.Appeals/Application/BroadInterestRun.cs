@@ -68,7 +68,7 @@ internal sealed class BroadInterestRun(
                 new BroadInterestSource([.. batch.Select(r => new BroadInterestBill(
                     r.BillNumber, facts.GetValueOrDefault(r.BillNumber)?.Title ?? r.BillNumber, r.PlainTitle, r.Description))]),
                 cancellationToken);
-            var verdicts = BroadInterestRules.Read(answer.IsSuccess ? answer.Value : null, batch.Length);
+            var verdicts = BroadInterestRules.Read(answer.IsSuccess ? answer.Value.Text : null, batch.Length);
             if (verdicts.Count == 0)
             {
                 // The provider fails as a whole: the other batches wait for the next run rather than fail after it.
@@ -78,7 +78,7 @@ internal sealed class BroadInterestRun(
 
             foreach (var (index, verdict) in verdicts)
             {
-                if (await StoreAsync(batch[index], verdict, cancellationToken))
+                if (await StoreAsync(batch[index], verdict, answer.Value.Model, cancellationToken))
                 {
                     judged++;
                     marked += verdict.Marked ? 1 : 0;
@@ -111,9 +111,8 @@ internal sealed class BroadInterestRun(
     /// Stores one verdict under the bill's lock (design 6.8), unless a moderator decided, or the description changed or went,
     /// while the provider was answering: then nothing is stored and a bill still without a decision is asked again another day.
     /// </summary>
-    private async Task<bool> StoreAsync(BillRecord seen, InterestVerdict verdict, CancellationToken ct)
+    private async Task<bool> StoreAsync(BillRecord seen, InterestVerdict verdict, string model, CancellationToken ct)
     {
-        var model = await settings.GetAsync(SettingKeys.AiDraftModel, ct);
         await using var db = await contexts.CreateDbContextAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await AdvisoryLocks.BillAsync(db, seen.BillNumber, ct);

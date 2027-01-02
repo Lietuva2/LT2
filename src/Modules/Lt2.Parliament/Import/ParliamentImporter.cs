@@ -327,15 +327,19 @@ internal sealed class ParliamentImporter(
     /// <summary>
     /// Design 8.32.2, "The bills a committee has had": the agendas of the sittings that are over, each read once after its day, the latest first and at
     /// most <see cref="CommitteeSittingRules.PastPerRun"/> a run, so that the whole term is read within a day or two of the first run; and those an older
-    /// parser read, again from what is stored. Last of all, and an outage here fails nothing: the next run goes on from where this one stopped.
+    /// parser read, again from what is stored. Last of all, and nothing here fails the run: one the service does not give, or gives an answer that cannot be read
+    /// for, waits a day behind the others, and after <see cref="CommitteeSittingRules.PastFailures"/> of them the next run goes on with the rest.
     /// </summary>
     private async Task ImportPastCommitteeAgendasAsync(CancellationToken ct)
     {
         var agendas = SeimasServices.CommitteeAgenda + "?";
         var older = (await db.FetchStates.AsNoTracking().Where(s => s.ParserVersion != ParserVersion && s.Request.StartsWith(agendas)).Select(s => s.Request).ToListAsync(ct))
             .Select(r => long.Parse(r[(r.LastIndexOf('=') + 1)..], CultureInfo.InvariantCulture)).ToList();
-        var due = (await db.PastCommitteeSittings.AsNoTracking().Where(s => s.ReadAt == null || older.Contains(s.SeimasId)).Select(s => new { s.SeimasId, s.StartsAt }).Distinct()
-                .OrderByDescending(s => s.StartsAt).ThenByDescending(s => s.SeimasId).Take(CommitteeSittingRules.PastPerRun).ToListAsync(ct))
+        var retry = clock.GetUtcNow() - CommitteeSittingRules.PastRetry;
+        var due = (await db.PastCommitteeSittings.AsNoTracking()
+                .Where(s => (s.ReadAt == null || older.Contains(s.SeimasId)) && (s.FailedAt == null || s.FailedAt <= retry))
+                .Select(s => new { s.SeimasId, s.StartsAt, s.FailedAt }).Distinct()
+                .OrderBy(s => s.FailedAt != null).ThenBy(s => s.FailedAt).ThenByDescending(s => s.StartsAt).ThenByDescending(s => s.SeimasId).Take(CommitteeSittingRules.PastPerRun).ToListAsync(ct))
             .DistinctBy(s => s.SeimasId).ToList();
         var failures = 0;
         foreach (var sitting in due)
@@ -343,14 +347,18 @@ internal sealed class ParliamentImporter(
             var dayEnd = VilniusTime.StartOf(VilniusTime.DateOf(sitting.StartsAt).AddDays(1));
             try
             {
-                await ImportEachAsync(
+                await ImportAsync(
                     SeimasRequest.CommitteeAgenda(sitting.SeimasId), ImportParts.None, s => s.FetchedAt < dayEnd,
                     body => ApplyPastCommitteeAgenda(sitting.SeimasId, body, ct), ct, applyUnchanged: true);
             }
-            catch (SeimasUnavailableException ex)
+            catch (Exception ex) when (ex is SeimasUnavailableException or SeimasFormatException)
             {
-                // One agenda the service never gives must not stop those after it; a service that is down is not asked a hundred times.
-                logger.LogWarning("Parliament import {RunId}: the agenda of the past committee sitting {Sitting} could not be read ({Reason}); tried again at the next run", _run.Id, sitting.SeimasId, ex.Message);
+                // One agenda the service never gives must not stop those after it; a service that is down is not asked a hundred times. What an
+                // unreadable one had begun to change was rolled back, and is dropped with it.
+                db.ChangeTracker.Clear();
+                var failed = clock.GetUtcNow();
+                await db.PastCommitteeSittings.Where(s => s.SeimasId == sitting.SeimasId).ExecuteUpdateAsync(u => u.SetProperty(s => s.FailedAt, failed), ct);
+                logger.LogWarning("Parliament import {RunId}: the agenda of the past committee sitting {Sitting} could not be read ({Reason}); tried again in a day", _run.Id, sitting.SeimasId, ex.Message);
                 if (++failures == CommitteeSittingRules.PastFailures)
                 {
                     return;
@@ -1439,6 +1447,7 @@ internal sealed class ParliamentImporter(
         foreach (var sitting in sittings)
         {
             sitting.ReadAt = clock.GetUtcNow();
+            sitting.FailedAt = null;
             foreach (var bill in bills)
             {
                 var main = listed[bill.Number] && sittings.Count == 1;

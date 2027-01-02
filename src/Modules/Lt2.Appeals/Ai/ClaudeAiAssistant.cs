@@ -235,13 +235,13 @@ internal sealed class ClaudeAiAssistant(
 {
     public bool IsConfigured => true;
 
-    public Task<Result<string>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken)
+    public Task<Result<AiAnswer>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         return AskAsync(model => ClaudeDraftMapping.Request(request, model), "AI draft for bill " + request.BillNumber, cancellationToken);
     }
 
-    public Task<Result<string>> CheckDescriptionAsync(DescriptionCheckSource request, CancellationToken cancellationToken)
+    public Task<Result<AiAnswer>> CheckDescriptionAsync(DescriptionCheckSource request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         return AskAsync(
@@ -250,7 +250,7 @@ internal sealed class ClaudeAiAssistant(
             cancellationToken);
     }
 
-    public Task<Result<string>> JudgeBroadInterestAsync(BroadInterestSource request, CancellationToken cancellationToken)
+    public Task<Result<AiAnswer>> JudgeBroadInterestAsync(BroadInterestSource request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         return AskAsync(
@@ -259,7 +259,7 @@ internal sealed class ClaudeAiAssistant(
             cancellationToken);
     }
 
-    public Task<Result<string>> TagBillsAsync(BillTagsSource request, CancellationToken cancellationToken)
+    public Task<Result<AiAnswer>> TagBillsAsync(BillTagsSource request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         return AskAsync(
@@ -268,7 +268,7 @@ internal sealed class ClaudeAiAssistant(
             cancellationToken);
     }
 
-    public Task<Result<string>> SummariseDebateAsync(DebateSource request, CancellationToken cancellationToken)
+    public Task<Result<AiAnswer>> SummariseDebateAsync(DebateSource request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         return AskAsync(
@@ -277,7 +277,7 @@ internal sealed class ClaudeAiAssistant(
             cancellationToken);
     }
 
-    public Task<Result<string>> DescribeProposalAsync(ProposalSource request, CancellationToken cancellationToken)
+    public Task<Result<AiAnswer>> DescribeProposalAsync(ProposalSource request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
         return AskAsync(
@@ -286,8 +286,8 @@ internal sealed class ClaudeAiAssistant(
             cancellationToken);
     }
 
-    /// <summary>One request with the model of <c>Ai:DraftModel</c>; the answer's text, or a plain failure logged under <paramref name="what"/>.</summary>
-    private async Task<Result<string>> AskAsync(Func<string, MessageCreateParams> request, string what, CancellationToken cancellationToken)
+    /// <summary>One request with the model of <c>Ai:DraftModel</c>; the answer's text with that model, or a plain failure logged under <paramref name="what"/>.</summary>
+    private async Task<Result<AiAnswer>> AskAsync(Func<string, MessageCreateParams> request, string what, CancellationToken cancellationToken)
     {
         var model = await settings.GetAsync(SettingKeys.AiDraftModel, cancellationToken);
         var client = new AnthropicClient { ApiKey = apiKey, HttpClient = http.CreateClient(AiConfiguration.HttpClientName) };
@@ -301,7 +301,7 @@ internal sealed class ClaudeAiAssistant(
                 logger.LogWarning("{What} not usable: stop reason {StopReason}", what, message.StopReason?.Raw());
             }
 
-            return result;
+            return result.IsSuccess ? new AiAnswer(result.Value, model) : result.Error!;
         }
         catch (AnthropicRateLimitException)
         {

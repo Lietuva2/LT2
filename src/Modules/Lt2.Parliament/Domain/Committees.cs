@@ -65,6 +65,9 @@ internal sealed class PastCommitteeSitting
 
     /// <summary>When its agenda was read after the sitting; null until then.</summary>
     public DateTimeOffset? ReadAt { get; set; }
+
+    /// <summary>When it last could not be read; null once it is. It is asked for again <see cref="CommitteeSittingRules.PastRetry"/> after, and never holds up the others.</summary>
+    public DateTimeOffset? FailedAt { get; set; }
 }
 
 /// <summary>A committee that had the bill on a sitting's agenda (design 8.32.2), as its main committee or beside it.</summary>
@@ -185,6 +188,9 @@ internal static class CommitteeSittingRules
 
     /// <summary>After so many of them that could not be read, a run asks for no more.</summary>
     public const int PastFailures = 3;
+
+    /// <summary>A past agenda that could not be read is asked for again after this.</summary>
+    public static readonly TimeSpan PastRetry = TimeSpan.FromDays(1);
 
     /// <summary>
     /// The committees whose sitting a listed one is: its title holds "posėd" (posėdis, posėdžio), and it is the sitting of the

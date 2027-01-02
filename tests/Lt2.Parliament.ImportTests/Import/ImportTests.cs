@@ -1355,6 +1355,54 @@ public sealed class ImportTests(ImportDatabase database) : IAsyncLifetime
         import.TakeRequests().ShouldNotContain(r => r.Contains("kk_pos_darb", StringComparison.Ordinal), "each once after its day");
     }
 
+    /// <summary>The services that never give one agenda, or give an answer that cannot be read for it, hold up neither the others nor the run.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Past_agendas_that_cannot_be_read_wait_a_day_behind_the_others(bool unavailable)
+    {
+        var responses = StandInFixture.Responses();
+        const string List = "p2b.ad_seimo_kk_posedziai", Agenda = "p2b.ad_seimo_kk_pos_darb?posedzio_id=";
+
+        // Three newer than the one that can be read: 99300008 is of 2026-10-01.
+        const string Past = "<SeimoKomitetoArKomisijosPosėdis posėdžio_id=\"99300008\"";
+        responses.Replace(List, responses.Text(List).Replace(Past, string.Concat(Enumerable.Range(1, 3).Select(n =>
+            $"<SeimoKomitetoArKomisijosPosėdis posėdžio_id=\"9930010{n}\" pavadinimas=\"Biudžeto ir finansų komiteto posėdis\" laikas=\"2026-10-0{n + 1} 10:00:00\" patalpa=\"\" vieta=\"\" pirmininkas=\"\" sekretorius=\"\"/>\n")) + Past, StringComparison.Ordinal));
+        string Of(long sitting) => responses.Text(Agenda + "99300001").Replace("99300001", sitting.ToString(System.Globalization.CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        responses.Replace(Agenda + "99300008", Of(99300008));
+        for (var n = 1; n <= 3; n++)
+        {
+            responses.Replace(Agenda + "9930010" + n, Of(99300999));
+        }
+
+        await using var import = new ImportHarness(database, responses);
+        import.StandIn.FailWhen = r => unavailable && r.RequestUri!.Query.Contains("9930010", StringComparison.Ordinal);
+        List<string> Asked() => [.. import.TakeRequests().Where(r => r.Contains("kk_pos_darb", StringComparison.Ordinal)).Select(r => r[(r.LastIndexOf('=') + 1)..]).Distinct().Where(id => id is "99300008" || id.StartsWith("9930010", StringComparison.Ordinal))];
+
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        Asked().ShouldBe(["99300103", "99300102", "99300101"], "after three the rest wait for the next run");
+
+        import.Clock.Advance(TimeSpan.FromHours(1));
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        Asked().ShouldBe(["99300008"]);
+        (await database.RowsAsync("SELECT seimas_id::text FROM parliament.past_committee_sitting WHERE read_at IS NOT NULL")).ShouldBe(["99300008"]);
+
+        import.Clock.Advance(TimeSpan.FromHours(1));
+        await import.RunAsync();
+        Asked().ShouldBeEmpty();
+
+        import.StandIn.FailWhen = null;
+        for (var n = 1; n <= 3; n++)
+        {
+            responses.Replace(Agenda + "9930010" + n, Of(99300100 + n));
+        }
+
+        import.Clock.Advance(TimeSpan.FromHours(23));
+        (await import.RunAsync()).Status.ShouldBe("succeeded");
+        Asked().Order().ShouldBe(["99300101", "99300102", "99300103"]);
+        (await database.ScalarAsync<long>("SELECT count(*) FROM parliament.past_committee_sitting WHERE read_at IS NOT NULL AND failed_at IS NULL")).ShouldBe(4);
+    }
+
     [Fact]
     public async Task A_called_off_committee_sitting_takes_its_bills_off_that_committees_day()
     {

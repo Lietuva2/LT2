@@ -655,7 +655,7 @@ internal sealed class ModerationService(
 
             await BillCards.WriteAsync(inner, bills, record.BillNumber, null, cancellationToken);
             return Result.Ok();
-        }, () => new { removedSource }, cancellationToken);
+        }, () => new { removedSource }, cancellationToken, writesTags: true);
     }
 
     public async Task<Result<ModerationBillState>> BillStateAsync(string billNumber, CancellationToken cancellationToken)
@@ -948,9 +948,10 @@ internal sealed class ModerationService(
     /// An action on a bill's record: applied, recorded and audited in one transaction, under the bill's lock (design 6.8).
     /// Nobody is emailed: a record has no author since 2026-11-14 (design 8.12.4).
     /// </summary>
+    /// <param name="writesTags">The action may change the bill's tags: it takes their lock too, after the bill's and before the record is read, as every writer of them does.</param>
     private async Task<Result<Unit>> OnRecordAsync(
         Guid recordId, StaffActor moderator, string action, string? statement, bool answersReports, RecordAction apply, Func<object?> details, CancellationToken ct,
-        string? auditAction = null)
+        string? auditAction = null, bool writesTags = false)
     {
         await using var db = await contexts.CreateDbContextAsync(ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
@@ -961,6 +962,11 @@ internal sealed class ModerationService(
         }
 
         await AdvisoryLocks.BillAsync(db, number, ct);
+        if (writesTags)
+        {
+            await AdvisoryLocks.TagsAsync(db, ct);
+        }
+
         var record = await db.BillRecords.FirstAsync(a => a.Id == recordId, ct);
         var now = clock.GetUtcNow();
         var outcome = await apply(db, record, now);

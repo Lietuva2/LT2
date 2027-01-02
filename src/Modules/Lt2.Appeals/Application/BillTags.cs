@@ -18,18 +18,27 @@ internal sealed class BillTags(IDbContextFactory<AppealsDb> contexts, IAuditLog 
     public static IQueryable<BillRecord> Tagged(AppealsDb db) =>
         db.BillRecords.AsNoTracking().Shown().Where(r => r.Description != "" && r.Tags.Count > 0);
 
-    /// <summary>The tags in use, by name, with how many bills have each.</summary>
-    public static async Task<IReadOnlyList<TagCount>> CountsAsync(AppealsDb db, CancellationToken ct) =>
-        (await Tagged(db).Select(r => r.Tags).ToListAsync(ct)).SelectMany(t => t)
-            .GroupBy(t => t, StringComparer.Ordinal).Select(g => new TagCount(g.Key, g.Count()))
+    /// <summary>The tags shown, by name, with how many bills have each, whichever way it is written.</summary>
+    public static async Task<IReadOnlyList<TagCount>> CountsAsync(AppealsDb db, CancellationToken ct)
+    {
+        var tags = (await Tagged(db).Select(r => r.Tags).ToListAsync(ct)).SelectMany(t => t).ToList();
+        var written = TagRules.Writings(tags);
+        return tags.GroupBy(TagRules.Key, StringComparer.Ordinal).Select(g => new TagCount(written[g.Key], g.Count()))
             .OrderBy(t => t.Tag, StringComparer.CurrentCulture).ToList();
+    }
+
+    /// <summary>
+    /// How each tag is written, by its key, on all bills: also those that do not show theirs now (hidden, or without a description), which come back with them.
+    /// </summary>
+    private static async Task<IReadOnlyDictionary<string, string>> WritingsAsync(AppealsDb db, CancellationToken ct) =>
+        TagRules.Writings((await db.BillRecords.AsNoTracking().Where(r => r.Tags.Count > 0).Select(r => r.Tags).ToListAsync(ct)).SelectMany(t => t));
 
     /// <summary><see cref="TagRules.Settled"/> with the renames and the tags in use now; under the tags' lock.</summary>
     public static async Task<IReadOnlyList<string>> SettledAsync(AppealsDb db, IReadOnlyList<string> tags, CancellationToken ct)
     {
         var keys = tags.Select(TagRules.Key).ToList();
         var renamed = await db.TagRenames.AsNoTracking().Where(r => keys.Contains(r.FromKey)).ToDictionaryAsync(r => r.FromKey, r => r.To, StringComparer.Ordinal, ct);
-        return TagRules.Settled(tags, renamed, InUse(await CountsAsync(db, ct)));
+        return TagRules.Settled(tags, renamed, await WritingsAsync(db, ct));
     }
 
     /// <summary>
@@ -75,7 +84,7 @@ internal sealed class BillTags(IDbContextFactory<AppealsDb> contexts, IAuditLog 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         await AdvisoryLocks.TagsAsync(db, cancellationToken);
         var from = TagRules.Key(tag);
-        var inUse = InUse(await CountsAsync(db, cancellationToken));
+        var inUse = await WritingsAsync(db, cancellationToken);
         if (!inUse.TryGetValue(from, out var old))
         {
             return Error.NotFound("tag.unknown");
@@ -84,22 +93,27 @@ internal sealed class BillTags(IDbContextFactory<AppealsDb> contexts, IAuditLog 
         // Another writing of a tag in use is that tag; of the renamed one itself it is its new writing.
         var key = name is null ? null : TagRules.Key(name);
         var target = key is not null && key != from ? inUse.GetValueOrDefault(key, name!) : name;
-        if (target == old)
+
+        // However it is written there. Hidden records have it too, though nobody sees it there now.
+        var written = (await db.BillRecords.AsNoTracking().Where(r => r.Tags.Count > 0).Select(r => new { r.Id, r.Tags }).ToListAsync(cancellationToken))
+            .Where(r => r.Tags.Any(t => t != target && TagRules.Key(t) == from)).Select(r => r.Id).ToList();
+        if (written.Count == 0)
         {
             return 0;
         }
 
-        // Hidden records have it too, though nobody sees it there now.
-        var records = await db.BillRecords.Where(r => r.Tags.Contains(old)).ToListAsync(cancellationToken);
+        var records = await db.BillRecords.Where(r => written.Contains(r.Id)).ToListAsync(cancellationToken);
         foreach (var record in records)
         {
-            record.Tags = record.Tags.Select(t => t == old ? target : t).OfType<string>().DistinctBy(TagRules.Key).ToList();
+            record.Tags = record.Tags.Select(t => TagRules.Key(t) == from ? target : t).OfType<string>().DistinctBy(TagRules.Key).ToList();
         }
 
         // What led to the old tag leads to the new one, and the new one to itself.
         var now = clock.GetUtcNow();
         await db.TagRenames.Where(r => r.FromKey == from || r.FromKey == key).ExecuteDeleteAsync(cancellationToken);
-        await db.TagRenames.Where(r => r.To == old).ExecuteUpdateAsync(s => s.SetProperty(r => r.To, target).SetProperty(r => r.RenamedAt, now), cancellationToken);
+        var led = (await db.TagRenames.AsNoTracking().Where(r => r.To != null).Select(r => new { r.FromKey, r.To }).ToListAsync(cancellationToken))
+            .Where(r => TagRules.Key(r.To!) == from).Select(r => r.FromKey).ToList();
+        await db.TagRenames.Where(r => led.Contains(r.FromKey)).ExecuteUpdateAsync(s => s.SetProperty(r => r.To, target).SetProperty(r => r.RenamedAt, now), cancellationToken);
         if (key != from)
         {
             db.TagRenames.Add(new TagRename { FromKey = from, To = target, RenamedAt = now });
@@ -132,16 +146,13 @@ internal sealed class BillTags(IDbContextFactory<AppealsDb> contexts, IAuditLog 
 
         // As the tags in use are written, but not as they were renamed: the moderator means what they type.
         var old = record.Tags;
-        record.Tags = [.. TagRules.Settled(typed, new Dictionary<string, string?>(), InUse(await CountsAsync(db, cancellationToken)))];
+        record.Tags = [.. TagRules.Settled(typed, new Dictionary<string, string?>(), await WritingsAsync(db, cancellationToken))];
         record.TagsBy = TagGivers.Moderator;
         await db.SaveChangesAsync(cancellationToken);
         await WriteAsync(transaction, "bill.tags.set", "bill:" + number, new { from = old, to = record.Tags }, moderator, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return Result.Ok();
     }
-
-    private static Dictionary<string, string> InUse(IEnumerable<TagCount> tags) =>
-        tags.GroupBy(t => TagRules.Key(t.Tag)).ToDictionary(g => g.Key, g => g.MaxBy(t => t.Bills)!.Tag, StringComparer.Ordinal);
 
     private Task WriteAsync(IDbContextTransaction transaction, string action, string target, object details, StaffActor moderator, CancellationToken ct) =>
         audit.WriteAsync(new AuditEntry(action, moderator.UserId, moderator.Role, target, JsonSerializer.SerializeToElement(details, JsonSerializerOptions.Web), moderator.IpHash), transaction.GetDbTransaction(), ct);

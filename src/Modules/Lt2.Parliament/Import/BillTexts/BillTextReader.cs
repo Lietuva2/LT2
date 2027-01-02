@@ -101,7 +101,7 @@ internal sealed class BillTextReader(
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
         if ((await AddressedAsync(db, billNumber, cancellationToken)).Id is not { } id)
         {
-            return new BillNote(null, []);
+            return new BillNote(null, null);
         }
 
         using var client = http.CreateClient(AgendaDocumentReader.HttpClientName);
@@ -112,10 +112,7 @@ internal sealed class BillTextReader(
             return null;
         }
 
-        // The bills of its package are listed by their documents; the site knows them by the same address as this one.
-        var addresses = related.Where(d => d.Category == "TAP").Select(d => d.Id).Distinct(StringComparer.Ordinal).Select(PortalAddress).ToList();
-        var beside = await db.Bills.Where(b => b.ESeimasUrl != null && addresses.Contains(b.ESeimasUrl) && b.Number != billNumber)
-            .Select(b => b.Number).OrderBy(n => n).ToListAsync(cancellationToken);
+        var beside = await PackageAsync(db, billNumber, related, cancellationToken);
         if (BillTextPages.ExplanatoryNote(related)?.Id is not { } noteId)
         {
             return new BillNote(null, beside);
@@ -128,6 +125,45 @@ internal sealed class BillTextReader(
         }
 
         return new BillNote(note.Length == 0 ? null : note, beside);
+    }
+
+    public async Task<IReadOnlyList<string>?> ReadPackageAsync(string billNumber, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(billNumber);
+        if (options.Value.BaseAddress is not { } baseAddress)
+        {
+            return null;
+        }
+
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        if ((await AddressedAsync(db, billNumber, cancellationToken)).Id is not { } id)
+        {
+            return null;
+        }
+
+        using var client = http.CreateClient(AgendaDocumentReader.HttpClientName);
+        var (related, problem) = await RelatedAsync(client, baseAddress, id, cancellationToken);
+        if (problem is not null)
+        {
+            await NoteAsync(db, billNumber, [new ReadingProblemNote(PortalAddress(id), null, ReadingProblems.NoRelated, problem)], cancellationToken);
+            return null;
+        }
+
+        return await PackageAsync(db, billNumber, related, cancellationToken);
+    }
+
+    /// <summary>The other bills among the documents a bill's page lists: a bill is known by the document its stored address names, however that address is written.</summary>
+    private static async Task<IReadOnlyList<string>> PackageAsync(ParliamentDb db, string billNumber, IReadOnlyList<RelatedDocument> related, CancellationToken cancellationToken)
+    {
+        var listed = related.Where(d => d.Category == "TAP").Select(d => d.Id.ToLowerInvariant()).ToHashSet(StringComparer.Ordinal);
+        if (listed.Count == 0)
+        {
+            return [];
+        }
+
+        var bills = await db.Bills.AsNoTracking().Where(b => b.ESeimasUrl != null && b.ESeimasUrl != "" && b.Number != billNumber)
+            .Select(b => new { b.Number, b.ESeimasUrl }).ToListAsync(cancellationToken);
+        return bills.Where(b => BillTextPages.BillDocumentId(b.ESeimasUrl) is { } id && listed.Contains(id)).Select(b => b.Number).Order(StringComparer.Ordinal).ToList();
     }
 
     public async Task<BillDocument?> ReadComparisonAsync(string billNumber, string? address, CancellationToken cancellationToken)

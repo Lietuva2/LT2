@@ -29,7 +29,8 @@ internal sealed class OrganisationDirectory(IDbContextFactory<AppealsDb> context
         return (await db.Organisations.AsNoTracking().Where(o => ids.Contains(o.Id)).ToListAsync(cancellationToken)).ToDictionary(o => o.Id, Facts);
     }
 
-    public async Task<IReadOnlyList<PublicStatementFacts>> PublicStatementsAsync(IReadOnlyCollection<Guid> organisationIds, DateTimeOffset since, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<PublicStatementFacts>> PublicStatementsAsync(
+        IReadOnlyCollection<Guid> organisationIds, DateTimeOffset since, CancellationToken cancellationToken, Guid? notBy = null)
     {
         if (organisationIds.Count == 0)
         {
@@ -37,10 +38,11 @@ internal sealed class OrganisationDirectory(IDbContextFactory<AppealsDb> context
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        return await Public(db, since, s => organisationIds.Contains(s.OrganisationId)).ToListAsync(cancellationToken);
+        return await Public(db, since, s => organisationIds.Contains(s.OrganisationId), notBy).ToListAsync(cancellationToken);
     }
 
-    public async Task<IReadOnlyList<PublicStatementFacts>> PublicStatementsOnAsync(IReadOnlyCollection<string> billNumbers, DateTimeOffset since, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<PublicStatementFacts>> PublicStatementsOnAsync(
+        IReadOnlyCollection<string> billNumbers, DateTimeOffset since, Guid? notBy, CancellationToken cancellationToken)
     {
         if (billNumbers.Count == 0)
         {
@@ -48,11 +50,11 @@ internal sealed class OrganisationDirectory(IDbContextFactory<AppealsDb> context
         }
 
         await using var db = await contexts.CreateDbContextAsync(cancellationToken);
-        return await Public(db, since, s => billNumbers.Contains(s.BillNumber)).ToListAsync(cancellationToken);
+        return await Public(db, since, s => billNumbers.Contains(s.BillNumber), notBy).ToListAsync(cancellationToken);
     }
 
-    private static IQueryable<PublicStatementFacts> Public(AppealsDb db, DateTimeOffset since, Expression<Func<OrganisationStatement, bool>> which) =>
-        from s in db.OrganisationStatements.AsNoTracking().Where(which)
+    private static IQueryable<PublicStatementFacts> Public(AppealsDb db, DateTimeOffset since, Expression<Func<OrganisationStatement, bool>> which, Guid? notBy) =>
+        from s in db.OrganisationStatements.AsNoTracking().Where(which).Where(s => notBy == null || s.WrittenByUserId == null || s.WrittenByUserId != notBy)
         join o in db.Organisations.AsNoTracking() on s.OrganisationId equals o.Id
         where o.Status == OrganisationStatuses.Active && s.Status == StatementStatuses.Published && s.FirstPublicAt != null && s.FirstPublicAt >= since
         orderby s.FirstPublicAt

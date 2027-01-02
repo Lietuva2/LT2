@@ -260,7 +260,7 @@ internal sealed class ProposalDescriber(
             return (ProposalAttemptOutcomes.Failed, answer.Error.Code, null, null);
         }
 
-        var (title, description, notEnough) = ProposalDescriptionRules.Read(answer.Value);
+        var (title, description, notEnough) = ProposalDescriptionRules.Read(answer.Value.Text);
         return notEnough ? (ProposalAttemptOutcomes.NotEnough, null, null, null)
             : title is null ? (ProposalAttemptOutcomes.Failed, "form", null, null)
             : (ProposalAttemptOutcomes.Saved, null, title, description);

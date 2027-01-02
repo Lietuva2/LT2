@@ -39,7 +39,7 @@ internal sealed class NewsFeed(
         var seen = await seenNews.OfMemberAsync(userId, cancellationToken);
         var visit = NewsSeenRules.VisitOf(read.Visit, now);
         var before = NewsSeenRules.Before(seen, visit);
-        bool IsNew(NewsItem n) => NewsSeenRules.IsNew(n.Codes, before);
+        bool IsNew(NewsItem n) => NewsSeenRules.IsNew(n.SeenBy, before);
         var ordered = FeedRules.Ordered(FeedRules.Once(news), since, now).ToList();
         var onlyNew = read.OnlyNew && before.Count > 0;
         var (shown, more) = BillFeed.Of(onlyNew ? ordered.Where(IsNew) : ordered, n => n.BillNumber, read.Take);
@@ -51,7 +51,7 @@ internal sealed class NewsFeed(
         var told = (await WithPeopleAsync(await WithProposalsAsync(shown.Concat(others).SelectMany(b => b.Items).ToList(), cancellationToken), reader.People, cancellationToken))
             .ToLookup(n => n.BillNumber, StringComparer.OrdinalIgnoreCase);
         var seenCodes = seen.Keys.ToHashSet();
-        NewsItem Marked(NewsItem n) => n with { Unseen = NewsSeenRules.IsUnseen(n.Codes, seenCodes), New = IsNew(n) };
+        NewsItem Marked(NewsItem n) => n with { Unseen = NewsSeenRules.IsUnseen(n.SeenBy, seenCodes), New = IsNew(n) };
         return new NewsPage(shown.Select(b => b with { Items = told[b.BillNumber].Select(Marked).ToList() }).ToList(), more, reader.FollowsAnything)
         {
             OfMp = reader.Mp is not null, Initiated = reader.Initiated, Marks = before.Count > 0, OnlyNew = onlyNew, Visit = visit,
@@ -64,7 +64,7 @@ internal sealed class NewsFeed(
         var now = clock.GetUtcNow();
         var news = await TextsAsync(await ReaderAsync(userId, cancellationToken), now - FeedRules.Period, now, cancellationToken);
         var seen = (await seenNews.OfMemberAsync(userId, cancellationToken)).Keys.ToHashSet();
-        return news.Where(n => string.Equals(n.BillNumber, billNumber.Trim(), StringComparison.OrdinalIgnoreCase) && NewsSeenRules.IsUnseen(n.Codes, seen))
+        return news.Where(n => string.Equals(n.BillNumber, billNumber.Trim(), StringComparison.OrdinalIgnoreCase) && NewsSeenRules.IsUnseen(n.SeenBy, seen))
             .DistinctBy(n => n.Target).Select(n => new UnseenText(n.Target.TextId, n.Codes, n.Revision)).ToList();
     }
 
@@ -97,7 +97,7 @@ internal sealed class NewsFeed(
     private async Task<List<NewsItem>> TextsAsync(Reader reader, DateTimeOffset since, DateTimeOffset now, CancellationToken ct)
     {
         var news = (await events.ResponsesAsync(reader.Mp, reader.Numbers, reader.People, since, now, ct)).ToList();
-        news.AddRange(await StatementsAsync(reader.Follows[FollowKinds.Organisation].ToList(), reader.Initiated, since, ct));
+        news.AddRange(await StatementsAsync(reader, since, ct));
         news.AddRange(await MembersAsync(reader.UserId, reader.Follows[FollowKinds.Member].ToList(), since, ct));
         news.AddRange((await comments.UnderArgumentsOfAsync(reader.UserId, reader.Mp, since, ct))
             .Select(c => new NewsItem(NewsKinds.Commented, c.At, c.BillNumber, NewsTarget.Of(NewsTargets.Comment, c.CommentId))));
@@ -129,11 +129,11 @@ internal sealed class NewsFeed(
         }).ToList();
     }
 
-    /// <summary>The positions of the followed organisations, and every organisation's on the bills the MP initiated.</summary>
-    private async Task<IEnumerable<NewsItem>> StatementsAsync(List<string> keys, HashSet<string> initiated, DateTimeOffset since, CancellationToken ct)
+    /// <summary>The positions of the followed organisations, and every organisation's on the bills the MP initiated, never one the reader wrote.</summary>
+    private async Task<IEnumerable<NewsItem>> StatementsAsync(Reader reader, DateTimeOffset since, CancellationToken ct)
     {
-        var ids = keys.Select(k => Guid.TryParse(k, out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty).ToList();
-        var published = (await organisations.PublicStatementsAsync(ids, since, ct)).Concat(await organisations.PublicStatementsOnAsync(initiated, since, ct)).DistinctBy(s => s.Id).ToList();
+        var ids = reader.Follows[FollowKinds.Organisation].Select(k => Guid.TryParse(k, out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty).ToList();
+        var published = (await organisations.PublicStatementsAsync(ids, since, ct, notBy: reader.UserId)).Concat(await organisations.PublicStatementsOnAsync(reader.Initiated, since, reader.UserId, ct)).DistinctBy(s => s.Id).ToList();
         if (published.Count == 0)
         {
             return [];

@@ -239,7 +239,7 @@ internal sealed class DebateSummaryReader(
             var answer = await assistant.SummariseDebateAsync(
                 new DebateSource(item.AgendaItemTitle, DebateSummaryRules.StageWord(item.Stage), speakers.Select(s => new DebateSourceSpeaker(s.Name, s.Role)).ToList(), part),
                 cancellationToken);
-            var read = answer.IsSuccess ? DebateAnswers.Read(answer.Value, speakers.Count) : DebateAnswer.Invalid;
+            var read = answer.IsSuccess ? DebateAnswers.Read(answer.Value.Text, speakers.Count) : DebateAnswer.Invalid;
             // Summaries written again for their answers are kept as they are when no answer is found.
             if (read.Kind != DebateAnswerKind.Valid || (rewrite is not null && read.Lines.All(l => l.Reply is null)))
             {

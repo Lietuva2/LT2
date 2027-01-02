@@ -32,10 +32,10 @@ public sealed class FakeAiAssistant : IAiAssistant
 
     public bool IsConfigured => true;
 
-    public Task<Result<string>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken)
+    public Task<Result<AiAnswer>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken)
     {
         Asked.Enqueue(request);
-        return Task.FromResult<Result<string>>(Answer ?? Title + "\n\n" + Draft + Tail);
+        return Task.FromResult<Result<AiAnswer>>(new AiAnswer(Answer ?? Title + "\n\n" + Draft + Tail, "fake-model"));
     }
 }
 

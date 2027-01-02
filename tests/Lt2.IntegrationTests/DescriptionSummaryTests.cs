@@ -34,6 +34,9 @@ public sealed class SummaryAssistant : IAiAssistant
 
     public bool IsConfigured => true;
 
+    /// <summary>The model this fake says it asked.</summary>
+    public const string Model = "fake-model";
+
     /// <summary>The fake's summary of a bill; the marker lets tests find it anywhere it might leak.</summary>
     public static string Summary(string bill) => $"Projektas {bill} keičia rinkliavų nustatymo tvarką (DI santraukos bandymas).";
 
@@ -49,7 +52,7 @@ public sealed class SummaryAssistant : IAiAssistant
     /// <summary>What follows the summary in the fake's answer: the document it rests on (from 1) and the statement.</summary>
     public static string Tail(string bill, int source = 1) => $"\n\nŠaltinis: {source}\nPaaiškinimas:\n{Statement(bill)}";
 
-    public async Task<Result<string>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken)
+    public async Task<Result<AiAnswer>> DraftDescriptionAsync(DraftSource request, CancellationToken cancellationToken)
     {
         Asked.Enqueue(request);
         if (WhileAnswering.TryRemove(request.BillNumber, out var happens))
@@ -57,10 +60,12 @@ public sealed class SummaryAssistant : IAiAssistant
             await happens();
         }
 
-        return (request.Documents.Any(d => d.Kind == BillDocumentKinds.Comparison) && AnswersWithComparison.TryGetValue(request.BillNumber, out var answer))
-            || Answers.TryGetValue(request.BillNumber, out answer)
-            ? answer
-            : Title(request.BillNumber) + "\n\n" + Summary(request.BillNumber) + Tail(request.BillNumber);
+        return new AiAnswer(
+            (request.Documents.Any(d => d.Kind == BillDocumentKinds.Comparison) && AnswersWithComparison.TryGetValue(request.BillNumber, out var answer))
+                || Answers.TryGetValue(request.BillNumber, out answer)
+                ? answer
+                : Title(request.BillNumber) + "\n\n" + Summary(request.BillNumber) + Tail(request.BillNumber),
+            Model);
     }
 
     /// <summary>The bills given to judge for "Aktualus" (design 8.13.4), a request each.</summary>
@@ -69,11 +74,11 @@ public sealed class SummaryAssistant : IAiAssistant
     /// <summary>The reasons of the bills the fake marks, by bill; every other bill is a "no".</summary>
     public ConcurrentDictionary<string, string> Interesting { get; } = new(StringComparer.Ordinal);
 
-    public Task<Result<string>> JudgeBroadInterestAsync(BroadInterestSource request, CancellationToken cancellationToken)
+    public Task<Result<AiAnswer>> JudgeBroadInterestAsync(BroadInterestSource request, CancellationToken cancellationToken)
     {
         Judged.Enqueue(request);
-        return Task.FromResult<Result<string>>(string.Join("\n", request.Bills.Select((b, i) =>
-            Interesting.TryGetValue(b.BillNumber, out var reason) ? $"{i + 1}: yes – {reason}" : $"{i + 1}: no")));
+        return Task.FromResult<Result<AiAnswer>>(new AiAnswer(string.Join("\n", request.Bills.Select((b, i) =>
+            Interesting.TryGetValue(b.BillNumber, out var reason) ? $"{i + 1}: yes – {reason}" : $"{i + 1}: no")), Model));
     }
 
     /// <summary>The requests to tag bills (design 8.13.5).</summary>
@@ -82,10 +87,10 @@ public sealed class SummaryAssistant : IAiAssistant
     /// <summary>The tags of the bills the fake knows, as the provider writes them, by bill; it says nothing of the others.</summary>
     public ConcurrentDictionary<string, string> Tags { get; } = new(StringComparer.Ordinal);
 
-    public Task<Result<string>> TagBillsAsync(BillTagsSource request, CancellationToken cancellationToken)
+    public Task<Result<AiAnswer>> TagBillsAsync(BillTagsSource request, CancellationToken cancellationToken)
     {
         Tagged.Enqueue(request);
-        return Task.FromResult<Result<string>>(string.Join("\n", request.Bills.Select((b, i) => Tags.TryGetValue(b.BillNumber, out var tags) ? $"{i + 1}: {tags}" : "")));
+        return Task.FromResult<Result<AiAnswer>>(new AiAnswer(string.Join("\n", request.Bills.Select((b, i) => Tags.TryGetValue(b.BillNumber, out var tags) ? $"{i + 1}: {tags}" : "")), Model));
     }
 
     /// <summary>The descriptions given for a check (design 8.13.3).</summary>
@@ -94,10 +99,11 @@ public sealed class SummaryAssistant : IAiAssistant
     /// <summary>The answer to a check, by bill: what the test makes of the question; without one, "accurate".</summary>
     public ConcurrentDictionary<string, Func<Task<Result<string>>>> CheckAnswers { get; } = new(StringComparer.Ordinal);
 
-    public Task<Result<string>> CheckDescriptionAsync(DescriptionCheckSource request, CancellationToken cancellationToken)
+    public async Task<Result<AiAnswer>> CheckDescriptionAsync(DescriptionCheckSource request, CancellationToken cancellationToken)
     {
         Checked.Enqueue(request);
-        return CheckAnswers.TryGetValue(request.BillNumber, out var answer) ? answer() : Task.FromResult<Result<string>>("<verdict>accurate</verdict>");
+        var given = CheckAnswers.TryGetValue(request.BillNumber, out var answer) ? await answer() : "<verdict>accurate</verdict>";
+        return given.IsSuccess ? new AiAnswer(given.Value, Model) : given.Error!;
     }
 }
 
@@ -166,6 +172,18 @@ public sealed class FakeBillTexts(DatabaseFixture database) : IBillTextSource
     public ConcurrentDictionary<string, BillNote> Notes { get; } = new(StringComparer.Ordinal);
 
     public Task<BillNote?> ReadNoteAsync(string billNumber, CancellationToken cancellationToken) => Task.FromResult(Notes.GetValueOrDefault(billNumber));
+
+    /// <summary>The bills' packages as their pages list them; the page of every other bill cannot be read.</summary>
+    public ConcurrentDictionary<string, IReadOnlyList<string>> Packages { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>The bills whose packages were asked for.</summary>
+    public ConcurrentQueue<string> PackagesAsked { get; } = new();
+
+    public Task<IReadOnlyList<string>?> ReadPackageAsync(string billNumber, CancellationToken cancellationToken)
+    {
+        PackagesAsked.Enqueue(billNumber);
+        return Task.FromResult(Packages.GetValueOrDefault(billNumber));
+    }
 
     /// <summary>The bills' versions whose comparison versions were asked for.</summary>
     public ConcurrentQueue<(string Bill, string? Address)> ComparedFor { get; } = new();
@@ -280,8 +298,8 @@ public sealed class DescriptionSummaryTests(DatabaseFixture database) : ApiTest(
     /// never cleared, so a test counts from where it started.</summary>
     private Task<long> SummariesAuditedAsync(string bill) =>
         Database.ScalarAsync<long>(
-            "SELECT count(*) FROM audit.event WHERE action = 'description.summary.made' AND target = @t AND actor_user_id IS NULL AND actor_role = 'system' AND details->>'model' = 'claude-sonnet-5-6'",
-            ("t", "bill:" + bill));
+            "SELECT count(*) FROM audit.event WHERE action = 'description.summary.made' AND target = @t AND actor_user_id IS NULL AND actor_role = 'system' AND details->>'model' = @m",
+            ("t", "bill:" + bill), ("m", SummaryAssistant.Model));
 
     /// <summary>
     /// Pretends the job's tries happened <paramref name="days"/> Vilnius days earlier (its daily number and waits move with

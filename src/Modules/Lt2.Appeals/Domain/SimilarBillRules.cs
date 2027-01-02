@@ -7,7 +7,11 @@ namespace Lt2.Appeals.Domain;
 /// <param name="Main">Its main committee; null while none is known.</param>
 /// <param name="Committees">Every committee known to have had it, the main one included.</param>
 internal sealed record TaggedBill(
-    string Number, IReadOnlyList<string> Tags, bool BroadInterest = false, IReadOnlyList<string>? Related = null, string? Main = null, IReadOnlySet<string>? Committees = null);
+    string Number, IReadOnlyList<string> Tags, bool BroadInterest = false, IReadOnlyList<string>? Related = null, string? Main = null, IReadOnlySet<string>? Committees = null)
+{
+    /// <summary>Its tags by their key (<see cref="TagRules.Key"/>), each once: two writings of one are one.</summary>
+    public IReadOnlyDictionary<string, string> Keyed { get; } = Tags.DistinctBy(TagRules.Key).ToDictionary(TagRules.Key, t => t, StringComparer.Ordinal);
+}
 
 /// <summary>
 /// Design 8.35.5 as pure functions: which open bills are like the ones a member follows. The tags decide; a tag few bills have says more than one many
@@ -24,22 +28,22 @@ internal static class SimilarBillRules
     /// <summary>What the same several committees, all of them, multiply it by instead: a sharper sign than one (measured 2027-01-01).</summary>
     public const double SameSeveral = 1.25;
 
-    /// <summary>How much each tag says: the fewer of the <paramref name="bills"/> have it, the more.</summary>
+    /// <summary>How much each tag says, by its key: the fewer of the <paramref name="bills"/> have it, the more.</summary>
     public static IReadOnlyDictionary<string, double> Weights(IReadOnlyCollection<TaggedBill> bills) =>
-        bills.SelectMany(b => b.Tags.Distinct(StringComparer.Ordinal)).GroupBy(t => t, StringComparer.Ordinal)
+        bills.SelectMany(b => b.Keyed.Keys).GroupBy(t => t, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => Math.Log((bills.Count + 1.0) / g.Count()), StringComparer.Ordinal);
 
     /// <summary>
     /// How alike two bills' tags are, from 0 (none shared) to 1 (the same): the weight of the shared ones against that of each bill's own; with the
-    /// shared tag that says the most, null when there is none.
+    /// shared tag that says the most, as <paramref name="b"/> writes it, null when there is none.
     /// </summary>
     public static (double Likeness, string? Tag) Compare(TaggedBill a, TaggedBill b, IReadOnlyDictionary<string, double> weights)
     {
-        double Weight(string tag) => weights.GetValueOrDefault(tag);
-        double Size(TaggedBill bill) => Math.Sqrt(bill.Tags.Sum(t => Weight(t) * Weight(t)));
-        var shared = a.Tags.Intersect(b.Tags, StringComparer.Ordinal).ToList();
+        double Weight(string key) => weights.GetValueOrDefault(key);
+        double Size(TaggedBill bill) => Math.Sqrt(bill.Keyed.Keys.Sum(t => Weight(t) * Weight(t)));
+        var shared = a.Keyed.Keys.Where(b.Keyed.ContainsKey).ToList();
         var size = Size(a) * Size(b);
-        return shared.Count == 0 || size == 0 ? (0, null) : (shared.Sum(t => Weight(t) * Weight(t)) / size, shared.MaxBy(Weight));
+        return shared.Count == 0 || size == 0 ? (0, null) : (shared.Sum(t => Weight(t) * Weight(t)) / size, b.Keyed[shared.MaxBy(Weight)!]);
     }
 
     /// <summary>

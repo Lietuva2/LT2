@@ -496,6 +496,26 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
         }
     }
 
+    /// <summary>Design 8.35.1: what a person wrote is no news to them, also when it stands in an organisation's name.</summary>
+    [Fact]
+    public async Task An_organisations_argument_is_news_to_its_followers_and_not_to_who_wrote_it()
+    {
+        var (representative, _) = await Factory.MemberAsync("Tomas Atstovas");
+        using var _r = representative;
+        var (member, _) = await Factory.MemberAsync();
+        using var _m = member;
+        var organisation = await representative.RegisterOrganisationAsync(OrganisationSteps.NewName());
+        foreach (var follower in new[] { representative, member })
+        {
+            (await follower.SendAsync(HttpMethod.Put, FollowRoutes.OrganisationOf(organisation.Slug))).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+        }
+
+        var statement = await representative.PublishStatementAsync(Bill, organisation.Slug, "for", "Asociacija pritaria pataisai, nes ji mažina naštą šeimoms.");
+
+        Entries(await PageAsync(member, News), "news-").ShouldBe([$"news-statement-{statement.Id:N}"]);
+        Entries(await PageAsync(representative, News), "news-").ShouldNotContain($"news-statement-{statement.Id:N}");
+    }
+
     [Fact]
     public async Task Proposals_committees_organisations_and_a_rejected_bill_are_news_and_a_supported_proposals_end_is_told_once()
     {
@@ -577,6 +597,14 @@ public sealed partial class ActivityTests(DatabaseFixture database) : ApiTest(da
             var html = await PageAsync(mp.Browser, News);
             Entries(html, "news-").ShouldBe([$"news-statement-{statement.Id:N}", $"news-voted-{Considered}"]);
             html.ShouldContain("Jūsų inicijuotas");
+
+            // What the MP writes there themselves in an organisation's name is no news to them.
+            var another = await representative.RegisterOrganisationAsync(OrganisationSteps.NewName());
+            var own = await representative.PublishStatementAsync(Bill, another.Slug, "for", "Draugija pritaria pataisai, nes ji aiškesnė.");
+            Entries(await PageAsync(mp.Browser, News), "news-").ShouldContain($"news-statement-{own.Id:N}");
+            await Database.ExecuteAsync("UPDATE appeals.organisation_statement SET written_by_user_id = @u WHERE id = @s", ("u", await Database.UserIdAsync(mp.Email)), ("s", own.Id));
+            Entries(await PageAsync(mp.Browser, News), "news-").ShouldBe([$"news-statement-{statement.Id:N}", $"news-voted-{Considered}"]);
+            await Database.ExecuteAsync("DELETE FROM appeals.organisation_statement WHERE id = @s", ("s", own.Id));
 
             // Their proposal: what became of it, and the texts that name it.
             await Database.ExecuteAsync(

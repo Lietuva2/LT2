@@ -388,6 +388,22 @@ internal sealed partial class ParliamentQueries(IDbContextFactory<ParliamentDb> 
         };
     }
 
+    public async Task<IReadOnlyList<BillRef>> TogetherAsync(string number, CancellationToken cancellationToken)
+    {
+        await using var db = await contexts.CreateDbContextAsync(cancellationToken);
+        if (await db.Bills.AsNoTracking().FirstOrDefaultAsync(b => b.Number == number, cancellationToken) is not { } bill)
+        {
+            return [];
+        }
+
+        var ofVotes = await (from l in db.VoteBills.AsNoTracking()
+                             join other in db.VoteBills.AsNoTracking() on l.VoteId equals other.VoteId
+                             join b in db.Bills.AsNoTracking() on other.BillId equals b.Id
+                             where l.BillId == bill.Id
+                             select new { b.Number, b.Title }).Distinct().ToListAsync(cancellationToken);
+        return await TogetherAsync(db, bill, ofVotes.Select(b => new BillRef(b.Number, b.Title)), cancellationToken);
+    }
+
     /// <summary>
     /// Design 8.29.5: the debates with summaries on the given agenda items (those of a bill's votes), the latest first: the vote
     /// each stands on (<see cref="DebateRules.VoteOf"/>, of all the item's votes, as on that vote's page) and how many speakers'

@@ -13,6 +13,10 @@ public sealed class TagRuleTests
     [InlineData(" #vaikų pinigai ", "vaikų_pinigai")]
     [InlineData("socialinis-būstas", "socialinis_būstas")]
     [InlineData("covid19", "covid19")]
+    [InlineData("gyventojų pajamų mokestis", "gyventojų_pajamų_mokestis")]
+    [InlineData("gyventojų_pajamų_mokesčio_lengvata", null)]
+    [InlineData("gyventojų pajamų mokesčio lengvata", null)]
+    [InlineData("gyventojų-pajamų-mokesčio-lengvata", null)]
     [InlineData("2026", null)]
     [InlineData("a", null)]
     [InlineData("<b>", null)]
@@ -38,6 +42,7 @@ public sealed class TagRuleTests
             5: pirma
             5: antra
             9: nėra_tokio
+            6: viena_dvi_trys_keturios, miškai, vaikų pinigų mokėjimo tvarka, šeima
             Pastaba: 1
             """, 6);
 
@@ -45,7 +50,8 @@ public sealed class TagRuleTests
         read.ShouldNotContainKey(1, "no usable tag");
         read[2].Count.ShouldBe(5);
         read[3].ShouldBe(["miškai"]);
-        read.Keys.Order().ToList().ShouldBe([0, 2, 3], "named twice, left out or out of range: none");
+        read[5].ShouldBe(["miškai", "šeima"], "a tag has at most three words, and those beside a longer one stand");
+        read.Keys.Order().ToList().ShouldBe([0, 2, 3, 5], "named twice, left out or out of range: none");
         TagRules.Read(null, 3).ShouldBeEmpty();
     }
 
@@ -55,6 +61,7 @@ public sealed class TagRuleTests
         TagRules.Typed("Šeima, vaikų pinigai; šeima").ShouldBe(["šeima", "vaikų_pinigai"]);
         TagRules.Typed("").ShouldBe([]);
         TagRules.Typed("šeima, a/b").ShouldBeNull();
+        TagRules.Typed("šeima, vaikų pinigų mokėjimo tvarka").ShouldBeNull("four words");
         TagRules.Typed("aa, bb, cc, dd, ee, ff").ShouldBeNull();
     }
 
@@ -65,6 +72,16 @@ public sealed class TagRuleTests
         var inUse = new Dictionary<string, string> { [TagRules.Key("šeima")] = "šeima" };
 
         TagRules.Settled(["seima", "vaikučiai", "baudos", "vaikai", "miškai"], renamed, inUse).ShouldBe(["šeima", "vaikai", "miškai"]);
+    }
+
+    [Fact]
+    public void Each_tag_has_the_writing_most_bills_give_it()
+    {
+        var writings = TagRules.Writings(["seima", "šeima", "vaikai", "šeima", "baudos", "bąudos"]);
+
+        writings[TagRules.Key("Seima")].ShouldBe("šeima");
+        writings[TagRules.Key("vaikai")].ShouldBe("vaikai");
+        writings[TagRules.Key("baudos")].ShouldBe("baudos", "of two as common the same one every time");
     }
 
     [Fact]
@@ -94,4 +111,21 @@ public sealed class TagRuleTests
     [InlineData("Reikšminiai žodžiai, kurių reikia šiam projektui įtraukti į kompiuterinę paieškos sistemą. Nėra. 16. Kiti", null)]
     [InlineData("Projekto tikslas – pakeisti tvarką.", null)]
     public void The_authors_keywords_are_read_from_their_section_of_the_note(string note, string? words) => AuthorKeywords.Of(note).ShouldBe(words);
+
+    /// <summary>Design 8.13.5: the provider gets no name, address or telephone of who wrote the note; without a sure end of the keywords it gets none of them.</summary>
+    [Theory]
+    [InlineData("šeima, vaikai\nParengė: Vardenė Pavardenė, autorius@pavyzdys.test", "šeima, vaikai")]
+    [InlineData("šeima, vaikai. Parengė Vardenė Pavardenė, tel. 8 600 00000", "šeima, vaikai")]
+    [InlineData("šeima,\nvaikai;\nbūstas\n\nVardenė Pavardenė\nautorius@pavyzdys.test", "šeima, vaikai; būstas")]
+    [InlineData("šeima, vaikai\nSeimo narys\tVardenis Pavardenis", "šeima, vaikai")]
+    [InlineData("Lietuvos Respublikos biudžetas, Europos Sąjungos parama", "Lietuvos Respublikos biudžetas, Europos Sąjungos parama")]
+    [InlineData("\nParengė: Vardenė Pavardenė, autorius@pavyzdys.test", null)]
+    [InlineData("\nVardenė Pavardenė", null)]
+    [InlineData("šeima, vaikai Vardenė Pavardenė", null)]
+    [InlineData("šeima, vaikai, V. Pavardenė", null)]
+    [InlineData("šeima, vaikai, autorius@pavyzdys.test", null)]
+    [InlineData("šeima, vaikai, tel. 8 600 00000", null)]
+    [InlineData("šeima, vaikai (+370 600 00000)", null)]
+    public void Who_wrote_the_note_is_never_among_the_keywords(string section, string? words) =>
+        AuthorKeywords.Of("15. Reikšminiai žodžiai, kurių reikia šiam projektui įtraukti į kompiuterinę paieškos sistemą: " + section).ShouldBe(words);
 }
