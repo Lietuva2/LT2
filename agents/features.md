@@ -1548,6 +1548,9 @@ The line of what the approval changed, on the agenda page and the front page (de
   script asks at the press to put `#kodas=…` after the path (the plain path when it has no usable code or is late). Presses are numbered (`lt2Share.begin`, shared with "Pakviesti kitus"): only the last
   one copies or opens the sheet, and `lt2Share.drop` ends a promised copy whose link never came. `VisitorIslandTests`, `LinkPreviewTests` (what is shared is what the
   preview shows), `ShareButtonTests` (E2E).
+- "Dalintis" of a list (owner, 2027-01-02): `ShareButton` in `PageHeading`'s content (an MP's votes: in `.page-head`). Each page makes one `ListPreview`
+  (`Lt2.Web/Previews`: the address, name, choices and call; `Shared` in `AppealList`, `ProposalList`, `AgendaPage`; `ListPartWords.Shared` for both lists of votes) and gives it to
+  `<LinkPreview List>` and the button, so what is shared is what the preview shows. A new filter goes into it too. `ListPreviewImages` draws `ListCard` at `/img/lists/{words}/{signature}.png`. `LinkPreviewTests`.
 - The share line, "Pakviesti kitus" (owner, 2026-11-17: "Facebook only shows the 'Prisijungti' page"): the bill's own address with the
   member's code after the `#` (`LandingPath.ShareLink(code, path)`: `/seimas/XVP-0412#kodas=…`; the plain address when the
   code is off or used up, with `Share.NoLink`); the same link whichever side. The front page's "Jūsų projektai" and an

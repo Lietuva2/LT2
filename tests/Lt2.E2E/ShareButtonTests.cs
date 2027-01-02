@@ -57,6 +57,28 @@ public sealed class ShareButtonTests : E2ETest
         }
     }
 
+    /// <summary>A list is shared as it is filtered (owner, 2027-01-02): a search applied in place, without loading the page again, is in the link; a part not chosen here is not.</summary>
+    [E2EFact]
+    public async Task A_list_filtered_in_place_is_shared_with_its_filter()
+    {
+        await using var context = await (await E2ERun.BrowserAsync()).NewContextAsync(new() { IgnoreHTTPSErrors = true });
+        await context.AddInitScriptAsync(Recorded);
+        var page = await context.NewPageAsync();
+        await page.GotoAsync(Base + "/projektai?rodyti=70", new() { WaitUntil = WaitUntilState.Load });
+        await page.EvaluateAsync("() => { window.opened = true; }");
+        await page.Locator("#share").ClickAsync();
+        await Assertions.Expect(page.Locator(".share [role=status]")).ToHaveTextAsync("Nuoroda nukopijuota.");
+
+        await page.Locator("#q").FillAsync("XVP-0412");
+        await page.Locator("#q").PressAsync("Enter");
+        await Assertions.Expect(page.Locator("#share")).ToHaveAttributeAsync("data-share", "/projektai?q=XVP-0412");
+        await Assertions.Expect(page.Locator(".share [role=status]")).ToHaveTextAsync("");
+        await page.Locator("#share").ClickAsync();
+        await page.WaitForFunctionAsync("() => copied.length === 2");
+        (await page.EvaluateAsync<string>("() => copied.join(' ')")).ShouldBe($"{Base}/projektai {Base}/projektai?q=XVP-0412");
+        (await page.EvaluateAsync<bool>("() => window.opened === true")).ShouldBeTrue();
+    }
+
     /// <summary>
     /// The button as a signed-in page has it, its question for the code answered here: a working code is in the shared and the copied
     /// link; one that does not work, or is not answered in time, leaves the plain address.

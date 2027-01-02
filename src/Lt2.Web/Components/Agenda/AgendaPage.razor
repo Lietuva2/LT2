@@ -3,6 +3,7 @@
 @using Lt2.Api.Contracts.Parliament
 @using Lt2.Web.Client.Agenda
 @using Lt2.Web.Client.Parliament
+@using Lt2.Web.Previews
 @inject IAgendaApi Api
 @inject IStringLocalizer<PageText> T
 @inject Formats F
@@ -19,11 +20,16 @@
    front page's "Jūsų projektai" and greeting. Read from the front page's copy, kept a minute (FrontPageAgenda through
    IAgendaApi). *@
 <PageTitle>@T["Agenda.Title"] · Lietuva 2.0</PageTitle>
-<LinkPreview Title="@T["Agenda.Title"]" Description="@T["Preview.Agenda"]" />
+<LinkPreview List="Shared" Description="@T["Preview.Agenda"]" />
 
 @* Design 8.21, 8.16.5: the page's name with what the view shows behind an "i", then the views of "Projektai" and the order. *@
 <div class="list-tabs">
-    <PageHeading Title="@A["List.Title"]" Hint="@Lt2.Web.Components.Appeals.ListPartWords.Explained(T["Agenda.Lead"], _part, votes: false, A, U)" />
+    <PageHeading Title="@A["List.Title"]" Hint="@Lt2.Web.Components.Appeals.ListPartWords.Explained(T["Agenda.Lead"], _part, votes: false, A, U)">
+        @if (_agenda is not null && _part != ListPart.Mine)
+        {
+            <ShareButton Path="@Shared.Address" Title="@Shared.Title" />
+        }
+    </PageHeading>
     <ProjectViews Current="ProjectView.Agenda" />
     @* Design 8.11.1, 8.12.5 (owner, 2026-12-22): the page opens with the marked bills; the switch is for both sheets, so it stands
        over them. With "Mano" the server renders that member's page (design 8.16.1, the one exception). *@
@@ -207,16 +213,26 @@
     private AgendaPagingPage Kept(AgendaPagingPage page) => Kept(page, _part);
 
     /// <summary>The page with another part, in the order chosen; the days grown start again.</summary>
-    private string List(ListPart part, bool committees = false)
+    private string List(ListPart part, bool committees = false) => List(part, Committee) + (committees ? "#agenda-committees" : "");
+
+    private string List(ListPart part, string? committee)
     {
         var page = Kept(BySeimas ? AgendaPaging.AgendaBySeimas : AgendaPaging.Agenda, part);
-        if (Committee is { Length: > 0 } slug)
+        if (committee is { Length: > 0 } slug)
         {
             page = page with { Query = (page.Query is { Length: > 0 } query ? query + "&" : "") + "komitetas=" + Uri.EscapeDataString(slug) };
         }
 
-        return AgendaPaging.Address(page, NoVoted, NoVoted) + (committees ? "#agenda-committees" : "");
+        return AgendaPaging.Address(page, NoVoted, NoVoted);
     }
+
+    /// <summary>The committee chosen, when the days hold it.</summary>
+    private string? CommitteeName => _agenda?.CommitteeDays.FirstOrDefault(d => d.Committee.Slug == Committee)?.Committee.Name;
+
+    /// <summary>The page as it is shared (design 8.11.5): the order, the committee and the part, no day grown; never "Mano".</summary>
+    private ListPreview Shared => _part == ListPart.Mine
+        ? ListPreview.Of(AgendaPaging.Agenda.Path, T["Agenda.Title"], T["Preview.Bill.Call"])
+        : ListPreview.Of(List(_part, CommitteeName is null ? null : Committee), T["Agenda.Title"], T["Preview.Bill.Call"], CommitteeName);
 
     /// <summary>Only what the page does not show by itself is in the address: an agenda with no marked bill opens with every bill.</summary>
     private AgendaPagingPage Kept(AgendaPagingPage page, ListPart part)

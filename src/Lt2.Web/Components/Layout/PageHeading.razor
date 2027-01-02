@@ -8,6 +8,7 @@
     {
         <Lt2.Web.Client.Components.Hint Id="page-what" Icon="true" Text="@T["Page.What"]" Answer="@Hint" />
     }
+    @ChildContent
 </div>
 
 @code {
@@ -15,4 +16,7 @@
 
     /// <summary>What the page is, in a sentence or two; none, no "i".</summary>
     [Parameter] public string? Hint { get; set; }
+
+    /// <summary>"Dalintis" of a list that can be shared, at the line's right end (design 8.11.5).</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
 }

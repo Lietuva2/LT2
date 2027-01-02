@@ -121,7 +121,7 @@ public sealed partial class ListLimitTests(DatabaseFixture database) : ApiTest(d
         html.ShouldContain("id=\"vote-1\"");
         // Design 8.16.5 (owner, 2026-11-21): the list's sheet has no heading of its own, so the page's title stays at the top of
         // the screen; the way back above it scrolls away.
-        ListHeadSteps.PageHead(html).ShouldMatch("^<div class=\"page-head\" id=\"page-head\"><h1>[^<]+: balsavimai</h1></div>$");
+        ListHeadSteps.PageHead(html).ShouldMatch("^<div class=\"page-head\" id=\"page-head\"><h1>[^<]+: balsavimai</h1><div class=\"share\">(?s:.*)</span></div>$", "the name and \"Dalintis\" alone");
         html.ShouldContain($"href=\"/seimas/balsavimai/{all.Items[0].Vote.Id}\"");
         Regex.Count(html, "id=\"vote-\\d+\"").ShouldBe(Math.Min(all.Items.Count, Lt2.Web.Client.Parliament.VoteList.OfMp(Slug).First));
         if (all.Items.Count > Lt2.Web.Client.Parliament.VoteList.OfMp(Slug).First)

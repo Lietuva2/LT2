@@ -3,6 +3,7 @@
 @using Lt2.Api.Contracts.Agenda
 @using Lt2.Api.Contracts.Appeals
 @using Lt2.Web.Client.Appeals
+@using Lt2.Web.Previews
 @inject Lt2.Web.Services.Islands Islands
 @inject IStringLocalizer<Lt2.Web.Components.PageText> P
 @inject IAppealsApi Appeals
@@ -24,12 +25,18 @@
    stands under the list: what the numbers are and what "riba" is are said on the bill's page and the methodology (owner,
    2026-11-21). *@
 <PageTitle>@T["List.Title"] · Lietuva 2.0</PageTitle>
-<LinkPreview Title="@T["List.Title"]" Description="@P["Preview.Projects"]" />
+<LinkPreview List="Shared" Description="@P["Preview.Projects"]" />
 
 @* Design 8.21, 8.16.5: the page's name with what the view shows behind an "i", then the views of "Projektai", the search and
    the order, close together, so the first bill is in sight. All of it scrolls away. *@
 <div class="list-tabs">
-    <PageHeading Title="@T["List.Title"]" Hint="@ListPartWords.Explained(Closed ? T["List.Lead.Closed"] : T["List.Lead.Active"], Part, votes: false, T, U)" />
+    <PageHeading Title="@T["List.Title"]" Hint="@ListPartWords.Explained(Closed ? T["List.Lead.Closed"] : T["List.Lead.Active"], Part, votes: false, T, U)">
+        @if (_page is not null && !Mine)
+        {
+            @* "Mano" is the reader's own: someone else would see another list (design 8.11.5). *@
+            <ShareButton Path="@Shared.Address" Title="@Shared.Title" />
+        }
+    </PageHeading>
     <ProjectViews Current="@(Closed ? ProjectView.Closed : ProjectView.Active)" />
     @if (_page is not null)
     {
@@ -323,6 +330,20 @@
         var path = Closed ? MenuSections.ProjectsPath : MenuSections.ClosedProjectsPath;
         return query.Count == 0 ? path : path + "?" + string.Join("&", query);
     }
+
+    /// <summary>The list as it is shared (design 8.11.5): the view, search, filters, order and part, from its first bill; never "Mano".</summary>
+    private ListPreview Shared => ListPreview.Of(
+        Mine ? Base : Link(null, Sort, Planned),
+        P[Closed ? "Preview.List.Closed" : "Preview.List.Active"],
+        P[Closed ? "Preview.List.Call.Votes" : "Preview.Bill.Call"],
+        Mine ? [] :
+        [
+            ListPreview.Search(Q, _page?.Total ?? 0),
+            BroadInterest && !OpensMarked ? P["Preview.List.Marked"].Value : null,
+            _committees.FirstOrDefault(c => c.Slug == Committee)?.Name,
+            Planned ? P["Preview.List.Planned"].Value : null,
+            InCommittee ? P["Preview.List.InCommittee"].Value : null,
+        ]);
 
     /// <summary>The same search and view, with the given page (none = the first), order, filter and length (none = the first 20).</summary>
     private string Link(string? next, string sort, bool planned, int? shown = null, ListPart? part = null)

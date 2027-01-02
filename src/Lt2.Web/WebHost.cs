@@ -195,6 +195,7 @@ internal static class WebHost
         services.AddScoped<Lt2.Web.Components.Parliament.Formats>();
         services.AddSingleton<Previews.VotePreviewImages>();
         services.AddSingleton<Previews.BillPreviewImages>();
+        services.AddSingleton<Previews.ListPreviewImages>();
         services.AddLt2ClientComponents();
     }
 
@@ -291,6 +292,7 @@ internal static class WebHost
         app.MapStaticAssets().ShortCircuit();
         Previews.VotePreviewImages.Map(app);
         Previews.BillPreviewImages.Map(app);
+        Previews.ListPreviewImages.Map(app);
         app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
         app.MapHealthChecks("/health/ready", new HealthCheckOptions { Predicate = check => check.Tags.Contains("ready") });
         app.MapHealthChecks("/health/email", new HealthCheckOptions

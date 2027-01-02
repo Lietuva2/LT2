@@ -3,22 +3,29 @@
 @using Lt2.Vocabulary
 @using Lt2.Web.Client.Appeals
 @using Lt2.Web.Client.Parliament
+@using Lt2.Web.Previews
 @inject Lt2.Web.Services.Islands Islands
 @inject IProposalsApi Proposals
 @inject IParliamentApi Parliament
 @inject IStringLocalizer<AppealText> T
 @inject IStringLocalizer<AppealUi> U
 @inject Formats F
+@inject IStringLocalizer<Lt2.Web.Components.PageText> P
 
 @* The proposals to active bills (design 8.33.4, GET /proposals), under their bill, since one bill may have hundreds and most have
    one: the bill's tags and titles as in every list of bills, then its three most supported proposals, the bill page's own rows
    (ProposalRows, one island a bill), with "Palaikau". Server-rendered and readable without JavaScript; the orders, the switch and
    "Rodyti daugiau" are plain links, the address in Lithuanian. "Mano" and "Komitetas" as on the lists of bills (owner, 2026-12-29). *@
 <PageTitle>@T["ProposalList.Title"] · Lietuva 2.0</PageTitle>
-<LinkPreview Title="@T["ProposalList.Title"]" Description="@T["ProposalList.Lead"]" />
+<LinkPreview List="Shared" Description="@T["ProposalList.Lead"]" />
 
 <div class="list-tabs">
-    <PageHeading Title="@T["List.Title"]" Hint="@ListPartWords.Explained(T["ProposalList.Lead"], Part, votes: false, T, U)" />
+    <PageHeading Title="@T["List.Title"]" Hint="@ListPartWords.Explained(T["ProposalList.Lead"], Part, votes: false, T, U)">
+        @if (_page is not null && Part != ListPart.Mine)
+        {
+            <ShareButton Path="@Shared.Address" Title="@Shared.Title" />
+        }
+    </PageHeading>
     <ProjectViews Current="ProjectView.Proposals" />
     @if (_page is not null)
     {
@@ -239,6 +246,18 @@
 
         return Address(order, kept, Q);
     }
+
+    /// <summary>The list as it is shared (design 8.11.5): the search, committee, order and part, from its first bill; never "Mano".</summary>
+    private ListPreview Shared => ListPreview.Of(
+        Part == ListPart.Mine ? MenuSections.ProposalsPath : Link(Order, Part),
+        T["ProposalList.Title"],
+        P["Preview.List.Call.Proposals"],
+        Part == ListPart.Mine ? [] :
+        [
+            ListPreview.Search(Q, _page?.Total ?? 0),
+            Part == ListPart.Marked && Filtered && _marked > 0 ? P["Preview.List.Marked"].Value : null,
+            _committees.FirstOrDefault(c => c.Slug == Committee)?.Name,
+        ]);
 
     private static string Address(string order, IEnumerable<string> kept, string? query = null)
     {

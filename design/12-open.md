@@ -143,13 +143,14 @@ without the hint.
    todėl nuoroda atveria projektą be jo." If no: no link. "Jūsų projektai" shows the share link only with a usable code.
 4. A member's preview is the name and a generic line, never "Apie mane"; an organisation's is its own description while
    active and none while blocked. If no: "Apie mane" as the text.
-5. One image for every page, the logo and the name; the front page has its own with the slogan (owner, 2026-11-26). If no: an image made per bill (needs a renderer on the server).
+5. One image for every page, the logo and the name; the front page (owner, 2026-11-26), a bill, a vote (2026-11-27) and the lists of bills and votes (2027-01-02) have their own.
 6. Pages of one's own account, staff, sign-in and one-time links are `noindex, nofollow` by a path list
    (`SecurityHeaders.IsPrivatePage`); the image is served `Cross-Origin-Resource-Policy: cross-origin`.
 7. Without `Site:Address` (a development machine) `og:url` and `og:image` are left out rather than taken from the
    request's host.
 8. "Dalintis" on a computer copies the link instead of opening the system's share window. When a member's code does not work or cannot be
    read in two seconds, it shares the plain address and does not say why. If no: the reason in the line under it, as "Pakviesti kitus" does.
+9. The lists of MPs and organisations have no "Dalintis". If no: the same icon beside their names, sharing their filters.
 
 **8.11.8 What is new on a followed bill.** Built as proposed; "no" names what changes:
 1. A text stays new until it stood on the screen, at most 30 days, so a bill whose page was opened but not read through keeps its count in the lists. If no: opening the page ends all its marks.
@@ -535,7 +536,7 @@ the site and the first notification work (owner, 2026-12-27).
 - 8.23.10: "Jūsų vardas bus matomas prie šio komentaro. Patvirtinkite, kad sutinkate." (`ProblemText` `agreement.name-unconfirmed`; the site's pages ask instead of showing it).
 - 8.21: the footer heading "Naršyti" (`PageText` `Footer.Browse`). If no: "Puslapiai", "Skyriai" or "Lietuva 2.0".
 - 8.22.5, 8.11.5: the link-preview and share-link texts, "Dalintis", "Nuoroda nukopijuota.", "Nuoroda su jūsų kvietimo kodu nukopijuota." and "Nepavyko nukopijuoti. Nuoroda:"
-  (`PageText` `Share.*`) among them.
+  (`PageText` `Share.*`) among them; what a shared list is called and its picture's lines (`PageText` `Preview.List.*`).
 - 8.23.1: the terms "Komentarai" and "komentaras".
 - 8.4, 8.24, 8.19.4 (looking at every email in Mailpit, 2026-11-20): wording moved, none added. The gathered email's
   parts (`Gathered.*.Line`) no longer end a line with a bare address: the address goes on its own indented line under
