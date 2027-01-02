@@ -17,12 +17,13 @@ public sealed class BillPageReadTests(DatabaseFixture database) : ApiTest(databa
     /// A visitor's page of a bill with an argument, a statement and a comment under each (55 before the reads were shared, 39
     /// before the statements' counts used the record already read; one more for the bill's main committee, design 8.32.4, one
     /// for the bills considered together, 8.12.1, and one for its proposals, of which it has none, 7.2; whether there are speeches'
-    /// summaries, 8.29.5, comes with its votes).
+    /// summaries, 8.29.5, comes with its votes). Two are its main committee's day and conclusion, read only for a bill that has
+    /// one, as most do since past sittings' agendas are read (8.32.2): the tests give it one.
     /// </summary>
-    private const int VisitorPageCommands = 41;
+    private const int VisitorPageCommands = 43;
 
     /// <summary>The same page for the argument's author: as a visitor's, the session and the member's own (91 before).</summary>
-    private const int MemberPageCommands = 66;
+    private const int MemberPageCommands = 68;
 
     /// <summary>The reads each asked for once: the record, the catalogue entry, the final vote, the rejection, the planned date.</summary>
     private static readonly (string Name, Func<string, bool> Is)[] SharedReads =
@@ -60,6 +61,11 @@ public sealed class BillPageReadTests(DatabaseFixture database) : ApiTest(databa
     /// </summary>
     private static bool PledgeRead(string sql) => sql.Contains("FROM identity.pledge", StringComparison.Ordinal);
 
+    /// <summary>The bill has a main committee, whatever the tests before left: the seeded one, or any.</summary>
+    private Task GiveMainCommitteeAsync() => Database.ExecuteAsync(
+        "UPDATE parliament.bill SET lead_committee_id = (SELECT id FROM parliament.body WHERE slug = 'biudzeto-ir-finansu-komitetas') WHERE number = @number AND lead_committee_id IS NULL",
+        ("number", AppealSteps.TaxBill));
+
     private static void ShouldReadOnceEach(IReadOnlyList<string> commands, int bound)
     {
         var all = string.Join("\n----\n", commands);
@@ -77,6 +83,7 @@ public sealed class BillPageReadTests(DatabaseFixture database) : ApiTest(databa
         using var counter = new CommandCounter();
         var moderator = await ModeratorAsync();
         var bill = await Factory.PrepareCommentedBillAsync(Database, moderator.Browser, AppealSteps.TaxBill);
+        await GiveMainCommitteeAsync();
         await bill.ArgumentAuthor.CommentOkAsync("reason", bill.ReasonId, "Ar tai tikrai paliestų šeimos verslą?");
         await bill.ArgumentAuthor.CommentOkAsync("statement", bill.StatementId, "Kokias šeimas asociacija turi omenyje?");
         var path = "/seimas/" + AppealSteps.TaxBill;
@@ -97,12 +104,13 @@ public sealed class BillPageReadTests(DatabaseFixture database) : ApiTest(databa
         using var counter = new CommandCounter();
         var moderator = await ModeratorAsync();
         await Factory.PrepareCommentedBillAsync(Database, moderator.Browser, AppealSteps.TaxBill);
+        await GiveMainCommitteeAsync();
         using var visitor = NewBrowser();
         foreach (var (path, bound) in new[]
                  {
                      ($"/seimas/balsavimai/{ReasonsToComeSteps.TaxConsiderationVote}", 7),
                      ($"/img/votes/{ReasonsToComeSteps.TaxConsiderationVote}/0000000000000000.png", 7),
-                     ($"/img/bills/{AppealSteps.TaxBill}/0000000000000000.png", 8), // the bill's read includes the bills considered together (8.12.1)
+                     ($"/img/bills/{AppealSteps.TaxBill}/0000000000000000.png", 10), // with the bills considered together (8.12.1) and the main committee's day and conclusion
                  })
         {
             (await counter.GetAsync(visitor.Client, path)).Response.Dispose();
